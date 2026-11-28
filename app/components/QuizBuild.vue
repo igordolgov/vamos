@@ -414,9 +414,9 @@ const hintParts = computed(() => splitRuPrompt(props.hint ?? ''))
           | 🎯 {{ focusHint }}
         template(v-else-if="tip")
           p.text-sm(class="leading-snug")
-            | 💡 <b>{{ t('practice.tipWhy') }}:</b> {{ tip.why }}
+            | 💡 {{ tip.why }}
           p.text-sm(class="mt-0.5 leading-snug")
-            | 🧠 <b>{{ t('practice.tipHack') }}:</b> {{ tip.hack }}
+            | 💡 <b>{{ t('practice.tipHack') }}:</b> {{ tip.hack }}
           p.text-sm(class="mt-0.5 leading-snug" v-if="tip.ex")
             | 💬 <b>{{ t('practice.tipEx') }}:</b> «{{ tip.ex.es }}» — {{ tip.ex.ru }}
 

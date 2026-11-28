@@ -140,9 +140,9 @@ const questionParts = computed(() => splitRuPrompt(props.questionRu ?? ''))
     .w-full(v-if="revealed && !isCorrect && tip")
       .rounded-xl.text-left(class="bg-warning/10 p-2 border border-warning/30")
         p.text-sm(class="leading-snug")
-          | 💡 <b>{{ t('practice.tipWhy') }}:</b> {{ tip.why }}
+          | 💡 {{ tip.why }}
         p.text-sm(class="mt-0.5 leading-snug")
-          | 🧠 <b>{{ t('practice.tipHack') }}:</b> {{ tip.hack }}
+          | 💡 <b>{{ t('practice.tipHack') }}:</b> {{ tip.hack }}
         p.text-sm(class="mt-0.5 leading-snug" v-if="tip.ex")
           | 💬 <b>{{ t('practice.tipEx') }}:</b> «{{ tip.ex.es }}» — {{ tip.ex.ru }}
 

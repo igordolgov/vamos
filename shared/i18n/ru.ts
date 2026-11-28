@@ -119,7 +119,7 @@ export const RU = {
   'practice.answerWas': 'Верный ответ:',
   'practice.needLesson': 'Общая практика закрепляет уже пройденное: слова и фразы появляются здесь после уроков и ответов. Пройдите урок — и его материал появится в практике.',
   'practice.tipWhy': 'Почему',
-  'practice.tipHack': 'Лайфхак',
+  'practice.tipHack': 'Как запомнить',
   'practice.tipEx': 'Пример',
   'practice.progress': 'Вопрос {n} из {total}',
   'practice.finish': 'Завершить',
