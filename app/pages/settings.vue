@@ -16,11 +16,89 @@ import type { Theme } from '~/composables/useTheme'
 const t = useT()
 const locale = useLocale()
 const theme = useTheme()
-const {progress, resetProgress, ensureLoaded} = useProgress()
+const {progress, resetProgress, ensureLoaded, exportProgressJson, exportFileName, importProgressJson} = useProgress()
 const {canInstall, isIOS, isStandalone, install} = useInstall()
 const confirmReset = ref(false)
 type FontSize = 's' | 'm' | 'l'
 const fontSize = ref<FontSize>('m')
+
+// ============================================================
+// Импорт/экспорт прогресса: экспорт — файл JSON, импорт —
+// восстановление из файла с подтверждением замены
+// ============================================================
+const fileInput = ref<HTMLInputElement | null>(null)
+/** Подтверждение импорта показано + имя файла */
+const confirmImport = ref(false)
+const importName = ref('')
+/** Содержимое файла, ждущее подтверждения */
+let pendingRaw: string | null = null
+
+function toast(text: string, icon = '💾'): void {
+  ;(window as unknown as { __vamosToast?: (text: string, icon?: string) => void }).__vamosToast?.(text, icon)
+}
+
+/** Экспорт: скачать прогресс файлом vamos-progress-YYYY-MM-DD.json */
+function onExport() {
+  const blob = new Blob([exportProgressJson()], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = exportFileName()
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
+  toast(t('set.exportOk'))
+}
+
+/** Выбран файл: прочитать и проверить ДО подтверждения замены */
+function onFile(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = '' // тот же файл можно выбрать повторно
+  if (!file) return
+  void file.text().then((raw) => {
+    const check = importPreview(raw)
+    if (!check) {
+      toast(t('set.importBad'), '⚠️')
+      return
+    }
+    pendingRaw = raw
+    importName.value = file.name
+    confirmImport.value = true
+  })
+}
+
+/** Предварительная проверка без замены: валидный ли файл прогресса */
+function importPreview(raw: string): boolean {
+  try {
+    const p = JSON.parse(raw) as Record<string, unknown>
+    return (
+      p.version === 1 &&
+      typeof p.words === 'object' && p.words !== null &&
+      typeof p.answers === 'object' && p.answers !== null
+    )
+  } catch {
+    return false
+  }
+}
+
+/** Подтверждённый импорт: заменить прогресс данными файла */
+function doImport() {
+  if (!pendingRaw) {
+    confirmImport.value = false
+    return
+  }
+  const res = importProgressJson(pendingRaw)
+  pendingRaw = null
+  confirmImport.value = false
+  toast(res.ok ? t('set.importOk') : t('set.importBad'), res.ok ? '📥' : '⚠️')
+}
+
+function cancelImport() {
+  pendingRaw = null
+  confirmImport.value = false
+}
 
 onMounted(() => {
   void ensureLoaded()
@@ -80,6 +158,21 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
           option(value="s") {{ t('set.fontSize.s') }}
           option(value="m") {{ t('set.fontSize.m') }}
           option(value="l") {{ t('set.fontSize.l') }}
+
+// Импорт/экспорт прогресса: перенос между устройствами файлом JSON
+.card.bg-base-100.shadow-sm.border.border-base-300.mb-2
+  .card-body(class="p-3 sm:p-4 gap-2")
+    h2.card-title.text-lg 💾 {{ t('set.ioTitle') }}
+    p(class="text-sm text-base-content/60") {{ t('set.ioHint') }}
+    .flex.flex-wrap.gap-2
+      button.btn.btn-outline.btn-sm(@click="onExport") ⬇️ {{ t('set.export') }}
+      button.btn.btn-outline.btn-sm(@click="fileInput?.click()") ⬆️ {{ t('set.import') }}
+      input(type="file" accept="application/json,.json" hidden ref="fileInput" @change="onFile")
+    template(v-if="confirmImport")
+      p(class="text-sm text-base-content/80") {{ t('set.importConfirm', { file: importName }) }}
+      .flex.gap-2
+        button.btn.btn-primary.btn-sm(@click="doImport") {{ t('common.yes') }}
+        button.btn.btn-ghost.btn-sm(@click="cancelImport") {{ t('common.cancel') }}
 
 // Установка PWA: Chromium/Android — кнопка системного диалога;
 // iOS Safari — системного диалога НЕТ, показываем инструкцию

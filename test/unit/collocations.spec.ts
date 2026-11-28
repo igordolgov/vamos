@@ -74,15 +74,28 @@ describe('Прилагательное × существительное', () =>
   })
 
   it('белый список покрывает все прилагательные с ограничениями корректными классами', () => {
+    // Пустой список без исключений = прилагательное только в фиксированных
+    // шаблонах (погода, урок 38): «Está nublado/despejado» — о небе,
+    // с существительными не сочетается никогда («ясная книга» — нет)
+    const TEMPLATE_ONLY = new Set(['a-nublado', 'a-despejado'])
     for (const [adjId, classes] of Object.entries(ADJ_NOUN_CLASSES)) {
       // пустой список = только исключения (fácil/difícil: «лёгкий вопрос»)
+      // или только шаблоны (погода)
       expect(
-        classes.length > 0 || (ADJ_NOUN_EXCEPTIONS[adjId]?.length ?? 0) > 0,
+        classes.length > 0 ||
+          (ADJ_NOUN_EXCEPTIONS[adjId]?.length ?? 0) > 0 ||
+          TEMPLATE_ONLY.has(adjId),
         adjId,
       ).toBe(true)
       const adj = w(adjId)
       expect(adj.pos, adjId).toBe('adjective')
     }
+  })
+
+  it('погодные прилагательные ни с чем не сочетаются (только шаблоны)', () => {
+    expect(adjSemCompatible(w('a-nublado'), w('n-casa'))).toBe(false)
+    expect(adjSemCompatible(w('a-nublado'), w('n-libro'))).toBe(false)
+    expect(adjSemCompatible(w('a-despejado'), w('n-casa'))).toBe(false)
   })
 })
 

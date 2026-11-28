@@ -325,6 +325,65 @@ export function resetProgress(): void {
   scheduleSync()
 }
 
+// ============================================================
+// Импорт/экспорт прогресса (файл JSON)
+// ============================================================
+
+/** Результат импорта файла прогресса */
+export interface ImportResult {
+  ok: boolean
+  /** Понятное описание ошибки (уже на языке интерфейса не переводим — technical) */
+  error?: 'parse' | 'format'
+}
+
+/** Дата для имени файла экспорта: 2026-11-28 */
+function exportDate(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+/** JSON прогресса для файла экспорта (vamos-progress-YYYY-MM-DD.json) */
+export function exportProgressJson(): string {
+  return JSON.stringify(progressState.value, null, 2)
+}
+
+/** Имя файла экспорта с сегодняшней датой */
+export function exportFileName(): string {
+  return `vamos-progress-${exportDate()}.json`
+}
+
+/**
+ * Импорт прогресса из строки JSON (содержимое файла экспорта).
+ * Формат проверяется структурой: version 1, словарь слов, счётчики ответов.
+ * Импорт ЗАМЕНЯЕТ текущий прогресс (это восстановление из файла),
+ * после чего прогресс сохраняется и синхронизируется.
+ */
+export function importProgressJson(raw: string): ImportResult {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return { ok: false, error: 'parse' }
+  }
+  if (typeof parsed !== 'object' || parsed === null) return { ok: false, error: 'format' }
+  const p = parsed as Record<string, unknown>
+  const looksLikeProgress =
+    p.version === 1 &&
+    typeof p.words === 'object' &&
+    p.words !== null &&
+    typeof p.answers === 'object' &&
+    p.answers !== null
+  if (!looksLikeProgress) return { ok: false, error: 'format' }
+
+  // Дозаполняем недостающие поля дефолтами (файл мог быть со старой версии)
+  const restored: Progress = { ...emptyProgress(), ...(parsed as Progress) }
+  restored.updatedAt = Date.now()
+  progressState.value = restored
+  lsSet(restored)
+  applyFontSize() // размер шрифта мог прийти из файла
+  scheduleSync()
+  return { ok: true }
+}
+
 /** Съесть уведомления о достижениях (вызывается тостером) */
 export function consumeToasts(): Achievement[] {
   const list = pendingToasts.value
@@ -350,6 +409,9 @@ export function useProgress() {
     setWordStar,
     likeExercise,
     dislikeExercise,
+    exportProgressJson,
+    exportFileName,
+    importProgressJson,
   }
 }
 

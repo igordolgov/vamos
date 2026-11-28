@@ -29,6 +29,7 @@ const RU_GENDER: Record<string, 'm' | 'f' | 'n'> = {
   'n-octubre': 'm', 'n-noviembre': 'm', 'n-diciembre': 'm',
   'n-cumpleanos': 'm',   // «день рождения» — м.р. (нарушает «я → ж.р.»)
   'n-peso': 'm',         // песо — несклоняемое м.р.
+  'n-lluvia': 'm',       // «дождь» — м.р. (нарушает «ь → ж.р.»)
 }
 
 /** Механический род русского слова: consonant/й → м.р., а/я/ь → ж.р., о/е → с.р. */
@@ -313,4 +314,30 @@ export const NOUNS: Word[] = withRuMeta([
     ruHint: 'Валюта Мексики, Аргентины, Колумбии, Кубы, Чили; не склоняется: двадцать песо',
   }),
   n('n-dolar', 'dólar', 'm', 'dólares', ['доллар'], 37, 'thing'),
+
+  // ===== Урок 38: погода — ¿Qué tiempo hace? =====
+  // Слова погоды ТОЛЬКО в своих шаблонах (WEATHER_NOUN_IDS):
+  // «Tengo sol», «Hay nieve», «Quiero lluvia» — не генерируем
+  n('n-clima', 'clima', 'm', 'climas', ['погода'], 38, 'abstract', {
+    ruHint: 'El clima — погода, климат. В Латинской Америке «Как погода?» — «¿Cómo es el clima?»',
+  }),
+  n('n-calor', 'calor', 'm', 'calores', ['жара'], 38, 'abstract', {
+    ruHint: 'Hace calor — Жарко. Tengo calor — Мне жарко',
+  }),
+  n('n-frio', 'frío', 'm', 'fríos', ['холод'], 38, 'abstract', {
+    ruHint: 'Hace frío — Холодно. Не путай с «frío»-прилагательным: agua fría — холодная вода',
+  }),
+  n('n-sol', 'sol', 'm', 'soles', ['солнце'], 38, 'abstract'),
+  n('n-viento', 'viento', 'm', 'vientos', ['ветер'], 38, 'abstract', {
+    ruHint: 'Hace viento — Ветрено',
+  }),
+  n('n-fresco', 'fresco', 'm', 'frescos', ['прохлада'], 38, 'abstract', {
+    ruHint: 'Hace fresco — Прохладно (не холодно, но и не тепло)',
+  }),
+  n('n-lluvia', 'lluvia', 'f', 'lluvias', ['дождь'], 38, 'abstract'),
+  n('n-nieve', 'nieve', 'f', 'nieves', ['снег'], 38, 'abstract'),
+  n('n-nube', 'nube', 'f', 'nubes', ['облако'], 38, 'abstract'),
+  n('n-grado', 'grado', 'm', 'grados', ['градус'], 38, 'abstract', {
+    ruHint: 'Hace veinte grados — Двадцать (двадцати) градусов',
+  }),
 ])

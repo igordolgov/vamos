@@ -1,0 +1,176 @@
+// ============================================================
+// test/unit/weather.spec.ts — урок 38 «Погода»: слова,
+// шаблоны безличных фраз («¿Qué tiempo hace?», «Hace calor»,
+// «Está nublado», «Llueve/Nieva», «Hace veinte grados»),
+// изоляция погодных слов от общих пулов.
+// ============================================================
+
+import { describe, it, expect } from 'vitest'
+import {
+  allTemplates,
+  GENERIC_NOUNS,
+  WEATHER_NOUN_IDS,
+  NUMBERS_ALL,
+} from '../../shared/phrases/templates'
+import { getWord, ALL_WORDS } from '../../shared/data/words'
+import type { Fill, PhraseKind } from '../../shared/phrases/schema'
+
+const T = (id: string) => {
+  const t = allTemplates().find((x) => x.id === id)
+  expect(t, 'шаблон ' + id).toBeTruthy()
+  return t!
+}
+
+const phrase = (id: string, fill: Fill, kind: PhraseKind = 'aff') => {
+  const t = T(id)
+  return { es: t.render(fill, kind), ru: t.ru(fill, kind) }
+}
+
+const wxFill = (role: string, wordId: string) =>
+  ({ [role]: getWord(wordId) }) as unknown as Fill
+
+describe('Урок 38: словарь погоды', () => {
+  it('слова погоды на месте (урок 38)', () => {
+    for (const id of WEATHER_NOUN_IDS) {
+      const w = getWord(id)
+      expect(w.lesson, id).toBe(38)
+    }
+    expect(getWord('v-llover').lesson).toBe(38)
+    expect(getWord('v-nevar').lesson).toBe(38)
+    expect(getWord('a-nublado').lesson).toBe(38)
+    expect(getWord('a-despejado').lesson).toBe(38)
+    // урок в списке уроков
+    expect(ALL_WORDS.filter((w) => w.lesson === 38).length).toBe(14)
+  })
+
+  it('безличные глаголы: в словоформах есть 3-е лицо ед.ч. (llueve/nieva)', () => {
+    expect(getWord('v-llover').verb!.forms['3s']).toBe('llueve')
+    expect(getWord('v-nevar').verb!.forms['3s']).toBe('nieva')
+  })
+
+  it('погодные существительные исключены из общего пула («Tengo sol» — нет)', () => {
+    const genericIds = new Set(GENERIC_NOUNS.map((w) => w.id))
+    for (const id of WEATHER_NOUN_IDS) {
+      expect(genericIds.has(id), id + ' в GENERIC_NOUNS').toBe(false)
+    }
+  })
+})
+
+describe('Шаблоны погоды: испанский и русский', () => {
+  it('¿Qué tiempo hace? — главный вопрос', () => {
+    expect(phrase('t-qw-que-tiempo', {} as Fill)).toEqual({
+      es: '¿Qué tiempo hace?',
+      ru: 'Какая погода?',
+    })
+  })
+
+  it('Hace + состояние: жарко/холодно/ветрено/солнечно/прохладно', () => {
+    expect(phrase('t-hace-clima', wxFill('wx', 'n-calor'))).toEqual({ es: 'Hace calor', ru: 'Жарко' })
+    expect(phrase('t-hace-clima', wxFill('wx', 'n-frio'))).toEqual({ es: 'Hace frío', ru: 'Холодно' })
+    expect(phrase('t-hace-clima', wxFill('wx', 'n-viento'))).toEqual({ es: 'Hace viento', ru: 'Ветрено' })
+    expect(phrase('t-hace-clima', wxFill('wx', 'n-sol'))).toEqual({ es: 'Hace sol', ru: 'Солнечно' })
+    expect(phrase('t-hace-clima', wxFill('wx', 'n-fresco'))).toEqual({ es: 'Hace fresco', ru: 'Прохладно' })
+  })
+
+  it('отрицание и вопрос: No hace frío, ¿Hace calor?', () => {
+    expect(phrase('t-hace-clima', wxFill('wx', 'n-frio'), 'neg')).toEqual({
+      es: 'No hace frío',
+      ru: 'Не холодно',
+    })
+    expect(phrase('t-hace-clima', wxFill('wx', 'n-calor'), 'yesno')).toEqual({
+      es: '¿Hace calor?',
+      ru: 'Жарко?',
+    })
+  })
+
+  it('Hace buen/mal tiempo: апокопа bueno → buen, tiempo фиксирован', () => {
+    expect(phrase('t-tiempo-bueno', wxFill('wx', 'a-bueno'))).toEqual({
+      es: 'Hace buen tiempo',
+      ru: 'Хорошая погода',
+    })
+    expect(phrase('t-tiempo-bueno', wxFill('wx', 'a-malo'))).toEqual({
+      es: 'Hace mal tiempo',
+      ru: 'Плохая погода',
+    })
+  })
+
+  it('Está nublado/despejado — небо безлично', () => {
+    expect(phrase('t-esta-nublado', wxFill('sky', 'a-nublado'))).toEqual({
+      es: 'Está nublado',
+      ru: 'Облачно',
+    })
+    expect(phrase('t-esta-nublado', wxFill('sky', 'a-despejado'), 'yesno')).toEqual({
+      es: '¿Está despejado?',
+      ru: 'Ясно?',
+    })
+  })
+
+  it('Llueve/Nieva — осадки: 3-е лицо, отрицание «дождя нет»', () => {
+    expect(phrase('t-llueve-nieva', wxFill('v', 'v-llover'))).toEqual({
+      es: 'Llueve',
+      ru: 'Идёт дождь',
+    })
+    expect(phrase('t-llueve-nieva', wxFill('v', 'v-nevar'))).toEqual({
+      es: 'Nieva',
+      ru: 'Идёт снег',
+    })
+    expect(phrase('t-llueve-nieva', wxFill('v', 'v-llover'), 'neg')).toEqual({
+      es: 'No llueve',
+      ru: 'Дождя нет',
+    })
+    expect(phrase('t-llueve-nieva', wxFill('v', 'v-nevar'), 'yesno')).toEqual({
+      es: '¿Nieva?',
+      ru: 'Идёт снег?',
+    })
+  })
+
+  it('Hace + температура + grados: испанское согласование', () => {
+    expect(phrase('t-hace-grados', wxFill('num', 'num-veinte'))).toEqual({
+      es: 'Hace veinte grados',
+      ru: 'Двадцать градусов',
+    })
+    // uno при градусе: «un grado»
+    expect(phrase('t-hace-grados', wxFill('num', 'num-uno'))).toEqual({
+      es: 'Hace un grado',
+      ru: 'Один градус',
+    })
+    // 2–4 — «dos/cuatro grados» (множественное, как в испанском)
+    expect(phrase('t-hace-grados', wxFill('num', 'num-dos'))).toEqual({
+      es: 'Hace dos grados',
+      ru: 'Два градуса',
+    })
+    // 21 — veintiún перед м.р.
+    expect(phrase('t-hace-grados', wxFill('num', 'num-veintiuno'))).toEqual({
+      es: 'Hace veintiún grados',
+      ru: 'Двадцать один градус',
+    })
+  })
+
+  it('пул температур: 0–40, десятки 50+ и cien не при температуре', () => {
+    const t = T('t-hace-grados')
+    const unit = t.units.find((u) => u.kind === 'free') as { words: { id: string }[] }
+    const ids = unit.words.map((w) => w.id)
+    expect(ids).toContain('num-cero')
+    expect(ids).toContain('num-cuarenta')
+    for (const bad of ['num-cincuenta', 'num-sesenta', 'num-setenta', 'num-ochenta', 'num-noventa', 'num-cien']) {
+      expect(ids).not.toContain(bad)
+    }
+    // полный список чисел не пострадал
+    expect(NUMBERS_ALL.length).toBe(36)
+  })
+
+  it('шаблоны погоды зарегистрированы в группе «погода», урок 38', () => {
+    for (const id of [
+      't-qw-que-tiempo',
+      't-hace-clima',
+      't-tiempo-bueno',
+      't-esta-nublado',
+      't-llueve-nieva',
+      't-hace-grados',
+    ]) {
+      const t = T(id)
+      expect(t.group, id).toBe('погода')
+      expect(t.lesson, id).toBe(38)
+    }
+  })
+})

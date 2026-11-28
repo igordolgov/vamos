@@ -75,10 +75,22 @@ export const CALENDAR_NOUN_IDS: ReadonlySet<string> = new Set([
   'n-cumpleanos',
 ])
 
-/** Общие существительные (без календарных): для шаблонов предметов и дополнений */
-export const GENERIC_NOUNS: Word[] = ALL_WORDS.filter(
-  (w) => w.pos === 'noun' && !CALENDAR_NOUN_IDS.has(w.id),
-)
+/** Погода (урок 38): слова ТОЛЬКО в своих шаблонах (t-hace-clima,
+ *  t-tiempo-bueno, t-esta-nublado, t-llueve-nieva, t-hace-grados):
+ *  «Tengo sol», «Hay nieve», «Quiero lluvia», «¿Cuál es el clima?» —
+ *  не генерируем (солнце не «имеют», а «жарко» — не предмет) */
+export const WEATHER_NOUN_IDS: ReadonlySet<string> = new Set([
+  'n-clima', 'n-calor', 'n-frio', 'n-sol', 'n-viento', 'n-fresco',
+  'n-lluvia', 'n-nieve', 'n-nube', 'n-grado',
+])
+
+/** Исключить слова погоды из общего пула (как календарные) */
+function notSpecialNoun(w: Word): boolean {
+  return !CALENDAR_NOUN_IDS.has(w.id) && !WEATHER_NOUN_IDS.has(w.id)
+}
+
+/** Общие существительные (без календарных и погодных): для шаблонов предметов и дополнений */
+export const GENERIC_NOUNS: Word[] = ALL_WORDS.filter((w) => w.pos === 'noun' && notSpecialNoun(w))
 
 export const PERSON_NOUNS: Word[] = ALL_WORDS.filter((w) => w.nounClass === 'person' || w.nounClass === 'family')
 /** Люди для сер-профессий: без собирательных — «Она — семья», «Сестра — семья»
@@ -86,7 +98,7 @@ export const PERSON_NOUNS: Word[] = ALL_WORDS.filter((w) => w.nounClass === 'per
 export const PROF_NOUNS: Word[] = PERSON_NOUNS.filter((w) => w.id !== 'n-familia')
 export const THING_NOUNS: Word[] = ALL_WORDS.filter(
   (w) =>
-    !CALENDAR_NOUN_IDS.has(w.id) &&
+    notSpecialNoun(w) &&
     (w.nounClass === 'thing' || w.nounClass === 'food' || w.nounClass === 'drink' || w.nounClass === 'abstract' || w.nounClass === 'language'),
 )
 export const PLACE_NOUNS: Word[] = ALL_WORDS.filter((w) => w.nounClass === 'place')
@@ -174,6 +186,48 @@ const MONEY_NOUNS: Word[] = ['n-peso', 'n-dolar'].map(getWord)
 
 /** Существительные времени (hace dos años) */
 export const TIME_NOUNS: Word[] = ['n-ano', 'n-mes', 'n-dia', 'n-semana', 'n-hora', 'n-minuto'].map(getWord)
+
+// ============================================================
+// ПОГОДА (урок 38)
+// ============================================================
+
+/** Состояния «hace + …»: жарко/холодно/ветрено/солнечно/прохладно */
+const WEATHER_HACE: Word[] = ['n-calor', 'n-frio', 'n-viento', 'n-sol', 'n-fresco'].map(getWord)
+
+/** Русские безличные состояния: hace calor → «Жарко» */
+const WEATHER_HACE_RU: Record<string, string> = {
+  'n-calor': 'жарко',
+  'n-frio': 'холодно',
+  'n-viento': 'ветрено',
+  'n-sol': 'солнечно',
+  'n-fresco': 'прохладно',
+}
+
+/** Небо: облачно/ясно (estar + прилагательное, безлично) */
+const WEATHER_SKY: Word[] = ['a-nublado', 'a-despejado'].map(getWord)
+
+/** Русские состояния неба: está nublado → «Облачно» */
+const WEATHER_SKY_RU: Record<string, string> = {
+  'a-nublado': 'Облачно',
+  'a-despejado': 'Ясно',
+}
+
+/** Осадки: llueve / nieva */
+const WEATHER_PRECIP: Word[] = ['v-llover', 'v-nevar'].map(getWord)
+
+/** Русские осадки: llueve → «Идёт дождь» */
+const WEATHER_PRECIP_RU: Record<string, { aff: string; neg: string }> = {
+  'v-llover': { aff: 'идёт дождь', neg: 'дождя нет' },
+  'v-nevar': { aff: 'идёт снег', neg: 'снега нет' },
+}
+
+/** Температуры (0–40): «Hace veinte grados» — реальная погода,
+ *  десятки 50+ и cien для температуры не нужны */
+const WEATHER_TEMPS: Word[] = [
+  getWord('num-cero'),
+  getWord('num-uno'),
+  ...NUMBERS_ALL.filter((n) => !['num-cincuenta', 'num-sesenta', 'num-setenta', 'num-ochenta', 'num-noventa', 'num-cien'].includes(n.id)),
+]
 
 /** Наречия перед глаголом, допускающие «no + наречие»: только siempre
  *  («No siempre trabajo» = «не всегда работаю») — см. collocations.ts */
@@ -428,10 +482,13 @@ export function npRuAcc(fill: Fill, role: string, articleHint = false): string {
 }
 
 /**
- * Испанская форма числа ПЕРЕД существительным: veintiuno → veintiún (м.р.)/
- * veintiuna (ж.р.) — апокопа, как uno → un. Остальные числа неизменны.
+ * Испанская форма числа ПЕРЕД существительным: uno → un (м.р.)/una (ж.р.),
+ * veintiuno → veintiún (м.р.)/veintiuna (ж.р.) — апокопа (исп. apócope).
+ * Остальные числа перед существительным не меняются.
  */
 function numEs(num: Word, noun: Word): string {
+  // uno/veintiuno → apócope перед м.р. ед.ч.: «un grado», «veintiún grados»
+  if (num.id === 'num-uno') return noun.gender === 'f' ? 'una' : 'un'
   if (num.id === 'num-veintiuno') return noun.gender === 'f' ? 'veintiuna' : 'veintiún'
   return num.es
 }
@@ -1945,6 +2002,132 @@ export const TEMPLATES: Template[] = [
   },
 
   // ==========================================================
+  // ПОГОДА (урок 38): безличные фразы — «hace frío», «llueve»
+  // ==========================================================
+  {
+    // «¿Qué tiempo hace?» — главный вопрос о погоде. Испанский «hace»
+    // (hacer) — дословно «что время делает?», русская фраза без глагола
+    id: 't-qw-que-tiempo',
+    lesson: 38,
+    group: 'погода',
+    // погода открывается уроком 38 (n-clima), а не сразу после «времени»
+    requires: ['n-clima', 'v-hacer', 'n-tiempo'],
+    questionWord: getWord('qw-que'),
+    units: [],
+    variants: ['qw'],
+    render: () => '¿Qué tiempo hace?',
+    ru: () => 'Какая погода?',
+  },
+  {
+    // «Hace calor / frío / viento / sol / fresco» — безлично:
+    // по-испански «делает» погоду (hacer), по-русски — наречие на -о
+    id: 't-hace-clima',
+    lesson: 38,
+    group: 'погода',
+    requires: ['n-calor'],
+    units: [{ kind: 'free', role: 'wx', words: WEATHER_HACE }],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const wx = fill.wx as Word
+      const core = kind === 'neg' ? `No hace ${wx.es}` : `Hace ${wx.es}`
+      return kind === 'yesno' ? `¿${core}?` : core
+    },
+    ru: (fill, kind) => {
+      const wx = fill.wx as Word
+      const ru = WEATHER_HACE_RU[wx.id] ?? wx.ru[0] ?? ''
+      const core = kind === 'neg' ? `Не ${ru}` : capitalize(ru)
+      return kind === 'yesno' ? `${core}?` : core
+    },
+  },
+  {
+    // «Hace buen / mal tiempo» — самая частая оценка погоды.
+    // Ось — buen/mal (a-bueno/a-malo из урока 13), сам «tiempo» фиксирован:
+    // apócopa bueno → buen перед м.р. ед.ч. («buen tiempo»)
+    id: 't-tiempo-bueno',
+    lesson: 38,
+    group: 'погода',
+    requires: ['n-clima', 'v-hacer'],
+    units: [{ kind: 'free', role: 'wx', words: ['a-bueno', 'a-malo'].map(getWord) }],
+    variants: ['aff', 'yesno'],
+    render: (fill, kind) => {
+      const wx = fill.wx as Word
+      const core = `Hace ${wx.id === 'a-bueno' ? 'buen' : 'mal'} tiempo`
+      return kind === 'yesno' ? `¿${core}?` : core
+    },
+    ru: (fill, kind) => {
+      const wx = fill.wx as Word
+      const ru = wx.id === 'a-bueno' ? 'Хорошая погода' : 'Плохая погода'
+      return kind === 'yesno' ? `${ru}?` : ru
+    },
+  },
+  {
+    // «Está nublado / despejado» — небо (безлично): estar + прилагательное
+    id: 't-esta-nublado',
+    lesson: 38,
+    group: 'погода',
+    requires: ['v-estar', 'a-nublado'],
+    units: [{ kind: 'free', role: 'sky', words: WEATHER_SKY }],
+    variants: ['aff', 'yesno'],
+    render: (fill, kind) => {
+      const sky = fill.sky as Word
+      const core = kind === 'yesno' ? `¿Está ${sky.adj!.m}?` : `Está ${sky.adj!.m}`
+      return core
+    },
+    ru: (fill, kind) => {
+      const sky = fill.sky as Word
+      const ru = WEATHER_SKY_RU[sky.id] ?? sky.ru[0] ?? ''
+      return kind === 'yesno' ? `${ru}?` : ru
+    },
+  },
+  {
+    // «Llueve / Nieva» — осадки: безличные глаголы, только 3-е лицо.
+    // Русский тоже безличный: «идёт дождь», отрицание — «дождя нет»
+    id: 't-llueve-nieva',
+    lesson: 38,
+    group: 'погода',
+    requires: ['v-llover'],
+    units: [{ kind: 'free', role: 'v', words: WEATHER_PRECIP }],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const v = fill.v as Word
+      const form = v.verb!.forms['3s']
+      if (kind === 'neg') return `No ${form}`
+      if (kind === 'yesno') return `¿${capitalize(form)}?`
+      return capitalize(form)
+    },
+    ru: (fill, kind) => {
+      const v = fill.v as Word
+      const ru = WEATHER_PRECIP_RU[v.id] ?? { aff: v.ru[0] ?? '', neg: v.ru[0] ?? '' }
+      if (kind === 'neg') return capitalize(ru.neg)
+      if (kind === 'yesno') return `${capitalize(ru.aff)}?`
+      return capitalize(ru.aff)
+    },
+  },
+  {
+    // «Hace veinte grados» — температура (числа из урока 34).
+    // Русское согласование: двадцать один градус / два градуса / двадцать градусов
+    id: 't-hace-grados',
+    lesson: 38,
+    group: 'погода',
+    requires: ['n-grado'],
+    units: [{ kind: 'free', role: 'num', words: WEATHER_TEMPS }],
+    variants: ['aff', 'yesno'],
+    render: (fill, kind) => {
+      const num = fill.num as Word
+      const grado = getWord('n-grado')
+      // «Hace un grado» — при uno существительное в ед.ч. (0 и 2+ — мн.ч.)
+      const nounForm = num.id === 'num-uno' ? grado.es : grado.nounPlural
+      const core = `Hace ${numEs(num, grado)} ${nounForm}`
+      return kind === 'yesno' ? `¿${core}?` : core
+    },
+    ru: (fill, kind) => {
+      const num = fill.num as Word
+      const core = capitalize(ruNumPhrase(num, getWord('n-grado')))
+      return kind === 'yesno' ? `${core}?` : core
+    },
+  },
+
+  // ==========================================================
   // ВОПРОСЫ С ВОПРОСИТЕЛЬНЫМИ СЛОВАМИ
   // ==========================================================
   // pagar исключён: «¿Qué pagas?» без дополнения не звучит
@@ -2008,7 +2191,7 @@ export const TEMPLATES: Template[] = [
       {
         kind: 'np',
         role: 'o',
-        nouns: ALL_WORDS.filter((w) => !CALENDAR_NOUN_IDS.has(w.id) && (w.nounClass === 'thing' || w.nounClass === 'abstract')),
+        nouns: ALL_WORDS.filter((w) => notSpecialNoun(w) && (w.nounClass === 'thing' || w.nounClass === 'abstract')),
         number: 'sg',
         detSet: 'subject',
         bareAuto: false,

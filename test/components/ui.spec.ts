@@ -2,7 +2,7 @@
 // test/components/ui.spec.ts — рендер ключевых компонентов.
 // ============================================================
 
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import WordCard from '../../app/components/WordCard.vue'
 import StatRing from '../../app/components/StatRing.vue'
@@ -222,7 +222,7 @@ describe('Flashcard — карточка «Повторения»', () => {
     expect(w.text()).toContain('casa')
     expect(w.text()).toContain('дом')
     expect(w.text()).toContain('Знаю')
-    expect(w.text()).toContain('Не помню')
+    expect(w.text()).toContain('Учить ещё')
   })
 
   it('подсказки в скобках на лице — серым («Вы (вежл.)»)', () => {
@@ -233,14 +233,94 @@ describe('Flashcard — карточка «Повторения»', () => {
     expect(hint!.classes()).toContain('text-base-content/50')
   })
 
-  it('самооценка: «Не помню» → rate(false), «Знаю» → rate(true)', async () => {
+  it('самооценка: «Учить ещё» → rate(false), «Знаю» → rate(true)', async () => {
+    vi.useFakeTimers()
     const w = mount(Flashcard, { props: { word: getWord('n-casa') } })
     await w.find('[role="button"]').trigger('click')
     const findBtn = (txt: string) => w.findAll('button').find((b) => b.text().includes(txt))!
-    await findBtn('Не помню').trigger('click')
+    await findBtn('Учить ещё').trigger('click')
+    vi.advanceTimersByTime(200)
     expect(w.emitted('rate')![0]).toEqual([false])
-    await findBtn('Знаю').trigger('click')
-    expect(w.emitted('rate')![1]).toEqual([true])
+    await findBtn('Знаю').trigger('click') // rated уже true — второго emit нет (защита от двойной оценки)
+    expect(w.emitted('rate')!.length).toBe(1)
+    vi.useRealTimers()
+  })
+
+  // Свайп: до порога — возврат, за порогом — оценка.
+  // Влево — «Знаю» (rate(true)), вправо — «Учить ещё» (rate(false)).
+  const SWIPE = 120 // дальше порога 80px
+  async function swipeTo(wrapper: ReturnType<typeof mount>, dx: number) {
+    const card = wrapper.find('.touch-pan-y')
+    await card.trigger('pointerdown', { pointerId: 1, clientX: 200, clientY: 200 })
+    await card.trigger('pointermove', { pointerId: 1, clientX: 200 + dx, clientY: 200 })
+    await card.trigger('pointerup', { pointerId: 1, clientX: 200 + dx, clientY: 200 })
+  }
+
+  it('свайп влево за порог — «Знаю» (rate(true)), карточка улетает', async () => {
+    vi.useFakeTimers()
+    const w = mount(Flashcard, { props: { word: getWord('n-casa') } })
+    await w.find('[role="button"]').trigger('click')
+    await swipeTo(w, -SWIPE)
+    // улёт длится 170 мс — оценка приходит таймером
+    vi.advanceTimersByTime(200)
+    expect(w.emitted('rate')![0]).toEqual([true])
+    vi.useRealTimers()
+  })
+
+  it('свайп вправо за порог — «Учить ещё» (rate(false))', async () => {
+    vi.useFakeTimers()
+    const w = mount(Flashcard, { props: { word: getWord('n-casa') } })
+    await w.find('[role="button"]').trigger('click')
+    await swipeTo(w, SWIPE)
+    vi.advanceTimersByTime(200)
+    expect(w.emitted('rate')![0]).toEqual([false])
+    vi.useRealTimers()
+  })
+
+  it('короткий свайп меньше порога — оценка не ставится', async () => {
+    const w = mount(Flashcard, { props: { word: getWord('n-casa') } })
+    await w.find('[role="button"]').trigger('click')
+    await swipeTo(w, -40)
+    expect(w.emitted('rate')).toBeUndefined()
+  })
+
+  it('вертикальный жест — это скролл, а не листание (оценки нет)', async () => {
+    const w = mount(Flashcard, { props: { word: getWord('n-casa') } })
+    await w.find('[role="button"]').trigger('click')
+    const card = w.find('.touch-pan-y')
+    await card.trigger('pointerdown', { pointerId: 1, clientX: 200, clientY: 200 })
+    await card.trigger('pointermove', { pointerId: 1, clientX: 205, clientY: 320 })
+    await card.trigger('pointermove', { pointerId: 1, clientX: 60, clientY: 620 })
+    await card.trigger('pointerup', { pointerId: 1 })
+    expect(w.emitted('rate')).toBeUndefined()
+  })
+
+  it('до переворота листание отключено (сначала вспомнить, потом оценить)', async () => {
+    const w = mount(Flashcard, { props: { word: getWord('n-casa') } })
+    // Лицевая сторона без обработчиков свайпа — жесты не оцениваются
+    const front = w.find('[role="button"]')
+    await front.trigger('pointerdown', { pointerId: 1, clientX: 200, clientY: 200 })
+    await front.trigger('pointermove', { pointerId: 1, clientX: 200 - SWIPE, clientY: 200 })
+    await front.trigger('pointerup', { pointerId: 1 })
+    expect(w.emitted('rate')).toBeUndefined()
+  })
+
+  it('клавиши: ← «Знаю», → «Учить ещё»', async () => {
+    vi.useFakeTimers()
+    // В приложении карточка пересоздаётся после оценки (:key="seq"),
+    // поэтому для каждой клавиши — свежий монтаж
+    const w1 = mount(Flashcard, { props: { word: getWord('n-casa') } })
+    await w1.find('[role="button"]').trigger('click')
+    await w1.find('.touch-pan-y').trigger('keydown', { key: 'ArrowLeft' })
+    vi.advanceTimersByTime(200)
+    expect(w1.emitted('rate')![0]).toEqual([true])
+
+    const w2 = mount(Flashcard, { props: { word: getWord('n-casa') } })
+    await w2.find('[role="button"]').trigger('click')
+    await w2.find('.touch-pan-y').trigger('keydown', { key: 'ArrowRight' })
+    vi.advanceTimersByTime(200)
+    expect(w2.emitted('rate')![0]).toEqual([false])
+    vi.useRealTimers()
   })
 })
 

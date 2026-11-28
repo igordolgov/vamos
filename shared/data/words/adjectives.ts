@@ -62,4 +62,13 @@ export const ADJECTIVES: Word[] = [
   a('a-famoso', 'famoso', ['знаменитый'], 16, regA('famoso')),
   a('a-dulce', 'dulce', ['сладкий'], 16, invA('dulce', 'dulces')),
   a('a-delicioso', 'delicioso', ['очень вкусный'], 16, regA('delicioso')),
+
+  // Урок 38: погода — «Está nublado / Está despejado» (безлично, о небе).
+  // В общие пулы прилагательных не попадают: ADJ_NOUN_CLASSES в collocations
+  a('a-nublado', 'nublado', ['облачный'], 38, regA('nublado'), false, {
+    ruHint: 'Está nublado — Облачно (небо в облаках)',
+  }),
+  a('a-despejado', 'despejado', ['ясный'], 38, regA('despejado'), false, {
+    ruHint: 'Está despejado — Ясно (небо без облаков)',
+  }),
 ]

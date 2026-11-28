@@ -375,4 +375,22 @@ export const VERBS: Word[] = [
     ruInf: 'стоить',
     ruForms: ['стою', 'стоишь', 'стоит', 'стоим', 'стоите', 'стоят'],
   }, { ruHint: 'o → ue: cuesta. «¿Cuánto cuesta?» — Сколько стоит?' }),
+
+  // Урок 38: погода — безличные глаголы: в речи ТОЛЬКО 3-е лицо ед.ч.
+  // (llueve — идёт дождь, nieva — идёт снег). Русский тоже безличный:
+  // «идёт дождь» — лица не меняются, поэтому ruForms даны от «идти»
+  // для карточки слова, но в шаблонах глагол личных пулов не участвует
+  v('v-llover', 'llover', ['идти (о дожде)'], 38, {
+    forms: forms(['lluevo', 'llueves', 'llueve', 'llovemos', 'llovéis', 'llueven']),
+    transitive: false,
+    ruInf: 'идти (о дожде)',
+    ruForms: ['иду', 'идёшь', 'идёт', 'идём', 'идёте', 'идут'],
+  }, { ruHint: 'o → ue: llueve. «Llueve» — идёт дождь (только 3-е лицо)' }),
+
+  v('v-nevar', 'nevar', ['идти (о снеге)'], 38, {
+    forms: forms(['nievo', 'nievas', 'nieva', 'nevamos', 'neváis', 'nievan']),
+    transitive: false,
+    ruInf: 'идти (о снеге)',
+    ruForms: ['иду', 'идёшь', 'идёт', 'идём', 'идёте', 'идут'],
+  }, { ruHint: 'e → ie: nieva. «Nieva» — идёт снег (только 3-е лицо)' }),
 ]

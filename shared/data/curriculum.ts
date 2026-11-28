@@ -189,4 +189,11 @@ export const LESSON_WORDS: string[][] = [
   [
     'v-costar', 'n-peso', 'n-dolar',
   ],
+  // 38. Погода: ¿Qué tiempo hace? — Hace frío, llueve, está nublado
+  [
+    'n-clima', 'n-calor', 'n-frio', 'n-sol', 'n-viento', 'n-fresco',
+    'n-lluvia', 'n-nieve', 'n-nube', 'n-grado',
+    'v-llover', 'v-nevar',
+    'a-nublado', 'a-despejado',
+  ],
 ]
