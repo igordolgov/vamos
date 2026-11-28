@@ -72,42 +72,44 @@ const recentBadges = computed(() => {
 </script>
 
 <template lang="pug">
-// Приветствие и кнопка продолжения
-section.hero.bg-base-100.rounded-2xl.shadow-sm.border.border-base-300.mb-2
-  .hero-content.p-3.w-full.text-left.justify-between.flex-col(class="sm:p-4 lg:flex-row lg:items-center lg:gap-6")
-    .flex-1
-      h1.font-bold.text-primary(class="text-2xl sm:text-3xl") {{ t('dash.greeting') }}
-      p.mt-1(class="text-base-content/60")
-        | {{ t('dash.stats.wordsTotal', { n: WORD_COUNT }) }} ·
-        | {{ t('dash.stats.phrasesTotal', { n: phrases.total.toLocaleString('ru-RU') }) }}
-      // Личный счётчик: сколько фраз ТЫ уже можешь сказать от выученных слов.
-      // Скрывается до первой выученной фразы — «0 фраз» не мотивирует
-      p(class="mt-0.5 font-semibold text-secondary" v-if="phrases.known > 0")
-        | {{ t('dash.stats.phrasesYou', { n: phrasesYou, w: phrasesYouWord }) }}
-      NuxtLink.btn.btn-primary.mt-1.btn-sm(class="lg:btn-md" :to="`/lessons/${nextLesson.number}`") {{ t('dash.continue') }}
+div(class="lg:gap-2 lg:grid lg:grid-cols-2")
+  // Приветствие и кнопка продолжения
+  section.hero.bg-base-100.rounded-2xl.shadow-sm.border.border-base-300.mb-2
+    .hero-content.p-3.w-full.text-left.justify-between.flex-col(class="lg:flex-row lg:items-center lg:gap-6 sm:p-4")
+      .flex-1
+        h1.font-bold.text-primary(class="text-2xl sm:text-3xl") {{ t('dash.greeting') }}
+        p.mt-1(class="text-base-content/60")
+          | {{ t('dash.stats.wordsTotal', { n: WORD_COUNT }) }} ·
+          | {{ t('dash.stats.phrasesTotal', { n: phrases.total.toLocaleString('ru-RU') }) }}
+        // Личный счётчик: сколько фраз ТЫ уже можешь сказать от выученных слов.
+        // Скрывается до первой выученной фразы — «0 фраз» не мотивирует
+        p(class="mt-0.5 font-semibold text-secondary" v-if="phrases.known > 0")
+          | {{ t('dash.stats.phrasesYou', { n: phrasesYou, w: phrasesYouWord }) }}
+        NuxtLink.btn.btn-primary.mt-1.btn-sm(class="lg:btn-md" :to="`/lessons/${nextLesson.number}`") {{ t('dash.continue') }}
 
-    .flex.gap-3.mt-2(class="lg:mt-0")
-      // Серия дней: бейдж появляется СО ВТОРОГО дня подряд —
-      // «1 день подряд» на первый день выглядит странно
-      StreakWidget(v-if="streak >= 2" :streak="streak")
+      .flex.gap-3.mt-2(class="lg:mt-0")
+        // Серия дней: бейдж появляется СО ВТОРОГО дня подряд —
+        // «1 день подряд» на первый день выглядит странно
+        StreakWidget(v-if="streak >= 2" :streak="streak")
 
-// Повторение: слова «в процессе» — карточка только когда есть что повторять
-NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.block(to="/practice" v-if="reviewCount > 0")
-  .card-body(class="p-3 sm:p-4 flex-row items-center justify-between gap-2")
-    h2.card-title.text-base 📌 {{ t('dash.review', { n: reviewCount, w: reviewWord }) }}
-    span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
+  div(class="lg:items-center lg:content-start lg:grid lg:grid-cols-1")
+    // Повторение: слова «в процессе» — карточка только когда есть что повторять
+    NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.block(to="/practice" v-if="reviewCount > 0")
+      .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4")
+        h2.card-title.text-sm {{ t('dash.review', { n: reviewCount, w: reviewWord }) }}
+        span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
 
-// Карточки «Повторения» (SRS): к показу сегодня — просроченные и новые
-NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.block(to="/review" v-if="srsDue > 0")
-  .card-body(class="p-3 sm:p-4 flex-row items-center justify-between gap-2")
-    h2.card-title.text-base 🔁 {{ t('dash.srsDue', { n: srsDue }) }}
-    span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
+    // Карточки «Повторения» (SRS): к показу сегодня — просроченные и новые
+    NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.block(to="/review" v-if="srsDue > 0")
+      .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4")
+        h2.card-title.text-sm {{ t('dash.srsDue', { n: srsDue }) }}
+        span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
 
 // Статистика: кольца (на десктопе — все 11 в один ряд)
 section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2
   .card-body(class="p-3 sm:p-4")
     h2.card-title.text-lg {{ t('dash.progressByPos') }}
-    .grid.grid-cols-3(class="sm:grid-cols-6 lg:grid-cols-11 gap-x-2 gap-y-3 lg:gap-y-2 mt-1")
+    .grid.grid-cols-3(class="gap-x-2 gap-y-3 lg:gap-y-2 sm:grid-cols-6 lg:grid-cols-11 mt-1")
       StatRing(
         v-for="p in posProgress.slice(0, 12)"
         :key="p.pos"
@@ -122,7 +124,7 @@ section.mb-2
   .flex.items-center.justify-between.mb-1
     h2.text-lg.font-semibold {{ t('dash.opportunities') }}
     NuxtLink.btn.btn-ghost.btn-sm(to="/opportunities") {{ t('dash.opportunitiesMore') }}
-  .grid.grid-cols-1(class="md:grid-cols-3 gap-2")
+  .grid.grid-cols-1(class="gap-2 md:grid-cols-3")
     OpportunityCard(
       v-for="opp in opps"
       :key="opp.word.id"
@@ -136,7 +138,7 @@ section
   .flex.items-center.justify-between.mb-1
     h2.text-lg.font-semibold {{ t('dash.badges') }}
     NuxtLink.btn.btn-ghost.btn-sm(to="/achievements") {{ t('dash.badgesAll') }}
-  .grid.grid-cols-2(class="sm:grid-cols-4 gap-2")
+  .grid.grid-cols-2(class="gap-2 sm:grid-cols-4")
     BadgeCard(
       v-for="a in recentBadges"
       :key="a.id"

@@ -47,7 +47,7 @@ div
     @click="flip()"
     @keydown.enter="flip()"
   )
-    .card-body.items-center.justify-center(class="p-4 gap-1")
+    .card-body.items-center.justify-center(class="gap-1 p-4")
       p(class="text-sm text-base-content/60") {{ t('review.front') }}
       h2.font-bold.text-base-content(class="text-3xl sm:text-4xl")
         span(
@@ -58,12 +58,12 @@ div
       p.mt-2(class="text-xs text-base-content/40") {{ t('review.flip') }}
 
   // Оборот: испанское слово, озвучка и полный перевод
-  .card.bg-base-100.shadow-lg.border.w-full(
+  .card.items-center.justify-center.bg-base-100.shadow-lg.border.w-full(
     v-else
-    class="min-h-44 border-primary/40"
+    class="border-primary/40 min-h-44"
   )
-    .card-body.items-center.justify-center(class="p-4 gap-1")
-      .flex.items-center.gap-2
+    .card-body.items-center.justify-center(class="gap-1 p-4")
+      .flex.items-center.justify-center.gap-2
         h2.font-bold.text-primary(class="text-3xl sm:text-4xl") {{ word.es }}
         SpeakButton(:text="word.es")
       p.font-medium(class="text-base-content/80") {{ word.ru.join(', ') }}

@@ -332,7 +332,7 @@ div.mb-2(v-if="mode === 'menu'")
   // Плитки показываются не все сразу, а шаг за шагом — верное слово
   // среди похожих (вопросительные с вопросительными, формы глагола
   // с формами того же глагола)
-  .flex.flex-col.items-center.gap-1.mt-1.mb-2(v-if="hasMaterial" class="mx-auto max-w-2xl")
+  .flex.flex-col.items-center.gap-1.mt-3.mb-2(v-if="hasMaterial" class="mx-auto max-w-2xl")
     label.flex.items-center.gap-2.cursor-pointer.select-none
       input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="stagedBuild" @change="toggleStaged($event)")
       span.text-sm.font-medium {{ t('practice.staged') }}
@@ -358,7 +358,7 @@ div.mb-2(v-if="mode === 'menu'")
       // В поэтапном режиме не показывается — там цвет выключен всегда
       label.flex.items-center.cursor-pointer.select-none(
         v-if="!stagedBuild"
-        class="shrink-0 h-7 px-1"
+        class="px-1 h-7 shrink-0"
         :title="t('practice.colorTilesHint')"
       )
         span.text-base(class="mr-0.5" aria-hidden="true") 🎨

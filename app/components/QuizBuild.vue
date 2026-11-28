@@ -409,7 +409,7 @@ const hintParts = computed(() => splitRuPrompt(props.hint ?? ''))
     // однозначная; иначе — общий разбор шаблона (почему путают +
     // лайфхак + пример)
     .w-full(v-if="revealed && !isCorrect")
-      .rounded-xl.text-left(class="p-2 bg-warning/10 border border-warning/30")
+      .rounded-xl.text-left(class="bg-warning/10 p-2 border border-warning/30")
         p.text-sm(class="leading-snug" v-if="focusHint")
           | 🎯 {{ focusHint }}
         template(v-else-if="tip")
@@ -435,7 +435,7 @@ const hintParts = computed(() => splitRuPrompt(props.hint ?? ''))
     // после проверки плитки перекрашиваются в зелёный/красный фидбека
     .flex.flex-wrap.justify-center(
       v-if="colorOn && !revealed"
-      class="w-full pt-1 gap-x-3 gap-y-0.5 text-xs text-base-content/60 select-none"
+      class="gap-x-3 gap-y-0.5 pt-1 w-full text-xs text-base-content/60 select-none"
     )
       span.flex.items-center.gap-1(v-for="c in LEGEND" :key="c.key")
         span.inline-block.rounded-full.border(class="w-2.5 h-2.5" :class="c.cls" aria-hidden="true")
