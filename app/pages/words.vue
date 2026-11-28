@@ -23,7 +23,7 @@ onMounted(() => {
 const search = ref('')
 const posFilter = ref<PartOfSpeech | 'all'>('all')
 
-// Показываем словарь порциями: все 313 карточек сразу тяжёлые
+// Показываем словарь порциями: все 382 карточки сразу тяжёлые
 // для мобильного рендера — остальные открываются по «Показать ещё»
 const WORDS_PAGE = 60
 const limit = ref(WORDS_PAGE)
