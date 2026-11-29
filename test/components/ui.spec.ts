@@ -647,10 +647,10 @@ describe('QuizBuild — сборка фразы из плиток', () => {
     const colored = wrapper.findAll('.word-tile--verb, .word-tile--noun, .word-tile--pronoun, .word-tile--adverb, .word-tile--prep')
     expect(colored).toHaveLength(0)
     expect(wrapper.text()).not.toContain('предлог/артикль')
-    // собранная плитка — базовая btn-primary, без цветового класса
+    // собранная плитка — нейтрально серая (.word-tile--plain), без цветового класса
     await tileBtn(wrapper, 'quiero').trigger('click')
     const built = wrapper.find('[aria-label="Собранная фраза"] button')
-    expect(built.classes()).toContain('btn-primary')
+    expect(built.classes()).toContain('word-tile--plain')
   })
 
   it('поэтапный режим — плитки ВСЕГДА одного цвета (цвет не выдаёт верное слово)', async () => {
@@ -673,10 +673,10 @@ describe('QuizBuild — сборка фразы из плиток', () => {
     expect(colored).toHaveLength(0)
     // легенды в поэтапном режиме нет — цвет не используется
     expect(wrapper.text()).not.toContain('предлог/артикль')
-    // собранная плитка тоже нецветная (btn-primary)
+    // собранная плитка тоже нецветная (нейтрально серая word-tile--plain)
     await tileBtn(wrapper, 'yo').trigger('click')
     const built = wrapper.find('[aria-label="Собранная фраза"] button')
-    expect(built.classes()).toContain('btn-primary')
+    expect(built.classes()).toContain('word-tile--plain')
     expect(built.classes()).not.toContain('word-tile--pronoun')
   })
 

@@ -415,6 +415,17 @@ body {
   border-color: rgba(107, 114, 128, 0.42);
 }
 
+/* Нейтральная плитка собранной фразы: слова без ролевой окраски
+   (прилагательные, числительные, вопросительные слова) — серые,
+   как предлоги/артикли, а не терракотовый btn-primary (просьба
+   пользователя: розовые карточки спорят со спокойной палитрой).
+   Тот же серый семейства — контраст текста сохраняется в обеих темах */
+.word-tile--plain {
+  background: rgba(107, 114, 128, 0.1);
+  color: #4b5563;
+  border-color: rgba(107, 114, 128, 0.42);
+}
+
 .word-tile--pronoun {
   background: rgba(217, 119, 6, 0.12);
   color: #92400e;
@@ -440,6 +451,12 @@ body {
 }
 
 [data-theme='vamos-dark'] .word-tile--prep {
+  background: rgba(156, 163, 175, 0.14);
+  color: #d1d5db;
+  border-color: rgba(156, 163, 175, 0.5);
+}
+
+[data-theme='vamos-dark'] .word-tile--plain {
   background: rgba(156, 163, 175, 0.14);
   color: #d1d5db;
   border-color: rgba(156, 163, 175, 0.5);

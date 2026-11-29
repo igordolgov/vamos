@@ -87,15 +87,25 @@ describe('Сценарные шаблоны кафе/магазина', () => {
     })
   })
 
-  it('Pido un menú — pedir (e→i) в заказе', () => {
+  it('Pido un menú — pedir (e→i) в заказе; «меню» — с.р. в подсказке', () => {
     expect(phrase('t-cafe-pido', orderFill('n-menu', 'd-un'))).toEqual({
       es: 'Pido un menú',
-      ru: 'Я заказываю (какой-то) меню',
+      ru: 'Я заказываю (какое-то) меню',
     })
     expect(phrase('t-cafe-pido', orderFill('n-cafe', 'd-un'), 'neg')).toEqual({
       es: 'No pido un café',
       ru: 'Я не заказываю (какой-то) кофе',
     })
+  })
+
+  it('подсказка согласуется с русским родом, не с испанским: un menú → «(какое-то)»', () => {
+    // el menú — м.р. в испанском, но «меню» — с.р. по-русски:
+    // «Хочешь (какое-то) меню?», не «(какой-то)»
+    expect(phrase('t-cafe-quiero', orderFill('n-menu', 'd-un'), 'yesno')).toEqual({
+      es: '¿Quieres un menú?',
+      ru: 'Хочешь (какое-то) меню?',
+    })
+    expect(getWord('n-menu').ruGender).toBe('n')
   })
 
   it('¿Tiene agua? — вопрос без артикля, «У вас есть …?»', () => {

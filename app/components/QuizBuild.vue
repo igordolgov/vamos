@@ -254,13 +254,15 @@ const builtWords = computed<string[]>(() =>
 const built = computed(() => builtWords.value.join(' '))
 
 /** Класс плитки в собранной фразе (та же пилюля): до проверки —
- *  цвет по роли слова (глагол красный, сущ. синее…; без роли —
- *  базовая btn-primary); после НЕверной проверки — подсветка позиций:
+ *  цвет по роли слова (глагол красный, сущ. синее…); слова без
+ *  роли (прилагательные, числительные, вопросительные) — нейтрально
+ *  серые (.word-tile--plain), а не терракотовый btn-primary;
+ *  после НЕверной проверки — подсветка позиций:
  *  зелёная плитка стоит на своём месте, красная — не на своём */
 function builtClass(pos: number): string {
   const word = builtWords.value[pos] ?? ''
   const base = `${TILE} word-tile`
-  if (!revealed.value) return `${base} ${posClass(word) || 'btn-primary'}`
+  if (!revealed.value) return `${base} ${posClass(word) || 'word-tile--plain'}`
   const expected = props.answerTiles[pos]?.toLowerCase()
   return `${base} ${word.toLowerCase() === expected ? 'btn-success' : 'btn-error'}`
 }
