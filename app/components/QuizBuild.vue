@@ -269,14 +269,16 @@ function builtClass(pos: number): string {
 
 /** Легенда цветного режима: какой цвет что обозначает. Показывается
  *  под кнопкой «Проверить», пока включён цветной режим (и не в
- *  поэтапном). Кружки — те же классы word-tile--*: цвета совпадают
- *  с плитками в обеих темах */
+ *  поэтапном). Кружки — СПЛОШНЫЕ залитые (.legend-dot--*):
+ *  полупрозрачные цвета плиток на кружке 10px почти не видны —
+ *  просьба пользователя «кружки более выраженные, заполненные».
+ *  Палитра совпадает с плитками в обеих темах */
 const LEGEND: Array<{ cls: string; key: string }> = [
-  { cls: 'word-tile--verb', key: 'practice.legendVerb' },
-  { cls: 'word-tile--noun', key: 'practice.legendNoun' },
-  { cls: 'word-tile--pronoun', key: 'practice.legendPronoun' },
-  { cls: 'word-tile--adverb', key: 'practice.legendAdverb' },
-  { cls: 'word-tile--prep', key: 'practice.legendPrep' },
+  { cls: 'legend-dot--verb', key: 'practice.legendVerb' },
+  { cls: 'legend-dot--noun', key: 'practice.legendNoun' },
+  { cls: 'legend-dot--pronoun', key: 'practice.legendPronoun' },
+  { cls: 'legend-dot--adverb', key: 'practice.legendAdverb' },
+  { cls: 'legend-dot--prep', key: 'practice.legendPrep' },
 ]
 
 /** Озвучка собранной фразы — в шапке сессии (practice.vue, speakBuilt) */
@@ -440,6 +442,6 @@ const hintParts = computed(() => splitRuPrompt(props.hint ?? ''))
       class="gap-x-3 gap-y-0.5 pt-1 w-full text-xs text-base-content/60 select-none"
     )
       span.flex.items-center.gap-1(v-for="c in LEGEND" :key="c.key")
-        span.inline-block.rounded-full.border(class="w-2.5 h-2.5" :class="c.cls" aria-hidden="true")
+        span.legend-dot(:class="c.cls" aria-hidden="true")
         | {{ t(c.key) }}
 </template>
