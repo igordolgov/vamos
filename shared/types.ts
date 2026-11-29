@@ -278,6 +278,9 @@ export interface Progress {
   srs?: Record<string, SrsCard>
   /** Суммарные счётчики ответов */
   answers: { correct: number; wrong: number }
+  /** Ответы за сегодня (для дневной цели): дата ISO + счётчик.
+   *  На следующий день сбрасывается; при слиянии — поздняя дата / максимум */
+  daily?: { date: string; count: number }
   /** Дни активности (ISO «2026-11-23») — для серии дней, храним последние ~400 */
   streakDates: string[]
   /** Достижения: id → когда получено */
@@ -295,6 +298,8 @@ export interface Progress {
      *  По умолчанию включена; в поэтапном режиме не действует
      *  (там все плитки одного цвета — иначе цвет выдаёт верное слово) */
     colorTiles?: boolean
+    /** Дневная цель: сколько ответов в день. Пусто — 20 (DEFAULT_DAILY_GOAL) */
+    dailyGoal?: number
   }
   updatedAt: number
 }

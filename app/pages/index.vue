@@ -16,12 +16,14 @@ import {
   inProgressWords,
 } from '#shared/stats'
 import { currentStreak } from '#shared/streak'
+import { dailyAnswers, dailyGoal } from '#shared/daily'
 import { srsDueCount } from '#shared/srs'
 import { WORD_COUNT } from '#shared/data/words'
 import { LESSONS } from '#shared/data/lessons'
 import { phrasesWord, pluralRu } from '#shared/i18n/plural'
 import { ACHIEVEMENTS } from '#shared/achievements'
 import StatRing from '~/components/StatRing.vue'
+import GoalRing from '~/components/GoalRing.vue'
 import StreakWidget from '~/components/StreakWidget.vue'
 import OpportunityCard from '~/components/OpportunityCard.vue'
 import BadgeCard from '~/components/BadgeCard.vue'
@@ -55,6 +57,12 @@ const reviewWord = computed(() => pluralRu(reviewCount.value, ['слово', 'с
 // карточки выученных слов)
 const srsDue = computed(() => srsDueCount(progress.value, Date.now()))
 
+// Дневная цель: ответов сегодня / цель (кольцо в приветствии).
+// Ответы = практика и карточки «Повторения» — см. shared/daily.ts
+const todayAnswers = computed(() => dailyAnswers(progress.value.daily))
+const goal = computed(() => dailyGoal(progress.value.settings))
+const goalDone = computed(() => todayAnswers.value >= goal.value)
+
 // Первый непройденный урок (кнопка «Продолжить учёбу»): первый урок,
 // где есть невыученные слова — а не всегда урок 1; если выучено всё,
 // ведём на последний (повторение)
@@ -87,7 +95,14 @@ div(class="lg:gap-2 lg:grid lg:grid-cols-2")
           | {{ t('dash.stats.phrasesYou', { n: phrasesYou, w: phrasesYouWord }) }}
         NuxtLink.btn.btn-primary.mt-1.btn-sm(class="lg:btn-md" :to="`/lessons/${nextLesson.number}`") {{ t('dash.continue') }}
 
-      .flex.gap-3.mt-2(class="lg:mt-0")
+      .flex.gap-3.mt-2(class="lg:mt-0 items-center")
+        // Дневная цель: кольцо «ответов сегодня / цель» — всегда видно
+        // (и на 0/20 — кольцо само мотивирует заняться сегодня)
+        GoalRing(
+          :count="todayAnswers"
+          :goal="goal"
+          :label="goalDone ? t('dash.goalDone') : t('dash.goal')"
+        )
         // Серия дней: бейдж появляется СО ВТОРОГО дня подряд —
         // «1 день подряд» на первый день выглядит странно
         StreakWidget(v-if="streak >= 2" :streak="streak")

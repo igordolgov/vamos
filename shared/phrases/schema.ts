@@ -146,6 +146,7 @@ export const PHRASE_GROUPS = [
   'наречия',
   'числа и время',
   'погода',
+  'кафе и магазин',
 ] as const
 
 export type PhraseGroup = (typeof PHRASE_GROUPS)[number]

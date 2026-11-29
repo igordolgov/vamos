@@ -84,12 +84,18 @@ export const WEATHER_NOUN_IDS: ReadonlySet<string> = new Set([
   'n-lluvia', 'n-nieve', 'n-nube', 'n-grado',
 ])
 
-/** Исключить слова погоды из общего пула (как календарные) */
+/** Сценарные слова (урок 39 «В кафе и магазине») ТОЛЬКО в своих шаблонах:
+ *  «Busco la cuenta», «Hay menú», «Tengo cuenta» — не генерируем;
+ *  cuenta живёт в фиксированной фразе «La cuenta, por favor»,
+ *  menú — в заказе «Quiero un menú», «¿Tiene menú?» */
+export const SCENARIO_NOUN_IDS: ReadonlySet<string> = new Set(['n-cuenta', 'n-menu'])
+
+/** Исключить слова погоды и сценарных уроков из общего пула (как календарные) */
 function notSpecialNoun(w: Word): boolean {
-  return !CALENDAR_NOUN_IDS.has(w.id) && !WEATHER_NOUN_IDS.has(w.id)
+  return !CALENDAR_NOUN_IDS.has(w.id) && !WEATHER_NOUN_IDS.has(w.id) && !SCENARIO_NOUN_IDS.has(w.id)
 }
 
-/** Общие существительные (без календарных и погодных): для шаблонов предметов и дополнений */
+/** Общие существительные (без календарных, погодных и сценарных): для шаблонов предметов и дополнений */
 export const GENERIC_NOUNS: Word[] = ALL_WORDS.filter((w) => w.pos === 'noun' && notSpecialNoun(w))
 
 export const PERSON_NOUNS: Word[] = ALL_WORDS.filter((w) => w.nounClass === 'person' || w.nounClass === 'family')
@@ -227,6 +233,19 @@ const WEATHER_TEMPS: Word[] = [
   getWord('num-cero'),
   getWord('num-uno'),
   ...NUMBERS_ALL.filter((n) => !['num-cincuenta', 'num-sesenta', 'num-setenta', 'num-ochenta', 'num-noventa', 'num-cien'].includes(n.id)),
+]
+
+// ============================================================
+// КАФЕ И МАГАЗИН (урок 39)
+// ============================================================
+
+/** Еда и напитки — заказ: «Quiero un café», «¿Tiene agua?».
+ *  Плюс menú из урока 39 («Quiero un menú» — комплексный обед).
+ *  Слова из НЕПРОЙДЕННЫХ уроков движок сам не берёт: перечисление
+ *  идёт только по выученному словарю */
+export const CAFE_ORDER_NOUNS: Word[] = [
+  ...ALL_WORDS.filter((w) => w.nounClass === 'food' || w.nounClass === 'drink'),
+  getWord('n-menu'),
 ]
 
 /** Наречия перед глаголом, допускающие «no + наречие»: только siempre
@@ -2125,6 +2144,110 @@ export const TEMPLATES: Template[] = [
       const core = capitalize(ruNumPhrase(num, getWord('n-grado')))
       return kind === 'yesno' ? `${core}?` : core
     },
+  },
+
+  // ==========================================================
+  // КАФЕ И МАГАЗИН (урок 39): сценарные фразы заказа
+  // ==========================================================
+  {
+    // «Quiero un café» — заказ в кафе/магазине. Подлежащего нет
+    // (как в io-шаблонах: Te doy… / Я даю…), в вопросе — «ты»:
+    // «¿Quieres un café?» — предложение. Артикль — только un/una
+    // (правило урока 5; el/la в заказе не звучит, «Quiero el café» — нет)
+    id: 't-cafe-quiero',
+    lesson: 39,
+    group: 'кафе и магазин',
+    requires: ['n-cuenta'],
+    units: [
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: CAFE_ORDER_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.indefinite,
+      },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const np = npEs(fill, 'o')
+      if (kind === 'neg') return `No quiero ${np}`
+      if (kind === 'yesno') return `¿Quieres ${np}?`
+      return `Quiero ${np}`
+    },
+    ru: (fill, kind) => {
+      // hint=true: в плитках обязателен un/una — промпт помечает «(какой-то)»
+      const np = npRuAcc(fill, 'o', true)
+      if (kind === 'neg') return `Я не хочу ${np}`
+      if (kind === 'yesno') return `Хочешь ${np}?`
+      return `Я хочу ${np}`
+    },
+  },
+  {
+    // «Pido un menú» — pedir (e→i: pido/pides) — глагол заказа.
+    // Как quiero: без подлежащего, в вопросе «ты», артикль un/una
+    id: 't-cafe-pido',
+    lesson: 39,
+    group: 'кафе и магазин',
+    requires: ['n-cuenta'],
+    units: [
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: CAFE_ORDER_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.indefinite,
+      },
+    ],
+    variants: ['aff', 'neg'],
+    render: (fill, kind) => {
+      const np = npEs(fill, 'o')
+      return kind === 'neg' ? `No pido ${np}` : `Pido ${np}`
+    },
+    ru: (fill, kind) => {
+      const np = npRuAcc(fill, 'o', true) // hint: un/una обязателен в плитках
+      return kind === 'neg' ? `Я не заказываю ${np}` : `Я заказываю ${np}`
+    },
+  },
+  {
+    // «¿Tiene agua?» — вопрос продавцу/официанту (usted): «У вас есть …?».
+    // Без артикля — только еда/напитки и menú (mass/order-words):
+    // un/el в перевод не видны — неоднозначность в сборке (см. gustar)
+    id: 't-cafe-tiene',
+    lesson: 39,
+    group: 'кафе и магазин',
+    requires: ['n-cuenta'],
+    units: [
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: CAFE_ORDER_NOUNS,
+        number: 'sg',
+        detSet: 'none',
+        bareAuto: false,
+        withAdj: false,
+      },
+    ],
+    variants: ['yesno'],
+    render: (fill) => `¿Tiene ${npEs(fill, 'o')}?`,
+    ru: (fill) => `У вас есть ${npRu(fill, 'o')}?`,
+  },
+  {
+    // «La cuenta, por favor» — фиксированная фраза (самая частая в кафе):
+    // по-русски тоже без глагола. Единственная фраза с cuenta
+    id: 't-cafe-cuenta',
+    lesson: 39,
+    group: 'кафе и магазин',
+    requires: ['n-cuenta'],
+    units: [],
+    variants: ['aff'],
+    render: () => 'La cuenta, por favor',
+    ru: () => 'Счёт, пожалуйста',
   },
 
   // ==========================================================

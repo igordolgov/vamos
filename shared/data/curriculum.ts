@@ -196,4 +196,9 @@ export const LESSON_WORDS: string[][] = [
     'v-llover', 'v-nevar',
     'a-nublado', 'a-despejado',
   ],
+  // 39. В кафе и магазине: Quiero un café, ¿Tiene…?, La cuenta por favor
+  // (сам заказ — еда/напитки из прошлых уроков: café, agua, pan…)
+  [
+    'n-cuenta', 'n-menu',
+  ],
 ]

@@ -16,6 +16,7 @@ import { evaluateAchievements, type Achievement } from '#shared/achievements'
 import { recordAnswer, starExercise, starWord, unstarWord, likePhrase, hidePhrase } from '#shared/practice'
 import type { Exercise } from '#shared/practice'
 import { touchStreak } from '#shared/streak'
+import { bumpDaily, dailyGoal } from '#shared/daily'
 import { srsReviewWord } from '#shared/srs'
 import { authHeaders } from './useAuth'
 
@@ -123,6 +124,16 @@ export function mergeProgress(local: Progress, remote: Progress): Progress {
     }
     merged.srs = srs
   }
+  // Дневная цель: у записи выигрывает более поздняя дата (продолжили
+  // на другом устройстве); при равных датах — максимум (ответы только растут)
+  const ld = local.daily
+  const rd = remote.daily
+  if (ld || rd) {
+    if (!ld) merged.daily = rd
+    else if (!rd) merged.daily = ld
+    else if (ld.date === rd.date) merged.daily = { date: ld.date, count: Math.max(ld.count, rd.count) }
+    else merged.daily = ld.date > rd.date ? ld : rd
+  }
   // Счётчики ответов: берём максимум (консервативно, без двойного счёта)
   merged.answers.correct = Math.max(local.answers.correct, remote.answers.correct)
   merged.answers.wrong = Math.max(local.answers.wrong, remote.answers.wrong)
@@ -189,13 +200,14 @@ export async function flushSync(): Promise<void> {
   }
 }
 
-/** Записать ответ на упражнение + streak; возвращает слова, ставшие выученными */
+/** Записать ответ на упражнение + streak + дневная цель; возвращает слова, ставшие выученными */
 export function applyAnswer(ex: Exercise, correct: boolean): Word[] {
   const now = Date.now()
   // recordAnswer мутирует прогресс — работаем на копии для реактивности
   const next: Progress = JSON.parse(JSON.stringify(progressState.value))
   const newly = recordAnswer(next, ex, correct, now)
   next.streakDates = touchStreak(next, new Date(now))
+  next.daily = bumpDaily(next.daily, new Date(now))
   next.updatedAt = now
   const achieved = evaluateAchievements(next, now)
   progressState.value = next
@@ -238,16 +250,17 @@ export function markAlreadyKnown(ex: Exercise): void {
 }
 
 /**
- * Самооценка карточки «Повторения» («Знаю» / «Не помню»):
+ * Самооценка карточки «Повторения» («Знаю» / «Учить ещё»):
  * двигает карточку по уровням интервального повторения
  * (см. shared/srs.ts). Счётчики ответов не меняются — оценка
- * субъективная; серия дней при этом продлевается.
+ * субъективная; серия дней и дневная цель при этом продлеваются.
  */
 export function applySrsReview(wordId: string, ok: boolean): void {
   const now = Date.now()
   const next: Progress = JSON.parse(JSON.stringify(progressState.value))
   next.srs = srsReviewWord(next.srs ?? {}, wordId, ok, now)
   next.streakDates = touchStreak(next, new Date(now))
+  next.daily = bumpDaily(next.daily, new Date(now))
   next.updatedAt = now
   progressState.value = next
   lsSet(next)
@@ -287,12 +300,14 @@ export function dislikeExercise(ex: Exercise): string | null {
 
 /** Сохранить настройки в прогресс (и синхронизировать) */
 export function setProgressSetting(
-  key: 'locale' | 'theme' | 'fontSize' | 'stagedBuild' | 'colorTiles',
-  value: string | boolean,
+  key: 'locale' | 'theme' | 'fontSize' | 'stagedBuild' | 'colorTiles' | 'dailyGoal',
+  value: string | boolean | number,
 ): void {
+  // dailyGoal приходит из select строкой/числом — храним числом
+  const stored = key === 'dailyGoal' ? Number(value) : value
   const next: Progress = {
     ...progressState.value,
-    settings: { ...progressState.value.settings, [key]: value as never },
+    settings: { ...progressState.value.settings, [key]: stored as never },
     updatedAt: Date.now(),
   }
   progressState.value = next

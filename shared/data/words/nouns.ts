@@ -340,4 +340,14 @@ export const NOUNS: Word[] = withRuMeta([
   n('n-grado', 'grado', 'm', 'grados', ['градус'], 38, 'abstract', {
     ruHint: 'Hace veinte grados — Двадцать (двадцати) градусов',
   }),
+
+  // ===== Урок 39: в кафе и магазине — Quiero un café, ¿Tiene…? =====
+  // Слова сценария ТОЛЬКО в своих шаблонах (SCENARIO_NOUN_IDS):
+  // «Busco la cuenta», «Hay menú» — не генерируем
+  n('n-cuenta', 'cuenta', 'f', 'cuentas', ['счёт'], 39, 'abstract', {
+    ruHint: 'La cuenta, por favor — Счёт, пожалуйста (в кафе и ресторане)',
+  }),
+  n('n-menu', 'menú', 'm', 'menús', ['меню'], 39, 'abstract', {
+    ruHint: 'El menú — меню. В Латинской Америке «menú» — также комплексный обед',
+  }),
 ])

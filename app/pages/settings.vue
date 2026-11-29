@@ -9,6 +9,7 @@ import { onMounted, ref } from 'vue'
 import { useT, setLocale, useLocale } from '~/composables/useI18n'
 import { setTheme, useTheme, readTheme } from '~/composables/useTheme'
 import { applyFontSize, setProgressSetting, useProgress } from '~/composables/useProgress'
+import { pluralRu } from '#shared/i18n/plural'
 import { useInstall } from '~/composables/useInstall'
 import type { Locale } from '#shared/i18n'
 import type { Theme } from '~/composables/useTheme'
@@ -105,6 +106,7 @@ onMounted(() => {
   readTheme()
   // ensureLoaded синхронно читает localStorage — настройка уже в состоянии
   fontSize.value = progress.value.settings.fontSize ?? 'm'
+  dailyGoal.value = progress.value.settings.dailyGoal ?? 20
 })
 
 function onLocale(e: Event) {
@@ -124,6 +126,23 @@ function onFontSize(e: Event) {
   fontSize.value = value
   setProgressSetting('fontSize', value)
   applyFontSize()
+}
+
+// Дневная цель: ответов в день (кольцо на главной). Select хранит строки
+const dailyGoal = ref<number>(20)
+const GOAL_OPTIONS = [10, 20, 30, 50, 100]
+
+/** Подпись опции с плюрализацией: «20 ответов» / ES «20 respuestas» */
+function goalOption(n: number): string {
+  return locale.value === 'es'
+    ? `${n} respuestas`
+    : `${n} ${pluralRu(n, ['ответ', 'ответа', 'ответов'])}`
+}
+
+function onDailyGoal(e: Event) {
+  const value = Number((e.target as HTMLSelectElement).value)
+  dailyGoal.value = value
+  setProgressSetting('dailyGoal', value)
 }
 
 function onReset() {
@@ -158,6 +177,12 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
           option(value="s") {{ t('set.fontSize.s') }}
           option(value="m") {{ t('set.fontSize.m') }}
           option(value="l") {{ t('set.fontSize.l') }}
+      label.form-control
+        .label
+          span.label-text {{ t('set.dailyGoal') }}
+        select.select.select-bordered.select-sm(v-model="dailyGoal" @change="onDailyGoal")
+          option(v-for="n in GOAL_OPTIONS" :key="n" :value="n") {{ goalOption(n) }}
+    p(class="text-xs text-base-content/50 mt-0.5") {{ t('set.dailyGoalHint') }}
 
 // Импорт/экспорт прогресса: перенос между устройствами файлом JSON
 .card.bg-base-100.shadow-sm.border.border-base-300.mb-2

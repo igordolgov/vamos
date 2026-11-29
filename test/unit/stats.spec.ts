@@ -61,7 +61,7 @@ describe('Статистика', () => {
     expect(verbs.known).toBe(1)
     expect(verbs.total).toBeGreaterThan(40)
     const byLessons = progressByLessons(p)
-    expect(byLessons.length).toBe(38) // 37 уроков + урок 38 «Погода»
+    expect(byLessons.length).toBe(39) // 38 уроков + урок 39 «В кафе и магазине»
     expect(byLessons[0].total).toBe(12) // местоимения + ser/estar/no
   })
 
