@@ -106,7 +106,8 @@ const POS_COLOR: Partial<Record<PartOfSpeech, string>> = {
  *  нецветных отвлекающих выдавала бы верное слово */
 const colorOn = computed(() => props.colorTiles && !staged.value)
 
-/** Цветовой класс плитки по её роли (или '' — базовая) */
+/** Цветовой класс плитки по её роли (или '' — роли нет: плитка пула
+ *  получит СЕРУЮ обводку .word-tile--none) */
 function posClass(tile: string): string {
   if (!colorOn.value) return ''
   const pos = props.tileWords?.[tile.toLowerCase()]
@@ -117,9 +118,14 @@ function posClass(tile: string): string {
 /** Класс плитки ПУЛА: после проверки весь пул невидим (место держится
  *  за фидбек); в обычном режиме выбранная плитка тоже невидима — пустое
  *  место её размера. В поэтапном режиме выбранные плитки пул не
- *  покидают: шаг сменился — весь набор сменился, прятать нечего */
+ *  покидают: шаг сменился — весь набор сменился, прятать нечего.
+ *  Нераскрашенная плитка (цветной режим выключен или роль неизвестна —
+ *  прилагательные, вопросительные, числительные, союзы…) получает
+ *  СЕРУЮ обводку .word-tile--none — просьба пользователя: бесцветные
+ *  слова стоят в общем нейтральном сером ряду */
 function poolTileClass(i: number, tile?: string): string {
-  const base = `${TILE} btn-outline word-tile ${posClass(tile ?? props.tiles[i] ?? '')}`
+  const role = posClass(tile ?? props.tiles[i] ?? '')
+  const base = `${TILE} btn-outline word-tile ${role || 'word-tile--none'}`
   if (staged.value) {
     return revealed.value ? `${base} invisible pointer-events-none` : base
   }
