@@ -490,6 +490,28 @@ describe('сравнения — второй член в родительном
   })
 })
 
+describe('ellas — дательный обязателен (жалоба: «лишнее местоимение»)', () => {
+  // p-ellas не имел ruDat: «Ellas no necesitan leer» рендерилось
+  // в «Не нужно читать» без подлежащего — промпт был безличным,
+  // а в ответе испанское «Ellas» выглядело лишним
+  it('«Ellas no necesitan leer» → «Им не нужно читать»', () => {
+    const t = T('t-pron-modal-inf')
+    const f = { s: w('p-ellas'), v: w('v-necesitar'), v2: w('v-leer') } as unknown as Fill
+    expect(t.render(f, 'neg')).toBe('Ellas no necesitan leer')
+    expect(t.ru(f, 'neg')).toBe('Им не нужно читать')
+  })
+
+  it('«Ellas necesitan esta cama» → «Им нужна эта кровать» (не «Нужна кровать»)', () => {
+    const t = T('t-pron-v-do')
+    const f = {
+      s: w('p-ellas'), v: w('v-necesitar'),
+      'o#noun': w('n-cama'), 'o#num': 'sg', 'o#det': w('p-este'), 'o#adj': w('a-azul'),
+    } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('Ellas necesitan esta cama azul')
+    expect(t.ru(f, 'aff')).toBe('Им нужна эта синяя кровать')
+  })
+})
+
 // ============================================================
 // Отрицание и неопределённый артикль (жалоба: «не всегда должен
 // использоваться неопределённый артикль»). В генерическом отрицании
