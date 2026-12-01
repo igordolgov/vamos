@@ -53,6 +53,10 @@ export type NounClass =
   | 'animal'     // животные
   | 'abstract'   // абстрактные понятия (время, жизнь, работа...)
   | 'language'   // языки (español, ruso, inglés)
+  | 'body'       // части тела (A2, урок 44) — только в шаблоне «Me duele…»:
+                 // «Compré una cabeza» не генерируем
+  | 'transport'  // транспорт (A2, урок 45) — «Voy en bus»: только в своём
+                 // шаблоне и «одежде»-нейтральных (ver «Veo el tren» — нет)
 
 /** Полные формы прилагательного/определителя для согласования */
 export interface AdjectiveForms {
@@ -66,6 +70,21 @@ export interface AdjectiveForms {
 export interface VerbData {
   /** Настоящее время, латиноамериканский набор лиц */
   forms: Record<VerbPerson, string>
+  /**
+   * Прошедшее время (Pretérito indefinido, A2): полный набор лиц —
+   * необязателен: у правильных глаголов формы вычисляются по инфинитиву
+   * (см. es.pastOf), поле нужно только неправильным глаголам
+   * (tuve, hice, pude, dije…) и глаголам с орфографическими
+   * изменениями (jugué, busqué, empecé).
+   */
+  past?: Record<VerbPerson, string>
+  /**
+   * Русские формы прошедшего времени [м.р., ж.р., ср.р., мн.ч.]:
+   * работал/работала/работало/работали. Для унифицированных
+   * «был/была/было/были» (ser/estar), «смог/смогла» (poder) и т.п.
+   * Ср.р. нужен редко («работало») — по умолчанию = м.р.
+   */
+  ruPast?: { m: string; f: string; pl: string; n?: string }
   /** Требует прямого дополнения (ver, comer, leer...) */
   transitive: boolean
   /** Семантика прямого дополнения: с какими классами существительных сочетается */
@@ -184,6 +203,11 @@ export interface Word {
 
   // --- Прилагательные и согласованные определители ---
   adj?: AdjectiveForms
+  /**
+   * Русская сравнительная степень (A2): дорогой → дороже.
+   * Для шаблонов сравнения «El café es más caro que el té» →
+   * «Кофе дороже чая» (mejor → лучше, peor → хуже). */
+  ruComp?: string
   /** Прилагательное состояния — сочетается с estar (cansado, contento...) */
   adjState?: boolean
   /** Русский перевод в зависимости от класса существительного
@@ -300,6 +324,8 @@ export interface Progress {
     colorTiles?: boolean
     /** Дневная цель: сколько ответов в день. Пусто — 20 (DEFAULT_DAILY_GOAL) */
     dailyGoal?: number
+    /** Уровень: a1 — уроки 1–39 (по умолчанию), a2 — открывает уроки 40+ */
+    level?: 'a1' | 'a2'
   }
   updatedAt: number
 }

@@ -65,11 +65,57 @@ export const LESSONS: Lesson[] = [
   { number: 37, titleRu: 'Цены и часы', titleEs: 'Precios y horas', hintRu: '¿Cuánto cuesta? ¿Qué hora es? — pesos, dólares', unlocksFrom: 'Урок 37: «¿Cuánto cuesta?» — первый разговор о цене' },
   { number: 38, titleRu: 'Погода', titleEs: 'El clima', hintRu: '¿Qué tiempo hace? — hace frío/calor, llueve, está nublado', unlocksFrom: 'Урок 38: «¿Qué tiempo hace?» — первый разговор о погоде' },
   { number: 39, titleRu: 'В кафе и магазине', titleEs: 'En el café y en la tienda', hintRu: 'Quiero un café — Я хочу кофе; ¿Tiene agua? — У вас есть вода?; La cuenta, por favor — Счёт, пожалуйста', unlocksFrom: 'Урок 39: «Quiero un café» — первый заказ в кафе' },
+
+  // =========================================================
+  // УРОВЕНЬ A2 (40–47): включается переключателем на странице уроков
+  // =========================================================
+  { number: 40, titleRu: 'Прошедшее: где вы были', titleEs: 'Pasado: ¿dónde estuviste?', hintRu: 'Ayer trabajé — Вчера я работал; Anoche estuve en casa — Вчера ночью я был дома', unlocksFrom: 'Урок 40: «Anoche estuve en casa» — первое предложение о прошлом' },
+  { number: 41, titleRu: 'Прошедшее: обычные глаголы', titleEs: 'Pasado: verbos regulares', hintRu: 'Comí pan — Я съел хлеб; Leí el libro — Я прочитал книгу; Compré agua — Я купил воду' },
+  { number: 42, titleRu: 'Прошедшее: неправильные глаголы', titleEs: 'Pasado: verbos irregulares', hintRu: 'Tuve un problema — У меня была проблема; No pude dormir — Я не смог спать; Hice la tarea — Я сделал задание' },
+  { number: 43, titleRu: 'Сравнения', titleEs: 'Comparaciones', hintRu: 'El café es más caro que el té — Кофе дороже чая; mejor — лучше, peor — хуже' },
+  { number: 44, titleRu: 'Тело и здоровье', titleEs: 'El cuerpo y la salud', hintRu: 'Me duele la cabeza — У меня болит голова; Tengo fiebre — У меня жар; Voy a la farmacia' },
+  { number: 45, titleRu: 'Транспорт и поездки', titleEs: 'Transporte y viajes', hintRu: 'Voy en bus — Я еду на автобусе; ¿Cuánto cuesta el boleto? — Сколько стоит билет?' },
+  { number: 46, titleRu: 'Одежда', titleEs: 'La ropa', hintRu: 'Llevo una camiseta nueva — На мне новая футболка; ¿Puedo probar el vestido?' },
+  { number: 47, titleRu: 'Большие числа и цены', titleEs: 'Números grandes y precios', hintRu: 'doscientos, quinientos, mil — El boleto costó quinientos pesos' },
 ]
 
 /** Метаданные урока по номеру */
 export function getLesson(number: number): Lesson | undefined {
   return LESSONS.find((l) => l.number === number)
+}
+
+// ============================================================
+// Уровни: A1 — уроки 1–39 (базовый словарь, настоящее время),
+// A2 — уроки 40+ (прошедшее время, сравнения, здоровье…).
+// A2 скрыт переключателем на странице уроков (settings.level):
+// пока он выключен, уроки и слова A2 не показываются и не
+// попадают в практику.
+// ============================================================
+
+/** Идентификатор уровня */
+export type LevelId = 'a1' | 'a2'
+
+/** Последний урок уровня A1 (A2 начинается с урока 40) */
+export const A1_LAST_LESSON = 39
+
+/** Уровень урока по номеру */
+export function lessonLevel(number: number): LevelId {
+  return number <= A1_LAST_LESSON ? 'a1' : 'a2'
+}
+
+/** Уроки конкретного уровня в порядке изучения */
+export function lessonsOfLevel(level: LevelId): Lesson[] {
+  return LESSONS.filter((l) => lessonLevel(l.number) === level)
+}
+
+/** Верхняя граница номеров уроков для уровня (для гейтов практики) */
+export function levelMaxLesson(level: LevelId): number {
+  return level === 'a1' ? A1_LAST_LESSON : LESSONS.length
+}
+
+/** Слово относится к уровню A2? */
+export function isA2Lesson(number: number): boolean {
+  return lessonLevel(number) === 'a2'
 }
 
 /** Слова, отсортированные по урокам и исходному порядку словаря */

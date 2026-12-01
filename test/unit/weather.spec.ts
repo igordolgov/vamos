@@ -146,17 +146,17 @@ describe('Шаблоны погоды: испанский и русский', ()
     })
   })
 
-  it('пул температур: 0–40, десятки 50+ и cien не при температуре', () => {
+  it('пул температур: 0–40, десятки 50+, сотни и mil не при температуре', () => {
     const t = T('t-hace-grados')
     const unit = t.units.find((u) => u.kind === 'free') as { words: { id: string }[] }
     const ids = unit.words.map((w) => w.id)
     expect(ids).toContain('num-cero')
     expect(ids).toContain('num-cuarenta')
-    for (const bad of ['num-cincuenta', 'num-sesenta', 'num-setenta', 'num-ochenta', 'num-noventa', 'num-cien']) {
+    for (const bad of ['num-cincuenta', 'num-sesenta', 'num-setenta', 'num-ochenta', 'num-noventa', 'num-cien', 'num-quinientos', 'num-mil']) {
       expect(ids).not.toContain(bad)
     }
-    // полный список чисел не пострадал
-    expect(NUMBERS_ALL.length).toBe(36)
+    // полный список чисел не пострадал (36 A1 + 9 A2)
+    expect(NUMBERS_ALL.length).toBe(45)
   })
 
   it('шаблоны погоды зарегистрированы в группе «погода», урок 38', () => {

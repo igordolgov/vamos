@@ -37,11 +37,13 @@ describe('Числа 11–100: словарь и пулы', () => {
     }
   })
 
-  it('пул NUMBERS_ALL: 36 чисел от 2 до 100, без cero/uno', () => {
-    expect(NUMBERS_ALL.length).toBe(36)
+  it('пул NUMBERS_ALL: 45 чисел от 2 до 1000, без cero/uno (A2: сотни и mil)', () => {
+    expect(NUMBERS_ALL.length).toBe(45)
     expect(NUMBERS_ALL.some((w) => w.id === 'num-cero')).toBe(false)
     expect(NUMBERS_ALL.some((w) => w.id === 'num-uno')).toBe(false)
     expect(NUMBERS_ALL.some((w) => w.id === 'num-cien')).toBe(true)
+    expect(NUMBERS_ALL.some((w) => w.id === 'num-mil')).toBe(true)
+    expect(NUMBERS_ALL.some((w) => w.id === 'num-quinientos')).toBe(true)
     // 2–4 по-прежнему отдельно (собирательные/два-две)
     expect(NUMBERS_2_4.map((w) => w.id)).toEqual(['num-dos', 'num-tres', 'num-cuatro'])
   })

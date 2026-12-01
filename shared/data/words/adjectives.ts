@@ -12,15 +12,15 @@ export const ADJECTIVES: Word[] = [
   // ===== Урок 13: основные качества =====
   a('a-bueno', 'bueno', ['хороший'], 13, regA('bueno'), false, { ruHint: 'Перед м.р. ед.ч. сокращается: un buen libro' }),
   a('a-malo', 'malo', ['плохой'], 13, regA('malo'), false, { ruHint: 'Перед м.р. ед.ч.: un mal día' }),
-  a('a-grande', 'grande', ['большой'], 13, invA('grande', 'grandes'), false, { ruHint: 'Перед ед.ч. м.р.: un gran hombre' }),
-  a('a-pequeno', 'pequeño', ['маленький'], 13, regA('pequeño')),
-  a('a-nuevo', 'nuevo', ['новый'], 13, regA('nuevo')),
-  a('a-viejo', 'viejo', ['старый'], 13, regA('viejo')),
-  a('a-joven', 'joven', ['молодой'], 13, invA('joven', 'jóvenes')),
-  a('a-bonito', 'bonito', ['красивый'], 13, regA('bonito')),
+  a('a-grande', 'grande', ['большой'], 13, invA('grande', 'grandes'), false, { ruHint: 'Перед ед.ч. м.р.: un gran hombre', ruComp: 'больше' }),
+  a('a-pequeno', 'pequeño', ['маленький'], 13, regA('pequeño'), false, { ruComp: 'меньше' }),
+  a('a-nuevo', 'nuevo', ['новый'], 13, regA('nuevo'), false, { ruComp: 'новее' }),
+  a('a-viejo', 'viejo', ['старый'], 13, regA('viejo'), false, { ruComp: 'старее' }),
+  a('a-joven', 'joven', ['молодой'], 13, invA('joven', 'jóvenes'), false, { ruComp: 'моложе' }),
+  a('a-bonito', 'bonito', ['красивый'], 13, regA('bonito'), false, { ruComp: 'красивее' }),
   a('a-feo', 'feo', ['некрасивый', 'уродливый'], 13, regA('feo')),
-  a('a-alto', 'alto', ['высокий'], 13, regA('alto')),
-  a('a-bajo', 'bajo', ['низкий'], 13, regA('bajo')),
+  a('a-alto', 'alto', ['высокий'], 13, regA('alto'), false, { ruComp: 'выше' }),
+  a('a-bajo', 'bajo', ['низкий'], 13, regA('bajo'), false, { ruComp: 'ниже' }),
 
   // ===== Урок 14: состояния (с estar) =====
   a('a-cansado', 'cansado', ['уставший'], 14, regA('cansado'), true, { ruShort: { m: 'устал', f: 'устала', pl: 'устали' } }),
@@ -35,16 +35,16 @@ export const ADJECTIVES: Word[] = [
   a('a-frio', 'frío', ['холодный'], 14, regA('frío'), true),
 
   // ===== Урок 15: характеристики =====
-  a('a-facil', 'fácil', ['лёгкий', 'простой'], 15, invA('fácil', 'fáciles')),
-  a('a-dificil', 'difícil', ['трудный'], 15, invA('difícil', 'difíciles')),
-  a('a-importante', 'importante', ['важный'], 15, invA('importante', 'importantes')),
-  a('a-interesante', 'interesante', ['интересный'], 15, invA('interesante', 'interesantes')),
-  a('a-rapido', 'rápido', ['быстрый'], 15, regA('rápido')),
-  a('a-lento', 'lento', ['медленный'], 15, regA('lento')),
-  a('a-caro', 'caro', ['дорогой'], 15, regA('caro'), false, { ruHint: 'О цене (вещи, еда, места), не о людях' }),
-  a('a-barato', 'barato', ['дешёвый'], 15, regA('barato')),
-  a('a-limpio', 'limpio', ['чистый'], 15, regA('limpio'), true),
-  a('a-sucio', 'sucio', ['грязный'], 15, regA('sucio'), true),
+  a('a-facil', 'fácil', ['лёгкий', 'простой'], 15, invA('fácil', 'fáciles'), false, { ruComp: 'легче' }),
+  a('a-dificil', 'difícil', ['трудный'], 15, invA('difícil', 'difíciles'), false, { ruComp: 'труднее' }),
+  a('a-importante', 'importante', ['важный'], 15, invA('importante', 'importantes'), false, { ruComp: 'важнее' }),
+  a('a-interesante', 'interesante', ['интересный'], 15, invA('interesante', 'interesantes'), false, { ruComp: 'интереснее' }),
+  a('a-rapido', 'rápido', ['быстрый'], 15, regA('rápido'), false, { ruComp: 'быстрее' }),
+  a('a-lento', 'lento', ['медленный'], 15, regA('lento'), false, { ruComp: 'медленнее' }),
+  a('a-caro', 'caro', ['дорогой'], 15, regA('caro'), false, { ruHint: 'О цене (вещи, еда, места), не о людях', ruComp: 'дороже' }),
+  a('a-barato', 'barato', ['дешёвый'], 15, regA('barato'), false, { ruComp: 'дешевле' }),
+  a('a-limpio', 'limpio', ['чистый'], 15, regA('limpio'), true, { ruComp: 'чище' }),
+  a('a-sucio', 'sucio', ['грязный'], 15, regA('sucio'), true, { ruComp: 'грязнее' }),
 
   // ===== Урок 16: цвета и прочее =====
   a('a-blanco', 'blanco', ['белый'], 16, regA('blanco')),
@@ -71,4 +71,23 @@ export const ADJECTIVES: Word[] = [
   a('a-despejado', 'despejado', ['ясный'], 38, regA('despejado'), false, {
     ruHint: 'Está despejado — Ясно (небо без облаков)',
   }),
+
+  // ===== Урок 43 (A2): сравнения =====
+  // mejor/peor — неизменяемые сравнительные формы («лучше», «хуже»):
+  // es mejor que… — в испанском БЕЗ «más». adj формы — мн.ч. на -s
+  a('a-mejor', 'mejor', ['лучший', 'лучше'], 43, invA('mejor', 'mejores'), false, {
+    ruComp: 'лучше',
+    ruHint: 'mejor — лучше: este libro es mejor — эта книга лучше. Без «más»!',
+  }),
+  a('a-peor', 'peor', ['худший', 'хуже'], 43, invA('peor', 'peores'), false, {
+    ruComp: 'хуже',
+    ruHint: 'peor — хуже: hoy estoy peor — сегодня мне хуже. Без «más»!',
+  }),
+  a('a-corto', 'corto', ['короткий'], 43, regA('corto'), false, { ruComp: 'короче' }),
+  a('a-largo', 'largo', ['длинный'], 43, regA('largo'), false, {
+    ruComp: 'длиннее',
+    ruHint: 'el día es largo — день длинный',
+  }),
+  a('a-fuerte', 'fuerte', ['сильный'], 43, invA('fuerte', 'fuertes'), false, { ruComp: 'сильнее' }),
+  a('a-debil', 'débil', ['слабый'], 43, invA('débil', 'débiles'), false, { ruComp: 'слабее' }),
 ]

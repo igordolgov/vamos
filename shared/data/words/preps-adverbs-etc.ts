@@ -58,6 +58,22 @@ export const ADVERBS: Word[] = [
   adv('adv-temprano', 'temprano', ['рано'], 20, {}),
   adv('adv-tarde', 'tarde', ['поздно'], 20, {}),
   adv('adv-mas', 'más', ['больше', 'более'], 20, {}),
+
+  // --- A2, урок 43: сравнения (менее; més-que в шаблоне сравнения) ---
+  adv('adv-menos', 'menos', ['меньше', 'менее'], 43, {}),
+
+  // --- A2, урок 40: маркеры прошедшего времени (Pretérito indefinido).
+  // Многословные испанские формы — одна плитка: «la semana pasada»
+  // двигается как одно слово. ТОЛЬКО в шаблонах прошедшего времени:
+  // в наречные оси настоящего времени не входят
+  adv('adv-anoche', 'anoche', ['вчера ночью', 'вчера вечером'], 40, {}, {
+    ruHint: 'Anoche trabajé — Вчера ночью я работал',
+  }),
+  adv('adv-semana-pasada', 'la semana pasada', ['на прошлой неделе'], 40, {}, {
+    ruHint: 'La semana pasada descansé — На прошлой неделе я отдыхал',
+  }),
+  adv('adv-mes-pasado', 'el mes pasado', ['в прошлом месяце'], 40, {}),
+  adv('adv-ano-pasado', 'el año pasado', ['в прошлом году'], 40, {}),
 ]
 
 /** Вопросительные слова (урок 21) */
@@ -133,6 +149,18 @@ export const NUMBERS: Word[] = [
   num('num-ochenta', 'ochenta', ['восемьдесят'], 34),
   num('num-noventa', 'noventa', ['девяносто'], 34),
   num('num-cien', 'cien', ['сто'], 34, { ruHint: 'cien libros — сто книг; 100+ — cientos (не в A1)' }),
+  // --- Урок 47 (A2): сотни и тысяча. Существительное после сотен —
+  // «doscientos libros» (м.р.) / «doscientas casas» (ж.р.) — в шаблонах
+  // сотни согласуются флексией numCompForm
+  num('num-doscientos', 'doscientos', ['двести'], 47),
+  num('num-trescientos', 'trescientos', ['триста'], 47),
+  num('num-cuatrocientos', 'cuatrocientos', ['четыреста'], 47),
+  num('num-quinientos', 'quinientos', ['пятьсот'], 47),
+  num('num-seiscientos', 'seiscientos', ['шестьсот'], 47),
+  num('num-setecientos', 'setecientos', ['семьсот'], 47),
+  num('num-ochocientos', 'ochocientos', ['восемьсот'], 47),
+  num('num-novecientos', 'novecientos', ['девятьсот'], 47),
+  num('num-mil', 'mil', ['тысяча'], 47, { ruHint: 'mil pesos — тысяча песо (без «un»: mil, не «un mil»)' }),
 ]
 
 /** Конструкции (урок 26) — «кирпичи» для фраз */

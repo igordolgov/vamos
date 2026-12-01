@@ -201,4 +201,58 @@ export const LESSON_WORDS: string[][] = [
   [
     'n-cuenta', 'n-menu',
   ],
+
+  // ============================================================
+  // УРОВЕНЬ A2 (уроки 40–47) — включается переключателем «A2»
+  // на странице уроков. Прошедшее время (indefinido), сравнения,
+  // тело и здоровье, транспорт, одежда, большие числа.
+  // ============================================================
+
+  // 40. Прошедшее I: estuve/fui + маркеры времени — Anoche estuve en casa,
+  // La semana pasada trabajé (маркеры — одна плитка: «la semana pasada»)
+  [
+    'adv-anoche', 'adv-semana-pasada', 'adv-mes-pasado', 'adv-ano-pasado',
+    'v-caminar', 'v-descansar',
+  ],
+  // 41. Прошедшее II: правильные глаголы — trabajé, comí, compró pan,
+  // Leí el libro; новые действия дня
+  [
+    'v-comprar', 'v-cocinar', 'v-limpiar', 'v-bailar', 'v-cantar',
+    'v-correr', 'v-nadar', 'v-ganar', 'v-perder',
+  ],
+  // 42. Прошедшее III: неправильные — tuve/hice/pude/quise/dije/vine,
+  // jugué (g→gu), traje, oyó; Tuve un problema, Hice la tarea
+  [
+    'v-jugar', 'v-traer', 'v-oir', 'n-tarea', 'n-juego', 'n-ayuda',
+  ],
+  // 43. Сравнения: más caro que, mejor/peor — El café es más caro que el té,
+  // El libro es mejor que la película
+  [
+    'adv-menos', 'a-mejor', 'a-peor', 'a-corto', 'a-largo', 'a-fuerte', 'a-debil',
+  ],
+  // 44. Тело и здоровье: Me duele la cabeza, Tengo fiebre,
+  // Voy a la farmacia — части тела (класс body: только «Me duele…»)
+  [
+    'n-cabeza', 'n-garganta', 'n-estomago', 'n-espalda', 'n-ojo', 'n-mano',
+    'n-pie', 'n-diente', 'n-pierna', 'n-dolor', 'n-fiebre', 'n-medicina',
+    'n-farmacia', 'n-dentista',
+  ],
+  // 45. Транспорт и поездки: Voy en bus, ¿Cuánto cuesta el boleto? —
+  // транспорт (класс transport), поездки и билеты
+  [
+    'n-bus', 'n-tren', 'n-avion', 'n-bicicleta', 'n-moto', 'n-boleto',
+    'n-estacion', 'n-aeropuerto', 'v-viajar',
+  ],
+  // 46. Одежда: Llevo una camiseta nueva, ¿Puedo probar el vestido?
+  [
+    'n-camiseta', 'n-pantalon', 'n-vestido', 'n-chaqueta', 'n-abrigo',
+    'n-sombrero', 'n-talla', 'v-probar',
+  ],
+  // 47. Большие числа и цены: doscientos… mil — El boleto costó
+  // quinientos pesos, ¿Cuánto costó?
+  [
+    'num-doscientos', 'num-trescientos', 'num-cuatrocientos', 'num-quinientos',
+    'num-seiscientos', 'num-setecientos', 'num-ochocientos', 'num-novecientos',
+    'num-mil',
+  ],
 ]

@@ -5,7 +5,7 @@
 import { computed, onMounted } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
-import { getLesson } from '#shared/data/lessons'
+import { getLesson, lessonLevel } from '#shared/data/lessons'
 import { wordsByLesson } from '#shared/data/words'
 import { knownSet, opportunityFor } from '#shared/stats'
 import { isWordKnown } from '#shared/types'
@@ -23,6 +23,11 @@ const lessonNumber = computed(() => Number(route.params.id) || 1)
 const lesson = computed(() => getLesson(lessonNumber.value))
 const words = computed(() => wordsByLesson(lessonNumber.value))
 const known = computed(() => knownSet(progress.value))
+
+// Урок A2 при выключенном уровне: показываем подсказку вместо слов
+const lockedByLevel = computed(() =>
+  lessonLevel(lessonNumber.value) === 'a2' && (progress.value.settings.level ?? 'a1') !== 'a2',
+)
 
 const knownCount = computed(() => words.value.filter((w) => known.value.has(w.id)).length)
 
@@ -54,11 +59,17 @@ function toggleStar(id: string, starred: boolean) {
 .flex.items-center.justify-between.gap-2.mb-2
   NuxtLink.btn.btn-ghost.btn-sm.px-2(to="/lessons") ← {{ t('lessons.back') }}
   // Закрепление урока: практика только по словам этого урока
-  NuxtLink.btn.btn-primary.btn-sm(v-if="lesson" :to="`/practice?lesson=${lesson.number}`")
+  NuxtLink.btn.btn-primary.btn-sm(v-if="lesson && !lockedByLevel" :to="`/practice?lesson=${lesson.number}`")
     AppIcon(name="target" class="mr-1.5 inline-block align-[-0.15em]")
     | {{ t('lessons.practice') }}
 
-template(v-if="lesson")
+template(v-if="lesson && lockedByLevel")
+  h1.text-2xl.font-bold.text-primary № {{ lesson.number }} — {{ lesson.titleRu }}
+  .alert.mt-3(class="bg-info/10 border border-info/40 text-sm")
+    span {{ t('lessons.a2Locked') }}
+  NuxtLink.btn.btn-primary.btn-sm.mt-2(to="/lessons") {{ t('lessons.back') }}
+
+template(v-else-if="lesson")
   h1.text-2xl.font-bold.text-primary № {{ lesson.number }} — {{ lesson.titleRu }}
   p(class="text-base-content/60 mb-3")
     | {{ lesson.titleEs }} · {{ lesson.hintRu }} ·

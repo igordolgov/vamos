@@ -9,6 +9,9 @@ import { useProgress } from '~/composables/useProgress'
 import { allTemplates } from '#shared/phrases/templates'
 import { enumerateTemplate, countTemplate } from '#shared/phrases/engine'
 import { knownSet, phraseStats, unlockKeys } from '#shared/stats'
+import { lessonLevel, type LevelId } from '#shared/data/lessons'
+
+const userLevel = computed<LevelId>(() => (progress.value.settings.level ?? 'a1') as LevelId)
 import { PHRASE_GROUPS, KIND_LABELS } from '#shared/phrases/schema'
 import type { PhraseGroup, PhraseKind } from '#shared/phrases/schema'
 import PhraseRow from '~/components/PhraseRow.vue'
@@ -30,7 +33,7 @@ const kindFilter = ref<PhraseKind | 'all'>('all')
 const known = computed(() => knownSet(progress.value))
 const stats = computed(() => phraseStats(progress.value))
 // Ключи: какими словами открываются пока запертые шаблоны
-const keys = computed(() => unlockKeys(progress.value, 2))
+const keys = computed(() => unlockKeys(progress.value, 2, userLevel.value))
 
 function fmt(n: number): string {
   return n.toLocaleString('ru-RU')
@@ -41,7 +44,8 @@ function fmt(n: number): string {
 // по порядку шаблонов счёт может быть 0 (нужны детерминаторы и т.п.),
 // а фразы при этом открываются в более поздних шаблонах.
 const activeTemplate = computed(() => {
-  const templates = allTemplates()
+  // Уровень: шаблоны A2 (уроки 40+) скрыты, пока уровень A2 выключен
+  const templates = allTemplates().filter((tpl) => userLevel.value === 'a2' || lessonLevel(tpl.lesson) === 'a1')
   const eligible = templates.filter((tpl) => tpl.requires.every((id) => known.value.has(id)))
   const byGroup = eligible.filter((tpl) => groupFilter.value === 'all' || tpl.group === groupFilter.value)
   const byKind = byGroup.filter((tpl) => kindFilter.value === 'all' || tpl.variants.includes(kindFilter.value as never))

@@ -42,6 +42,9 @@ export const RU = {
   // Уроки
   'lessons.title': 'Уроки',
   'lessons.subtitle': 'Порядок изучения: от местоимений — к свободной речи',
+  'lessons.subtitleA2': 'Уровень A2: прошедшее время, сравнения, здоровье, транспорт, одежда',
+  'lessons.level': 'Уровень',
+  'lessons.a2Locked': 'Этот урок относится к уровню A2 — включите уровень A2 на странице уроков',
   'lessons.knownOf': 'выучено {known} из {total}',
   'lessons.open': 'Открыть',
   'lessons.practice': 'Практика по уроку',

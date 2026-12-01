@@ -7,6 +7,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useT, useLocale } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
 import { ALL_WORDS, POS_LABELS } from '#shared/data/words'
+import { lessonLevel, type LevelId } from '#shared/data/lessons'
 import { knownSet, opportunityFor } from '#shared/stats'
 import { isWordKnown } from '#shared/types'
 import type { PartOfSpeech } from '#shared/types'
@@ -38,9 +39,13 @@ const posOptions = (Object.keys(POS_LABELS) as PartOfSpeech[]).map((pos) => ({
 
 const known = computed(() => knownSet(progress.value))
 
+// Уровень: слова A2 видны только с включённым уровнем A2 (settings.level)
+const userLevel = computed<LevelId>(() => progress.value.settings.level ?? 'a1')
+
 const filtered = computed(() =>
   ALL_WORDS.filter((w) => {
     if (posFilter.value !== 'all' && w.pos !== posFilter.value) return false
+    if (userLevel.value !== 'a2' && lessonLevel(w.lesson) !== 'a1') return false
     if (search.value) {
       const q = search.value.toLowerCase()
       const haystack = [w.es, w.esAlt?.join(' ') ?? '', w.ru.join(' ')].join(' ').toLowerCase()

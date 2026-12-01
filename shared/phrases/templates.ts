@@ -10,11 +10,11 @@
 import type { GramNumber, VerbPerson, Word } from '../types'
 import { getWord } from '../data/words'
 import { ALL_WORDS, wordsByPos } from '../data/words'
-import { capitalize, conjugate, gerundOf, joinPrepNP } from './es'
+import { capitalize, conjugate, gerundOf, joinPrepNP, pastOf } from './es'
 import { ruAdjForNoun, ruAdjForm, ruArticleHint, ruDetForm, ruGustarForm, ruNounCaseWithDet, ruNounForm, ruNounPhrase } from './ru'
 import { ruAccusative, ruAdjGenitive, ruDetGenitive, ruGenitive, ruGenitivePlural, ruNominative, ruPlural } from './ru-morph'
 import { initEngine, npEs, npEsBare, npNumber, npRu, verbPrepRuKey, adjCompatible } from './engine'
-import { NEG_BEFORE_ADVERB_RU, TENER_NOUN_IDS, TENER_PLURAL_IDS, adjPersonCompatible, verbObjAllowedNouns } from './collocations'
+import { NEG_BEFORE_ADVERB_RU, TENER_NOUN_IDS, TENER_PLURAL_IDS, adjPersonCompatible, adjSemCompatible, verbObjAllowedNouns } from './collocations'
 import type { Fill, PhraseKind, Template } from './schema'
 
 // ============================================================
@@ -95,6 +95,11 @@ function notSpecialNoun(w: Word): boolean {
   return !CALENDAR_NOUN_IDS.has(w.id) && !WEATHER_NOUN_IDS.has(w.id) && !SCENARIO_NOUN_IDS.has(w.id)
 }
 
+/** Абстрактные состояния здоровья (A2, урок 44): «Hay fiebre»,
+ *  «Necesito dolor», «Veo la fiebre» — не генерируем; живут только
+ *  в «Tengo fiebre» (GENERIC + TENER_NOUN_IDS) и слове-карточке */
+const HEALTH_ABSTRACT_IDS: ReadonlySet<string> = new Set(['n-fiebre', 'n-dolor'])
+
 /** Общие существительные (без календарных, погодных и сценарных): для шаблонов предметов и дополнений */
 export const GENERIC_NOUNS: Word[] = ALL_WORDS.filter((w) => w.pos === 'noun' && notSpecialNoun(w))
 
@@ -105,6 +110,7 @@ export const PROF_NOUNS: Word[] = PERSON_NOUNS.filter((w) => w.id !== 'n-familia
 export const THING_NOUNS: Word[] = ALL_WORDS.filter(
   (w) =>
     notSpecialNoun(w) &&
+    !HEALTH_ABSTRACT_IDS.has(w.id) &&
     (w.nounClass === 'thing' || w.nounClass === 'food' || w.nounClass === 'drink' || w.nounClass === 'abstract' || w.nounClass === 'language'),
 )
 export const PLACE_NOUNS: Word[] = ALL_WORDS.filter((w) => w.nounClass === 'place')
@@ -125,6 +131,9 @@ export const NUMBERS_ALL: Word[] = [
   'num-veintiseis', 'num-veintisiete', 'num-veintiocho', 'num-veintinueve',
   'num-treinta', 'num-cuarenta', 'num-cincuenta', 'num-sesenta', 'num-setenta',
   'num-ochenta', 'num-noventa', 'num-cien',
+  // A2 (урок 47): сотни и тысяча
+  'num-doscientos', 'num-trescientos', 'num-cuatrocientos', 'num-quinientos',
+  'num-seiscientos', 'num-setecientos', 'num-ochocientos', 'num-novecientos', 'num-mil',
 ].map(getWord)
 
 /** Числовое значение числительного (для русского согласования: 2–4/5+) */
@@ -138,6 +147,10 @@ const NUM_VALUE: Record<string, number> = {
   'num-veintiocho': 28, 'num-veintinueve': 29, 'num-treinta': 30, 'num-cuarenta': 40,
   'num-cincuenta': 50, 'num-sesenta': 60, 'num-setenta': 70, 'num-ochenta': 80,
   'num-noventa': 90, 'num-cien': 100,
+  // A2 (урок 47): сотни и тысяча
+  'num-doscientos': 200, 'num-trescientos': 300, 'num-cuatrocientos': 400,
+  'num-quinientos': 500, 'num-seiscientos': 600, 'num-setecientos': 700,
+  'num-ochocientos': 800, 'num-novecientos': 900, 'num-mil': 1000,
 }
 
 /** Часы 1–12 (для «Son las tres»): часы по-русски и по-испански — только до двенадцати */
@@ -187,6 +200,13 @@ const PRICE_NOUNS: Word[] = [
   'n-libro', 'n-camisa', 'n-carro', 'n-casa', 'n-telefono', 'n-computadora',
 ].map(getWord)
 
+/** Товары с ценой в ПРОШЕДШЕМ (урок 47): всё из PRICE_NOUNS + билет
+ *  и одежда A2 («¿Cuánto costó el boleto?» — после поездки) */
+const PAST_PRICE_NOUNS: Word[] = [
+  ...PRICE_NOUNS,
+  ...['n-boleto', 'n-camiseta', 'n-chaqueta', 'n-abrigo', 'n-sombrero', 'n-vestido'].map(getWord),
+]
+
 /** Деньги (урок 37): «Cuesta veinte pesos» */
 const MONEY_NOUNS: Word[] = ['n-peso', 'n-dolar'].map(getWord)
 
@@ -227,12 +247,13 @@ const WEATHER_PRECIP_RU: Record<string, { aff: string; neg: string }> = {
   'v-nevar': { aff: 'идёт снег', neg: 'снега нет' },
 }
 
-/** Температуры (0–40): «Hace veinte grados» — реальная погода,
- *  десятки 50+ и cien для температуры не нужны */
+/** Температуры (0–40): «Hace veinte grados» — реальная погода;
+ *  десятки 50+, сотни и mil для температуры не нужны (фильтр по значению —
+ *  новые сотни A2 автоматически не попадают) */
 const WEATHER_TEMPS: Word[] = [
   getWord('num-cero'),
   getWord('num-uno'),
-  ...NUMBERS_ALL.filter((n) => !['num-cincuenta', 'num-sesenta', 'num-setenta', 'num-ochenta', 'num-noventa', 'num-cien'].includes(n.id)),
+  ...NUMBERS_ALL.filter((n) => (NUM_VALUE[n.id] ?? 999) <= 40),
 ]
 
 // ============================================================
@@ -573,6 +594,118 @@ function ruNounWithNum(num: Word, noun: Word): string {
 function ruNumPhrase(num: Word, noun: Word): string {
   return `${ruNumForm(num, noun)} ${ruNounWithNum(num, noun)}`
 }
+
+// ============================================================
+// A2: ПРОШЕДШЕЕ ВРЕМЯ (уроки 40–42) — Pretérito indefinido
+// ============================================================
+
+/** Маркеры прошедшего времени (урок 40): многословные «la semana pasada» —
+ *  одна плитка. Только в шаблонах прошедшего времени */
+export const PAST_MARKERS: Word[] = [
+  'adv-ayer', 'adv-anoche', 'adv-semana-pasada', 'adv-mes-pasado', 'adv-ano-pasado',
+].map(getWord)
+
+/** Русские формы маркеров (в начале фразы — с заглавной): «На прошлой неделе…» */
+const PAST_MARKER_RU: Record<string, string> = {
+  'adv-ayer': 'Вчера',
+  'adv-anoche': 'Вчера ночью',
+  'adv-semana-pasada': 'На прошлой неделе',
+  'adv-mes-pasado': 'В прошлом месяце',
+  'adv-ano-pasado': 'В прошлом году',
+}
+
+/** Глаголы, полные без дополнения, в прошедшем: «Ayer trabajé»,
+ *  «Anoche jugué», «La semana pasada descansé» */
+export const PAST_BARE_VERBS: Word[] = [
+  'v-trabajar', 'v-estudiar', 'v-vivir', 'v-dormir', 'v-comer', 'v-beber',
+  'v-jugar', 'v-viajar', 'v-caminar', 'v-descansar', 'v-bailar', 'v-cantar',
+  'v-correr', 'v-nadar', 'v-salir', 'v-llegar', 'v-volver',
+].map(getWord)
+
+/** Переходные глаголы в прошедшем: «Comí pan», «Leí el libro»,
+ *  «Pagó por la comida» (prepositional pagar — через esObjNP) */
+export const PAST_OBJ_VERBS: Word[] = [
+  'v-comer', 'v-beber', 'v-leer', 'v-escribir', 'v-ver', 'v-pagar', 'v-buscar',
+  'v-terminar', 'v-abrir', 'v-cerrar', 'v-empezar', 'v-comprar', 'v-perder',
+  'v-traer', 'v-hacer', 'v-decir', 'v-pedir', 'v-oir', 'v-ganar', 'v-limpiar',
+  'v-cocinar', 'v-dar',
+].map(getWord)
+
+/** Русские формы прошедшего С дополнением (как RU_OBJ_FORMS):
+ *  estudiar с объектом — «изучал испанский», без объекта — «занимался» */
+const RU_PAST_OBJ_FORMS: Record<string, { m: string; f: string; pl: string }> = {
+  'v-estudiar': { m: 'изучал', f: 'изучала', pl: 'изучали' },
+}
+
+/**
+ * Русская форма прошедшего времени по роду и числу субъекта:
+ * «я работал» / «она работала» / «они работали» (ср.р. = м.р.).
+ */
+function ruPastForm(verb: Word, g: 'm' | 'f', pl: boolean): string {
+  const rp = verb.verb?.ruPast
+  if (!rp) return verb.verb?.ruInf ?? verb.ru[0] ?? verb.es
+  if (pl) return rp.pl
+  return g === 'f' ? rp.f : rp.m
+}
+
+/** Род/число субъекта-местоимения → русская форма прошедшего */
+function ruPastForPron(verb: Word, pron: Word): string {
+  return ruPastForm(verb, pronGender(pron), pronNumber(pron) === 'pl')
+}
+
+// ============================================================
+// A2: ТЕЛО И ЗДОРОВЬЕ (урок 44)
+// ============================================================
+
+/** Части тела: ТОЛЬКО в шаблоне «Me duele…» (класс body исключает
+ *  их из общих пулов — «Compré una cabeza» не генерируем) */
+export const BODY_PARTS: Word[] = ALL_WORDS.filter((w) => w.nounClass === 'body')
+
+/** Русские родительные местоимений-дополнений для «У … болит»: me → меня,
+ *  le → него (le — «ему/ей», по умолчанию м.р.), les → них */
+const DUELE_GEN: Record<string, string> = {
+  'p-me': 'меня', 'p-te': 'тебя', 'p-le': 'него', 'p-les': 'них', 'p-nos': 'нас',
+}
+
+// ============================================================
+// A2: ТРАНСПОРТ (урок 45)
+// ============================================================
+
+/** Транспорт: «Voy en bus» — только в своём шаблоне (класс transport),
+ *  плюс carro из урока 15 («Voy en carro» — как «en bus») */
+export const TRANSPORT_NOUNS: Word[] = [
+  ...ALL_WORDS.filter((w) => w.nounClass === 'transport'),
+  getWord('n-carro'),
+]
+
+/** Русские формы «ехать» (ir + транспорт — «Я еду», не «я иду») */
+const RU_GO_FORMS: Record<string, string> = {
+  'p-yo': 'еду', 'p-tu': 'едешь', 'p-usted': 'едете', 'p-el': 'едет', 'p-ella': 'едет',
+  'p-nosotros': 'едем', 'p-ustedes': 'едут', 'p-ellos': 'едут', 'p-ellas': 'едут',
+}
+
+// ============================================================
+// A2: ПОГОДА В ПРОШЕДШЕМ (урок 40)
+// ============================================================
+
+/** Осадки в прошлом: llovió → «шёл дождь» */
+const WEATHER_PAST_RU: Record<string, { aff: string; neg: string }> = {
+  'v-llover': { aff: 'шёл дождь', neg: 'не шёл дождь' },
+  'v-nevar': { aff: 'шёл снег', neg: 'не шёл снег' },
+}
+
+// ============================================================
+// A2: СРАВНЕНИЯ (урок 43)
+// ============================================================
+
+/** Прилагательные с русской сравнительной степенью: «más caro que» →
+ *  «дороже». Универсальные (хороший/большой) без ruComp — не в оси */
+export const COMP_ADJECTIVES: Word[] = ALL_WORDS.filter(
+  (w) => w.pos === 'adjective' && !!w.ruComp && w.id !== 'a-mejor' && w.id !== 'a-peor',
+)
+
+/** mejor/peor — сравнительные без «más»: «es mejor que» → «лучше» */
+export const MEJOR_PEOR_ADJECTIVES: Word[] = ['a-mejor', 'a-peor'].map(getWord)
 
 // ============================================================
 // Общие render-хелперы для утверждение/отрицание/вопрос
@@ -2366,6 +2499,590 @@ export const TEMPLATES: Template[] = [
       // для абстрактного («¿Cuál es la respuesta?») — «Какой ответ?»
       const q = ruAdjForm(noun.nounClass === 'abstract' ? 'какой' : 'который', g, num)
       return capitalize(`${q} ${npRu(fill, 'o')}?`)
+    },
+  },
+
+  // ==========================================================
+  // A2 · ПРОШЕДШЕЕ ВРЕМЯ (уроки 40–42): Pretérito indefinido
+  // «Ayer trabajé», «Anoche estuve en casa», «Comí pan»,
+  // «Tuve un problema», «No pude dormir»
+  // ==========================================================
+  {
+    // Маркер времени + действие без дополнения: «Ayer trabajé»,
+    // «La semana pasada descansé». Испанский маркер — в начале,
+    // в общем вопросе — в конце («¿Trabajaste ayer?»)
+    id: 't-past-adv-bare',
+    lesson: 40,
+    group: 'прошедшее время',
+    // A2-гейт: маркер урока 40 — без него «Ayer trabajé» открывалось бы на уроке 19
+    requires: ['adv-anoche'],
+    units: [
+      { kind: 'free', role: 'm', words: PAST_MARKERS },
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v', words: PAST_BARE_VERBS },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const past = pastOf(v, pronPerson(p))
+      if (kind === 'neg') return capitalize(`${m.es} ${p.es} no ${past}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${past} ${m.es}`)}?`
+      return capitalize(`${m.es} ${p.es} ${past}`)
+    },
+    ru: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const mRu = PAST_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+      const ruV = ruPastForPron(v, p)
+      if (kind === 'neg') return `${mRu} ${ruPron(p)} не ${ruV}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruV} ${mRu.toLowerCase()}?`
+      return `${mRu} ${ruPron(p)} ${ruV}`
+    },
+  },
+  {
+    // estar в прошедшем + место + маркер: «Anoche estuve en casa»,
+    // «La semana pasada estuve en el trabajo»
+    id: 't-past-estar-place',
+    lesson: 40,
+    group: 'прошедшее время',
+    requires: ['v-estar', 'adv-anoche'],
+    units: [
+      { kind: 'free', role: 'm', words: PAST_MARKERS },
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'np', role: 'o', nouns: HUMAN_PLACE_NOUNS, number: 'sg', detSet: 'subject', bareAuto: true, withAdj: false },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const verb = pastOf(getWord('v-estar'), pronPerson(p))
+      const noun = fill['o#noun'] as Word
+      const place = noun.id === 'n-casa' ? 'casa' : npEs(fill, 'o')
+      if (kind === 'neg') return capitalize(`${m.es} ${p.es} no ${verb} en ${place}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${verb} en ${place} ${m.es}`)}?`
+      return capitalize(`${m.es} ${p.es} ${verb} en ${place}`)
+    },
+    ru: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const noun = fill['o#noun'] as Word
+      const detO = fill['o#det'] as Word | null
+      const loc = noun.id === 'n-casa'
+        ? noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`
+        : ruNounCaseWithDet(noun, detO, 'en', noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`)
+      const was = ruPastForPron(getWord('v-estar'), p)
+      const mRu = PAST_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+      if (kind === 'neg') return `${mRu} ${ruPron(p)} не ${was} ${loc}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${was} ${loc} ${mRu.toLowerCase()}?`
+      return `${mRu} ${ruPron(p)} ${was} ${loc}`
+    },
+  },
+  {
+    // Погода в прошлом (безлично): «Ayer llovió» → «Вчера шёл дождь»,
+    // «¿Nevó ayer?» → «Вчера шёл снег?»
+    id: 't-past-weather',
+    lesson: 40,
+    group: 'прошедшее время',
+    requires: ['v-llover', 'adv-anoche'],
+    units: [
+      { kind: 'free', role: 'm', words: PAST_MARKERS },
+      { kind: 'free', role: 'v', words: WEATHER_PRECIP },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const m = fill.m as Word
+      const v = fill.v as Word
+      const past = pastOf(v, '3s')
+      if (kind === 'neg') return capitalize(`${m.es} no ${past}`)
+      if (kind === 'yesno') return `¿${capitalize(`${past} ${m.es}`)}?`
+      return capitalize(`${m.es} ${past}`)
+    },
+    ru: (fill, kind) => {
+      const m = fill.m as Word
+      const v = fill.v as Word
+      const w = WEATHER_PAST_RU[v.id] ?? { aff: v.ru[0] ?? '', neg: `не ${v.ru[0] ?? ''}` }
+      const mRu = PAST_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+      if (kind === 'neg') return `${mRu} ${w.neg}`
+      if (kind === 'yesno') return `${mRu} ${w.aff}?`
+      return `${mRu} ${w.aff}`
+    },
+  },
+  {
+    // ser в прошедшем + качество: «La película fue interesante»,
+    // «El café no fue barato» — noun-подлежащее, согласование adj
+    id: 't-past-ser-adj',
+    lesson: 40,
+    group: 'прошедшее время',
+    requires: ['v-ser', 'adv-anoche'],
+    units: [
+      {
+        kind: 'npDep',
+        role: 's',
+        nouns: THING_NOUNS,
+        number: 'sg',
+        detSet: 'subject',
+        bareAuto: false,
+        depRole: 'adj',
+        // mejor/peor — ТОЛЬКО в шаблоне сравнения: «La canción fue mejor»
+        // без сравнения звучит оборванной
+        deps: QUALITY_ADJECTIVES.filter((a) => a.id !== 'a-mejor' && a.id !== 'a-peor'),
+        compat: (noun, dep) => adjSemCompatible(dep, noun),
+      },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const np = npEs(fill, 's')
+      const a = fill.adj as Word
+      const noun = fill['s#noun'] as Word
+      const adjForm = a.adj![noun.gender === 'f' ? 'f' : 'm']
+      if (kind === 'neg') return capitalize(`${np} no fue ${adjForm}`)
+      if (kind === 'yesno') return `¿${capitalize(`${np} fue ${adjForm}`)}?`
+      return capitalize(`${np} fue ${adjForm}`)
+    },
+    ru: (fill, kind) => {
+      const np = npRu(fill, 's', { articleHint: true })
+      const a = fill.adj as Word
+      const noun = fill['s#noun'] as Word
+      const g = noun.ruGender ?? 'm'
+      const was = g === 'f' ? 'была' : 'был'
+      const adj = ruAdjForm(a.ru[0] ?? a.adj!.m, g, 'sg')
+      if (kind === 'neg') return capitalize(`${np} не ${was} ${adj}`)
+      if (kind === 'yesno') return `${capitalize(np)} ${was} ${adj}?`
+      return capitalize(`${np} ${was} ${adj}`)
+    },
+  },
+  {
+    // Прошедшее + прямое дополнение: «Comí pan», «Leí el libro»,
+    // «Pagó por la comida», «No pude…» нет — это t-past-modal-inf
+    id: 't-past-obj',
+    lesson: 41,
+    group: 'прошедшее время',
+    // A2-гейт: глаголы оси — урока 41+, но для явности — маркер A2
+    requires: ['adv-anoche'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'verbObj', verbRole: 'v', verbs: PAST_OBJ_VERBS, nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: false },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const verb = pastOf(v, pronPerson(p))
+      // pagar — с por («pagó por la comida», как в настоящем)
+      const np = esObjNP(v, npEs(fill, 'o'))
+      if (kind === 'neg') return capitalize(`${p.es} no ${verb} ${np}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${verb} ${np}`)}?`
+      return capitalize(`${p.es} ${verb} ${np}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const objPast = RU_PAST_OBJ_FORMS[v.id]
+      const ruV = objPast
+        ? (pronNumber(p) === 'pl' ? objPast.pl : pronGender(p) === 'f' ? objPast.f : objPast.m)
+        : ruPastForPron(v, p)
+      const np = ruObjNP(v, npRuAcc(fill, 'o', true))
+      if (kind === 'neg') return `${capitalize(ruPron(p))} не ${ruV} ${np}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruV} ${np}?`
+      return `${capitalize(ruPron(p))} ${ruV} ${np}`
+    },
+  },
+  {
+    // tener в прошедшем: «Tuve un problema» → «У меня была проблема»,
+    // отрицание — «не было»: «No tuve tiempo» → «У меня не было времени»
+    id: 't-past-tener-noun',
+    lesson: 42,
+    group: 'прошедшее время',
+    requires: ['v-tener', 'adv-anoche'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: GENERIC_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: true,
+        withAdj: false,
+        nounFilter: (n) => TENER_NOUN_IDS.includes(n.id),
+        detFilter: (d) => !d.det?.quantity && !d.det?.definite && !d.pronoun?.role,
+      },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const verb = pastOf(getWord('v-tener'), pronPerson(p))
+      const np = kind === 'neg' ? npEsBare(fill, 'o') : npEs(fill, 'o')
+      if (kind === 'neg') return capitalize(`${p.es} no ${verb} ${np}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${verb} ${np}`)}?`
+      return capitalize(`${p.es} ${verb} ${np}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const noun = fill['o#noun'] as Word
+      const det = fill['o#det'] as Word | null
+      // «У меня был/была/было…» — род по русскому переводу существительного
+      const g = noun.ruGender ?? 'm'
+      const was = noun.ruPluralOnly ? 'были' : g === 'f' ? 'была' : g === 'n' ? 'было' : 'был'
+      if (kind === 'neg') return `У ${p.pronoun?.ruGen} не было ${ruTenerGenitive(noun, det, null)}`
+      if (kind === 'yesno') return `У ${p.pronoun?.ruGen} ${was} ${npRu(fill, 'o')}?`
+      return `У ${p.pronoun?.ruGen} ${was} ${npRu(fill, 'o')}`
+    },
+  },
+  {
+    // Модальные в прошедшем + инфинитив: «No pude dormir» →
+    // «Я не смог спать», «Quise comer» → «Я хотел есть»
+    id: 't-past-modal-inf',
+    lesson: 42,
+    group: 'прошедшее время',
+    requires: ['adv-anoche'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v', words: MODAL_VERBS.filter((v) => !!v.verb?.past && !!v.verb?.ruPast && v.id !== 'v-necesitar') },
+      { kind: 'free', role: 'v2', words: BARE_OK_VERBS },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const v2 = fill.v2 as Word
+      const verb = pastOf(v, pronPerson(p))
+      if (kind === 'neg') return capitalize(`${p.es} no ${verb} ${v2.es}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${verb} ${v2.es}`)}?`
+      return capitalize(`${p.es} ${verb} ${v2.es}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const v2 = fill.v2 as Word
+      const inf = v2.verb?.ruInf ?? v2.ru[0]
+      const ruV = ruPastForPron(v, p)
+      if (kind === 'neg') return `${capitalize(ruPron(p))} не ${ruV} ${inf}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruV} ${inf}?`
+      return `${capitalize(ruPron(p))} ${ruV} ${inf}`
+    },
+  },
+  {
+    // ¿Dónde estuviste? — «Где ты был?» (род по местоимению)
+    id: 't-qw-donde-estar-past',
+    lesson: 40,
+    group: 'прошедшее время',
+    requires: ['v-estar', 'adv-anoche'],
+    questionWord: getWord('qw-donde'),
+    units: [{ kind: 'free', role: 's', words: SUBJECT_PRONOUNS }],
+    variants: ['qw'],
+    render: (fill) => {
+      const p = fill.s as Word
+      return `¿Dónde ${pastOf(getWord('v-estar'), pronPerson(p))} ${p.es}?`
+    },
+    ru: (fill) => {
+      const p = fill.s as Word
+      return `Где ${ruPron(p).toLowerCase()} ${ruPastForPron(getWord('v-estar'), p)}?`
+    },
+  },
+  {
+    // ¿Qué hiciste? — «Что ты сделал?» (hacer — ruPast «сделал»)
+    id: 't-qw-que-hiciste',
+    lesson: 42,
+    group: 'прошедшее время',
+    requires: ['v-hacer', 'adv-anoche'],
+    questionWord: getWord('qw-que'),
+    units: [{ kind: 'free', role: 's', words: SUBJECT_PRONOUNS }],
+    variants: ['qw'],
+    render: (fill) => {
+      const p = fill.s as Word
+      return `¿Qué ${pastOf(getWord('v-hacer'), pronPerson(p))} ${p.es}?`
+    },
+    ru: (fill) => {
+      const p = fill.s as Word
+      return `Что ${ruPron(p).toLowerCase()} ${ruPastForPron(getWord('v-hacer'), p)}?`
+    },
+  },
+
+  // ==========================================================
+  // A2 · СРАВНЕНИЯ (урок 43): «El café es más caro que el té»
+  // ==========================================================
+  {
+    // más/menos + прилагательное + que: «El café es más caro que el té»
+    // → «Кофе дороже воды»; menos → «менее дорогой, чем вода».
+    // Существительные — товары с ценой (PAST_PRICE_NOUNS): произвольные
+    // пары («бумага менее старая, чем песо») бессмысленны
+    id: 't-compar-adj',
+    lesson: 43,
+    group: 'сравнения',
+    // A2-гейт: adv-menos урока 43 — иначе «más caro que» открылось бы на уроке 20
+    requires: ['v-ser', 'adv-menos'],
+    units: [
+      {
+        kind: 'npDep',
+        role: 's',
+        nouns: PAST_PRICE_NOUNS,
+        number: 'sg',
+        detSet: 'subject',
+        bareAuto: false,
+        depRole: 'adj',
+        deps: COMP_ADJECTIVES,
+        compat: (noun, dep) => adjSemCompatible(dep, noun) && !!dep.ruComp,
+      },
+      { kind: 'free', role: 'deg', words: ['adv-mas', 'adv-menos'].map(getWord) },
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: PAST_PRICE_NOUNS,
+        number: 'sg',
+        detSet: 'subject',
+        bareAuto: false,
+        withAdj: false,
+        notSameNounAs: 's',
+      },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const npS = npEs(fill, 's')
+      const npO = npEs(fill, 'o')
+      const deg = (fill.deg as Word).es
+      const a = fill.adj as Word
+      const noun = fill['s#noun'] as Word
+      const adjForm = a.adj![noun.gender === 'f' ? 'f' : 'm']
+      const core = `${npS} es ${deg} ${adjForm} que ${npO}`
+      if (kind === 'neg') return capitalize(`${npS} no es ${deg} ${adjForm} que ${npO}`)
+      if (kind === 'yesno') return `¿${capitalize(core)}?`
+      return capitalize(core)
+    },
+    ru: (fill, kind) => {
+      const npS = npRu(fill, 's', { articleHint: true })
+      const a = fill.adj as Word
+      const nounS = fill['s#noun'] as Word
+      const g = nounS.ruGender ?? 'm'
+      const comp = a.ruComp!
+      const degId = (fill.deg as Word).id
+      if (degId === 'adv-menos') {
+        const npO = npRu(fill, 'o', { articleHint: true })
+        const full = ruAdjForm(a.ru[0] ?? a.adj!.m, g, 'sg')
+        const core = `${npS} менее ${full}, чем ${npO}`
+        if (kind === 'neg') return capitalize(`${npS} не менее ${full}, чем ${npO}`)
+        return kind === 'yesno' ? `${capitalize(npS)} менее ${full}, чем ${npO}?` : capitalize(core)
+      }
+      const nounO = fill['o#noun'] as Word
+      const gen = ruGenitive(nounO)
+      if (kind === 'neg') return capitalize(`${npS} не ${comp} ${gen}`)
+      if (kind === 'yesno') return `${capitalize(npS)} ${comp} ${gen}?`
+      return capitalize(`${npS} ${comp} ${gen}`)
+    },
+  },
+  {
+    // mejor/peor без «más»: «El libro es mejor que la película» →
+    // «Книга лучше фильма». Товары с ценой — осмысленные пары
+    id: 't-compar-mejor',
+    lesson: 43,
+    group: 'сравнения',
+    requires: ['v-ser', 'adv-menos'],
+    units: [
+      {
+        kind: 'npDep',
+        role: 's',
+        nouns: PAST_PRICE_NOUNS,
+        number: 'sg',
+        detSet: 'subject',
+        bareAuto: false,
+        depRole: 'adj',
+        deps: MEJOR_PEOR_ADJECTIVES,
+        compat: () => true,
+      },
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: PAST_PRICE_NOUNS,
+        number: 'sg',
+        detSet: 'subject',
+        bareAuto: false,
+        withAdj: false,
+        notSameNounAs: 's',
+      },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const npS = npEs(fill, 's')
+      const npO = npEs(fill, 'o')
+      const adj = (fill.adj as Word).es
+      if (kind === 'neg') return capitalize(`${npS} no es ${adj} que ${npO}`)
+      if (kind === 'yesno') return `¿${capitalize(`${npS} es ${adj} que ${npO}`)}?`
+      return capitalize(`${npS} es ${adj} que ${npO}`)
+    },
+    ru: (fill, kind) => {
+      const npS = npRu(fill, 's', { articleHint: true })
+      const comp = (fill.adj as Word).ruComp!
+      const nounO = fill['o#noun'] as Word
+      const gen = ruGenitive(nounO)
+      if (kind === 'neg') return capitalize(`${npS} не ${comp} ${gen}`)
+      if (kind === 'yesno') return `${capitalize(npS)} ${comp} ${gen}?`
+      return capitalize(`${npS} ${comp} ${gen}`)
+    },
+  },
+
+  // ==========================================================
+  // A2 · ТЕЛО И ЗДОРОВЬЕ (урок 44): «Me duele la cabeza»
+  // ==========================================================
+  {
+    // dolor в 3-м лице: «Me duele la cabeza», «Le duelen los ojos» —
+    // duele/duelen по числу ЧАСТИ ТЕЛА (не по лицу!)
+    id: 't-duele',
+    lesson: 44,
+    group: 'здоровье',
+    requires: [],
+    units: [
+      { kind: 'free', role: 'io', words: IO_PRONOUNS },
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: BODY_PARTS,
+        number: 'any',
+        detSet: 'subject',
+        bareAuto: false,
+        withAdj: false,
+        // при боли — только определённый артикль: «me duele LA cabeza»
+        detFilter: (d) => !!d.det?.definite,
+      },
+    ],
+    variants: ['aff', 'neg'],
+    render: (fill, kind) => {
+      const io = fill.io as Word
+      const num = npNumber(fill, 'o')
+      const verb = num === 'pl' ? 'duelen' : 'duele'
+      const np = npEs(fill, 'o')
+      // отрицание ПЕРЕД местоимением-дополнением: «No me duele la cabeza»
+      if (kind === 'neg') return capitalize(`No ${io.es} ${verb} ${np}`)
+      return capitalize(`${io.es} ${verb} ${np}`)
+    },
+    ru: (fill, kind) => {
+      const io = fill.io as Word
+      const noun = fill['o#noun'] as Word
+      const num = npNumber(fill, 'o')
+      const gen = DUELE_GEN[io.id] ?? io.pronoun?.ruGen ?? 'меня'
+      const verb = num === 'pl' ? 'болят' : 'болит'
+      const np = ruNounForm(noun, noun.ruPluralOnly ? 'pl' : num)
+      if (kind === 'neg') return `У ${gen} не ${verb} ${np}`
+      return `У ${gen} ${verb} ${np}`
+    },
+  },
+  {
+    // ¿Qué te duele? — «Что у тебя болит?». Без части тела в вопросе:
+    // испанскому «¿Qué te duele?» соответствует ровно «Что у тебя болит?»
+    id: 't-qw-que-duele',
+    lesson: 44,
+    group: 'здоровье',
+    requires: [],
+    questionWord: getWord('qw-que'),
+    units: [
+      { kind: 'free', role: 'io', words: IO_PRONOUNS },
+    ],
+    variants: ['qw'],
+    render: (fill) => {
+      const io = fill.io as Word
+      return `¿Qué ${io.es} duele?`
+    },
+    ru: (fill) => {
+      const io = fill.io as Word
+      const gen = DUELE_GEN[io.id] ?? io.pronoun?.ruGen ?? 'меня'
+      return `Что у ${gen} болит?`
+    },
+  },
+
+  // ==========================================================
+  // A2 · ТРАНСПОРТ (урок 45): «Voy en bus» → «Я еду на автобусе»
+  // ==========================================================
+  {
+    // ir + en + транспорт: «Voy en bus» — по-русски «еду», не «иду».
+    // Без отрицания: «No voy en bus» звучит «я не еду» — избегаем
+    id: 't-transport-ir',
+    lesson: 45,
+    group: 'транспорт',
+    requires: ['v-ir'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'np', role: 'o', nouns: TRANSPORT_NOUNS, number: 'sg', detSet: 'none', bareAuto: false, withAdj: false },
+    ],
+    variants: ['aff', 'yesno'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const noun = fill['o#noun'] as Word
+      const verb = conjugate(getWord('v-ir'), pronPerson(p))
+      const core = `${p.es} ${verb} en ${noun.es}`
+      return kind === 'yesno' ? `¿${capitalize(core)}?` : capitalize(core)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const noun = fill['o#noun'] as Word
+      const go = RU_GO_FORMS[p.id] ?? ruVerbP(getWord('v-ir'), p)
+      const by = noun.ruCases?.en ?? `на ${ruNounPhrase(noun)}`
+      const core = `${capitalize(ruPron(p))} ${go} ${by}`
+      return kind === 'yesno' ? `${core}?` : core
+    },
+  },
+
+  // ==========================================================
+  // A2 · БОЛЬШИЕ ЧИСЛА И ЦЕНЫ (урок 47): «¿Cuánto costó el boleto?»
+  // ==========================================================
+  {
+    // ¿Cuánto costó…? в прошлом: род «стоил/стоила/стоило» по
+    // русскому переводу товара
+    id: 't-qw-cuanto-costo',
+    lesson: 47,
+    group: 'цены и часы',
+    // A2-гейт: boleto урока 45 — иначе «¿Cuánto costó?» открылось бы на уроке 37
+    requires: ['v-costar', 'n-boleto'],
+    units: [
+      {
+        kind: 'np',
+        role: 's',
+        nouns: PAST_PRICE_NOUNS,
+        number: 'any',
+        detSet: 'subject',
+        bareAuto: false,
+        withAdj: false,
+      },
+    ],
+    variants: ['qw'],
+    render: (fill) => {
+      const verb = pastOf(getWord('v-costar'), npNumber(fill, 's') === 'pl' ? '3p' : '3s')
+      return `¿Cuánto ${verb} ${npEs(fill, 's')}?`
+    },
+    ru: (fill) => {
+      const noun = fill['s#noun'] as Word
+      const pl = npNumber(fill, 's') === 'pl' || noun.ruPluralOnly === true
+      const np = npRu(fill, 's', { articleHint: true })
+      if (pl) return `Сколько стоили ${np}?`
+      const g = noun.ruGender ?? 'm'
+      const was = g === 'f' ? 'стоила' : g === 'n' ? 'стоило' : 'стоил'
+      return `Сколько ${was} ${np}?`
+    },
+  },
+  {
+    // Цена в прошлом: «Costó quinientos pesos» → «Стоил пятьсот песо»
+    id: 't-costo-num',
+    lesson: 47,
+    group: 'цены и часы',
+    // A2-гейт: num-mil урока 47 — иначе «Costó cien pesos» открылось бы на уроке 37
+    requires: ['v-costar', 'num-mil'],
+    units: [
+      { kind: 'free', role: 'num', words: NUMBERS_ALL },
+      { kind: 'np', role: 'o', nouns: MONEY_NOUNS, number: 'pl', detSet: 'none', bareAuto: false, withAdj: false },
+    ],
+    variants: ['aff', 'yesno'],
+    render: (fill, kind) => {
+      const num = fill.num as Word
+      const noun = fill['o#noun'] as Word
+      const core = `Costó ${numEs(num, noun)} ${noun.nounPlural}`
+      return kind === 'yesno' ? `¿${capitalize(core)}?` : capitalize(core)
+    },
+    ru: (fill, kind) => {
+      const num = fill.num as Word
+      const noun = fill['o#noun'] as Word
+      const core = `Стоил ${ruNumPhrase(num, noun)}`
+      return kind === 'yesno' ? `${core}?` : core
     },
   },
 ]

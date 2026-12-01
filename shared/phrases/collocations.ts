@@ -228,6 +228,10 @@ export const TENER_NOUN_IDS: readonly string[] = [
   'n-bolsa', 'n-pelicula', 'n-foto', 'n-regalo', 'n-carta', 'n-papel', 'n-lapiz', 'n-pluma', 'n-mesa', 'n-silla', 'n-cama', 'n-cosa',
   // время, деньги, работа, мысли
   'n-tiempo', 'n-dinero', 'n-trabajo', 'n-problema', 'n-pregunta', 'n-respuesta', 'n-idea', 'n-historia',
+  // A2: здоровье (урок 44) и одежда (46) — «Tengo fiebre», «Tengo talla» нет —
+  // fiebre без артикля; одежда — обычное имущество
+  'n-fiebre', 'n-medicina',
+  'n-camiseta', 'n-vestido', 'n-chaqueta', 'n-abrigo', 'n-sombrero',
 ]
 
 /** Существительные, естественно звучащие во мн.ч. с числом:
@@ -265,7 +269,7 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
   // ---------- давать/делать/платить/класть: «даю стол», «плачу деньги» — нет ----------
   'v-dar': { classes: [], nouns: ['n-regalo', 'n-libro', 'n-foto', 'n-carta', 'n-papel', 'n-lapiz', 'n-pluma', 'n-llave', 'n-bolsa', 'n-dinero', 'n-telefono', 'n-computadora', 'n-ropa', 'n-camisa', 'n-zapato', 'n-reloj', 'n-palabra', ...FOOD_DRINK] },
   'v-hacer': { classes: [], nouns: ['n-comida', 'n-pan', 'n-cafe', 'n-jugo', 'n-vino', 'n-cerveza', 'n-carne', 'n-pollo', 'n-pescado', 'n-arroz', 'n-huevo', 'n-queso', 'n-fruta', 'n-manzana', 'n-platano', 'n-tomate', 'n-foto', 'n-trabajo', 'n-musica'] },
-  'v-pagar': { classes: [], nouns: [...FOOD_DRINK, 'n-carro', 'n-telefono', 'n-computadora', 'n-libro', 'n-ropa', 'n-camisa', 'n-zapato'] },
+  'v-pagar': { classes: [], nouns: [...FOOD_DRINK, 'n-carro', 'n-telefono', 'n-computadora', 'n-libro', 'n-ropa', 'n-camisa', 'n-zapato', 'n-boleto', 'n-camiseta', 'n-chaqueta', 'n-abrigo', 'n-sombrero', 'n-vestido'] },
   'v-poner': { classes: [], nouns: ['n-mesa', 'n-libro', 'n-ropa', 'n-pluma', 'n-lapiz', 'n-llave', 'n-bolsa', 'n-telefono', 'n-dinero', 'n-comida', 'n-pan', 'n-carne', 'n-pollo', 'n-pescado', 'n-arroz', 'n-huevo', 'n-queso', 'n-fruta', 'n-manzana', 'n-platano', 'n-tomate', 'n-sal', 'n-azucar'] },
 
   // ---------- пользоваться/носить/оставлять/открывать: «использую кровать» — нет ----------

@@ -42,8 +42,8 @@ function ruGenderFromWord(ru: string): 'm' | 'f' | 'n' {
   return 'm'
 }
 
-/** Русские переводы, существующие только во мн.ч.: «часы», «деньги» */
-const RU_PLURAL_ONLY = new Set(['n-reloj', 'n-dinero'])
+/** Русские переводы, существующие только во мн.ч.: «часы», «деньги», «штаны» */
+const RU_PLURAL_ONLY = new Set(['n-reloj', 'n-dinero', 'n-pantalon'])
 
 /**
  * Русские падежные формы для переводов с предлогами.
@@ -69,6 +69,18 @@ const RU_CASES: Record<string, Partial<Record<RuCaseKey, string>>> = {
   'n-cocina': { a: 'на кухню', en: 'на кухне', de: 'с кухни' },
   'n-cuarto': { a: 'в комнату', en: 'в комнате', de: 'из комнаты' },
   'n-bano': { a: 'в ванную', en: 'в ванной', de: 'из ванной' },
+
+  // --- A2 (уроки 44–46): новые места, человек, транспорт ---
+  'n-farmacia': { a: 'в аптеку', en: 'в аптеке', de: 'из аптеки' },
+  'n-estacion': { a: 'на станцию', en: 'на станции', de: 'со станции', desde: 'со станции' },
+  'n-aeropuerto': { a: 'в аэропорт', en: 'в аэропорту', de: 'из аэропорта', desde: 'из аэропорта' },
+  'n-dentista': { con: 'со стоматологом', dat: 'стоматологу', a: 'стоматолога' },
+  // транспорт: «en bus» → «на автобусе» (шаблон «Voy en bus»)
+  'n-bus': { en: 'на автобусе' },
+  'n-tren': { en: 'на поезде' },
+  'n-avion': { en: 'на самолёте' },
+  'n-bicicleta': { en: 'на велосипеде' },
+  'n-moto': { en: 'на мотоцикле' },
 
   // --- Люди и семья: con (творительный), dat (кому), a (кого) ---
   'n-amigo': { con: 'с другом', dat: 'другу', a: 'друга' },
@@ -351,5 +363,78 @@ export const NOUNS: Word[] = withRuMeta([
   }),
   n('n-menu', 'menú', 'm', 'menús', ['меню'], 39, 'abstract', {
     ruHint: 'El menú — меню. В Латинской Америке «menú» — также комплексный обед',
+  }),
+
+  // ===== Урок 42 (A2): прошедшее время — неправильные глаголы =====
+  n('n-tarea', 'tarea', 'f', 'tareas', ['задание'], 42, 'abstract', {
+    ruHint: 'Hice la tarea — Я сделал задание',
+  }),
+  n('n-juego', 'juego', 'm', 'juegos', ['игра'], 42, 'thing', {
+    ruHint: 'jugar — играть; el juego — игра',
+  }),
+  n('n-ayuda', 'ayuda', 'f', 'ayudas', ['помощь'], 42, 'abstract', {
+    ruHint: 'Necesito ayuda — Мне нужна помощь',
+  }),
+
+  // ===== Урок 44 (A2): тело и здоровье =====
+  // Класс body: части тела ТОЛЬКО в шаблоне «Me duele…» (болит/болят) —
+  // «Compré una cabeza», «Hay un ojo» не генерируем
+  n('n-cabeza', 'cabeza', 'f', 'cabezas', ['голова'], 44, 'body', {
+    ruHint: 'Me duele la cabeza — У меня болит голова',
+  }),
+  n('n-garganta', 'garganta', 'f', 'gargantas', ['горло'], 44, 'body'),
+  n('n-estomago', 'estómago', 'm', 'estómagos', ['живот'], 44, 'body'),
+  n('n-espalda', 'espalda', 'f', 'espaldas', ['спина'], 44, 'body'),
+  n('n-ojo', 'ojo', 'm', 'ojos', ['глаз'], 44, 'body'),
+  n('n-mano', 'mano', 'f', 'manos', ['рука'], 44, 'body', {
+    ruHint: 'la mano — ж.р., хотя заканчивается на -o',
+  }),
+  n('n-pie', 'pie', 'm', 'pies', ['ступня'], 44, 'body', {
+    ruHint: 'el pie — ступня (стопа); нога целиком — la pierna',
+  }),
+  n('n-diente', 'diente', 'm', 'dientes', ['зуб'], 44, 'body'),
+  n('n-pierna', 'pierna', 'f', 'piernas', ['нога'], 44, 'body'),
+  n('n-dolor', 'dolor', 'm', 'dolores', ['боль'], 44, 'abstract', {
+    ruHint: 'tener dolor de cabeza — испытывать головную боль',
+  }),
+  n('n-fiebre', 'fiebre', 'f', 'fiebres', ['жар', 'температура'], 44, 'abstract', {
+    ruHint: 'Tengo fiebre — У меня жар (температура). Без артикля: без un',
+  }),
+  n('n-medicina', 'medicina', 'f', 'medicinas', ['лекарство'], 44, 'thing', {
+    esAlt: ['medicamento'],
+  }),
+  n('n-farmacia', 'farmacia', 'f', 'farmacias', ['аптека'], 44, 'place'),
+  n('n-dentista', 'dentista', 'm', 'dentistas', ['стоматолог'], 44, 'person'),
+
+  // ===== Урок 45 (A2): транспорт и поездки =====
+  // Класс transport: «Voy en bus» — только в своём шаблоне
+  n('n-bus', 'bus', 'm', 'buses', ['автобус'], 45, 'transport', {
+    esAlt: ['autobús'],
+    ruHint: 'Voy en bus — Я еду на автобусе',
+  }),
+  n('n-tren', 'tren', 'm', 'trenes', ['поезд'], 45, 'transport'),
+  n('n-avion', 'avión', 'm', 'aviones', ['самолёт'], 45, 'transport'),
+  n('n-bicicleta', 'bicicleta', 'f', 'bicicletas', ['велосипед'], 45, 'transport', {
+    ruHint: 'en bicicleta — на велосипеде',
+  }),
+  n('n-moto', 'moto', 'f', 'motos', ['мотоцикл'], 45, 'transport'),
+  n('n-boleto', 'boleto', 'm', 'boletos', ['билет'], 45, 'thing', {
+    esAlt: ['billete'],
+    ruHint: 'boleto de avión — авиабилет',
+  }),
+  n('n-estacion', 'estación', 'f', 'estaciones', ['станция', 'вокзал'], 45, 'place'),
+  n('n-aeropuerto', 'aeropuerto', 'm', 'aeropuertos', ['аэропорт'], 45, 'place'),
+
+  // ===== Урок 46 (A2): одежда =====
+  n('n-camiseta', 'camiseta', 'f', 'camisetas', ['футболка'], 46, 'thing'),
+  n('n-pantalon', 'pantalón', 'm', 'pantalones', ['штаны'], 46, 'thing', {
+    ruHint: 'los pantalones — штаны; по-русски только во мн.ч.',
+  }),
+  n('n-vestido', 'vestido', 'm', 'vestidos', ['платье'], 46, 'thing'),
+  n('n-chaqueta', 'chaqueta', 'f', 'chaquetas', ['куртка'], 46, 'thing'),
+  n('n-abrigo', 'abrigo', 'm', 'abrigos', ['пальто'], 46, 'thing'),
+  n('n-sombrero', 'sombrero', 'm', 'sombreros', ['шляпа'], 46, 'thing'),
+  n('n-talla', 'talla', 'f', 'tallas', ['размер'], 46, 'abstract', {
+    ruHint: '¿Qué talla necesita? — Какой размер вам нужен? (одежда и обувь)',
   }),
 ])

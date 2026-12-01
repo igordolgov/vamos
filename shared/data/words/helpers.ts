@@ -43,6 +43,20 @@ export function forms(
   return { '1s': arr[0], '2s': arr[1], '3s': arr[2], '1p': arr[3], '2p': arr[4], '3p': arr[5] }
 }
 
+/**
+ * Русские формы прошедшего времени [м.р., ж.р., ср.р., мн.ч.].
+ * Ср.р. почти всегда совпадает с м.р. («работало») — в данных
+ * не пишется, если совпадает.
+ */
+export function ruPast(
+  m: string,
+  f: string,
+  pl: string,
+  n?: string,
+): { m: string; f: string; pl: string; n?: string } {
+  return { m, f, pl, ...(n ? { n } : {}) }
+}
+
 /** Глагол с правильным спряжением */
 export function v(
   id: string,
@@ -60,6 +74,8 @@ export function v(
     lesson,
     verb: {
       forms: opts.forms ?? regularForms(es),
+      past: opts.past,
+      ruPast: opts.ruPast,
       transitive: opts.transitive ?? false,
       objClasses: opts.objClasses,
       withPrep: opts.withPrep,

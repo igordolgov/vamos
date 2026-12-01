@@ -1,0 +1,427 @@
+// ============================================================
+// test/unit/a2.spec.ts — уровень A2: прошедшее время (indefinido),
+// сравнения, тело/здоровье, транспорт, большие числа, гейтинг.
+// ============================================================
+import { describe, it, expect } from 'vitest'
+import { pastOf } from '../../shared/phrases/es'
+import { getWord, ALL_WORDS } from '../../shared/data/words'
+import { allTemplates } from '../../shared/phrases/templates'
+import { countTemplate } from '../../shared/phrases/engine'
+import { LESSON_WORDS } from '../../shared/data/curriculum'
+import { lessonLevel, lessonsOfLevel, levelMaxLesson, A1_LAST_LESSON } from '../../shared/data/lessons'
+import { progressByLessons, knownWordsCount, wordsCountOfLevel } from '../../shared/stats'
+import { emptyProgress } from '../../shared/types'
+import type { Fill, Template } from '../../shared/phrases/schema'
+import type { Word } from '../../shared/types'
+
+const T = (id: string): Template => {
+  const t = allTemplates().find((x) => x.id === id)
+  expect(t, 'шаблон ' + id).toBeTruthy()
+  return t!
+}
+const w = (id: string): Word => getWord(id)
+
+/** Заполнение np-юнита: существительное × число × определитель × прилагательное */
+function npFill(fill: Fill, role: string, nounId: string, detId?: string, num: 'sg' | 'pl' = 'sg', adjId?: string): Fill {
+  fill[`${role}#noun`] = w(nounId)
+  fill[`${role}#det`] = detId ? w(detId) : null
+  fill[`${role}#num`] = num
+  fill[`${role}#adj`] = adjId ? w(adjId) : null
+  return fill
+}
+
+describe('A2: прошедшее время (indefinido) — формы', () => {
+  it('правильные -ar: hablar → hablé/habló/hablaron', () => {
+    expect(pastOf(w('v-hablar'), '1s')).toBe('hablé')
+    expect(pastOf(w('v-hablar'), '2s')).toBe('hablaste')
+    expect(pastOf(w('v-hablar'), '3s')).toBe('habló')
+    expect(pastOf(w('v-hablar'), '1p')).toBe('hablamos')
+    expect(pastOf(w('v-hablar'), '3p')).toBe('hablaron')
+  })
+  it('правильные -er/-ir: comer → comió, vivir → vivió', () => {
+    expect(pastOf(w('v-comer'), '1s')).toBe('comí')
+    expect(pastOf(w('v-comer'), '3s')).toBe('comió')
+    expect(pastOf(w('v-vivir'), '3s')).toBe('vivió')
+    expect(pastOf(w('v-vivir'), '3p')).toBe('vivieron')
+  })
+  it('неправильные: tuve/hice/pude/quise/dije/vine/fue/estuvo', () => {
+    expect(pastOf(w('v-tener'), '1s')).toBe('tuve')
+    expect(pastOf(w('v-tener'), '3s')).toBe('tuvo')
+    expect(pastOf(w('v-hacer'), '3s')).toBe('hizo')
+    expect(pastOf(w('v-poder'), '1s')).toBe('pude')
+    expect(pastOf(w('v-querer'), '1s')).toBe('quise')
+    expect(pastOf(w('v-decir'), '3s')).toBe('dijo')
+    expect(pastOf(w('v-venir'), '1s')).toBe('vine')
+    expect(pastOf(w('v-ser'), '1s')).toBe('fui')
+    expect(pastOf(w('v-ser'), '3s')).toBe('fue')
+    expect(pastOf(w('v-estar'), '1s')).toBe('estuve')
+    expect(pastOf(w('v-estar'), '3s')).toBe('estuvo')
+  })
+  it('орфографические изменения: jugué, busqué, empecé, llegué, pagué', () => {
+    expect(pastOf(w('v-jugar'), '1s')).toBe('jugué')
+    expect(pastOf(w('v-buscar'), '1s')).toBe('busqué')
+    expect(pastOf(w('v-empezar'), '1s')).toBe('empecé')
+    expect(pastOf(w('v-llegar'), '1s')).toBe('llegué')
+    expect(pastOf(w('v-pagar'), '1s')).toBe('pagué')
+  })
+  it('стем-изменения 3-го лица: durmió, pidió, leyó, oyó, siguió', () => {
+    expect(pastOf(w('v-dormir'), '3s')).toBe('durmió')
+    expect(pastOf(w('v-pedir'), '3s')).toBe('pidió')
+    expect(pastOf(w('v-leer'), '3s')).toBe('leyó')
+    expect(pastOf(w('v-oir'), '3s')).toBe('oyó')
+    expect(pastOf(w('v-seguir'), '3s')).toBe('siguió')
+  })
+})
+
+describe('A2: шаблон t-past-adv-bare («Ayer trabajé»)', () => {
+  const fill = (m: string, s: string, v: string): Fill => ({ m: w(m), s: w(s), v: w(v) })
+  it('утверждение: «Ayer trabajé» → «Вчера я работал»', () => {
+    const t = T('t-past-adv-bare')
+    expect(t.render(fill('adv-ayer', 'p-yo', 'v-trabajar'), 'aff')).toBe('Ayer yo trabajé')
+    expect(t.ru(fill('adv-ayer', 'p-yo', 'v-trabajar'), 'aff')).toBe('Вчера я работал')
+  })
+  it('женский род: «Ayer ella trabajó» → «Вчера она работала»', () => {
+    const t = T('t-past-adv-bare')
+    expect(t.ru(fill('adv-ayer', 'p-ella', 'v-trabajar'), 'aff')).toBe('Вчера она работала')
+  })
+  it('мн.ч.: «Ayer ellos trabajaron» → «Вчера они (муж.) работали»', () => {
+    const t = T('t-past-adv-bare')
+    expect(t.ru(fill('adv-ayer', 'p-ellos', 'v-trabajar'), 'aff')).toBe('Вчера они (муж.) работали')
+  })
+  it('многословный маркер: «La semana pasada descansé» → «На прошлой неделе я отдыхал»', () => {
+    const t = T('t-past-adv-bare')
+    expect(t.render(fill('adv-semana-pasada', 'p-yo', 'v-descansar'), 'aff')).toBe('La semana pasada yo descansé')
+    expect(t.ru(fill('adv-semana-pasada', 'p-yo', 'v-descansar'), 'aff')).toBe('На прошлой неделе я отдыхал')
+  })
+  it('отрицание: «Ayer no trabajé» → «Вчера я не работал»', () => {
+    const t = T('t-past-adv-bare')
+    expect(t.render(fill('adv-ayer', 'p-yo', 'v-trabajar'), 'neg')).toBe('Ayer yo no trabajé')
+    expect(t.ru(fill('adv-ayer', 'p-yo', 'v-trabajar'), 'neg')).toBe('Вчера я не работал')
+  })
+  it('общий вопрос: «¿Trabajaste ayer?» → «Ты работал вчера?»', () => {
+    const t = T('t-past-adv-bare')
+    expect(t.render(fill('adv-ayer', 'p-tu', 'v-trabajar'), 'yesno')).toBe('¿Tú trabajaste ayer?')
+    expect(t.ru(fill('adv-ayer', 'p-tu', 'v-trabajar'), 'yesno')).toBe('Ты работал вчера?')
+  })
+})
+
+describe('A2: t-past-estar-place («Anoche estuve en casa»)', () => {
+  it('en casa → «дома»', () => {
+    const t = T('t-past-estar-place')
+    const f = { m: w('adv-anoche'), s: w('p-yo') } as Fill
+    npFill(f, 'o', 'n-casa')
+    expect(t.render(f, 'aff')).toBe('Anoche yo estuve en casa')
+    expect(t.ru(f, 'aff')).toBe('Вчера ночью я был дома')
+  })
+  it('en la escuela → «в (известной) школе», женский род: «была»', () => {
+    const t = T('t-past-estar-place')
+    const f = { m: w('adv-ayer'), s: w('p-ella') } as Fill
+    npFill(f, 'o', 'n-escuela', 'd-la')
+    expect(t.render(f, 'aff')).toBe('Ayer ella estuvo en la escuela')
+    expect(t.ru(f, 'aff')).toBe('Вчера она была в (известной) школе')
+  })
+})
+
+describe('A2: t-past-obj («Comí pan», pagar с por)', () => {
+  it('«Comí el pan» → «Я съел (известный) хлеб» (подсказка артикля)', () => {
+    const t = T('t-past-obj')
+    const f = { s: w('p-yo'), v: w('v-comer') } as Fill
+    npFill(f, 'o', 'n-pan', 'd-el')
+    expect(t.render(f, 'aff')).toBe('Yo comí el pan')
+    expect(t.ru(f, 'aff')).toBe('Я съел (известный) хлеб')
+  })
+  it('«Leí el libro» → «Я прочитал (известную) книгу»; ella → «прочитала»', () => {
+    const t = T('t-past-obj')
+    const f = { s: w('p-yo'), v: w('v-leer') } as Fill
+    npFill(f, 'o', 'n-libro', 'd-el')
+    expect(t.render(f, 'aff')).toBe('Yo leí el libro')
+    expect(t.ru(f, 'aff')).toBe('Я прочитал (известную) книгу')
+    const f2 = { s: w('p-ella'), v: w('v-leer') } as Fill
+    npFill(f2, 'o', 'n-libro', 'd-el')
+    expect(t.ru(f2, 'aff')).toBe('Она прочитала (известную) книгу')
+  })
+  it('pagar не теряет предлог: «Pagó por la comida» → «Она заплатила за (известную) еду»', () => {
+    const t = T('t-past-obj')
+    const f = { s: w('p-ella'), v: w('v-pagar') } as Fill
+    npFill(f, 'o', 'n-comida', 'd-la')
+    expect(t.render(f, 'aff')).toBe('Ella pagó por la comida')
+    expect(t.ru(f, 'aff')).toBe('Она заплатила за (известную) еду')
+  })
+  it('«Compré medicina» → «Я купил (известное) лекарство»', () => {
+    const t = T('t-past-obj')
+    const f = { s: w('p-yo'), v: w('v-comprar') } as Fill
+    npFill(f, 'o', 'n-medicina', 'd-la')
+    expect(t.render(f, 'aff')).toBe('Yo compré la medicina')
+    expect(t.ru(f, 'aff')).toBe('Я купил (известное) лекарство')
+  })
+})
+
+describe('A2: t-past-tener-noun («Tuve un problema»)', () => {
+  it('«Tuve un problema» → «У меня была проблема» (род по переводу)', () => {
+    const t = T('t-past-tener-noun')
+    const f = { s: w('p-yo') } as Fill
+    npFill(f, 'o', 'n-problema', 'd-un')
+    expect(t.render(f, 'aff')).toBe('Yo tuve un problema')
+    expect(t.ru(f, 'aff')).toBe('У меня была проблема')
+  })
+  it('м.р. перевод? нет: «машина» — ж.р.: «Tuve un carro» → «У него была машина»', () => {
+    const t = T('t-past-tener-noun')
+    const f = { s: w('p-el') } as Fill
+    npFill(f, 'o', 'n-carro', 'd-un')
+    expect(t.render(f, 'aff')).toBe('Él tuvo un carro')
+    expect(t.ru(f, 'aff')).toBe('У него была машина')
+  })
+  it('отрицание: «No tuve tiempo» → «У меня не было времени»', () => {
+    const t = T('t-past-tener-noun')
+    const f = { s: w('p-yo') } as Fill
+    npFill(f, 'o', 'n-tiempo', 'd-un')
+    expect(t.render(f, 'neg')).toBe('Yo no tuve tiempo')
+    expect(t.ru(f, 'neg')).toBe('У меня не было времени')
+  })
+})
+
+describe('A2: t-past-modal-inf («No pude dormir»)', () => {
+  it('poder: «No pude dormir» → «Я не смог спать»; ella → «не смогла»', () => {
+    const t = T('t-past-modal-inf')
+    const f = { s: w('p-yo'), v: w('v-poder'), v2: w('v-dormir') } as Fill
+    expect(t.render(f, 'neg')).toBe('Yo no pude dormir')
+    expect(t.ru(f, 'neg')).toBe('Я не смог спать')
+    const f2 = { s: w('p-ella'), v: w('v-poder'), v2: w('v-dormir') } as Fill
+    expect(t.ru(f2, 'neg')).toBe('Она не смогла спать')
+  })
+  it('querer: «Quise comer» → «Я хотел есть»', () => {
+    const t = T('t-past-modal-inf')
+    const f = { s: w('p-yo'), v: w('v-querer'), v2: w('v-comer') } as Fill
+    expect(t.render(f, 'aff')).toBe('Yo quise comer')
+    expect(t.ru(f, 'aff')).toBe('Я хотел есть')
+  })
+})
+
+describe('A2: t-past-weather и t-past-ser-adj', () => {
+  it('«Ayer llovió» → «Вчера шёл дождь»', () => {
+    const t = T('t-past-weather')
+    const f = { m: w('adv-ayer'), v: w('v-llover') } as Fill
+    expect(t.render(f, 'aff')).toBe('Ayer llovió')
+    expect(t.ru(f, 'aff')).toBe('Вчера шёл дождь')
+  })
+  it('«Anoche nevó» → «Вчера ночью шёл снег»', () => {
+    const t = T('t-past-weather')
+    const f = { m: w('adv-anoche'), v: w('v-nevar') } as Fill
+    expect(t.render(f, 'aff')).toBe('Anoche nevó')
+    expect(t.ru(f, 'aff')).toBe('Вчера ночью шёл снег')
+  })
+  it('«La película fue interesante» → «Фильм был интересный»', () => {
+    const t = T('t-past-ser-adj')
+    const f = {} as Fill
+    npFill(f, 's', 'n-pelicula', 'd-la') // npDep: прилагательное — ТОЛЬКО fill.adj
+    f.adj = w('a-interesante')
+    expect(t.render(f, 'aff')).toBe('La película fue interesante')
+    expect(t.ru(f, 'aff')).toBe('(Известный) фильм был интересный')
+  })
+})
+
+describe('A2: вопросы о прошлом', () => {
+  it('«¿Dónde estuviste?» → «Где ты был?»; ella → «Где она была?»', () => {
+    const t = T('t-qw-donde-estar-past')
+    const f = { s: w('p-tu') } as Fill
+    expect(t.render(f, 'qw')).toBe('¿Dónde estuviste tú?')
+    expect(t.ru(f, 'qw')).toBe('Где ты был?')
+    expect(t.ru({ s: w('p-ella') } as Fill, 'qw')).toBe('Где она была?')
+  })
+  it('«¿Qué hiciste?» → «Что ты сделал?»', () => {
+    const t = T('t-qw-que-hiciste')
+    const f = { s: w('p-tu') } as Fill
+    expect(t.render(f, 'qw')).toBe('¿Qué hiciste tú?')
+    expect(t.ru(f, 'qw')).toBe('Что ты сделал?')
+  })
+})
+
+describe('A2: сравнения (урок 43)', () => {
+  it('«El café es más caro que el agua» → «Кофе дороже воды»', () => {
+    const t = T('t-compar-adj')
+    const f = {} as Fill
+    npFill(f, 's', 'n-cafe', 'd-el') // npDep: прилагательное — ТОЛЬКО fill.adj
+    f.adj = w('a-caro')
+    f.deg = w('adv-mas')
+    npFill(f, 'o', 'n-telefono', 'd-el')
+    expect(t.render(f, 'aff')).toBe('El café es más caro que el teléfono')
+    expect(t.ru(f, 'aff')).toBe('(Известный) кофе дороже телефона')
+  })
+  it('«menos caro» → «менее дорогой, чем вода»', () => {
+    const t = T('t-compar-adj')
+    const f = {} as Fill
+    npFill(f, 's', 'n-cafe', 'd-el')
+    f.adj = w('a-caro')
+    f.deg = w('adv-menos')
+    npFill(f, 'o', 'n-telefono', 'd-el')
+    expect(t.render(f, 'aff')).toBe('El café es menos caro que el teléfono')
+    expect(t.ru(f, 'aff')).toBe('(Известный) кофе менее дорогой, чем (известный) телефон')
+  })
+  it('«El libro es mejor que la película» → «Книга лучше фильма»', () => {
+    const t = T('t-compar-mejor')
+    const f = {} as Fill
+    npFill(f, 's', 'n-libro', 'd-el')
+    f.adj = w('a-mejor')
+    npFill(f, 'o', 'n-pelicula', 'd-la')
+    expect(t.render(f, 'aff')).toBe('El libro es mejor que la película')
+    expect(t.ru(f, 'aff')).toBe('(Известная) книга лучше фильма')
+  })
+  it('«peor» → «хуже»', () => {
+    const t = T('t-compar-mejor')
+    const f = {} as Fill
+    npFill(f, 's', 'n-libro', 'd-el')
+    f.adj = w('a-peor')
+    npFill(f, 'o', 'n-pelicula', 'd-la')
+    expect(t.render(f, 'aff')).toBe('El libro es peor que la película')
+    expect(t.ru(f, 'aff')).toBe('(Известная) книга хуже фильма')
+  })
+})
+
+describe('A2: тело и здоровье (урок 44)', () => {
+  it('«Me duele la cabeza» → «У меня болит голова»', () => {
+    const t = T('t-duele')
+    const f = { io: w('p-me') } as Fill
+    npFill(f, 'o', 'n-cabeza', 'd-la')
+    expect(t.render(f, 'aff')).toBe('Me duele la cabeza')
+    expect(t.ru(f, 'aff')).toBe('У меня болит голова')
+  })
+  it('мн.ч.: «Me duelen los ojos» → «У меня болят глаза»', () => {
+    const t = T('t-duele')
+    const f = { io: w('p-me') } as Fill
+    npFill(f, 'o', 'n-ojo', 'd-los', 'pl')
+    expect(t.render(f, 'aff')).toBe('Me duelen los ojos')
+    expect(t.ru(f, 'aff')).toBe('У меня болят глаза')
+  })
+  it('le: «Le duelen los ojos» → «У него болят глаза»', () => {
+    const t = T('t-duele')
+    const f = { io: w('p-le') } as Fill
+    npFill(f, 'o', 'n-ojo', 'd-los', 'pl')
+    expect(t.render(f, 'aff')).toBe('Le duelen los ojos')
+    expect(t.ru(f, 'aff')).toBe('У него болят глаза')
+  })
+  it('отрицание: «No me duele la cabeza» → «У меня не болит голова»', () => {
+    const t = T('t-duele')
+    const f = { io: w('p-me') } as Fill
+    npFill(f, 'o', 'n-cabeza', 'd-la')
+    expect(t.render(f, 'neg')).toBe('No me duele la cabeza')
+    expect(t.ru(f, 'neg')).toBe('У меня не болит голова')
+  })
+  it('«¿Qué te duele?» → «Что у тебя болит?» (без части тела в вопросе)', () => {
+    const t = T('t-qw-que-duele')
+    const f = { io: w('p-te') } as Fill
+    expect(t.render(f, 'qw')).toBe('¿Qué te duele?')
+    expect(t.ru(f, 'qw')).toBe('Что у тебя болит?')
+  })
+})
+
+describe('A2: транспорт (урок 45)', () => {
+  it('«Voy en bus» → «Я еду на автобусе» (еду, не иду)', () => {
+    const t = T('t-transport-ir')
+    const f = { s: w('p-yo') } as Fill
+    npFill(f, 'o', 'n-bus')
+    expect(t.render(f, 'aff')).toBe('Yo voy en bus')
+    expect(t.ru(f, 'aff')).toBe('Я еду на автобусе')
+  })
+  it('«Ella va en tren» → «Она едет на поезде»', () => {
+    const t = T('t-transport-ir')
+    const f = { s: w('p-ella') } as Fill
+    npFill(f, 'o', 'n-tren')
+    expect(t.render(f, 'aff')).toBe('Ella va en tren')
+    expect(t.ru(f, 'aff')).toBe('Она едет на поезде')
+  })
+})
+
+describe('A2: большие числа и цены (урок 47)', () => {
+  it('«¿Cuánto costó el boleto?» → «Сколько стоил билет?»', () => {
+    const t = T('t-qw-cuanto-costo')
+    const f = {} as Fill
+    npFill(f, 's', 'n-boleto', 'd-el')
+    expect(t.render(f, 'qw')).toBe('¿Cuánto costó el boleto?')
+    expect(t.ru(f, 'qw')).toBe('Сколько стоил (известный) билет?')
+  })
+  it('ж.р.: «¿Cuánto costó la camisa?» → «Сколько стоила рубашка?»', () => {
+    const t = T('t-qw-cuanto-costo')
+    const f = {} as Fill
+    npFill(f, 's', 'n-camisa', 'd-la')
+    expect(t.ru(f, 'qw')).toBe('Сколько стоила (известная) рубашка?')
+  })
+  it('мн.ч.: «¿Cuánto costaron los boletos?» → «Сколько стоили билеты?»', () => {
+    const t = T('t-qw-cuanto-costo')
+    const f = {} as Fill
+    npFill(f, 's', 'n-boleto', 'd-los', 'pl')
+    expect(t.render(f, 'qw')).toBe('¿Cuánto costaron los boletos?')
+    expect(t.ru(f, 'qw')).toBe('Сколько стоили (известные) билеты?')
+  })
+  it('«Costó quinientos pesos» → «Стоил пятьсот песо»', () => {
+    const t = T('t-costo-num')
+    const f = { num: w('num-quinientos') } as Fill
+    npFill(f, 'o', 'n-peso', undefined, 'pl')
+    expect(t.render(f, 'aff')).toBe('Costó quinientos pesos')
+    expect(t.ru(f, 'aff')).toBe('Стоил пятьсот песо')
+  })
+  it('«Costó mil pesos» → «Стоил тысяча песо»', () => {
+    const t = T('t-costo-num')
+    const f = { num: w('num-mil') } as Fill
+    npFill(f, 'o', 'n-peso', undefined, 'pl')
+    expect(t.render(f, 'aff')).toBe('Costó mil pesos')
+    expect(t.ru(f, 'aff')).toBe('Стоил тысяча песо')
+  })
+})
+
+describe('A2: уровень и гейтинг', () => {
+  it('уроки 1–39 — A1, 40–47 — A2', () => {
+    expect(lessonLevel(1)).toBe('a1')
+    expect(lessonLevel(39)).toBe('a1')
+    expect(lessonLevel(40)).toBe('a2')
+    expect(lessonLevel(47)).toBe('a2')
+    expect(A1_LAST_LESSON).toBe(39)
+    expect(lessonsOfLevel('a1').length).toBe(39)
+    expect(lessonsOfLevel('a2').length).toBe(8)
+    expect(levelMaxLesson('a1')).toBe(39)
+    expect(levelMaxLesson('a2')).toBe(47)
+  })
+  it('шаблоны прошедшего не активны на словаре A1 (гейт adv-anoche)', () => {
+    // все слова A1 включая «ayer» (урок 19) — шаблон всё равно заперт
+    const a1 = new Set(LESSON_WORDS.slice(0, 39).flat())
+    expect(a1.has('adv-ayer')).toBe(true)
+    expect(countTemplate(T('t-past-adv-bare'), a1)).toBe(0)
+    expect(countTemplate(T('t-past-estar-place'), a1)).toBe(0)
+    expect(countTemplate(T('t-past-tener-noun'), a1)).toBe(0)
+    expect(countTemplate(T('t-compar-adj'), a1)).toBe(0)
+    expect(countTemplate(T('t-qw-cuanto-costo'), a1)).toBe(0)
+    // с маркером урока 40 — открываются
+    const a2 = new Set([...a1, 'adv-anoche'])
+    expect(countTemplate(T('t-past-adv-bare'), a2)).toBeGreaterThan(0)
+    expect(countTemplate(T('t-past-estar-place'), a2)).toBeGreaterThan(0)
+  })
+  it('тело и транспорт не протекают в общие оси', () => {
+    const all = new Set(ALL_WORDS.map((x) => x.id))
+    // «Compré una cabeza» / «Hay fiebre» невозможны: части тела и fiebre/dolor
+    // исключены из THING_NOUNS — проверяем через шаблон t-hay-noun
+    const hay = T('t-hay-noun')
+    const unit = hay.units[0] as { nouns: Word[] }
+    const ids = unit.nouns.map((n) => n.id)
+    expect(ids).not.toContain('n-cabeza')
+    expect(ids).not.toContain('n-fiebre')
+    expect(ids).not.toContain('n-dolor')
+    expect(ids).not.toContain('n-bus')
+    // tener: fiebre есть («Tengo fiebre»),疼痛 нет
+    const tener = T('t-pron-tener-noun')
+    const tenerUnit = tener.units[1] as { nounFilter?: (n: Word) => boolean }
+    expect(tenerUnit.nounFilter!(w('n-fiebre'))).toBe(true)
+    expect(tenerUnit.nounFilter!(w('n-dolor'))).toBe(false)
+    expect(countTemplate(hay, all)).toBeGreaterThan(0)
+  })
+  it('прогресс по уровням: слова A2 не считаются в A1', () => {
+    const p = emptyProgress()
+    p.words['n-cabeza'] = { correct: 5, wrong: 0 } // A2-слово
+    p.words['v-ser'] = { correct: 5, wrong: 0 }    // A1-слово
+    expect(knownWordsCount(p, 'a1')).toBe(1)
+    expect(knownWordsCount(p, 'a2')).toBe(2)
+    expect(wordsCountOfLevel('a1')).toBeLessThan(wordsCountOfLevel('a2'))
+    const lessons = progressByLessons(p, 'a1')
+    expect(lessons.length).toBe(39)
+    expect(lessons.find((l) => l.number === 40)).toBeUndefined()
+    expect(progressByLessons(p, 'a2').length).toBe(8)
+  })
+})

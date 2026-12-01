@@ -13,10 +13,10 @@ import { countTemplate, enumerateTemplate } from '../../shared/phrases/engine'
 import type { PartOfSpeech } from '../../shared/types'
 
 describe('Словарь', () => {
-  it('содержит ~384 слова (39 уроков, A1)', () => {
+  it('содержит ~452 слова (39 уроков A1 + 8 уроков A2)', () => {
     expect(WORD_COUNT).toBe(ALL_WORDS.length)
-    expect(WORD_COUNT).toBeGreaterThanOrEqual(340)
-    expect(WORD_COUNT).toBeLessThanOrEqual(390)
+    expect(WORD_COUNT).toBeGreaterThanOrEqual(430)
+    expect(WORD_COUNT).toBeLessThanOrEqual(470)
   })
 
   it('идентификаторы уникальны', () => {

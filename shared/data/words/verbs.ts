@@ -8,18 +8,23 @@
 // ============================================================
 
 import type { Word } from '../../types'
-import { forms, v } from './helpers'
+import { forms, ruPast, v } from './helpers'
 
 export const VERBS: Word[] = [
   // ===== Урок 3: ser / estar — главные глаголы =====
   v('v-ser', 'ser', ['быть (постоянный признак)'], 3, {
     forms: forms(['soy', 'eres', 'es', 'somos', 'sois', 'son']),
+    // ser/ir в indefinido совпадают: fui, fuiste, fue…
+    past: forms(['fui', 'fuiste', 'fue', 'fuimos', 'fuisteis', 'fueron']),
+    ruPast: ruPast('был', 'была', 'были', 'было'),
     transitive: false,
     ruInf: 'быть',
   }, { ruHint: 'Постоянные свойства: профессия, национальность, качество. yo soy, tú eres, él es…' }),
 
   v('v-estar', 'estar', ['быть (состояние/место)'], 3, {
     forms: forms(['estoy', 'estás', 'está', 'estamos', 'estáis', 'están']),
+    past: forms(['estuve', 'estuviste', 'estuvo', 'estuvimos', 'estuvisteis', 'estuvieron']),
+    ruPast: ruPast('был', 'была', 'были', 'было'),
     withPrep: ['prep-en'],
     placeAdv: true,
     ruInf: 'находиться',
@@ -36,6 +41,7 @@ export const VERBS: Word[] = [
   v('v-comer', 'comer', ['есть'], 4, {
     transitive: true,
     objClasses: ['food', 'drink'],
+    ruPast: ruPast('съел', 'съела', 'съели'),
     ruInf: 'есть',
     ruForms: ['ем', 'ешь', 'ест', 'едим', 'едите', 'едят'],
   }),
@@ -43,6 +49,7 @@ export const VERBS: Word[] = [
   v('v-vivir', 'vivir', ['жить'], 4, {
     withPrep: ['prep-en'],
     placeAdv: true,
+    ruPast: ruPast('жил', 'жила', 'жили'),
     ruInf: 'жить',
     ruForms: ['живу', 'живёшь', 'живёт', 'живём', 'живёте', 'живут'],
   }),
@@ -50,6 +57,7 @@ export const VERBS: Word[] = [
   v('v-trabajar', 'trabajar', ['работать'], 4, {
     withPrep: ['prep-en', 'prep-para'],
     placeAdv: true,
+    ruPast: ruPast('работал', 'работала', 'работали'),
     ruInf: 'работать',
     ruForms: ['работаю', 'работаешь', 'работает', 'работаем', 'работаете', 'работают'],
   }),
@@ -57,6 +65,8 @@ export const VERBS: Word[] = [
   v('v-estudiar', 'estudiar', ['учиться', 'изучать'], 4, {
     transitive: true,
     objClasses: ['language', 'abstract'],
+    // без дополнения — «занимался», с дополнением — «изучал» (RU_PAST_OBJ_FORMS)
+    ruPast: ruPast('занимался', 'занималась', 'занимались'),
     ruInf: 'учить',
     ruForms: ['учусь', 'учишься', 'учится', 'учимся', 'учитесь', 'учатся'],
   }),
@@ -72,6 +82,9 @@ export const VERBS: Word[] = [
     transitive: true,
     objClasses: ['thing', 'abstract'],
     gerund: 'leyendo',
+    // leí/leyó — гласная y в 3-м лице (leíste, leyó, leyeron)
+    past: forms(['leí', 'leíste', 'leyó', 'leímos', 'leísteis', 'leyeron']),
+    ruPast: ruPast('прочитал', 'прочитала', 'прочитали'),
     ruInf: 'читать',
     ruForms: ['читаю', 'читаешь', 'читает', 'читаем', 'читаете', 'читают'],
   }),
@@ -79,6 +92,7 @@ export const VERBS: Word[] = [
   v('v-escribir', 'escribir', ['писать'], 4, {
     transitive: true,
     objClasses: ['thing', 'abstract'],
+    ruPast: ruPast('написал', 'написала', 'написали'),
     ruInf: 'писать',
     ruForms: ['пишу', 'пишешь', 'пишет', 'пишем', 'пишете', 'пишут'],
   }),
@@ -86,6 +100,8 @@ export const VERBS: Word[] = [
   // ===== Урок 5: ключевые неправильные глаголы =====
   v('v-tener', 'tener', ['иметь'], 5, {
     forms: forms(['tengo', 'tienes', 'tiene', 'tenemos', 'tenéis', 'tienen']),
+    past: forms(['tuve', 'tuviste', 'tuvo', 'tuvimos', 'tuvisteis', 'tuvieron']),
+    ruPast: ruPast('имел', 'имела', 'имели', 'имело'),
     transitive: true,
     objClasses: ['thing', 'food', 'drink', 'abstract'],
     ruInf: 'иметь',
@@ -94,6 +110,8 @@ export const VERBS: Word[] = [
 
   v('v-hacer', 'hacer', ['делать'], 5, {
     forms: forms(['hago', 'haces', 'hace', 'hacemos', 'hacéis', 'hacen']),
+    past: forms(['hice', 'hiciste', 'hizo', 'hicimos', 'hicisteis', 'hicieron']),
+    ruPast: ruPast('сделал', 'сделала', 'сделали', 'сделало'),
     transitive: true,
     objClasses: ['thing', 'food', 'abstract'],
     ruInf: 'делать',
@@ -102,6 +120,9 @@ export const VERBS: Word[] = [
 
   v('v-ir', 'ir', ['идти', 'ехать'], 5, {
     forms: forms(['voy', 'vas', 'va', 'vamos', 'vais', 'van']),
+    // ser и ir в indefinido совпадают: fui, fue…
+    past: forms(['fui', 'fuiste', 'fue', 'fuimos', 'fuisteis', 'fueron']),
+    ruPast: ruPast('пошёл', 'пошла', 'пошли', 'пошло'),
     withPrep: ['prep-a', 'prep-hasta'],
     gerund: 'yendo',
     ruInf: 'идти',
@@ -110,6 +131,8 @@ export const VERBS: Word[] = [
 
   v('v-poder', 'poder', ['мочь'], 5, {
     forms: forms(['puedo', 'puedes', 'puede', 'podemos', 'podéis', 'pueden']),
+    past: forms(['pude', 'pudiste', 'pudo', 'pudimos', 'pudisteis', 'pudieron']),
+    ruPast: ruPast('смог', 'смогла', 'смогли', 'смогло'),
     modal: true,
     gerund: 'pudiendo',
     ruInf: 'мочь',
@@ -118,6 +141,8 @@ export const VERBS: Word[] = [
 
   v('v-querer', 'querer', ['хотеть', 'любить'], 5, {
     forms: forms(['quiero', 'quieres', 'quiere', 'queremos', 'queréis', 'quieren']),
+    past: forms(['quise', 'quisiste', 'quiso', 'quisimos', 'quisisteis', 'quisieron']),
+    ruPast: ruPast('хотел', 'хотела', 'хотели'),
     modal: true,
     transitive: true,
     objClasses: ['thing', 'food', 'drink', 'abstract'],
@@ -127,12 +152,16 @@ export const VERBS: Word[] = [
 
   v('v-saber', 'saber', ['знать'], 5, {
     forms: forms(['sé', 'sabes', 'sabe', 'sabemos', 'sabéis', 'saben']),
+    past: forms(['supe', 'supiste', 'supo', 'supimos', 'supisteis', 'supieron']),
+    ruPast: ruPast('узнал', 'узнала', 'узнали'),
     ruInf: 'знать',
     ruForms: ['знаю', 'знаешь', 'знает', 'знаем', 'знаете', 'знают'],
   }),
 
   v('v-ver', 'ver', ['видеть'], 5, {
     forms: forms(['veo', 'ves', 've', 'vemos', 'veéis', 'ven']),
+    past: forms(['vi', 'viste', 'vio', 'vimos', 'visteis', 'vieron']),
+    ruPast: ruPast('посмотрел', 'посмотрела', 'посмотрели'),
     transitive: true,
     objClasses: ['thing'],
     ruInf: 'видеть',
@@ -141,6 +170,9 @@ export const VERBS: Word[] = [
 
   v('v-dar', 'dar', ['давать'], 5, {
     forms: forms(['doy', 'das', 'da', 'damos', 'dais', 'dan']),
+    // dar в indefinido: без ударений, 1s/3s односложные (di, dio)
+    past: forms(['di', 'diste', 'dio', 'dimos', 'disteis', 'dieron']),
+    ruPast: ruPast('дал', 'дала', 'дали', 'дало'),
     transitive: true,
     objClasses: ['thing'],
     ruInf: 'давать',
@@ -160,6 +192,7 @@ export const VERBS: Word[] = [
   v('v-beber', 'beber', ['пить'], 27, {
     transitive: true,
     objClasses: ['drink'],
+    ruPast: ruPast('выпил', 'выпила', 'выпили'),
     ruInf: 'пить',
     ruForms: ['пью', 'пьёшь', 'пьёт', 'пьём', 'пьёте', 'пьют'],
   }, { esAlt: ['tomar'], ruHint: 'В Латинской Америке чаще говорят tomar' }),
@@ -167,12 +200,14 @@ export const VERBS: Word[] = [
   v('v-abrir', 'abrir', ['открывать'], 27, {
     transitive: true,
     objClasses: ['thing'],
+    ruPast: ruPast('открыл', 'открыла', 'открыли'),
     ruInf: 'открывать',
     ruForms: ['открываю', 'открываешь', 'открывает', 'открываем', 'открываете', 'открывают'],
   }),
 
   v('v-cerrar', 'cerrar', ['закрывать'], 27, {
     forms: forms(['cierro', 'cierras', 'cierra', 'cerramos', 'cerráis', 'cierran']),
+    ruPast: ruPast('закрыл', 'закрыла', 'закрыли'),
     transitive: true,
     objClasses: ['thing'],
     ruInf: 'закрывать',
@@ -181,6 +216,9 @@ export const VERBS: Word[] = [
 
   v('v-empezar', 'empezar', ['начинать'], 27, {
     forms: forms(['empiezo', 'empiezas', 'empieza', 'empezamos', 'empezáis', 'empiezan']),
+    // empecé — c → qu в 1-м лице (орфографическое изменение)
+    past: forms(['empecé', 'empezaste', 'empezó', 'empezamos', 'empezasteis', 'empezaron']),
+    ruPast: ruPast('начал', 'начала', 'начали'),
     transitive: true,
     objClasses: ['thing', 'abstract'],
     ruInf: 'начинать',
@@ -190,12 +228,14 @@ export const VERBS: Word[] = [
   v('v-terminar', 'terminar', ['заканчивать'], 27, {
     transitive: true,
     objClasses: ['thing', 'abstract'],
+    ruPast: ruPast('закончил', 'закончила', 'закончили'),
     ruInf: 'заканчивать',
     ruForms: ['заканчиваю', 'заканчиваешь', 'заканчивает', 'заканчиваем', 'заканчиваете', 'заканчивают'],
   }),
 
   v('v-entender', 'entender', ['понимать'], 27, {
     forms: forms(['entiendo', 'entiendes', 'entiende', 'entendemos', 'entendéis', 'entienden']),
+    ruPast: ruPast('понял', 'поняла', 'поняли'),
     ruInf: 'понимать',
     ruForms: ['понимаю', 'понимаешь', 'понимает', 'понимаем', 'понимаете', 'понимают'],
   }, { ruHint: 'e → ie: entiendo' }),
@@ -210,6 +250,7 @@ export const VERBS: Word[] = [
 
   v('v-ayudar', 'ayudar', ['помогать'], 27, {
     transitive: true,
+    ruPast: ruPast('помог', 'помогла', 'помогли'),
     ruInf: 'помогать',
     ruForms: ['помогаю', 'помогаешь', 'помогает', 'помогаем', 'помогаете', 'помогают'],
   }, { ruHint: 'Помощь человеку: ayudar a la familia — «помогаю семье» (по-русски кому?)' }),
@@ -225,6 +266,9 @@ export const VERBS: Word[] = [
   v('v-buscar', 'buscar', ['искать'], 27, {
     transitive: true,
     objClasses: ['thing'],
+    // busqué — c → qu в 1-м лице
+    past: forms(['busqué', 'buscaste', 'buscó', 'buscamos', 'buscasteis', 'buscaron']),
+    ruPast: ruPast('искал', 'искала', 'искали'),
     ruInf: 'искать',
     ruForms: ['ищу', 'ищешь', 'ищет', 'ищем', 'ищете', 'ищут'],
   }),
@@ -232,6 +276,7 @@ export const VERBS: Word[] = [
   v('v-esperar', 'esperar', ['ждать', 'надеяться'], 27, {
     transitive: true,
     objClasses: ['thing', 'abstract'],
+    ruPast: ruPast('ждал', 'ждала', 'ждали'),
     ruInf: 'ждать',
     ruForms: ['жду', 'ждёшь', 'ждёт', 'ждём', 'ждёте', 'ждут'],
   }),
@@ -280,6 +325,9 @@ export const VERBS: Word[] = [
 
   v('v-llegar', 'llegar', ['прибывать', 'приходить'], 28, {
     withPrep: ['prep-a'],
+    // llegué — g → gu в 1-м лице
+    past: forms(['llegué', 'llegaste', 'llegó', 'llegamos', 'llegasteis', 'llegaron']),
+    ruPast: ruPast('приехал', 'приехала', 'приехали'),
     ruInf: 'приезжать',
     ruForms: ['приезжаю', 'приезжаешь', 'приезжает', 'приезжаем', 'приезжаете', 'приезжают'],
   }),
@@ -287,6 +335,7 @@ export const VERBS: Word[] = [
   v('v-salir', 'salir', ['выходить', 'уходить'], 28, {
     forms: forms(['salgo', 'sales', 'sale', 'salimos', 'salís', 'salen']),
     withPrep: ['prep-de'],
+    ruPast: ruPast('вышел', 'вышла', 'вышли', 'вышло'),
     ruInf: 'выходить',
     ruForms: ['выхожу', 'выходишь', 'выходит', 'выходим', 'выходите', 'выходят'],
   }),
@@ -294,6 +343,7 @@ export const VERBS: Word[] = [
   v('v-volver', 'volver', ['возвращаться'], 28, {
     forms: forms(['vuelvo', 'vuelves', 'vuelve', 'volvemos', 'volvéis', 'vuelven']),
     withPrep: ['prep-a'],
+    ruPast: ruPast('вернулся', 'вернулась', 'вернулись'),
     ruInf: 'возвращаться',
     ruForms: ['возвращаюсь', 'возвращаешься', 'возвращается', 'возвращаемся', 'возвращаетесь', 'возвращаются'],
   }, { ruHint: 'o → ue: vuelvo' }),
@@ -301,6 +351,9 @@ export const VERBS: Word[] = [
   v('v-pagar', 'pagar', ['платить'], 28, {
     transitive: true,
     objClasses: ['thing'],
+    // pagué — g → gu в 1-м лице
+    past: forms(['pagué', 'pagaste', 'pagó', 'pagamos', 'pagasteis', 'pagaron']),
+    ruPast: ruPast('заплатил', 'заплатила', 'заплатили'),
     ruInf: 'платить',
     ruForms: ['плачу', 'платишь', 'платит', 'платим', 'платите', 'платят'],
   }),
@@ -314,6 +367,9 @@ export const VERBS: Word[] = [
   // ===== Урок 29: неправильные глаголы =====
   v('v-decir', 'decir', ['сказать', 'говорить'], 29, {
     forms: forms(['digo', 'dices', 'dice', 'decimos', 'decís', 'dicen']),
+    // dijo, dijeron — j вместо c; без ударений
+    past: forms(['dije', 'dijiste', 'dijo', 'dijimos', 'dijisteis', 'dijeron']),
+    ruPast: ruPast('сказал', 'сказала', 'сказали'),
     transitive: true,
     objClasses: ['abstract'],
     gerund: 'diciendo',
@@ -323,6 +379,8 @@ export const VERBS: Word[] = [
 
   v('v-venir', 'venir', ['приходить', 'приезжать'], 29, {
     forms: forms(['vengo', 'vienes', 'viene', 'venimos', 'venís', 'vienen']),
+    past: forms(['vine', 'viniste', 'vino', 'vinimos', 'vinisteis', 'vinieron']),
+    ruPast: ruPast('пришёл', 'пришла', 'пришли', 'пришло'),
     withPrep: ['prep-de', 'prep-a'],
     gerund: 'viniendo',
     ruInf: 'приходить',
@@ -331,6 +389,8 @@ export const VERBS: Word[] = [
 
   v('v-poner', 'poner', ['класть', 'ставить'], 29, {
     forms: forms(['pongo', 'pones', 'pone', 'ponemos', 'ponéis', 'ponen']),
+    past: forms(['puse', 'pusiste', 'puso', 'pusimos', 'pusisteis', 'pusieron']),
+    ruPast: ruPast('положил', 'положила', 'положили'),
     transitive: true,
     objClasses: ['thing'],
     ruInf: 'класть',
@@ -340,6 +400,9 @@ export const VERBS: Word[] = [
   v('v-dormir', 'dormir', ['спать'], 29, {
     forms: forms(['duermo', 'duermes', 'duerme', 'dormimos', 'dormís', 'duermen']),
     gerund: 'durmiendo',
+    // durmió/durmieron — o → u в 3-м лице
+    past: forms(['dormí', 'dormiste', 'durmió', 'dormimos', 'dormisteis', 'durmieron']),
+    ruPast: ruPast('спал', 'спала', 'спали'),
     ruInf: 'спать',
     ruForms: ['сплю', 'спишь', 'спит', 'спим', 'спите', 'спят'],
   }, { ruHint: 'o → ue: duermo' }),
@@ -349,6 +412,9 @@ export const VERBS: Word[] = [
     transitive: true,
     objClasses: ['food', 'drink'],
     gerund: 'pidiendo',
+    // pidió/pidieron — e → i в 3-м лице
+    past: forms(['pedí', 'pediste', 'pidió', 'pedimos', 'pedisteis', 'pidieron']),
+    ruPast: ruPast('заказал', 'заказала', 'заказали'),
     ruInf: 'заказывать',
     ruForms: ['заказываю', 'заказываешь', 'заказывает', 'заказываем', 'заказываете', 'заказывают'],
   }, { ruHint: 'e → i: pido' }),
@@ -356,6 +422,9 @@ export const VERBS: Word[] = [
   v('v-seguir', 'seguir', ['следовать', 'продолжать'], 29, {
     forms: forms(['sigo', 'sigues', 'sigue', 'seguimos', 'seguís', 'siguen']),
     gerund: 'siguiendo',
+    // siguió/siguieron — e → i в 3-м лице
+    past: forms(['seguí', 'seguiste', 'siguió', 'seguimos', 'seguisteis', 'siguieron']),
+    ruPast: ruPast('продолжил', 'продолжила', 'продолжили'),
     ruInf: 'продолжать',
     ruForms: ['продолжаю', 'продолжаешь', 'продолжает', 'продолжаем', 'продолжаете', 'продолжают'],
   }),
@@ -363,6 +432,7 @@ export const VERBS: Word[] = [
   v('v-conocer', 'conocer', ['знать (кого-то), быть знакомым'], 29, {
     forms: forms(['conozco', 'conoces', 'conoce', 'conocemos', 'conocéis', 'conocen']),
     transitive: true,
+    ruPast: ruPast('познакомился', 'познакомилась', 'познакомились'),
     ruInf: 'знать',
     ruForms: ['знаю', 'знаешь', 'знает', 'знаем', 'знаете', 'знают'],
   }, { ruHint: 'Conozco a la familia — Я знаком с семьёй' }),
@@ -371,6 +441,9 @@ export const VERBS: Word[] = [
   // cuesta (ед.ч.) / cuestan (мн.ч. подлежащего)
   v('v-costar', 'costar', ['стоить'], 37, {
     forms: forms(['cuesto', 'cuestas', 'cuesta', 'costamos', 'costáis', 'cuestan']),
+    // costó/costaron — правильные формы (o → ue только в настоящем)
+    past: forms(['costé', 'costaste', 'costó', 'costamos', 'costasteis', 'costaron']),
+    ruPast: ruPast('стоил', 'стоила', 'стоили', 'стоило'),
     transitive: false,
     ruInf: 'стоить',
     ruForms: ['стою', 'стоишь', 'стоит', 'стоим', 'стоите', 'стоят'],
@@ -382,6 +455,7 @@ export const VERBS: Word[] = [
   // для карточки слова, но в шаблонах глагол личных пулов не участвует
   v('v-llover', 'llover', ['идти (о дожде)'], 38, {
     forms: forms(['lluevo', 'llueves', 'llueve', 'llovemos', 'llovéis', 'llueven']),
+    past: forms(['lloví', 'lloviste', 'llovió', 'llovimos', 'llovisteis', 'llovieron']),
     transitive: false,
     ruInf: 'идти (о дожде)',
     ruForms: ['иду', 'идёшь', 'идёт', 'идём', 'идёте', 'идут'],
@@ -389,8 +463,135 @@ export const VERBS: Word[] = [
 
   v('v-nevar', 'nevar', ['идти (о снеге)'], 38, {
     forms: forms(['nievo', 'nievas', 'nieva', 'nevamos', 'neváis', 'nievan']),
+    past: forms(['neví', 'nevaste', 'nevó', 'nevamos', 'nevasteis', 'nevaron']),
     transitive: false,
     ruInf: 'идти (о снеге)',
     ruForms: ['иду', 'идёшь', 'идёт', 'идём', 'идёте', 'идут'],
   }, { ruHint: 'e → ie: nieva. «Nieva» — идёт снег (только 3-е лицо)' }),
+
+  // ===== Урок 40 (A2): прошедшее время — действия дня =====
+  v('v-caminar', 'caminar', ['гулять пешком', 'ходить'], 40, {
+    ruPast: ruPast('гулял', 'гуляла', 'гуляли'),
+    ruInf: 'гулять',
+    ruForms: ['гуляю', 'гуляешь', 'гуляет', 'гуляем', 'гуляете', 'гуляют'],
+  }, { ruHint: 'camino por el parque — гуляю по парку' }),
+
+  v('v-descansar', 'descansar', ['отдыхать'], 40, {
+    ruPast: ruPast('отдыхал', 'отдыхала', 'отдыхали'),
+    ruInf: 'отдыхать',
+    ruForms: ['отдыхаю', 'отдыхаешь', 'отдыхает', 'отдыхаем', 'отдыхаете', 'отдыхают'],
+  }),
+
+  // ===== Урок 41 (A2): прошедшее время — новые правильные глаголы =====
+  v('v-comprar', 'comprar', ['покупать'], 41, {
+    transitive: true,
+    objClasses: ['thing', 'food', 'drink'],
+    ruPast: ruPast('купил', 'купила', 'купили'),
+    ruInf: 'покупать',
+    ruForms: ['покупаю', 'покупаешь', 'покупает', 'покупаем', 'покупаете', 'покупают'],
+  }),
+
+  v('v-cocinar', 'cocinar', ['готовить'], 41, {
+    transitive: true,
+    objClasses: ['food', 'drink'],
+    ruPast: ruPast('готовил', 'готовила', 'готовили'),
+    ruInf: 'готовить',
+    ruForms: ['готовлю', 'готовишь', 'готовит', 'готовим', 'готовите', 'готовят'],
+  }),
+
+  v('v-limpiar', 'limpiar', ['убирать', 'чистить'], 41, {
+    transitive: true,
+    objClasses: ['thing'],
+    ruPast: ruPast('убрал', 'убрала', 'убрали'),
+    ruInf: 'убирать',
+    ruForms: ['убираю', 'убираешь', 'убирает', 'убираем', 'убираете', 'убирают'],
+  }, { ruHint: 'limpio la casa — убираю дом; limpio los zapatos — чищу ботинки' }),
+
+  v('v-bailar', 'bailar', ['танцевать'], 41, {
+    ruPast: ruPast('танцевал', 'танцевала', 'танцевали'),
+    ruInf: 'танцевать',
+    ruForms: ['танцую', 'танцуешь', 'танцует', 'танцуем', 'танцуете', 'танцуют'],
+  }),
+
+  v('v-cantar', 'cantar', ['петь'], 41, {
+    ruPast: ruPast('пел', 'пела', 'пели', 'пело'),
+    ruInf: 'петь',
+    ruForms: ['пою', 'поёшь', 'поёт', 'поём', 'поёте', 'поют'],
+  }),
+
+  v('v-correr', 'correr', ['бегать'], 41, {
+    ruPast: ruPast('бегал', 'бегала', 'бегали'),
+    ruInf: 'бегать',
+    ruForms: ['бегаю', 'бегаешь', 'бегает', 'бегаем', 'бегаете', 'бегают'],
+  }),
+
+  v('v-nadar', 'nadar', ['плавать'], 41, {
+    ruPast: ruPast('плавал', 'плавала', 'плавали'),
+    ruInf: 'плавать',
+    ruForms: ['плаваю', 'плаваешь', 'плавает', 'плаваем', 'плаваете', 'плавают'],
+  }),
+
+  v('v-ganar', 'ganar', ['выигрывать'], 41, {
+    transitive: true,
+    objClasses: ['thing'],
+    ruPast: ruPast('выиграл', 'выиграла', 'выиграли'),
+    ruInf: 'выигрывать',
+    ruForms: ['выигрываю', 'выигрываешь', 'выигрывает', 'выигрываем', 'выигрываете', 'выигрывают'],
+  }),
+
+  v('v-perder', 'perder', ['терять', 'проигрывать'], 41, {
+    forms: forms(['pierdo', 'pierdes', 'pierde', 'perdemos', 'perdéis', 'pierden']),
+    transitive: true,
+    objClasses: ['thing'],
+    ruPast: ruPast('потерял', 'потеряла', 'потеряли'),
+    ruInf: 'терять',
+    ruForms: ['теряю', 'теряешь', 'теряет', 'теряем', 'теряете', 'теряют'],
+  }, { ruHint: 'e → ie: pierdo. perder las llaves — потерять ключи' }),
+
+  // ===== Урок 42 (A2): прошедшее время — неправильные глаголы =====
+  v('v-jugar', 'jugar', ['играть'], 42, {
+    forms: forms(['juego', 'juegas', 'juega', 'jugamos', 'jugáis', 'juegan']),
+    // jugué — g → gu в 1-м лице
+    past: forms(['jugué', 'jugaste', 'jugó', 'jugamos', 'jugasteis', 'jugaron']),
+    ruPast: ruPast('играл', 'играла', 'играли'),
+    ruInf: 'играть',
+    ruForms: ['играю', 'играешь', 'играет', 'играем', 'играете', 'играют'],
+  }, { ruHint: 'u → ue: juego. jugué — сыграл' }),
+
+  v('v-traer', 'traer', ['приносить', 'приносить с собой'], 42, {
+    transitive: true,
+    objClasses: ['thing', 'food', 'drink'],
+    // traje/trajeron — j вместо g
+    past: forms(['traje', 'trajiste', 'trajo', 'trajimos', 'trajisteis', 'trajeron']),
+    ruPast: ruPast('принёс', 'принесла', 'принесли', 'принесло'),
+    ruInf: 'приносить',
+    ruForms: ['приношу', 'приносишь', 'приносит', 'приносим', 'приносите', 'приносят'],
+  }),
+
+  v('v-oir', 'oír', ['слышать'], 42, {
+    transitive: true,
+    objClasses: ['thing'],
+    // oí/oíste/oyó — гласная y в 3-м лице
+    past: forms(['oí', 'oíste', 'oyó', 'oímos', 'oísteis', 'oyeron']),
+    ruPast: ruPast('слышал', 'слышала', 'слышали'),
+    ruInf: 'слышать',
+    ruForms: ['слышу', 'слышишь', 'слышит', 'слышим', 'слышите', 'слышат'],
+  }, { ruHint: 'oír — слышать: no oigo bien — плохо слышу' }),
+
+  // ===== Урок 45 (A2): транспорт и поездки =====
+  v('v-viajar', 'viajar', ['путешествовать', 'ездить'], 45, {
+    ruPast: ruPast('путешествовал', 'путешествовала', 'путешествовали'),
+    ruInf: 'путешествовать',
+    ruForms: ['путешествую', 'путешествуешь', 'путешествует', 'путешествуем', 'путешествуете', 'путешествуют'],
+  }),
+
+  // ===== Урок 46 (A2): одежда =====
+  v('v-probar', 'probar', ['примерять', 'пробовать'], 46, {
+    forms: forms(['pruebo', 'pruebas', 'prueba', 'probamos', 'probáis', 'prueban']),
+    ruPast: ruPast('примерил', 'примерила', 'примерили'),
+    transitive: true,
+    objClasses: ['thing'],
+    ruInf: 'примерить',
+    ruForms: ['примеряю', 'примеряешь', 'примеряет', 'примеряем', 'примеряете', 'примеряют'],
+  }, { ruHint: 'o → ue: pruebo. probar la camiseta — примерить футболку' }),
 ]

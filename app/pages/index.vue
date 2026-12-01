@@ -7,19 +7,12 @@ import { computed, onMounted } from 'vue'
 import { useT, useLocale } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
 import { useInstall } from '~/composables/useInstall'
-import {
-  knownWordsCount,
-  phraseStats,
-  progressByPos,
-  progressByLessons,
-  opportunities,
-  inProgressWords,
-} from '#shared/stats'
+import { knownWordsCount, phraseStats, progressByPos, progressByLessons, opportunities, inProgressWords, wordsCountOfLevel } from '#shared/stats'
 import { currentStreak } from '#shared/streak'
 import { dailyAnswers, dailyGoal } from '#shared/daily'
 import { srsDueCount } from '#shared/srs'
 import { WORD_COUNT } from '#shared/data/words'
-import { LESSONS } from '#shared/data/lessons'
+import { LESSONS, lessonsOfLevel, type LevelId } from '#shared/data/lessons'
 import { phrasesWord, pluralRu } from '#shared/i18n/plural'
 import { ACHIEVEMENTS } from '#shared/achievements'
 import StatRing from '~/components/StatRing.vue'
@@ -36,8 +29,12 @@ onMounted(() => {
   void ensureLoaded()
 })
 
-// Числа дашборда (пересчитываются от реактивного прогресса)
-const wordsKnown = computed(() => knownWordsCount(progress.value))
+// Числа дашборда (пересчитываются от реактивного прогресса).
+// Уровень A1 по умолчанию: слова A2 не считаются, пока уровень
+// A2 не включён на странице уроков (settings.level)
+const userLevel = computed<LevelId>(() => progress.value.settings.level ?? 'a1')
+const levelWordCount = computed(() => wordsCountOfLevel(userLevel.value))
+const wordsKnown = computed(() => knownWordsCount(progress.value, userLevel.value))
 const phrases = computed(() => phraseStats(progress.value))
 const streak = computed(() => currentStreak(progress.value))
 const answers = computed(() => progress.value.answers.correct)
@@ -63,12 +60,12 @@ const todayAnswers = computed(() => dailyAnswers(progress.value.daily))
 const goal = computed(() => dailyGoal(progress.value.settings))
 const goalDone = computed(() => todayAnswers.value >= goal.value)
 
-// Первый непройденный урок (кнопка «Продолжить учёбу»): первый урок,
-// где есть невыученные слова — а не всегда урок 1; если выучено всё,
-// ведём на последний (повторение)
+// Первый непройденный урок (кнопка «Продолжить учёбу»): первый урок
+// ТЕКУЩЕГО уровня, где есть невыученные слова; если уровень выучен
+// целиком — ведём на последний урок уровня (повторение)
 const nextLesson = computed(() => {
-  const lessons = progressByLessons(progress.value)
-  return lessons.find((l) => l.known < l.total) ?? lessons[lessons.length - 1] ?? LESSONS[0]
+  const lessons = progressByLessons(progress.value, userLevel.value)
+  return lessons.find((l) => l.known < l.total) ?? lessons[lessons.length - 1] ?? lessonsOfLevel(userLevel.value)[0] ?? LESSONS[0]
 })
 
 // Последние полученные достижения
@@ -87,7 +84,7 @@ div(class="lg:gap-2 lg:grid lg:grid-cols-2")
       .flex-1
         h1.font-bold.text-primary(class="text-2xl sm:text-3xl") {{ t('dash.greeting') }}
         p.mt-1(class="text-base-content/60")
-          | {{ t('dash.stats.wordsTotal', { n: WORD_COUNT }) }} ·
+          | {{ t('dash.stats.wordsTotal', { n: levelWordCount }) }} ·
           | {{ t('dash.stats.phrasesTotal', { n: phrases.total.toLocaleString('ru-RU') }) }}
         // Личный счётчик: сколько фраз ТЫ уже можешь сказать от выученных слов.
         // Скрывается до первой выученной фразы — «0 фраз» не мотивирует

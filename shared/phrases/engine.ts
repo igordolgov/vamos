@@ -78,6 +78,7 @@ const UNCOUNTABLE_NOUNS = new Set([
   'n-tiempo', 'n-dinero', 'n-trabajo', 'n-musica', 'n-vida', 'n-amor',
   'n-agua', 'n-ropa',
   'n-leche', 'n-azucar', 'n-sal', 'n-arroz',
+  'n-fiebre', // «Tengo fiebre» — жар без артикля (A2, урок 44)
 ])
 
 /** Существительные, никогда не сочетающиеся с un/una/unos/unas:
@@ -92,12 +93,18 @@ const UNCOUNTABLE_NOUNS = new Set([
 const NO_INDEFINITE_NOUNS = new Set([
   'n-ropa', 'n-dinero', 'n-tiempo', 'n-musica',
   'n-leche', 'n-azucar', 'n-sal', 'n-arroz', 'n-comida', 'n-agua',
+  'n-fiebre', // «Tengo fiebre», не «una fiebre» (A2, урок 44)
 ])
 
 /** Неисчисляемые без реального мн.ч.: только ед.ч.
  *  («Te doy leche», а не «dos leches» — по-русски «молоки» не бывает);
- *  ropa — то же: «las ropas» — архаизм, по-русски «одежды» нет */
-const SINGULAR_ONLY_NOUNS = new Set(['n-leche', 'n-azucar', 'n-sal', 'n-arroz', 'n-ropa'])
+ *  ropa — то же: «las ropas» — архаизм, по-русски «одежды» нет.
+ *  Части тела без разумного мн.ч. в фразах боли (A2, урок 44):
+ *  «Me duelen las cabezas» не генерируем — только «me duele la cabeza» */
+const SINGULAR_ONLY_NOUNS = new Set([
+  'n-leche', 'n-azucar', 'n-sal', 'n-arroz', 'n-ropa',
+  'n-cabeza', 'n-garganta', 'n-estomago', 'n-espalda',
+])
 
 /** Числа существительного в оси: «any» → ед.+мн.,
  *  но неисчисляемые без мн.ч. остаются в ед.ч. на всех осях */

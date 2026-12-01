@@ -100,6 +100,32 @@ export function conjugate(verb: Word, person: import('../types').VerbPerson): st
   return verb.verb?.forms[person] ?? verb.es
 }
 
+/**
+ * Форма прошедшего времени (Pretérito indefinido, A2).
+ *
+ * Неправильные глаголы и глаголы с орфографическими изменениями
+ * (jugué, busqué, empecé, durmió, leyó) хранят формы в verb.past;
+ * у правильных формы вычисляются по инфинитиву:
+ * — -ar: hablé, hablaste, habló, hablamos, hablasteis, hablaron;
+ * — -er / -ir: comí, comiste, comió, comimos, comisteis, comieron.
+ */
+export function pastOf(verb: Word, person: import('../types').VerbPerson): string {
+  const stored = verb.verb?.past?.[person]
+  if (stored) return stored
+  const inf = verb.es
+  const stem = inf.slice(0, -2)
+  if (inf.endsWith('ar')) {
+    const p: Record<import('../types').VerbPerson, string> = {
+      '1s': 'é', '2s': 'aste', '3s': 'ó', '1p': 'amos', '2p': 'asteis', '3p': 'aron',
+    }
+    return stem + p[person]
+  }
+  const p: Record<import('../types').VerbPerson, string> = {
+    '1s': 'í', '2s': 'iste', '3s': 'ió', '1p': 'imos', '2p': 'isteis', '3p': 'ieron',
+  }
+  return stem + p[person]
+}
+
 /** Герундий: правильный вычисляется, неправильный берётся из данных */
 export function gerundOf(verb: Word): string {
   if (verb.verb?.gerund) return verb.verb.gerund

@@ -8,7 +8,7 @@
 import type { PartOfSpeech, Progress, Word } from './types'
 import { isWordKnown, KNOWN_THRESHOLD } from './types'
 import { ALL_WORDS, WORD_COUNT, POS_LABELS, wordsByLesson, getWord, findWord } from './data/words'
-import { LESSONS } from './data/lessons'
+import { LESSONS, lessonLevel } from './data/lessons'
 import { allTemplates } from './phrases/templates'
 import { countTemplate, gainsTemplate, templateReady } from './phrases/engine'
 
@@ -26,9 +26,18 @@ export function knownSet(progress: Progress): Set<string> {
   return set
 }
 
-/** Количество известных слов */
-export function knownWordsCount(progress: Progress): number {
-  return knownSet(progress).size
+/** Количество известных слов (level — только слова этого уровня:
+ *  a1 не считает слова A2, они скрыты переключателем) */
+export function knownWordsCount(progress: Progress, level: 'a1' | 'a2' = 'a2'): number {
+  const known = knownSet(progress)
+  if (level === 'a2') return known.size
+  return ALL_WORDS.filter((w) => lessonLevel(w.lesson) === 'a1' && known.has(w.id)).length
+}
+
+/** Слов уровня (для дашборда): a1 — только уроки 1–39 */
+export function wordsCountOfLevel(level: 'a1' | 'a2'): number {
+  if (level === 'a2') return WORD_COUNT
+  return ALL_WORDS.filter((w) => lessonLevel(w.lesson) === 'a1').length
 }
 
 /** Слова в процессе изучения (есть верные ответы, но ещё не выучено) */
@@ -222,10 +231,15 @@ export interface UnlockKey {
  * среди них — самые «богатые» по числу фраз. Подсказка вида
  * «выучите ser → откроется 4 шаблона, +22 000 фраз».
  */
-export function unlockKeys(progress: Progress, limit = 4): UnlockKey[] {
+/** Ключи: какими словами открываются пока запертые шаблоны.
+ *  level — шаблоны A2 (уроки 40+) не считаются ключами, пока уровень
+ *  A2 выключен: новый пользователь A1 должен видеть «выучи ser»,
+ *  а не «выучи la semana pasada» (A2-гейт-маркеры) */
+export function unlockKeys(progress: Progress, limit = 4, level: 'a1' | 'a2' = 'a1'): UnlockKey[] {
   const known = knownSet(progress)
   const groups = new Map<string, { ids: string[]; templates: number; potential: number }>()
   for (const t of allTemplates()) {
+    if (level !== 'a2' && lessonLevel(t.lesson) !== 'a1') continue
     const missing = t.requires.filter((id) => !known.has(id))
     if (missing.length === 0) continue
     const key = [...missing].sort().join('+')
@@ -278,10 +292,12 @@ export interface LessonProgress {
   ratio: number
 }
 
-/** Прогресс по урокам (для страницы «Уроки») */
-export function progressByLessons(progress: Progress): LessonProgress[] {
+/** Прогресс по урокам (для страницы «Уроки»).
+ *  opts.level — только уроки этого уровня (A1 по умолчанию:
+ *  уроки A2 скрыты переключателем) */
+export function progressByLessons(progress: Progress, level: 'a1' | 'a2' = 'a1'): LessonProgress[] {
   const known = knownSet(progress)
-  return LESSONS.map((lesson) => {
+  return LESSONS.filter((lesson) => lessonLevel(lesson.number) === level).map((lesson) => {
     const words = wordsByLesson(lesson.number)
     const k = words.filter((w) => known.has(w.id)).length
     return {

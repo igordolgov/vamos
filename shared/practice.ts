@@ -829,7 +829,7 @@ export function activeExercise(word: Word, rand: () => number = Math.random): Ex
  * урока быстро доходит до 100% (раньше все слова выпадали поровну
  * и отстающие висели на 50–80% даже после нескольких сессий).
  */
-function pickPool(progress: Progress, lesson?: number, pool?: Word[]): Word[] {
+function pickPool(progress: Progress, lesson?: number, pool?: Word[], maxLesson?: number): Word[] {
   // Заданный пул («слабые слова»): недоученные — чаще, выученные — повторение
   if (pool && pool.length) {
     const known = knownSet(progress)
@@ -848,13 +848,16 @@ function pickPool(progress: Progress, lesson?: number, pool?: Word[]): Word[] {
       return [...inProgress, ...inProgress, ...fresh, ...fresh, ...shuffle(words)]
     }
   }
-  return practicePool(progress)
+  return practicePool(progress, maxLesson)
 }
 
 /** Опции генератора упражнений */
 export interface MakeExerciseOpts {
   /** Практика по уроку: пул — только слова этого урока */
   lesson?: number
+  /** Верхняя граница уроков (уровень A1/A2): слова A2 не попадают
+   *  в общую практику, пока уровень A2 выключен (settings.level) */
+  maxLesson?: number
   /** Поэтапная сборка («Слова по шагам»): плитки-кандидаты выдаются
    *  по одному шагу, с похожими отвлекающими */
   staged?: boolean
@@ -878,7 +881,7 @@ export function makeExercise(
   rand: () => number = Math.random,
   opts: MakeExerciseOpts = {},
 ): Exercise | null {
-  const pool = pickPool(progress, opts.lesson, opts.pool)
+  const pool = pickPool(progress, opts.lesson, opts.pool, opts.maxLesson)
   if (pool.length === 0) return null
   const word = pool[Math.floor(rand() * pool.length)]
   // Фронтир пользователя: варианты ответов не заходят в будущие уроки,

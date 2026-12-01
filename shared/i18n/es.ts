@@ -42,6 +42,9 @@ export const ES: Dict = {
 
   'lessons.title': 'Lecciones',
   'lessons.subtitle': 'Del pronombre a la conversación libre',
+  'lessons.subtitleA2': 'Nivel A2: pasado, comparaciones, salud, transporte, ropa',
+  'lessons.level': 'Nivel',
+  'lessons.a2Locked': 'Esta lección es del nivel A2 — activa el nivel A2 en la página de lecciones',
   'lessons.knownOf': 'aprendidas {known} de {total}',
   'lessons.open': 'Abrir',
   'lessons.practice': 'Práctica de la lección',
