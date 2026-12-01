@@ -209,6 +209,11 @@ export function initEngine(adjectives: Word[], nouns: Word[]): void {
  *  С остальными количество ломает фразу: «hacen poco pollo» — нет */
 const QUANTITY_OBJ_VERBS = new Set(['v-comer', 'v-beber', 'v-querer', 'v-necesitar', 'v-tener', 'v-llevar'])
 
+/** Глаголы, чьё дополнение никогда не бывает «голым»: pagar учится как
+ *  «pagar POR + артикль» («paga por el pan»), «paga por pan» не звучит —
+ *  голую форму исключаем, всегда un/el/mi/… (жалоба: пропущен предлог por) */
+const NO_BARE_OBJ_VERBS = new Set(['v-pagar'])
+
 /** Определители дополнения для глагола: «много/мало» — только с
  *  глаголами потребления/желания/наличия.
  *  tener — детерминированная пара ES/RU (жалоба «La hija no tiene poco
@@ -315,6 +320,7 @@ function npWaysPerNounFor(
   withAdj = false,
   detFilter?: (d: Word) => boolean,
   detPool?: Word[],
+  noBare = false,
 ): number {
   // прилагательные, совместимые с ЭТИМ существительным (белый список)
   const adjWays = withAdj ? countWords(allAdjectives.filter((a) => adjCompatible(a, noun)), known) : 1
@@ -325,7 +331,7 @@ function npWaysPerNounFor(
     if (detFilter && !detFilter(det)) continue
     ways += det.det?.quantity ? 1 : adjWays
   }
-  if (bareAuto && bareAllowed(noun, number)) ways += adjWays
+  if (bareAuto && !noBare && bareAllowed(noun, number)) ways += adjWays
   return ways
 }
 
@@ -356,7 +362,7 @@ function objNounWays(
     if (!known.has(noun.id)) continue
     const numbers: GramNumber[] = unitNumbers(noun, unit.number)
     for (const num of numbers) {
-      ways += npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, num, known, unit.withAdj, undefined, objDetsForVerb(verb, unit.detSet))
+      ways += npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, num, known, unit.withAdj, undefined, objDetsForVerb(verb, unit.detSet), NO_BARE_OBJ_VERBS.has(verb.id))
     }
   }
   return ways
@@ -689,7 +695,7 @@ function unitGains(unit: Unit, known: Set<string>): Map<string, number> {
           if (!verbObjCompatible(verb, noun)) continue
           const numbers: GramNumber[] = unitNumbers(noun, unit.number)
           for (const num of numbers) {
-            ways += npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, num, known, unit.withAdj, undefined, objDetsForVerb(verb, unit.detSet))
+            ways += npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, num, known, unit.withAdj, undefined, objDetsForVerb(verb, unit.detSet), NO_BARE_OBJ_VERBS.has(verb.id))
           }
         }
         if (ways > 0) gains.set(noun.id, ways)
@@ -705,7 +711,7 @@ function unitGains(unit: Unit, known: Set<string>): Map<string, number> {
               if (!known.has(noun.id) || !adjCompatible(adj, noun)) continue
               const numbers: GramNumber[] = unitNumbers(noun, unit.number)
               for (const num of numbers) {
-                ways += npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, num, known, false, undefined, objDetsForVerb(verb, unit.detSet))
+                ways += npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, num, known, false, undefined, objDetsForVerb(verb, unit.detSet), NO_BARE_OBJ_VERBS.has(verb.id))
               }
             }
           }
@@ -728,7 +734,7 @@ function unitGains(unit: Unit, known: Set<string>): Map<string, number> {
               const numbers: GramNumber[] = unitNumbers(noun, unit.number)
               for (const num of numbers) {
                 if (!detCompatible(det, noun, num)) continue
-                ways += det.det?.quantity ? 1 : npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, num, known, false, undefined, objDetsForVerb(verb, unit.detSet))
+                ways += det.det?.quantity ? 1 : npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, num, known, false, undefined, objDetsForVerb(verb, unit.detSet), NO_BARE_OBJ_VERBS.has(verb.id))
               }
             }
           }
@@ -866,7 +872,8 @@ function unitOptionsWithIndexes(unit: Unit, chosen: Fill, known: Set<string>): A
             if (unit.detSet === 'none') {
               dets.push(null)
             } else {
-              if (unit.bareAuto && bareAllowed(noun, num)) dets.push(null)
+              // pagar исключает голое дополнение: «paga por el pan», не «paga por pan»
+              if (unit.bareAuto && !NO_BARE_OBJ_VERBS.has(verb.id) && bareAllowed(noun, num)) dets.push(null)
               for (const d of objDetsForVerb(verb, unit.detSet)) {
                 if (known.has(d.id) && detCompatible(d, noun, num)) dets.push(d)
               }
@@ -1165,6 +1172,21 @@ export function npRu(fill: Fill, role: string, opts: { articleHint?: boolean } =
 /** Число np-юнита из заполнения */
 export function npNumber(fill: Fill, role: string): GramNumber {
   return (fill[`${role}#num`] as GramNumber) ?? 'sg'
+}
+
+/**
+ * Испанская именная группа БЕЗ артикля и определителя — для генерического
+ * отрицания: «Нет стола» → «No hay mesa», «У меня нет машины» →
+ * «No tengo coche». В испанском отрицании неопределённый артикль
+ * отпадает (como «any» в английском «I don't have any car»), а «много/
+ * мало» в отрицательном hay-промпте всё равно не видно. Прилагательное
+ * сохраняется: «нет маленькой машины» → «No tiene coche pequeño»
+ */
+export function npEsBare(fill: Fill, role: string): string {
+  const noun = fill[`${role}#noun`] as Word
+  const adj = fill[`${role}#adj`] as Word | null
+  const num = (fill[`${role}#num`] as GramNumber) ?? 'sg'
+  return esNounPhrase(noun, { number: num, definite: null, adj: adj ?? undefined })
 }
 
 export { esNounPhrase, needsPersonalA, joinPrepNP, conjugate, gerundOf, ruNounPhrase, ruAdjForm, ruGenitive, ruPlural, ruAccusative, ruNumberWord }

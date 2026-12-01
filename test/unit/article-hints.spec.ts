@@ -279,6 +279,33 @@ describe('pagar — «платить за …»', () => {
     expect(t.ru(fill, 'aff')).toBe('(Известные) мужчины платят за хлеб')
   })
 
+  it('«Она платит за еду» → «Ella paga por la comida» — предлог por не теряется', () => {
+    // жалоба: программа предлагала «Ella paga la comida» без por
+    const t = T('t-pron-v-do')
+    const fill = {
+      s: w('p-ella'), v: w('v-pagar'),
+      'o#noun': w('n-comida'), 'o#num': 'sg', 'o#det': w('d-la'), 'o#adj': null,
+    } as unknown as Fill
+    expect(t.render(fill, 'aff')).toBe('Ella paga por la comida')
+    // pagar учится в обоих временах — маркер времени в промпте
+    expect(t.ru(fill, 'aff')).toBe('Она платит (вообще) за (известную) еду')
+    // и с герундием: «Está pagando por la comida»
+    const t2 = T('t-pron-estar-gerund')
+    expect(t2.render(fill, 'aff')).toBe('Ella está pagando por la comida')
+  })
+
+  it('pagar por везде, где глагол с дополнением (сквозная проверка)', () => {
+    for (const id of ['t-pron-v-do', 't-pron-v-do-adj', 't-noun-v-do', 't-noun-v-do-adj', 't-pron-estar-gerund']) {
+      const t = T(id)
+      walkFills(t, ALL, (fill, kind) => {
+        const es = t.render(fill, kind)
+        if ((fill.v as Word).id !== 'v-pagar') return
+        expect(es, es).toMatch(/\bpag\w+ por\b/)
+        expect(es, es).not.toMatch(/\bpag\w+ (el|la|los|las|un|una|mi|su)\b/)
+      }, { maxLeaves: 40_000 })
+    }
+  })
+
   it('«¿Qué pagas?» больше не генерируется', () => {
     const t = T('t-qw-que')
     walkFills(t, ALL, (fill, kind) => {
@@ -422,5 +449,86 @@ describe('Вопрос о возрасте — вежливое «Вы» (жал
       es: '¿Cuántos años tienen ustedes?',
       ru: 'Сколько Вам (мн. ч.) лет?',
     })
+  })
+})
+
+// ============================================================
+// Отрицание и неопределённый артикль (жалоба: «не всегда должен
+// использоваться неопределённый артикль»). В генерическом отрицании
+// un/una отпадает: «Нет стола» → «No hay mesa», «У меня нет машины»
+// → «No tengo coche». В утверждении артикль остаётся.
+// ============================================================
+describe('Отрицание — без неопределённого артикля', () => {
+  it('«Нет стола» → «No hay mesa» (не «No hay una mesa»)', () => {
+    const t = T('t-hay-noun')
+    const fill = {
+      'o#noun': w('n-mesa'), 'o#num': 'sg', 'o#det': w('d-una'), 'o#adj': null,
+    } as unknown as Fill
+    expect(t.render(fill, 'aff')).toBe('Hay una mesa')
+    expect(t.render(fill, 'neg')).toBe('No hay mesa')
+    expect(t.ru(fill, 'neg')).toBe('Нет стола')
+  })
+
+  it('«Нет хлеба» → «No hay pan» (un и «много» в отрицании тоже не видны)', () => {
+    const t = T('t-hay-noun')
+    const withUn = {
+      'o#noun': w('n-pan'), 'o#num': 'sg', 'o#det': w('d-un'), 'o#adj': null,
+    } as unknown as Fill
+    const withMucho = {
+      'o#noun': w('n-pan'), 'o#num': 'sg', 'o#det': w('d-mucho'), 'o#adj': null,
+    } as unknown as Fill
+    expect(t.render(withUn, 'neg')).toBe('No hay pan')
+    expect(t.render(withMucho, 'aff')).toBe('Hay mucho pan')
+    // «много» в отрицательном промпте не показывается — ответ голый
+    expect(t.render(withMucho, 'neg')).toBe('No hay pan')
+    expect(t.ru(withMucho, 'neg')).toBe('Нет хлеба')
+  })
+
+  it('«В комнате нет телефона» → «No hay teléfono en un cuarto»', () => {
+    const t = T('t-hay-place')
+    const fill = {
+      's#noun': w('n-telefono'), 's#num': 'sg', 's#det': w('d-un'), 's#adj': null,
+      'o#noun': w('n-cuarto'), 'o#num': 'sg', 'o#det': w('d-un'), 'o#adj': null,
+    } as unknown as Fill
+    expect(t.render(fill, 'neg')).toBe('No hay teléfono en un cuarto')
+    expect(t.render(fill, 'aff')).toBe('Hay un teléfono en un cuarto')
+  })
+
+  it('«У меня нет машины» → «No tengo coche» (не «No tengo un coche»)', () => {
+    const t = T('t-pron-tener-noun')
+    const fill = {
+      s: w('p-yo'),
+      'o#noun': w('n-carro'), 'o#num': 'sg', 'o#det': w('d-un'), 'o#adj': null,
+    } as unknown as Fill
+    expect(t.render(fill, 'aff')).toBe('Yo tengo un carro')
+    expect(t.render(fill, 'neg')).toBe('Yo no tengo carro')
+    expect(t.ru(fill, 'neg')).toBe('У меня нет машины')
+  })
+
+  it('tener в глагольных шаблонах: «El hombre no tiene coche»', () => {
+    const t = T('t-noun-v-do')
+    const fill = {
+      v: w('v-tener'),
+      's#noun': w('n-hombre'), 's#num': 'sg', 's#det': w('d-el'), 's#adj': null,
+      'o#noun': w('n-carro'), 'o#num': 'sg', 'o#det': w('d-un'), 'o#adj': null,
+    } as unknown as Fill
+    expect(t.render(fill, 'neg')).toBe('El hombre no tiene carro')
+    expect(t.render(fill, 'aff')).toBe('El hombre tiene un carro')
+  })
+
+  it('сквозная: отрицание hay/tener никогда не требует un/una для предмета', () => {
+    for (const id of ['t-hay-noun', 't-hay-place', 't-pron-tener-noun', 't-pron-v-do', 't-noun-v-do']) {
+      const t = T(id)
+      walkFills(t, ALL, (fill, kind) => {
+        if (kind !== 'neg') return
+        const v = fill.v as Word | undefined
+        if (id.includes('v-do') && v && v.id !== 'v-tener') return
+        const es = t.render(fill, kind)
+        // отрицаемый предмет — сразу после hay/tener; место после «en»
+        // может быть с любым артиклем («en un cuarto»)
+        expect(es, es).not.toMatch(/no hay (un|una|unos|unas)\b/i)
+        expect(es, es).not.toMatch(/no (tengo|tienes|tiene|tenemos|tienen) (un|una)\b/i)
+      }, { maxLeaves: 60_000 })
+    }
   })
 })

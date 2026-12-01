@@ -13,7 +13,7 @@ import { ALL_WORDS, wordsByPos } from '../data/words'
 import { capitalize, conjugate, gerundOf, joinPrepNP } from './es'
 import { ruAdjForNoun, ruAdjForm, ruArticleHint, ruDetForm, ruGustarForm, ruNounCaseWithDet, ruNounForm, ruNounPhrase } from './ru'
 import { ruAccusative, ruAdjGenitive, ruDetGenitive, ruGenitive, ruGenitivePlural, ruNominative, ruPlural } from './ru-morph'
-import { initEngine, npEs, npNumber, npRu, verbPrepRuKey, adjCompatible } from './engine'
+import { initEngine, npEs, npEsBare, npNumber, npRu, verbPrepRuKey, adjCompatible } from './engine'
 import { NEG_BEFORE_ADVERB_RU, TENER_NOUN_IDS, TENER_PLURAL_IDS, adjPersonCompatible, verbObjAllowedNouns } from './collocations'
 import type { Fill, PhraseKind, Template } from './schema'
 
@@ -414,13 +414,24 @@ function ruVerbObjP(verb: Word, pron: Word): string {
 }
 
 /** Русский предлог при прямом дополнении: «платить ЗА хлеб» —
- *  по-русски pagar требует «за», по-испански дополнение голое */
+ *  по-русски pagar требует «за» */
 const RU_OBJ_PREP: Record<string, string> = { 'v-pagar': 'за' }
 
 /** Дополнение с глагольным предлогом: «за хлеб» для pagar */
 function ruObjNP(verb: Word, np: string): string {
   const prep = RU_OBJ_PREP[verb.id]
   return prep ? `${prep} ${np}` : np
+}
+
+/** Испанский предлог при прямом дополнении: «платить за еду» —
+ *  «pagar POR la comida» (жалоба: «Ella paga la comida» без por);
+ *  por не сливается с артиклем: «por el pan», «por la comida» */
+const ES_OBJ_PREP: Record<string, string> = { 'v-pagar': 'por' }
+
+/** Дополнение с испанским глагольным предлогом: «por la comida» */
+function esObjNP(verb: Word, np: string): string {
+  const prep = ES_OBJ_PREP[verb.id]
+  return prep ? joinPrepNP(prep, np) : np
 }
 
 /** «нужен/нужна/нужно/нужны» по роду/числу существительного
@@ -872,7 +883,9 @@ export const TEMPLATES: Template[] = [
     render: (fill, kind) => {
       const p = fill.s as Word
       const verb = conjugate(getWord('v-tener'), pronPerson(p))
-      const np = npEs(fill, 'o')
+      // «У меня нет машины» → «No tengo coche» — в отрицании un/una
+      // отпадает (генерическое отрицание; так же учит tip шаблона)
+      const np = kind === 'neg' ? npEsBare(fill, 'o') : npEs(fill, 'o')
       if (kind === 'neg') return capitalize(`${p.es} no ${verb} ${np}`)
       if (kind === 'yesno') return `¿${capitalize(`${p.es} ${verb} ${np}`)}?`
       return capitalize(`${p.es} ${verb} ${np}`)
@@ -954,7 +967,10 @@ export const TEMPLATES: Template[] = [
     ],
     variants: ['aff', 'neg'],
     render: (fill, kind) => {
-      const np = npEs(fill, 'o')
+      // «Hay una mesa» — да; «Нет стола» → «No hay mesa» — в отрицании
+      // неопределённый артикль отпадает (жалоба: промпт «Нет стола»
+      // не подсказывает un, а ответ требовал «una»)
+      const np = kind === 'neg' ? npEsBare(fill, 'o') : npEs(fill, 'o')
       return kind === 'neg' ? `No hay ${np}` : capitalize(`hay ${np}`)
     },
     ru: (fill, kind) => {
@@ -987,7 +1003,9 @@ export const TEMPLATES: Template[] = [
     variants: ['aff', 'neg'],
     render: (fill, kind) => {
       const noun = fill['o#noun'] as Word
-      const npS = npEs(fill, 's')
+      // «В гостиной есть (какой-то) телефон» / «В гостиной нет телефона»
+      // → «hay un teléfono…» / «No hay teléfono…» — артикль в отрицании
+      const npS = kind === 'neg' ? npEsBare(fill, 's') : npEs(fill, 's')
       const place = noun.id === 'n-casa' ? 'casa' : npEs(fill, 'o')
       const core = `hay ${npS} en ${place}`
       return kind === 'neg' ? `No ${core}` : capitalize(core)
@@ -1054,7 +1072,9 @@ export const TEMPLATES: Template[] = [
       const p = fill.s as Word
       const v = fill.v as Word
       const verb = conjugate(v, pronPerson(p))
-      const np = npEs(fill, 'o')
+      // tener в отрицании — без un («No tengo coche»); pagar — с por
+      // («paga por la comida», жалоба: «Ella paga la comida» без предлога)
+      const np = esObjNP(v, kind === 'neg' && v.id === 'v-tener' ? npEsBare(fill, 'o') : npEs(fill, 'o'))
       if (kind === 'neg') return capitalize(`${p.es} no ${verb} ${np}`)
       if (kind === 'yesno') return `¿${capitalize(`${p.es} ${verb} ${np}`)}?`
       return capitalize(`${p.es} ${verb} ${np}`)
@@ -1108,7 +1128,9 @@ export const TEMPLATES: Template[] = [
       const p = fill.s as Word
       const v = fill.v as Word
       const verb = conjugate(v, pronPerson(p))
-      const np = npEs(fill, 'o')
+      // tener в отрицании — без un («No tengo coche pequeño»);
+      // pagar — с por («paga por la comida pequeña»)
+      const np = esObjNP(v, kind === 'neg' && v.id === 'v-tener' ? npEsBare(fill, 'o') : npEs(fill, 'o'))
       if (kind === 'neg') return capitalize(`${p.es} no ${verb} ${np}`)
       if (kind === 'yesno') return `¿${capitalize(`${p.es} ${verb} ${np}`)}?`
       return capitalize(`${p.es} ${verb} ${np}`)
@@ -1272,7 +1294,9 @@ export const TEMPLATES: Template[] = [
       const np = npEs(fill, 's')
       const v = fill.v as Word
       const verb = conjugate(v, npNumber(fill, 's') === 'pl' ? '3p' : '3s')
-      const npO = npEs(fill, 'o')
+      // tener в отрицании — без un («El hombre no tiene coche»);
+      // pagar — с por («paga por la comida»)
+      const npO = esObjNP(v, kind === 'neg' && v.id === 'v-tener' ? npEsBare(fill, 'o') : npEs(fill, 'o'))
       if (kind === 'neg') return capitalize(`${np} no ${verb} ${npO}`)
       if (kind === 'yesno') return `¿${capitalize(`${np} ${verb} ${npO}`)}?`
       return capitalize(`${np} ${verb} ${npO}`)
@@ -1318,7 +1342,8 @@ export const TEMPLATES: Template[] = [
       const np = npEs(fill, 's')
       const v = fill.v as Word
       const verb = conjugate(v, '3s')
-      const npO = npEs(fill, 'o')
+      // tener в отрицании — без un; pagar — с por (как в t-noun-v-do)
+      const npO = esObjNP(v, kind === 'neg' && v.id === 'v-tener' ? npEsBare(fill, 'o') : npEs(fill, 'o'))
       if (kind === 'neg') return capitalize(`${np} no ${verb} ${npO}`)
       if (kind === 'yesno') return `¿${capitalize(`${np} ${verb} ${npO}`)}?`
       return capitalize(`${np} ${verb} ${npO}`)
@@ -1849,7 +1874,8 @@ export const TEMPLATES: Template[] = [
       const p = fill.s as Word
       const v = fill.v as Word
       const ger = gerundOf(v)
-      const np = npEs(fill, 'o')
+      // pagar: «Está pagando por la comida» — испанский предлог при «за»
+      const np = esObjNP(v, npEs(fill, 'o'))
       const estar = conjugate(getWord('v-estar'), pronPerson(p))
       if (kind === 'neg') return capitalize(`${p.es} no ${estar} ${ger} ${np}`)
       if (kind === 'yesno') return `¿${capitalize(`${p.es} ${estar} ${ger} ${np}`)}?`
@@ -2172,14 +2198,17 @@ export const TEMPLATES: Template[] = [
     ],
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
-      const np = npEs(fill, 'o')
+      // в отрицании артикль отпадает: «No quiero café» — так же, как
+      // «No tengo coche» и «No hay mesa» (правило генерического отрицания)
+      const np = kind === 'neg' ? npEsBare(fill, 'o') : npEs(fill, 'o')
       if (kind === 'neg') return `No quiero ${np}`
       if (kind === 'yesno') return `¿Quieres ${np}?`
       return `Quiero ${np}`
     },
     ru: (fill, kind) => {
-      // hint=true: в плитках обязателен un/una — промпт помечает «(какой-то)»
-      const np = npRuAcc(fill, 'o', true)
+      // hint=true: в плитках обязателен un/una — промпт помечает «(какой-то)»;
+      // в отрицании un/una отпадает — подсказки нет
+      const np = npRuAcc(fill, 'o', kind !== 'neg')
       if (kind === 'neg') return `Я не хочу ${np}`
       if (kind === 'yesno') return `Хочешь ${np}?`
       return `Я хочу ${np}`
@@ -2206,11 +2235,12 @@ export const TEMPLATES: Template[] = [
     ],
     variants: ['aff', 'neg'],
     render: (fill, kind) => {
-      const np = npEs(fill, 'o')
+      // в отрицании — без un/una: «No pido menú» (как «No quiero café»)
+      const np = kind === 'neg' ? npEsBare(fill, 'o') : npEs(fill, 'o')
       return kind === 'neg' ? `No pido ${np}` : `Pido ${np}`
     },
     ru: (fill, kind) => {
-      const np = npRuAcc(fill, 'o', true) // hint: un/una обязателен в плитках
+      const np = npRuAcc(fill, 'o', kind !== 'neg') // hint: un/una обязателен в плитках утверждения
       return kind === 'neg' ? `Я не заказываю ${np}` : `Я заказываю ${np}`
     },
   },

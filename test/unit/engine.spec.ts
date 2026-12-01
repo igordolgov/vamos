@@ -333,42 +333,57 @@ describe('Артикли: правила употребления', () => {
     expect(detCompatible(getWord('d-mucho'), word('n-comida'), 'sg')).toBe(true)
   })
 
-  it('hay: без языков и без голых счётных абстрактных', () => {
+  it('hay: без языков; голое счётное — только в отрицании (жалоба «No hay una mesa»)', () => {
     const t = TEMPLATES.find((x) => x.id === 't-hay-noun')!
-    const seen: string[] = []
-    walkFills(t, ALL, (fill, kind) => seen.push(t.render(fill, kind)), { maxLeaves: 100_000 })
+    const seen: Array<{ es: string; kind: string }> = []
+    walkFills(t, ALL, (fill, kind) => seen.push({ es: t.render(fill, kind), kind }), { maxLeaves: 100_000 })
     const langs = ['español', 'inglés', 'ruso']
-    for (const es of seen) {
+    for (const { es, kind } of seen) {
       const low = es.toLowerCase()
       for (const l of langs) expect(low, es).not.toContain(`hay ${l}`)
-      // голые счётные: «hay historia», «hay idea» — нет
-      expect(low, es).not.toMatch(/\bhay (historia|idea|pregunta|problema|palabra|respuesta)\b/)
+      // голые счётные: «hay historia», «hay idea» — нет; в ОТРИЦАНИИ
+      // артикль отпадает: «No hay historia» — да (жалоба:
+      // «не всегда должен использоваться неопределённый артикль»)
+      if (kind !== 'neg') {
+        expect(low, es).not.toMatch(/\bhay (historia|idea|pregunta|problema|palabra|respuesta)\b/)
+      }
       // «hay una comida» — нет: comida — массовое «еда» (жалоба пользователя)
       expect(low, es).not.toMatch(/\bhay una comida\b/)
     }
     // при этом корректные голые формы остаются: «Hay comida/dinero/tiempo»
-    expect(seen.some((es) => /\bhay comida\b/i.test(es))).toBe(true)
-    expect(seen.some((es) => /\bhay dinero\b/i.test(es))).toBe(true)
-    expect(seen.some((es) => /\bhay una historia\b/i.test(es))).toBe(true)
+    expect(seen.some(({ es }) => /\bhay comida\b/i.test(es))).toBe(true)
+    expect(seen.some(({ es }) => /\bhay dinero\b/i.test(es))).toBe(true)
+    expect(seen.some(({ es }) => /\bhay una historia\b/i.test(es))).toBe(true)
+    // отрицание — всегда голое: «No hay historia», но не «No hay una historia»
+    expect(seen.some(({ es, kind }) => kind === 'neg' && /\bno hay historia\b/i.test(es))).toBe(true)
+    expect(seen.some(({ es }) => /\bno hay (un|una) (historia|idea|problema)\b/i.test(es))).toBe(false)
   })
 
   it('tener: «Tengo un problema», но не «Tengo problema»; «Tengo ropa» без артикля', () => {
     const t = TEMPLATES.find((x) => x.id === 't-pron-tener-noun')!
-    const seen: string[] = []
-    walkFills(t, ALL, (fill, kind) => seen.push(t.render(fill, kind)), { maxLeaves: 100_000 })
-    for (const es of seen) {
-      expect(es.toLowerCase(), es).not.toMatch(/\btengo (problema|pregunta|idea|historia|respuesta)\b/)
-      expect(es.toLowerCase(), es).not.toMatch(/\b(un|una) (ropa|dinero|tiempo)\b/)
-      // детерминированная пара ES/RU (жалоба «нет времени» ↔ poco tiempo):
+    const seen: Array<{ es: string; kind: string }> = []
+    walkFills(t, ALL, (fill, kind) => seen.push({ es: t.render(fill, kind), kind }), { maxLeaves: 100_000 })
+    for (const { es, kind } of seen) {
+      const low = es.toLowerCase()
+      // голое счётное — только в отрицании: «No tengo problema» — да,
+      // «Tengo problema» — нет
+      if (kind !== 'neg') {
+        expect(low, es).not.toMatch(/\btengo (problema|pregunta|idea|historia|respuesta)\b/)
+      }
+      expect(low, es).not.toMatch(/\b(un|una) (ropa|dinero|tiempo)\b/)
+      // детерминированная пара ES/RU (жалоба «нет времени» ↔ poco время):
       // «много/мало» и определённый артикль с tener не сочетаем —
       // «У меня есть/нет X» отвечает ровно одна фраза
-      expect(es.toLowerCase(), es).not.toMatch(/\b(mucho|mucha|poco|poca)\b/)
-      expect(es.toLowerCase(), es).not.toMatch(/\b(el|la|los|las) \w/)
+      expect(low, es).not.toMatch(/\b(mucho|mucha|poco|poca)\b/)
+      expect(low, es).not.toMatch(/\b(el|la|los|las) \w/)
     }
-    expect(seen.some((es) => /tengo un problema/i.test(es))).toBe(true)
-    expect(seen.some((es) => /tengo ropa/i.test(es))).toBe(true)
-    expect(seen.some((es) => /tengo dinero/i.test(es))).toBe(true)
-    expect(seen.some((es) => /no tengo tiempo/i.test(es))).toBe(true)
+    expect(seen.some(({ es }) => /tengo un problema/i.test(es))).toBe(true)
+    expect(seen.some(({ es }) => /tengo ropa/i.test(es))).toBe(true)
+    expect(seen.some(({ es }) => /tengo dinero/i.test(es))).toBe(true)
+    expect(seen.some(({ es }) => /no tengo tiempo/i.test(es))).toBe(true)
+    // отрицание — без un/una: «No tengo problema», не «No tengo un problema»
+    expect(seen.some(({ es, kind }) => kind === 'neg' && /\bno tengo problema\b/i.test(es))).toBe(true)
+    expect(seen.some(({ es }) => /\bno tengo (un|una) problema\b/i.test(es))).toBe(false)
   })
 
   it('tener в verbObj-шаблонах: после «no tengo…» нет «мало/много» и «el/la» (жалоба «La hija no tiene poco tiempo»)', () => {

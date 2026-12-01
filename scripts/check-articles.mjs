@@ -62,6 +62,7 @@ const NEED_ARTICLE = new Set([...COUNTABLE_ABSTRACT, ...LANGUAGES])
 const UNCOUNTABLE = new Set(['ropa', 'dinero', 'tiempo', 'música'])
 const UNCOUNTABLE_PL = new Set(['ropa', 'dinero', 'tiempo', 'música', 'agua'])
 const HAY_LIKE = new Set(['hay', 'tengo', 'tienes', 'tiene', 'tenemos', 'tienen'])
+const MONTHS = new Set(['n-enero', 'n-febrero', 'n-marzo', 'n-abril', 'n-mayo', 'n-junio', 'n-julio', 'n-agosto', 'n-septiembre', 'n-octubre', 'n-noviembre', 'n-diciembre'])
 const PREPS = new Set(['a', 'de', 'en', 'con', 'para', 'por', 'sobre', 'entre', 'desde', 'hasta', 'antes', 'después', 'cerca', 'lejos'])
 
 /** R7: после предлога существительное должно иметь определитель
@@ -76,18 +77,24 @@ function checkPrepBare(es) {
     if (!nounW) continue // артикль/определитель/глагол — не голая группа
     if (words[i] === 'sin') continue
     if (nounW.id === 'n-casa') continue
+    // месяцы после en — идиоматично голые: «en enero», «en julio»
+    if (words[i] === 'en' && MONTHS.has(nounW.id)) continue
     if (words[i] === 'sobre' && nounW.nounClass === 'abstract') continue
     out.push(`голая форма после «${words[i]}»: ${words[i]} ${words[i + 1]}`)
   }
   return out
 }
 
-/** R8: hay/tener + голое счётное абстрактное или язык */
+/** R8: hay/tener + голое счётное абстрактное или язык.
+ *  В отрицании голая форма корректна: «No tengo problema», «No hay historia»
+ *  (правило генерического отрицания — un/una отпадает); флагаем только
+ *  утверждение: «Tengo problema» без «un» */
 function checkBareCountable(es) {
   const out = []
   const words = es.toLowerCase().replace(/[¿?¡!.]/g, '').split(/\s+/)
   for (let i = 0; i < words.length - 1; i++) {
     if (!HAY_LIKE.has(words[i])) continue
+    if (words[i - 1] === 'no') continue // отрицание — голое счётное корректно
     if (NEED_ARTICLE.has(words[i + 1])) out.push(`голое счётное: ${words[i]} ${words[i + 1]}`)
   }
   return out

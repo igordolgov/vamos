@@ -707,7 +707,7 @@ export const PHRASE_TIPS: Record<string, WordTip> = {
     hack: 'настроение и усталость «сейчас» — estar.',
   },
   't-pron-tener-noun': {
-    why: '«Иметь» по-испански — tener, а не «у меня есть»: Tengo un perro. Счётная вещь — с un/una (Tengo una llave), масса — без артикля (Tengo tiempo, No tengo dinero). «нет моего ключа» — No tengo mi llave: mi/su/este в переводе сохраняются.',
+    why: '«Иметь» по-испански — tener, а не «у меня есть»: Tengo un perro. Счётная вещь — с un/una (Tengo una llave), масса — без артикля (Tengo tiempo, No tengo dinero). В отрицании un/una отпадает: У меня нет машины → No tengo coche. «нет моего ключа» — No tengo mi llave: mi/su/este в переводе сохраняются.',
     hack: 'вещь у тебя «в руках»: tengo = держу — имею.',
   },
   't-pron-tener-num': {

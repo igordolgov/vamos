@@ -76,10 +76,12 @@ describe('Сценарные шаблоны кафе/магазина', () => {
     })
   })
 
-  it('Quiero: отрицание и предложение («¿Quieres un café?»)', () => {
+  it('Quiero: отрицание без артикля и предложение («¿Quieres un café?»)', () => {
+    // в отрицании un/una отпадает (правило генерического отрицания):
+    // «Я не хочу кофе» → «No quiero café»
     expect(phrase('t-cafe-quiero', orderFill('n-cafe', 'd-un'), 'neg')).toEqual({
-      es: 'No quiero un café',
-      ru: 'Я не хочу (какой-то) кофе',
+      es: 'No quiero café',
+      ru: 'Я не хочу кофе',
     })
     expect(phrase('t-cafe-quiero', orderFill('n-cafe', 'd-un'), 'yesno')).toEqual({
       es: '¿Quieres un café?',
@@ -93,8 +95,8 @@ describe('Сценарные шаблоны кафе/магазина', () => {
       ru: 'Я заказываю (какое-то) меню',
     })
     expect(phrase('t-cafe-pido', orderFill('n-cafe', 'd-un'), 'neg')).toEqual({
-      es: 'No pido un café',
-      ru: 'Я не заказываю (какой-то) кофе',
+      es: 'No pido café',
+      ru: 'Я не заказываю кофе',
     })
   })
 
@@ -135,14 +137,16 @@ describe('Сценарные шаблоны кафе/магазина', () => {
     })
   })
 
-  it('в заказе нет el/la и количества — только un/una (детерминаторы урока 5)', () => {
+  it('в заказе нет el/la и количества; un/una — только вне отрицания', () => {
     // detFilter пропускает только неопределённый артикль — проверяем
-    // перечислением: все способы заказа содержат un/una, ни el/la/mucho
+    // перечислением: утверждение/вопрос содержат un/una, ни el/la/mucho;
+    // отрицание — голая форма («No quiero café»)
     const known = new Set(ALL_WORDS.map((w) => w.id))
     const { phrases } = enumerateTemplate(T('t-cafe-quiero'), known, 0, 2000)
     expect(phrases.length).toBeGreaterThan(0)
     for (const p of phrases) {
-      expect(/\b(un|una)\b/.test(p.es), p.es).toBe(true)
+      const neg = /^No\s/.test(p.es)
+      expect(/\b(un|una)\b/.test(p.es), p.es).toBe(!neg)
       expect(/\b(el|la|los|las|mucho|poco)\b/.test(p.es), p.es).toBe(false)
     }
   })
