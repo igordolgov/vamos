@@ -50,7 +50,7 @@ const mobileNav = [
   AppHeader
 
   // Контент страницы (на десктопе шире — меньше вертикальной прокрутки)
-  main.flex-1.w-full(class="max-w-5xl lg:max-w-6xl xl:max-w-7xl mx-auto px-2.5 sm:px-4 pt-3 pb-24 lg:pb-3")
+  main.flex-1.w-full(class="mx-auto px-2.5 sm:px-4 pt-3 pb-24 lg:pb-3 max-w-5xl lg:max-w-6xl xl:max-w-7xl")
     NuxtPage
 
   // Липкий футер (прижат к низу на коротких страницах)
@@ -60,17 +60,17 @@ const mobileNav = [
       span {{ t('footer.stats', { words: wordCount, templates: templateCount, mln: totalMln }) }}
 
   // Мобильная нижняя навигация (крупные иконки + safe-area для iPhone)
-  nav.fixed.bottom-0.inset-x-0.border-t.border-base-300.z-40(class="lg:hidden bg-base-100/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]")
+  nav.fixed.bottom-0.inset-x-0.border-t.border-base-300.z-40.px-2(class="lg:hidden pb-[env(safe-area-inset-bottom)] bg-base-100/95 backdrop-blur-md")
     .grid.grid-cols-6
       NuxtLink.flex.flex-col.items-center.py-2.text-xs(
         v-for="item in mobileNav"
         :key="item.to"
         :to="item.to"
-        class="router-link-active text-primary"
+        class="router-link-active"
         exact-active-class="text-primary font-semibold"
         :class="'text-base-content/60'"
       )
-        AppIcon(:name="item.icon" stroke-width="1.8" class="w-6 h-6 mb-0.5")
+        AppIcon(:name="item.icon" stroke-width="1.8" class="mb-0.5 w-6 h-6")
         span {{ t(item.key) }}
 
   AppToasts

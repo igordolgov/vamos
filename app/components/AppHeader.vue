@@ -12,12 +12,12 @@ const t = useT()
 <template lang="pug">
 // Компактная шапка: переопределяем высоту .navbar (по умолчанию 4rem);
 // полупрозрачный фон + блюр при прокрутке
-header.navbar.shadow-sm.sticky.top-0.z-40(class="px-2 min-h-12! sm:px-4 sm:min-h-14! bg-base-200/90 backdrop-blur-md")
+header.navbar.shadow-sm.sticky.top-0.z-40(class="bg-base-200/90 backdrop-blur-md px-2 sm:px-4 min-h-10! sm:min-h-12!")
   // Логотип
   .navbar-start
-    NuxtLink.btn.btn-ghost.btn-sm.px-2.text-base.font-bold.text-primary(class="sm:text-lg sm:px-3" to="/")
+    NuxtLink.btn.btn-ghost.btn-sm.px-2.text-base.font-bold.text-primary(class="sm:px-3 sm:text-lg" to="/")
       | {{ t('app.name') }}
-    span.hidden(class="md:inline text-xs text-base-content/60 ml-1 sm:text-sm")
+    span.hidden(class="md:inline ml-1 text-xs sm:text-sm text-base-content/60")
       | {{ t('app.tagline') }}
 
   // Навигация (десктоп). Раздел «Фразы» убран по просьбе пользователя —

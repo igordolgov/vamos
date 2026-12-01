@@ -92,7 +92,7 @@ div(class="lg:gap-2 lg:grid lg:grid-cols-2")
           | {{ t('dash.stats.phrasesYou', { n: phrasesYou, w: phrasesYouWord }) }}
         NuxtLink.btn.btn-primary.mt-1.btn-sm(class="lg:btn-md" :to="`/lessons/${nextLesson.number}`") {{ t('dash.continue') }}
 
-      .flex.gap-3.mt-2(class="lg:mt-0 items-center")
+      .flex.gap-3.mt-2(class="items-center lg:mt-0")
         // Дневная цель: кольцо «ответов сегодня / цель» — всегда видно
         // (и на 0/20 — кольцо само мотивирует заняться сегодня)
         GoalRing(
@@ -166,6 +166,6 @@ section
     v-if="canInstall"
     @click="install()"
   )
-    AppIcon(name="smartphone" class="mr-1 inline-block align-[-0.15em]")
+    AppIcon(name="smartphone" class="inline-block mr-1 align-[-0.15em]")
     | {{ t('dash.install') }}
 </template>

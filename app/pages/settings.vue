@@ -156,8 +156,8 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
 
 // Интерфейс, тема и размер шрифта
 .card.bg-base-100.shadow-sm.border.border-base-300.mb-2
-  .card-body(class="p-3 sm:p-4 gap-2 sm:gap-3")
-    .grid.grid-cols-1(class="sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3")
+  .card-body(class="gap-2 sm:gap-3 p-3 sm:p-4")
+    .grid.grid-cols-2(class="gap-3 sm:gap-3 sm:grid-cols-2 lg:grid-cols-3")
       label.form-control
         .label
           span.label-text {{ t('set.interface') }}
@@ -182,21 +182,21 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
           span.label-text {{ t('set.dailyGoal') }}
         select.select.select-bordered.select-sm(v-model="dailyGoal" @change="onDailyGoal")
           option(v-for="n in GOAL_OPTIONS" :key="n" :value="n") {{ goalOption(n) }}
-    p(class="text-xs text-base-content/50 mt-0.5") {{ t('set.dailyGoalHint') }}
+    p(class="mt-0.5 text-xs text-base-content/50") {{ t('set.dailyGoalHint') }}
 
 // Импорт/экспорт прогресса: перенос между устройствами файлом JSON
 .card.bg-base-100.shadow-sm.border.border-base-300.mb-2
-  .card-body(class="p-3 sm:p-4 gap-2")
+  .card-body(class="gap-2 p-3 sm:p-4")
     h2.card-title.text-lg
-      AppIcon(name="save" class="mr-1 inline-block align-[-0.15em]")
+      AppIcon(name="save" class="inline-block mr-1 align-[-0.15em]")
       | {{ t('set.ioTitle') }}
     p(class="text-sm text-base-content/60") {{ t('set.ioHint') }}
     .flex.flex-wrap.gap-2
       button.btn.btn-outline.btn-sm(@click="onExport")
-        AppIcon(name="download" class="mr-1 inline-block align-[-0.15em]")
+        AppIcon(name="download" class="inline-block mr-1 align-[-0.15em]")
         | {{ t('set.export') }}
       button.btn.btn-outline.btn-sm(@click="fileInput?.click()")
-        AppIcon(name="upload" class="mr-1 inline-block align-[-0.15em]")
+        AppIcon(name="upload" class="inline-block mr-1 align-[-0.15em]")
         | {{ t('set.import') }}
       input(type="file" accept="application/json,.json" hidden ref="fileInput" @change="onFile")
     template(v-if="confirmImport")
@@ -210,21 +210,21 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
 // «Поделиться» → «На экран “Домой”». Уже установленное приложение
 // (standalone) карточку не показывает
 .card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-if="canInstall || (isIOS && !isStandalone)")
-  .card-body(class="p-3 sm:p-4 gap-2")
+  .card-body(class="gap-2 p-3 sm:p-4")
     h2.card-title.text-lg {{ t('set.install') }}
     p(class="text-sm text-base-content/60" v-if="canInstall") {{ t('set.installHint') }}
     p(class="text-sm text-base-content/60" v-else) {{ t('set.installIosHint') }}
     button.btn.btn-primary.btn-sm.w-fit(v-if="canInstall" @click="install()")
-      AppIcon(name="smartphone" class="mr-1 inline-block align-[-0.15em]")
+      AppIcon(name="smartphone" class="inline-block mr-1 align-[-0.15em]")
       | {{ t('dash.install') }}
-    ol.text-sm(class="list-decimal ml-5 space-y-1 text-base-content/80" v-else)
+    ol.text-sm(class="space-y-1 ml-5 text-base-content/80 list-decimal" v-else)
       li {{ t('set.installIosStep1') }}
       li {{ t('set.installIosStep2') }}
 
 // Сброс прогресса + о приложении (в 2 колонки на десктопе)
-.grid.grid-cols-1(class="lg:grid-cols-2 gap-2 mb-2 items-start")
+.grid.grid-cols-1(class="items-start gap-2 lg:grid-cols-2 mb-2")
   .card.bg-base-100.shadow-sm.border(class="border-error/40 h-full")
-    .card-body(class="p-3 sm:p-4 gap-2")
+    .card-body(class="gap-2 p-3 sm:p-4")
       h2.card-title.text-lg.text-error {{ t('set.reset') }}
       button.btn.btn-error.btn-sm.w-fit(v-if="!confirmReset" @click="confirmReset = true") {{ t('set.reset') }}
       template(v-else='')
@@ -234,7 +234,7 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
           button.btn.btn-ghost.btn-sm(@click="confirmReset = false") {{ t('common.cancel') }}
 
   .card.bg-base-100.shadow-sm.border.border-base-300(class="h-full")
-    .card-body(class="p-3 sm:p-4 gap-2")
+    .card-body(class="gap-2 p-3 sm:p-4")
       h2.card-title.text-lg {{ t('set.about') }}
       p(class="text-sm text-base-content/70") {{ t('set.aboutText') }}
       p(class="text-xs text-base-content/40") Nuxt 4 · PWA · DaisyUI 5 · Pug · TypeScript · Vitest · node:sqlite
