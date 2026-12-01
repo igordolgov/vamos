@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "¡Vamos! — PWA-приложение для изучения латиноамериканского испанского языка (Nuxt 4 + DaisyUI 5 + Pug + TypeScript)",
-  
+
   "scripts": {
     "dev": "nuxt dev",
     "build": "nuxt build",
@@ -19,8 +19,8 @@
     "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
-    "@vitejs/plugin-vue": "6.0.11",
-    "nuxt": "^4.7.0",
+    "@vitejs/plugin-vue": "6.1.0",
+    "nuxt": "4.7.1",
     "vue": "3.5.46",
     "vue-router": "5.6.0"
   },
