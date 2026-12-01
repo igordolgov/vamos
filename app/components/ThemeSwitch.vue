@@ -30,5 +30,5 @@ button.btn.btn-ghost.btn-circle.btn-sm(
   :title="theme === 'dark' ? t('set.theme.light') : t('set.theme.dark')"
   @click="onToggle"
 )
-  span.text-base {{ theme === 'dark' ? '☀️' : '🌙' }}
+  AppIcon(:name="theme === 'dark' ? 'sun' : 'moon'" class="text-base")
 </template>

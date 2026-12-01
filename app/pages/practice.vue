@@ -73,7 +73,7 @@ function likeCurrent() {
   const key = likeExercise(current.value)
   if (key) {
     const w = window as unknown as { __vamosToast?: (text: string, icon?: string) => void }
-    w.__vamosToast?.(t('practice.likeToast'), '❤️')
+    w.__vamosToast?.(t('practice.likeToast'), 'heart')
   }
 }
 
@@ -82,7 +82,7 @@ function dislikeCurrent() {
   const key = dislikeExercise(current.value)
   if (key) {
     const w = window as unknown as { __vamosToast?: (text: string, icon?: string) => void }
-    w.__vamosToast?.(t('practice.dislikeToast'), '🙈')
+    w.__vamosToast?.(t('practice.dislikeToast'), 'eye-off')
     // скрытая фраза больше не нужна — сразу к следующей
     lastSignature = null
     nextExercise()
@@ -254,7 +254,7 @@ function markKnown() {
   if (!current.value) return
   markAlreadyKnown(current.value)
   const w = window as unknown as { __vamosToast?: (text: string, icon?: string) => void }
-  w.__vamosToast?.(t('practice.starToast'), '✨')
+  w.__vamosToast?.(t('practice.starToast'), 'sparkle')
   nextExercise()
 }
 
@@ -313,19 +313,19 @@ div.mb-2(v-if="mode === 'menu'")
     span.text-sm {{ t('practice.needLesson') }}
   .grid.grid-cols-2.w-full.max-w-3xl(class="gap-2.5 sm:gap-3 sm:grid-cols-3 lg:grid-cols-5 mx-auto")
     button.glass-card.glass-card--success(type="button" :disabled="!hasMaterial" :class="{ 'opacity-50': !hasMaterial }" @click="startWith('choice')")
-      span.glass-card-icon(aria-hidden="true") ✅
+      AppIcon(name="circle-check" class="glass-card-icon")
       span.glass-card-label {{ t('practice.choice') }}
     button.glass-card.glass-card--accent(type="button" :disabled="!hasMaterial" :class="{ 'opacity-50': !hasMaterial }" @click="startWith('build')")
-      span.glass-card-icon(aria-hidden="true") 🧩
+      AppIcon(name="puzzle" class="glass-card-icon")
       span.glass-card-label {{ t('practice.build') }}
     button.glass-card.glass-card--info(type="button" :disabled="!hasMaterial" :class="{ 'opacity-50': !hasMaterial }" @click="startWith('audio')")
-      span.glass-card-icon(aria-hidden="true") 🔊
+      AppIcon(name="volume-2" class="glass-card-icon")
       span.glass-card-label {{ t('practice.audio') }}
     button.glass-card.glass-card--primary(type="button" :disabled="!hasMaterial" :class="{ 'opacity-50': !hasMaterial }" @click="startWith('mixed')")
-      span.glass-card-icon(aria-hidden="true") 🎲
+      AppIcon(name="dices" class="glass-card-icon")
       span.glass-card-label {{ t('practice.mixed') }}
     button.glass-card(type="button" :disabled="!hasMaterial" :class="{ 'opacity-50': !hasMaterial }" @click="startWith('active')")
-      span.glass-card-icon(aria-hidden="true") ⌨️
+      AppIcon(name="keyboard" class="glass-card-icon")
       span.glass-card-label {{ t('practice.active') }}
 
   // Поэтапный режим «Сборки фразы»: усложнение по переключателю.
@@ -361,7 +361,7 @@ div.mb-2(v-if="mode === 'menu'")
         class="px-1 h-7 shrink-0"
         :title="t('practice.colorTilesHint')"
       )
-        span.text-base(class="mr-0.5" aria-hidden="true") 🎨
+        AppIcon(name="palette" class="mr-0.5 text-base")
         input.toggle.toggle-xs.toggle-primary(
           type="checkbox"
           :checked="colorTiles"
@@ -374,14 +374,14 @@ div.mb-2(v-if="mode === 'menu'")
         :aria-label="t('practice.like')"
         @click="likeCurrent()"
       )
-        span 👍
+        AppIcon(name="thumbs-up")
       button.btn.btn-md.border-error(
         class="h-7 min-h-0"
         :title="t('practice.dislike')"
         :aria-label="t('practice.dislike')"
         @click="dislikeCurrent()"
       )
-        span 👎
+        AppIcon(name="thumbs-down")
       button.btn.btn-md.border-primary(
         v-if="lastCorrect !== null"
         class="h-7 min-h-0"
@@ -389,13 +389,13 @@ div.mb-2(v-if="mode === 'menu'")
         :aria-label="t('practice.listenAll')"
         @click="speakBuilt()"
       )
-        span 🔊
+        AppIcon(name="volume-2")
     template(v-else)
       button.btn.btn-md(
         class="h-7 min-h-0 text-base-content/70"
         @click="markKnown()"
       )
-        span.text-sm ✨
+        AppIcon(name="sparkle" class="text-sm")
         | {{ t('practice.alreadyKnown') }}
     //- p.text-sm(class="shrink-0" v-if="current?.kind !== 'build'")
     //-   span(class="font-bold text-success") {{ correctCount }} ✓

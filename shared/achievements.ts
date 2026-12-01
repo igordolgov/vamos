@@ -40,7 +40,7 @@ export interface AchievementContext {
 export const ACHIEVEMENTS: Achievement[] = [
   {
     id: 'first-word',
-    icon: '🌱',
+    icon: 'sprout',
     titleRu: 'Первое слово',
     titleEs: 'Primera palabra',
     descRu: 'Выучите первое слово',
@@ -48,7 +48,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'words-10',
-    icon: '🔤',
+    icon: 'letter-text',
     titleRu: 'Десятка',
     titleEs: 'Diez palabras',
     descRu: 'Выучите 10 слов',
@@ -56,7 +56,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'words-50',
-    icon: '📚',
+    icon: 'library',
     titleRu: 'Полсотни',
     titleEs: 'Cincuenta',
     descRu: 'Выучите 50 слов',
@@ -64,7 +64,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'words-100',
-    icon: '💯',
+    icon: 'star',
     titleRu: 'Сотня',
     titleEs: 'Cien palabras',
     descRu: 'Выучите 100 слов',
@@ -72,7 +72,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'words-200',
-    icon: '🎓',
+    icon: 'graduation-cap',
     titleRu: 'Двести!',
     titleEs: 'Doscientas',
     descRu: 'Выучите 200 слов',
@@ -80,7 +80,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'words-all',
-    icon: '👑',
+    icon: 'crown',
     titleRu: 'Весь словарь',
     titleEs: 'Diccionario completo',
     descRu: 'Выучите весь словарь',
@@ -88,7 +88,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'phrases-100',
-    icon: '💬',
+    icon: 'message-circle',
     titleRu: '100 фраз',
     titleEs: 'Cien frases',
     descRu: 'Открыть 100 фраз',
@@ -96,7 +96,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'phrases-1000',
-    icon: '🗣️',
+    icon: 'mic',
     titleRu: '1000 фраз',
     titleEs: 'Mil frases',
     descRu: 'Открыть 1000 фраз',
@@ -104,7 +104,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'phrases-10000',
-    icon: '🌟',
+    icon: 'sparkle',
     titleRu: '10 000 фраз',
     titleEs: 'Diez mil frases',
     descRu: 'Открыть 10 000 фраз',
@@ -112,7 +112,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'phrases-100000',
-    icon: '🔥',
+    icon: 'flame',
     titleRu: 'Сотня тысяч',
     titleEs: 'Cien mil frases',
     descRu: 'Открыть 100 000 фраз',
@@ -120,7 +120,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'phrases-said-100',
-    icon: '🗣️',
+    icon: 'mic',
     titleRu: 'Сказал 100 фраз',
     titleEs: 'Cien frases dichas',
     descRu: 'Собрать 100 фраз на практике',
@@ -128,7 +128,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'phrase-first-try',
-    icon: '🥇',
+    icon: 'medal',
     titleRu: 'С первого раза',
     titleEs: 'A la primera',
     descRu: 'Собрать фразу без ошибок с первого раза',
@@ -136,7 +136,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'streak-3',
-    icon: '⚡',
+    icon: 'zap',
     titleRu: 'Три дня',
     titleEs: 'Tres días',
     descRu: 'Заниматься 3 дня подряд',
@@ -144,7 +144,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'streak-7',
-    icon: '🗓️',
+    icon: 'calendar',
     titleRu: 'Неделя силы',
     titleEs: 'Semana de fuerza',
     descRu: 'Заниматься 7 дней подряд',
@@ -152,7 +152,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'streak-30',
-    icon: '🏆',
+    icon: 'trophy',
     titleRu: 'Месяц привычки',
     titleEs: 'Mes de hábito',
     descRu: 'Заниматься 30 дней подряд',
@@ -160,7 +160,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'answers-50',
-    icon: '🎯',
+    icon: 'target',
     titleRu: '50 ответов',
     titleEs: 'Cincuenta respuestas',
     descRu: 'Дать 50 верных ответов',
@@ -168,7 +168,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'answers-200',
-    icon: '🎖️',
+    icon: 'award',
     titleRu: '200 ответов',
     titleEs: 'Doscientas respuestas',
     descRu: 'Дать 200 верных ответов',
@@ -176,7 +176,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'first-lesson',
-    icon: '🚀',
+    icon: 'rocket',
     titleRu: 'Старт',
     titleEs: 'Despegue',
     descRu: 'Завершить первый урок',
@@ -184,7 +184,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'lessons-10',
-    icon: '🧭',
+    icon: 'compass',
     titleRu: 'Десять уроков',
     titleEs: 'Diez lecciones',
     descRu: 'Завершить 10 уроков',
@@ -192,7 +192,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'all-pronouns',
-    icon: '👤',
+    icon: 'user',
     titleRu: 'Все местоимения',
     titleEs: 'Todos los pronombres',
     descRu: 'Выучить все местоимения',
@@ -200,7 +200,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'all-prepositions',
-    icon: '🧭',
+    icon: 'compass',
     titleRu: 'Мастер предлогов',
     titleEs: 'Maestro de preposiciones',
     descRu: 'Выучить все предлоги — откроются тысячи фраз',
@@ -208,7 +208,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: 'verbs-25',
-    icon: '🏃',
+    icon: 'activity',
     titleRu: '25 глаголов',
     titleEs: 'Veinticinco verbos',
     descRu: 'Выучить 25 глаголов',

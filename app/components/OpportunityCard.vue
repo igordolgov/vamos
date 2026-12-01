@@ -24,7 +24,7 @@ NuxtLink.block(:to="'/lessons/' + word.lesson")
   .card.bg-base-100.shadow-sm.border.cursor-pointer(class="hover:border-secondary hover:shadow-md transition-colors border-secondary/30")
     .card-body.p-3.gap-1
       .flex.items-center.gap-2
-        span.text-xl {{ POS_LABELS[word.pos].emoji }}
+        AppIcon(:name="POS_LABELS[word.pos].icon" class="text-xl")
         span.font-bold.text-primary.text-lg {{ word.es }}
         span.text-sm(class="text-base-content/60") — {{ word.ru[0] }}
         // Куда ведёт клик: урок с этим словом

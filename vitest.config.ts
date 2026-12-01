@@ -33,6 +33,8 @@ export default defineConfig({
           name: 'components',
           include: ['test/components/**/*.spec.ts'],
           environment: 'happy-dom',
+          // AppIcon + прочие глобальные регистрации для mount()
+          setupFiles: ['./test/components/setup.ts'],
         },
       },
     ],

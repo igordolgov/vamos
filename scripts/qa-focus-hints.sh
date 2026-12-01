@@ -85,7 +85,8 @@ READ_TIP_JS='(() => {
     noScroll: document.documentElement.scrollHeight <= window.innerHeight + 1,
     wrong: !!(fb && fb.textContent.indexOf("Верный ответ") >= 0),
     correct: !!(fb && fb.textContent.indexOf("Correcto") >= 0),
-    tip: tipBox ? [...tipBox.querySelectorAll("p")].map(p => p.textContent.trim()) : []
+    tip: tipBox ? [...tipBox.querySelectorAll("p")].map(p => p.textContent.trim()) : [],
+    icon: tipBox ? !!tipBox.querySelector('svg[data-icon="target"]') : false
   })
 })()'
 
@@ -125,13 +126,13 @@ for i in $(seq 1 24); do
   echo "  -> $TIP_JSON" >> $LOG
   echo "$TIP_JSON" | grep -q '"noScroll":false' && NO_SCROLL_OK=0
   if echo "$TIP_JSON" | grep -q '"wrong":true'; then
-    if echo "$RES" | grep -q '"strategy":"article"' && echo "$TIP_JSON" | grep -q '🎯' && echo "$TIP_JSON" | grep -qi 'артикл'; then
+    if echo "$RES" | grep -q '"strategy":"article"' && echo "$TIP_JSON" | grep -q '"icon":true' && echo "$TIP_JSON" | grep -qi 'артикл'; then
       ARTICLE_OK=1
       $AB screenshot /tmp/qa-hint-article.png
       echo "ARTICLE_HINT_OK (attempt $i)" >> $LOG
       $AB eval "$NEXT_BTN" > /dev/null
       sleep 1
-    elif echo "$RES" | grep -q '"strategy":"io"' && echo "$TIP_JSON" | grep -q '🎯' && echo "$TIP_JSON" | grep -qi 'получател'; then
+    elif echo "$RES" | grep -q '"strategy":"io"' && echo "$TIP_JSON" | grep -q '"icon":true' && echo "$TIP_JSON" | grep -qi 'получател'; then
       IO_OK=1
       $AB screenshot /tmp/qa-hint-io.png
       echo "IO_HINT_OK (attempt $i)" >> $LOG

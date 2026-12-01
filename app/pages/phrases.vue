@@ -110,5 +110,5 @@ template(v-else)
           :key="k.words.map((w) => w.id).join('+')"
           :unlock="k"
         )
-  EmptyState(:text="t('phrases.empty')" icon="💬")
+  EmptyState(:text="t('phrases.empty')" icon="message-circle")
 </template>

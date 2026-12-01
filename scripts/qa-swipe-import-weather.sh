@@ -60,7 +60,7 @@ $AB eval "(() => ({ progress: document.body.innerText.match(/\\d+ из \\d+/)?.[
 echo "=== 8. Настройки: блок импорта/экспорта ==="
 $AB open http://localhost:$PORT/settings > /dev/null
 sleep 2
-$AB eval "(() => { const t=document.body.innerText; const btns=[...document.querySelectorAll('button')].map(b=>b.textContent.trim()); return JSON.stringify({ title: t.includes('Импорт и экспорт прогресса'), export: btns.includes('⬇️ Экспорт'), import: btns.includes('⬆️ Импорт'), fileInput: !!document.querySelector('input[type=file]'), hint: t.includes('Импорт заменяет текущий прогресс') }) })()"
+$AB eval "(() => { const t=document.body.innerText; const btns=[...document.querySelectorAll('button')].map(b=>b.textContent.trim()); return JSON.stringify({ title: t.includes('Импорт и экспорт прогресса'), export: btns.includes('Экспорт'), import: btns.includes('Импорт'), fileInput: !!document.querySelector('input[type=file]'), hint: t.includes('Импорт заменяет текущий прогресс') }) })()"
 
 echo "=== 9. Настройки: битый файл → тост об ошибке (без замены прогресса) ==="
 $AB eval "(() => { const input=document.querySelector('input[type=file]'); const dt=new DataTransfer(); dt.items.add(new File(['{не json'], 'bad.json', {type:'application/json'})); input.files=dt.files; input.dispatchEvent(new Event('change',{bubbles:true})); return 'file-set' })()"

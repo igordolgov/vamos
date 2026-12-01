@@ -34,7 +34,7 @@ const importName = ref('')
 /** Содержимое файла, ждущее подтверждения */
 let pendingRaw: string | null = null
 
-function toast(text: string, icon = '💾'): void {
+function toast(text: string, icon = 'save'): void {
   ;(window as unknown as { __vamosToast?: (text: string, icon?: string) => void }).__vamosToast?.(text, icon)
 }
 
@@ -61,7 +61,7 @@ function onFile(e: Event) {
   void file.text().then((raw) => {
     const check = importPreview(raw)
     if (!check) {
-      toast(t('set.importBad'), '⚠️')
+      toast(t('set.importBad'), 'triangle-alert')
       return
     }
     pendingRaw = raw
@@ -93,7 +93,7 @@ function doImport() {
   const res = importProgressJson(pendingRaw)
   pendingRaw = null
   confirmImport.value = false
-  toast(res.ok ? t('set.importOk') : t('set.importBad'), res.ok ? '📥' : '⚠️')
+  toast(res.ok ? t('set.importOk') : t('set.importBad'), res.ok ? 'download' : 'triangle-alert')
 }
 
 function cancelImport() {
@@ -187,11 +187,17 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
 // Импорт/экспорт прогресса: перенос между устройствами файлом JSON
 .card.bg-base-100.shadow-sm.border.border-base-300.mb-2
   .card-body(class="p-3 sm:p-4 gap-2")
-    h2.card-title.text-lg 💾 {{ t('set.ioTitle') }}
+    h2.card-title.text-lg
+      AppIcon(name="save" class="mr-1 inline-block align-[-0.15em]")
+      | {{ t('set.ioTitle') }}
     p(class="text-sm text-base-content/60") {{ t('set.ioHint') }}
     .flex.flex-wrap.gap-2
-      button.btn.btn-outline.btn-sm(@click="onExport") ⬇️ {{ t('set.export') }}
-      button.btn.btn-outline.btn-sm(@click="fileInput?.click()") ⬆️ {{ t('set.import') }}
+      button.btn.btn-outline.btn-sm(@click="onExport")
+        AppIcon(name="download" class="mr-1 inline-block align-[-0.15em]")
+        | {{ t('set.export') }}
+      button.btn.btn-outline.btn-sm(@click="fileInput?.click()")
+        AppIcon(name="upload" class="mr-1 inline-block align-[-0.15em]")
+        | {{ t('set.import') }}
       input(type="file" accept="application/json,.json" hidden ref="fileInput" @change="onFile")
     template(v-if="confirmImport")
       p(class="text-sm text-base-content/80") {{ t('set.importConfirm', { file: importName }) }}
@@ -208,7 +214,9 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
     h2.card-title.text-lg {{ t('set.install') }}
     p(class="text-sm text-base-content/60" v-if="canInstall") {{ t('set.installHint') }}
     p(class="text-sm text-base-content/60" v-else) {{ t('set.installIosHint') }}
-    button.btn.btn-primary.btn-sm.w-fit(v-if="canInstall" @click="install()") 📲 {{ t('dash.install') }}
+    button.btn.btn-primary.btn-sm.w-fit(v-if="canInstall" @click="install()")
+      AppIcon(name="smartphone" class="mr-1 inline-block align-[-0.15em]")
+      | {{ t('dash.install') }}
     ol.text-sm(class="list-decimal ml-5 space-y-1 text-base-content/80" v-else)
       li {{ t('set.installIosStep1') }}
       li {{ t('set.installIosStep2') }}

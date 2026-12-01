@@ -10,6 +10,6 @@ defineProps<{ text: string; icon?: string }>()
 
 <template lang="pug">
 .flex.flex-col.items-center.gap-2.py-10.text-center
-  span.text-4xl.opacity-50 {{ icon ?? '🪴' }}
+  AppIcon(:name="icon ?? 'sprout'" class="text-4xl opacity-50")
   p(class="text-base-content/50") {{ text }}
 </template>

@@ -111,7 +111,8 @@ const nounInfo = computed(() => {
           :aria-label="t('words.markKnown') + ': ' + word.es"
           @click.stop="emit('toggle-star')"
         )
-          | {{ starred ? '✓' : '✨' }} {{ t('words.markKnown') }}
+          AppIcon(:name="starred ? 'check' : 'sparkle'" class="mr-1 inline-block align-[-0.15em]")
+          | {{ t('words.markKnown') }}
         // Пилюля степени выученности — крайний правый элемент строки
         span.badge.badge-sm.font-medium(:class="statusBadge") {{ statusText }}
 
@@ -129,7 +130,8 @@ const nounInfo = computed(() => {
 
     // Часть речи + грамматика существительного (род, мн.ч.)
     p(class="text-[0.8125rem] text-base-content/60")
-      | {{ posLabel.emoji }} {{ posSingular }}
+      AppIcon(:name="posLabel.icon" class="mr-1 inline-block align-[-0.15em] opacity-80")
+      | {{ posSingular }}
       template(v-if="nounInfo")
         | &nbsp;· {{ nounInfo.gender }} · мн.ч.: {{ nounInfo.plural }}
 
@@ -147,5 +149,6 @@ const nounInfo = computed(() => {
 
     // Проекция «выучишь — узнаешь»
     p(v-if="unlock && unlock > 0" class="mt-0.5 text-[0.8125rem] text-secondary")
-      | ⚡ {{ t('words.youLearn', { n: unlock.toLocaleString('ru-RU'), w: phrasesWord(unlock, locale) }) }}
+      AppIcon(name="zap" class="mr-1.5 inline-block align-[-0.15em]")
+      | {{ t('words.youLearn', { n: unlock.toLocaleString('ru-RU'), w: phrasesWord(unlock, locale) }) }}
 </template>

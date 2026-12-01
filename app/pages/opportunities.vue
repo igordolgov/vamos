@@ -68,7 +68,7 @@ div(v-if="keys.length" class="mb-4")
     :new-phrases="opp.newPhrases"
     :total-after="opp.totalAfter"
   )
-EmptyState(v-if="list.length === 0" text="¡Felicidades! Все слова выучены" icon="👑")
+EmptyState(v-if="list.length === 0" text="¡Felicidades! Все слова выучены" icon="crown")
 
 // Групповые проекции
 .card.bg-base-100.shadow-sm.border.border-base-300
@@ -84,7 +84,9 @@ EmptyState(v-if="list.length === 0" text="¡Felicidades! Все слова вы�
             th Открытых фраз
         tbody
           tr(v-for="g in groupOps" :key="g.pos")
-            td {{ g.label.emoji }} {{ g.label.ru }}
+            td
+              AppIcon(:name="g.label.icon" class="mr-1.5 inline-block align-[-0.15em] opacity-70")
+              | {{ g.label.ru }}
             td {{ g.count }}
             td(class="text-success font-bold") +{{ fmt(g.gain) }}
 </template>

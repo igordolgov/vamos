@@ -51,7 +51,7 @@ for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
   $AB eval "
   (() => {
     const btns = [...document.querySelectorAll('.card button')].map(b=>b.textContent.trim());
-    const hasSpeak = btns.some(t=>t.includes('🔊'));
+    const hasSpeak = !!document.querySelector('button svg[data-icon="volume-2"]');
     return 'RESULT speak-btn: ' + hasSpeak
   })()"
   $AB eval "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Дальше')?.click()" > /dev/null

@@ -80,16 +80,16 @@ export function wordsByLesson(lesson: number): Word[] {
 }
 
 /** Человеческое название части речи (для интерфейса) */
-export const POS_LABELS: Record<PartOfSpeech, { ru: string; es: string; emoji: string }> = {
-  pronoun: { ru: 'местоимения', es: 'pronombres', emoji: '👤' },
-  determiner: { ru: 'артикли', es: 'artículos', emoji: '🅰️' },
-  verb: { ru: 'глаголы', es: 'verbos', emoji: '🏃' },
-  noun: { ru: 'существительные', es: 'sustantivos', emoji: '📦' },
-  adjective: { ru: 'прилагательные', es: 'adjetivos', emoji: '🎨' },
-  preposition: { ru: 'предлоги', es: 'preposiciones', emoji: '🧭' },
-  adverb: { ru: 'наречия', es: 'adverbios', emoji: '⏱️' },
-  question: { ru: 'вопросы', es: 'preguntas', emoji: '❓' },
-  conjunction: { ru: 'союзы', es: 'conjunciones', emoji: '🔗' },
-  number: { ru: 'числа', es: 'números', emoji: '🔢' },
-  construction: { ru: 'конструкции', es: 'construcciones', emoji: '🏗️' },
+export const POS_LABELS: Record<PartOfSpeech, { ru: string; es: string; icon: string }> = {
+  pronoun: { ru: 'местоимения', es: 'pronombres', icon: 'user' },
+  determiner: { ru: 'артикли', es: 'artículos', icon: 'case-upper' },
+  verb: { ru: 'глаголы', es: 'verbos', icon: 'activity' },
+  noun: { ru: 'существительные', es: 'sustantivos', icon: 'package' },
+  adjective: { ru: 'прилагательные', es: 'adjetivos', icon: 'palette' },
+  preposition: { ru: 'предлоги', es: 'preposiciones', icon: 'compass' },
+  adverb: { ru: 'наречия', es: 'adverbios', icon: 'clock' },
+  question: { ru: 'вопросы', es: 'preguntas', icon: 'circle-question-mark' },
+  conjunction: { ru: 'союзы', es: 'conjunciones', icon: 'link' },
+  number: { ru: 'числа', es: 'números', icon: 'hash' },
+  construction: { ru: 'конструкции', es: 'construcciones', icon: 'hammer' },
 }

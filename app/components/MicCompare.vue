@@ -109,13 +109,13 @@ onBeforeUnmount(() => {
       :class="recording ? 'btn-error text-white' : 'btn-outline'"
       @click="toggle()"
     )
-      span(aria-hidden="true") {{ recording ? '⏹' : '🎙' }}
+      AppIcon(:name="recording ? 'square' : 'mic'" class="mr-1")
       | {{ recording ? t('practice.micStop') : t('practice.mic') }}
     // Сравнение: после первой записи
     template(v-if="recordingUrl")
       div
         button.btn.btn-sm.btn-outline.mr-2(@click="playReference()")
-          span(aria-hidden="true") 🔊
+          AppIcon(name="volume-2" class="mr-1")
           | {{ t('practice.micPlayRef') }}
         button.btn.btn-sm.btn-outline(@click="playMine()")
           span(aria-hidden="true") ▶

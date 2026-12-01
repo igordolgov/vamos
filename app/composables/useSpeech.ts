@@ -149,7 +149,7 @@ export async function speakEs(text: string): Promise<void> {
       utter.lang = 'es-MX'
       if (!warnedNoVoice) {
         warnedNoVoice = true
-        window.__vamosToast?.(NO_VOICE_WARN[currentLocale()], '🔇')
+        window.__vamosToast?.(NO_VOICE_WARN[currentLocale()], 'volume-x')
       }
     }
     utter.rate = 0.92

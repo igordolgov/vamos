@@ -37,6 +37,6 @@ const label = computed(() => {
   v-if="visible"
   class="bg-accent/15 border-accent/40"
 )
-  span.text-2xl(aria-hidden="true") 🔥
+  AppIcon(name="flame" class="text-2xl text-accent")
   p.font-bold.text-lg.leading-none {{ label }}
 </template>

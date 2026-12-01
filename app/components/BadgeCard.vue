@@ -19,7 +19,7 @@ const locale = useLocale()
 <template lang="pug">
 .card(:class="unlocked ? 'bg-base-100 shadow-sm border border-accent/40' : 'bg-base-200 opacity-60'")
   .card-body.gap-1.items-center.text-center(class="p-2.5")
-    span.text-4xl(class="lg:text-3xl" :class="unlocked ? '' : 'grayscale'") {{ achievement.icon }}
+    AppIcon(:name="achievement.icon" class="text-4xl" :class="unlocked ? 'text-primary' : 'opacity-40 text-base-content/40'")
     h3.font-semibold.text-sm(:class="unlocked ? 'text-primary' : 'text-base-content/50'")
       | {{ locale === 'es' ? achievement.titleEs : achievement.titleRu }}
     p.text-xs(v-if="!compact" class="text-base-content/60") {{ achievement.descRu }}

@@ -246,7 +246,7 @@ export function unlockKeys(progress: Progress, limit = 4): UnlockKey[] {
 
 export interface PosProgress {
   pos: PartOfSpeech
-  label: { ru: string; es: string; emoji: string }
+  label: { ru: string; es: string; icon: string }
   known: number
   total: number
 }

@@ -140,11 +140,14 @@ const questionParts = computed(() => splitRuPrompt(props.questionRu ?? ''))
     .w-full(v-if="revealed && !isCorrect && tip")
       .rounded-xl.text-left(class="bg-warning/10 p-2 border border-warning/30")
         p.text-sm(class="leading-snug")
-          | 💡 {{ tip.why }}
+          AppIcon(name="lightbulb" class="mr-1.5 inline-block align-[-0.15em]")
+          | {{ tip.why }}
         p.text-sm(class="mt-0.5 leading-snug")
-          | 💡 <b>{{ t('practice.tipHack') }}:</b> {{ tip.hack }}
+          AppIcon(name="lightbulb" class="mr-1.5 inline-block align-[-0.15em]")
+          | <b>{{ t('practice.tipHack') }}:</b> {{ tip.hack }}
         p.text-sm(class="mt-0.5 leading-snug" v-if="tip.ex")
-          | 💬 <b>{{ t('practice.tipEx') }}:</b> «{{ tip.ex.es }}» — {{ tip.ex.ru }}
+          AppIcon(name="message-circle" class="mr-1.5 inline-block align-[-0.15em]")
+          | <b>{{ t('practice.tipEx') }}:</b> «{{ tip.ex.es }}» — {{ tip.ex.ru }}
 
     button.btn.btn-primary.text-lg(
       :class="revealed ? 'visible' : 'invisible'"

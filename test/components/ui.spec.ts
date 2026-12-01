@@ -517,7 +517,7 @@ describe('QuizBuild — сборка фразы из плиток', () => {
     await checkBtn(wrapper).trigger('click')
     expect(wrapper.emitted('answered')![0]).toEqual([false])
     const text = wrapper.text()
-    expect(text).toContain('🎯')
+    expect(wrapper.find('svg[data-icon="target"]').exists()).toBe(true)
     expect(text).toMatch(/артикл/i)
     expect(text).toContain('la mujer')
     // общий tip скрыт — подсказка целевая
@@ -539,8 +539,8 @@ describe('QuizBuild — сборка фразы из плиток', () => {
     await tileBtn(wrapper, 'vieja').trigger('click')
     await checkBtn(wrapper).trigger('click')
     const text = wrapper.text()
-    expect(text).not.toContain('🎯')
-    expect(text).toContain('💡')
+    expect(wrapper.find('svg[data-icon="target"]').exists()).toBe(false)
+    expect(wrapper.find('svg[data-icon="lightbulb"]').exists()).toBe(true)
     expect(text).toContain('ОБЩИЙ РАЗБОР ШАБЛОНА')
   })
 

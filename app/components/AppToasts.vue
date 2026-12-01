@@ -8,6 +8,7 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { consumeToasts } from '~/composables/useProgress'
 import { useLocale } from '~/composables/useI18n'
+import { isAppIcon } from '~/utils/appIcons'
 
 export interface Toast {
   id: number
@@ -21,8 +22,9 @@ const toasts = ref<Toast[]>([])
 let nextId = 1
 let timer: ReturnType<typeof setInterval> | null = null
 
-/** Добавить уведомление (глобально: window.__vamosToast) */
-function pushToast(text: string, icon = '🏅'): void {
+/** Добавить уведомление (глобально: window.__vamosToast).
+ *  icon — имя SVG-иконки из appIcons (или пусто — без иконки) */
+function pushToast(text: string, icon = 'medal'): void {
   toasts.value = [...toasts.value, { id: nextId++, text, icon, at: Date.now() }]
 }
 
@@ -62,6 +64,7 @@ onUnmounted(clearIntervalFn)
     v-for="toast in toasts"
     :key="toast.id"
   )
-    span.text-lg.mr-1(v-if="toast.icon") {{ toast.icon }}
+    AppIcon(v-if="toast.icon && isAppIcon(toast.icon)" :name="toast.icon" class="text-lg mr-1")
+    span.text-lg.mr-1(v-else-if="toast.icon") {{ toast.icon }}
     span {{ toast.text }}
 </template>

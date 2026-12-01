@@ -169,5 +169,6 @@ section
     v-if="canInstall"
     @click="install()"
   )
-    | 📲 {{ t('dash.install') }}
+    AppIcon(name="smartphone" class="mr-1 inline-block align-[-0.15em]")
+    | {{ t('dash.install') }}
 </template>

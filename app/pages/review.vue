@@ -112,13 +112,15 @@ p(class="text-base-content/60 mb-2") {{ t('review.subtitle') }}
 section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-if="mode === 'menu'")
   .card-body(class="p-3 sm:p-4 gap-2")
     .flex.items-center.justify-between(class="gap-2")
-      h2.card-title.text-base 🔁 {{ t('review.cardsTitle') }}
+      h2.card-title.text-base
+        AppIcon(name="repeat" class="mr-1.5 inline-block align-[-0.15em]")
+        | {{ t('review.cardsTitle') }}
       span.badge.badge-primary.font-medium(v-if="due > 0") {{ t('review.dueToday', { n: due, w: dueWord }) }}
     p(class="text-xs text-base-content/55") {{ t('review.intervals') }}
     button.btn.btn-primary.btn-wide(v-if="due > 0" @click="start()")
       | {{ t('review.start') }} · {{ due }}
     p(class="text-sm text-base-content/60" v-else-if="hasKnown") {{ t('review.allDone') }}
-    EmptyState(v-else :text="t('review.empty')" icon="🔁")
+    EmptyState(v-else :text="t('review.empty')" icon="repeat")
 
 // Сессия: карточка + самооценка
 .max-w-xl.mx-auto.w-full(v-else-if="mode === 'session'")
@@ -141,7 +143,9 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-if="mode === 'm
 // Слабые слова: слова с ошибками + практика по ним
 section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-if="mode === 'menu' && hasKnown")
   .card-body(class="p-3 sm:p-4 gap-2")
-    h2.card-title.text-base 💪 {{ t('review.weakTitle') }}
+    h2.card-title.text-base
+      AppIcon(name="dumbbell" class="mr-1.5 inline-block align-[-0.15em]")
+      | {{ t('review.weakTitle') }}
     p(class="text-xs text-base-content/55") {{ t('review.weakHint') }}
     .divide-y(v-if="weak.length")
       .flex.items-center.gap-2(v-for="w in weak" :key="w.word.id" class="py-1.5")
@@ -149,7 +153,8 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-if="mode === 'm
         span.truncate(class="text-sm text-base-content/60") {{ w.word.ru[0] }}
         span.badge.badge-error.badge-outline.badge-sm.ml-auto.shrink-0 {{ t('review.weakErrors', { n: w.wrong }) }}
         SpeakButton(:text="w.word.es")
-    EmptyState(v-else :text="t('review.weakEmpty')" icon="🎉")
+    EmptyState(v-else :text="t('review.weakEmpty')" icon="party-popper")
     button.btn.btn-primary.btn-sm(v-if="weak.length" @click="trainWeak()")
-      | 🎯 {{ t('review.weakTrain') }}
+      AppIcon(name="target" class="mr-1.5 inline-block align-[-0.15em]")
+      | {{ t('review.weakTrain') }}
 </template>
