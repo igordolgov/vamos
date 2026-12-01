@@ -272,12 +272,104 @@ describe('Примеры из жалоб — больше не генериру�
     // с обычными предметами цвета работают по-прежнему
     expect(adjSemCompatible(w('a-negro'), w('n-carro'))).toBe(true)
     expect(adjSemCompatible(w('a-blanco'), w('n-camisa'))).toBe(true)
+    // «белый дом» — да, «красная больница» — нет (жалоба пользователя)
+    expect(adjSemCompatible(w('a-blanco'), w('n-casa'))).toBe(true)
+    expect(adjSemCompatible(w('a-rojo'), w('n-hospital'))).toBe(false)
+    expect(adjSemCompatible(w('a-amarillo'), w('n-banco'))).toBe(false)
+    expect(adjSemCompatible(w('a-verde'), w('n-escuela'))).toBe(false)
     // скан шаблона с прилагательным: никаких «чёрный фильм»/«белое фото»
     const t = TEMPLATES.find((x) => x.id === 't-noun-v-do-adj')!
     walkFills(t, ALL, (fill, kind) => {
       const ru = t.ru(fill, kind)
       expect(ru, ru).not.toMatch(/(чёрный|белый|красный|зелёный|синий|жёлтый) (фильм|фото)/)
     }, { maxLeaves: 120_000 })
+  })
+
+  it('«Твоя семья не хочет твой высокий карандаш» — рост только у людей и крупного (жалоба пользователя)', () => {
+    // люди — да
+    expect(adjSemCompatible(w('a-alto'), w('n-hombre'))).toBe(true)
+    expect(adjSemCompatible(w('a-bajo'), w('n-mujer'))).toBe(true)
+    expect(adjSemCompatible(w('a-alto'), w('n-familia'))).toBe(true)
+    // крупное осязаемое — да: дом, комнаты, мебель, дверь/окно, машина
+    for (const id of ['n-casa', 'n-cuarto', 'n-cocina', 'n-mesa', 'n-silla', 'n-puerta', 'n-ventana', 'n-cama', 'n-carro']) {
+      expect(adjSemCompatible(w('a-alto'), w(id)), id).toBe(true)
+      expect(adjSemCompatible(w('a-bajo'), w(id)), id).toBe(true)
+    }
+    // мелкие предметы и здания — нет
+    for (const id of ['n-lapiz', 'n-libro', 'n-llave', 'n-reloj', 'n-telefono', 'n-escuela', 'n-banco', 'n-hospital', 'n-parque', 'n-peso', 'n-dolar', 'n-cosa']) {
+      expect(adjSemCompatible(w('a-alto'), w(id)), id).toBe(false)
+      expect(adjSemCompatible(w('a-bajo'), w(id)), id).toBe(false)
+    }
+    // скан шаблона с прилагательным: никаких «высокий карандаш»/«низкая школа»
+    for (const tid of ['t-noun-v-do-adj', 't-noun-ser-adj', 't-pron-v-do-adj']) {
+      const t = TEMPLATES.find((x) => x.id === tid)!
+      walkFills(t, ALL, (fill, kind) => {
+        const ru = t.ru(fill, kind)
+        expect(ru, ru).not.toMatch(/(?:высок|низк)\w* (?:карандаш|книга|ключ|телефон|компьютер|часы|деньги|школа|магазин|банк|больница|парк|пляж|отель|город|улица|работа|песо|доллар)/)
+      }, { maxLeaves: 200_000 })
+    }
+  })
+
+  it('«горячие часы» — температура только у еды и напитков (жалоба пользователя)', () => {
+    expect(adjSemCompatible(w('a-caliente'), w('n-cafe'))).toBe(true)
+    expect(adjSemCompatible(w('a-frio'), w('n-agua'))).toBe(true)
+    expect(adjSemCompatible(w('a-caliente'), w('n-pan'))).toBe(true)
+    // предметы — нет: «горячий телефон», «холодная книга», «горячие часы»
+    for (const id of ['n-reloj', 'n-telefono', 'n-libro', 'n-mesa', 'n-puerta', 'n-cama', 'n-carro', 'n-camisa']) {
+      expect(adjSemCompatible(w('a-caliente'), w(id)), id).toBe(false)
+      expect(adjSemCompatible(w('a-frio'), w(id)), id).toBe(false)
+    }
+  })
+
+  it('«знаменитый карандаш», «интересная дверь», «дешёвый парк» — точные списки интересного/известного/дорогого', () => {
+    // интересный — понятия, языки, люди + произведения
+    expect(adjSemCompatible(w('a-interesante'), w('n-libro'))).toBe(true)
+    expect(adjSemCompatible(w('a-interesante'), w('n-pelicula'))).toBe(true)
+    expect(adjSemCompatible(w('a-interesante'), w('n-historia'))).toBe(true)
+    expect(adjSemCompatible(w('a-interesante'), w('n-puerta'))).toBe(false)
+    expect(adjSemCompatible(w('a-interesante'), w('n-lapiz'))).toBe(false)
+    expect(adjSemCompatible(w('a-interesante'), w('n-dinero'))).toBe(false)
+    expect(adjSemCompatible(w('a-interesante'), w('n-minuto'))).toBe(false)
+    // важный — то же без фото
+    expect(adjSemCompatible(w('a-importante'), w('n-libro'))).toBe(true)
+    expect(adjSemCompatible(w('a-importante'), w('n-peso'))).toBe(false)
+    // знаменитый — люди + произведения и известные места
+    expect(adjSemCompatible(w('a-famoso'), w('n-maestro'))).toBe(true)
+    expect(adjSemCompatible(w('a-famoso'), w('n-restaurante'))).toBe(true)
+    expect(adjSemCompatible(w('a-famoso'), w('n-parque'))).toBe(true)
+    expect(adjSemCompatible(w('a-famoso'), w('n-lapiz'))).toBe(false)
+    expect(adjSemCompatible(w('a-famoso'), w('n-banco'))).toBe(false)
+    expect(adjSemCompatible(w('a-famoso'), w('n-hospital'))).toBe(false)
+    // цена — предметы и еда всегда, места только с ценой
+    expect(adjSemCompatible(w('a-caro'), w('n-telefono'))).toBe(true)
+    expect(adjSemCompatible(w('a-barato'), w('n-restaurante'))).toBe(true)
+    expect(adjSemCompatible(w('a-barato'), w('n-hotel'))).toBe(true)
+    expect(adjSemCompatible(w('a-caro'), w('n-escuela'))).toBe(false)
+    expect(adjSemCompatible(w('a-barato'), w('n-parque'))).toBe(false)
+    expect(adjSemCompatible(w('a-caro'), w('n-hospital'))).toBe(false)
+    // «спокойный» — не про проблемы и время
+    expect(adjSemCompatible(w('a-tranquilo'), w('n-noche'))).toBe(true)
+    expect(adjSemCompatible(w('a-tranquilo'), w('n-problema'))).toBe(false)
+    expect(adjSemCompatible(w('a-tranquilo'), w('n-minuto'))).toBe(false)
+    // «новая минута», «старая правда» — нет; «новая жизнь», «новый год» — да
+    expect(adjSemCompatible(w('a-nuevo'), w('n-minuto'))).toBe(false)
+    expect(adjSemCompatible(w('a-viejo'), w('n-verdad'))).toBe(false)
+    expect(adjSemCompatible(w('a-nuevo'), w('n-vida'))).toBe(true)
+    expect(adjSemCompatible(w('a-nuevo'), w('n-ano'))).toBe(true)
+    expect(adjSemCompatible(w('a-viejo'), w('n-amigo'))).toBe(true)
+    // «маленькая минута», «большой час» — нет; «большой день» — да
+    expect(adjSemCompatible(w('a-pequeno'), w('n-minuto'))).toBe(false)
+    expect(adjSemCompatible(w('a-grande'), w('n-hora'))).toBe(false)
+    expect(adjSemCompatible(w('a-grande'), w('n-dia'))).toBe(true)
+    expect(adjSemCompatible(w('a-pequeno'), w('n-dia'))).toBe(false)
+    // «сладкая соль», «сладкое мясо» — нет; «сладкое яблоко» — да
+    expect(adjSemCompatible(w('a-dulce'), w('n-sal'))).toBe(false)
+    expect(adjSemCompatible(w('a-dulce'), w('n-carne'))).toBe(false)
+    expect(adjSemCompatible(w('a-dulce'), w('n-manzana'))).toBe(true)
+    expect(adjSemCompatible(w('a-delicioso'), w('n-sal'))).toBe(false)
+    // красота не про валюту
+    expect(adjSemCompatible(w('a-bonito'), w('n-peso'))).toBe(false)
+    expect(adjSemCompatible(w('a-bonito'), w('n-casa'))).toBe(true)
   })
 
   it('«Молоко — очень вкусное» — ser+прил. согласует прилагательное целиком', () => {

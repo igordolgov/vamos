@@ -9,7 +9,12 @@
 // дешёвую жизнь?» (leer не сочетается с vida), «Она может мочь?»
 // (модальный не сочетается с модальным), «No hay la comida»
 // (hay — без определённого артикля), «У неё есть три отца»,
-// «Una maestra ve a la maestra» (подлежащее = дополнение).
+// «Una maestra ve a la maestra» (подлежащее = дополнение),
+// «Твоя семья не хочет твой высокий карандаш» (alto описывает
+// любой предмет и любое место — уточнено до точного списка:
+// люди + дом/комнаты/мебель/дверь/окно/машина), «горячие часы»
+// (caliente/frio — только еда и напитки), «знаменитый карандаш»,
+// «интересная дверь», «красная больница», «дешёвый парк».
 //
 // Здесь — ручные белые списки пар:
 // 1. ADJ_NOUN_CLASSES + ADJ_NOUN_EXCEPTIONS: какие КЛАССЫ
@@ -51,9 +56,10 @@ export const ADJ_NOUN_CLASSES: Record<string, readonly NounClass[]> = {
   'a-libre': ['person', 'family'],
   'a-tranquilo': ['person', 'family', 'place', 'abstract'], // спокойный человек, спокойная ночь
 
-  // Температура: предметы, еда, напитки (не люди)
-  'a-caliente': ['food', 'drink', 'thing'],
-  'a-frio': ['food', 'drink', 'thing'],
+  // Температура: только еда и напитки — «горячие часы», «холодный телефон» —
+  // не генерируем (жалоба пользователя: «высокий карандаш»)
+  'a-caliente': ['food', 'drink'],
+  'a-frio': ['food', 'drink'],
 
   // Чистота: предметы, места, напитки
   'a-limpio': ['thing', 'place', 'drink'],
@@ -62,45 +68,52 @@ export const ADJ_NOUN_CLASSES: Record<string, readonly NounClass[]> = {
   // Возраст: только люди (молодое вино — figurатив, не берём)
   'a-joven': ['person', 'family'],
 
-  // Внешность и размер: люди и осязаемое
+  // Внешность: люди и осязаемое (валюта исключена — deny)
   'a-bonito': ['person', 'family', 'thing', 'place'],
   'a-feo': ['person', 'family', 'thing', 'place'],
-  'a-alto': ['person', 'family', 'thing', 'place'], // высокий человек, высокий дом
-  'a-bajo': ['person', 'family', 'thing', 'place'],
+  // Рост (высокий/низкий): только люди и КРУПНОЕ осязаемое из исключений —
+  // «высокий карандаш», «высокая школа», «высокие часы» — не генерируем
+  'a-alto': ['person', 'family'],
+  'a-bajo': ['person', 'family'],
 
   // Сложность: только задачи, языки и отдельные понятия —
   // «лёгкая кровать», «трудное молоко» — не генерируем
   'a-facil': [],
   'a-dificil': [],
 
-  // Значимость и интерес: понятия, языки, книги, люди
+  // Значимость и интерес: понятия, языки, люди (+ произведения из исключений)
   'a-importante': ['abstract', 'language', 'person'],
-  'a-interesante': ['abstract', 'language', 'thing', 'person'],
+  'a-interesante': ['abstract', 'language', 'person'],
 
   // Скорость: люди и транспорт — «быстрая фотография» — не генерируем
   'a-rapido': ['person', 'family'],
   'a-lento': ['person', 'family'],
 
-  // Цена: предметы, еда, места (не абстрактное — «дешёвая любовь» невозможна)
-  'a-caro': ['thing', 'food', 'drink', 'place'],
-  'a-barato': ['thing', 'food', 'drink', 'place'],
+  // Цена: предметы и еда; места — только те, где есть цена
+  // (магазин/ресторан/отель — исключения): «дешёвая школа», «дешёвый парк» — нет
+  'a-caro': ['thing', 'food', 'drink'],
+  'a-barato': ['thing', 'food', 'drink'],
 
-  // Цвета: предметы, еда, напитки, места («белый дом»), не люди
-  'a-blanco': ['thing', 'food', 'drink', 'place'],
-  'a-negro': ['thing', 'food', 'drink', 'place'],
-  'a-rojo': ['thing', 'food', 'drink', 'place'],
-  'a-verde': ['thing', 'food', 'drink', 'place'],
-  'a-azul': ['thing', 'food', 'drink', 'place'],
-  'a-amarillo': ['thing', 'food', 'drink', 'place'],
+  // Цвета: предметы, еда, напитки + «белый дом» (исключение);
+  // «красная больница», «жёлтый банк» — не генерируем
+  'a-blanco': ['thing', 'food', 'drink'],
+  'a-negro': ['thing', 'food', 'drink'],
+  'a-rojo': ['thing', 'food', 'drink'],
+  'a-verde': ['thing', 'food', 'drink'],
+  'a-azul': ['thing', 'food', 'drink'],
+  'a-amarillo': ['thing', 'food', 'drink'],
 
   // Вкус и богатство: еда/напитки — «вкусный», люди/семья — «богатый»
   'a-rico': ['food', 'drink', 'person', 'family'],
   'a-dulce': ['food', 'drink'],
   'a-delicioso': ['food', 'drink'],
 
-  // Знаменитость и бедность: люди, места, произведения
-  'a-famoso': ['person', 'family', 'place', 'thing'],
-  'a-pobre': ['person', 'family', 'place'],
+  // Бедность: люди и город («бедная школа» — нет)
+  'a-pobre': ['person', 'family'],
+
+  // Знаменитость: люди + произведения и известные места (исключения):
+  // «знаменитый карандаш», «известный банк» — не генерируем
+  'a-famoso': ['person', 'family'],
 
   // Погода (урок 38): облака/ясность — только о погоде (климате),
   // в общие пулы не попадают: «ясная книга», «облачный стол» — нет
@@ -114,32 +127,67 @@ export const ADJ_NOUN_EXCEPTIONS: Record<string, readonly string[]> = {
   // «трудное молоко», «деньги лёгкие» — не генерируем
   'a-facil': ['n-problema', 'n-pregunta', 'n-respuesta', 'n-espanol', 'n-ruso', 'n-ingles', 'n-historia', 'n-palabra', 'n-dia'],
   'a-dificil': ['n-problema', 'n-pregunta', 'n-respuesta', 'n-espanol', 'n-ruso', 'n-ingles', 'n-historia', 'n-palabra', 'n-dia', 'n-tiempo', 'n-vida'],
-  // быстрый/медленный — люди, машина, еда (fast food), ответ
-  'a-rapido': ['n-carro', 'n-comida', 'n-respuesta'],
-  'a-lento': ['n-carro'],
-  // дешёвый/дорогой о жизни и музыке: «жизнь здесь дешёвая», «дешёвая музыка»
-  'a-caro': ['n-vida', 'n-musica'],
-  'a-barato': ['n-vida', 'n-musica'],
-  // богатый — о городе: «богатый город»
+  // рост: люди (класс) + крупное осязаемое: дом, комнаты, мебель,
+  // дверь/окно, машина — «высокий карандаш», «высокая школа» — нет
+  'a-alto': ['n-casa', 'n-cuarto', 'n-cocina', 'n-mesa', 'n-silla', 'n-puerta', 'n-ventana', 'n-cama', 'n-carro'],
+  'a-bajo': ['n-casa', 'n-cuarto', 'n-cocina', 'n-mesa', 'n-silla', 'n-puerta', 'n-ventana', 'n-cama', 'n-carro'],
+  // быстрый/медленный — люди, машина, еда (fast food), ответ, музыка
+  'a-rapido': ['n-carro', 'n-comida', 'n-respuesta', 'n-musica', 'n-cancion'],
+  'a-lento': ['n-carro', 'n-musica', 'n-cancion'],
+  // дешёвый/дорогой о жизни, музыке и местах с ценой за вход/услугу:
+  // «жизнь здесь дешёвая», «дешёвая музыка», «дорогой ресторан»
+  'a-caro': ['n-vida', 'n-musica', 'n-tienda', 'n-restaurante', 'n-hotel'],
+  'a-barato': ['n-vida', 'n-musica', 'n-tienda', 'n-restaurante', 'n-hotel'],
+  // богатый/бедный — о городе: «богатый город», «бедный город»
   'a-rico': ['n-ciudad'],
+  'a-pobre': ['n-ciudad'],
+  // важный/интересный — произведения: «важная книга», «интересный фильм»
+  'a-importante': ['n-libro', 'n-pelicula'],
+  'a-interesante': ['n-libro', 'n-pelicula', 'n-foto'],
+  // знаменитый — произведения и известные места
+  'a-famoso': ['n-libro', 'n-pelicula', 'n-foto', 'n-cancion', 'n-musica', 'n-historia',
+    'n-ciudad', 'n-calle', 'n-parque', 'n-playa', 'n-hotel', 'n-restaurante', 'n-escuela'],
+  // цвета: «белый дом» — о других зданиях не звучит («красная больница»)
+  'a-blanco': ['n-casa'],
+  'a-negro': ['n-casa'],
+  'a-rojo': ['n-casa'],
+  'a-verde': ['n-casa'],
+  'a-azul': ['n-casa'],
+  'a-amarillo': ['n-casa'],
 }
 
 /** Запрещённые пары «прилагательное × существительное» — сильнее классов:
  *  цвета не описывают фильмы и фото («чёрный фильм», «красное фото» —
  *  по-испански только «película en blanco y negro», «foto en blanco y negro») */
 export const ADJ_NOUN_DENY: Record<string, readonly string[]> = {
-  'a-blanco': ['n-pelicula', 'n-foto'],
-  'a-negro': ['n-pelicula', 'n-foto'],
-  'a-rojo': ['n-pelicula', 'n-foto'],
-  'a-verde': ['n-pelicula', 'n-foto'],
-  'a-azul': ['n-pelicula', 'n-foto'],
-  'a-amarillo': ['n-pelicula', 'n-foto'],
+  // цвета — не про фильмы/фото и не про валюту («красный песо»)
+  'a-blanco': ['n-pelicula', 'n-foto', 'n-peso', 'n-dolar'],
+  'a-negro': ['n-pelicula', 'n-foto', 'n-peso', 'n-dolar'],
+  'a-rojo': ['n-pelicula', 'n-foto', 'n-peso', 'n-dolar'],
+  'a-verde': ['n-pelicula', 'n-foto', 'n-peso', 'n-dolar'],
+  'a-azul': ['n-pelicula', 'n-foto', 'n-peso', 'n-dolar'],
+  'a-amarillo': ['n-pelicula', 'n-foto', 'n-peso', 'n-dolar'],
   // размер не описывает вещество/блюдо целиком: «маленькая соль»,
-  // «маленькое мясо» — не генерируем (жалоба пользователя)
-  'a-pequeno': ['n-sal', 'n-carne'],
-  // температура не описывает стекло и раму: «горячее окно» — не генерируем
-  'a-caliente': ['n-ventana'],
-  'a-frio': ['n-ventana'],
+  // «маленькое мясо» — не генерируем (жалоба пользователя);
+  // и длительности: «маленькая минута», «большой час», «маленькая неделя»
+  'a-pequeno': ['n-sal', 'n-carne', 'n-minuto', 'n-hora', 'n-momento', 'n-manana', 'n-tarde', 'n-noche', 'n-tiempo', 'n-ano', 'n-mes', 'n-semana', 'n-dia'],
+  'a-grande': ['n-minuto', 'n-hora', 'n-momento', 'n-manana', 'n-tarde', 'n-noche', 'n-tiempo', 'n-ano', 'n-mes', 'n-semana'],
+  // «новая минута», «старое время», «новая правда», «новая причина» — нет
+  'a-nuevo': ['n-minuto', 'n-hora', 'n-momento', 'n-manana', 'n-tarde', 'n-noche', 'n-tiempo', 'n-verdad', 'n-razon'],
+  'a-viejo': ['n-minuto', 'n-hora', 'n-momento', 'n-manana', 'n-tarde', 'n-noche', 'n-tiempo', 'n-verdad', 'n-razon'],
+  // «важная минута», «важная ночь», «важная музыка», «важный месяц» — нет
+  'a-importante': ['n-minuto', 'n-hora', 'n-noche', 'n-manana', 'n-tarde', 'n-mes', 'n-musica', 'n-cancion', 'n-mundo'],
+  // «интересная дверь» исключена классами; время и деньги — deny
+  'a-interesante': ['n-minuto', 'n-hora', 'n-dinero', 'n-tiempo'],
+  // «спокойная проблема», «спокойное имя», «спокойный способ» — нет
+  'a-tranquilo': ['n-minuto', 'n-hora', 'n-tiempo', 'n-dinero', 'n-problema', 'n-pregunta', 'n-respuesta', 'n-idea', 'n-razon', 'n-manera', 'n-verdad', 'n-parte', 'n-nombre', 'n-historia'],
+  // красота не про валюту: «красивый песо» — нет
+  'a-bonito': ['n-peso', 'n-dolar'],
+  'a-feo': ['n-peso', 'n-dolar'],
+  // сладкое — не всё съедобное: «сладкая соль», «сладкое мясо» — нет
+  'a-dulce': ['n-sal', 'n-carne', 'n-huevo', 'n-pescado', 'n-pollo'],
+  'a-delicioso': ['n-sal'],
+  'a-rico': ['n-sal'],
 }
 
 /** Прилагательное семантически сочетается с существительным? */
