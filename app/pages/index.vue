@@ -77,9 +77,9 @@ const recentBadges = computed(() => {
 </script>
 
 <template lang="pug">
-div(class="lg:gap-2 lg:grid lg:grid-cols-2")
+div(class="lg:gap-2 lg:grid lg:grid-cols-3")
   // Приветствие и кнопка продолжения
-  section.hero.bg-base-100.rounded-2xl.shadow-sm.border.border-base-300.mb-2
+  section.hero.bg-base-100.rounded-2xl.shadow-sm.border.border-base-300.mb-2(class="lg:col-span-2")
     .hero-content.p-3.w-full.text-left.justify-between.flex-col(class="lg:flex-row lg:items-center lg:gap-6 sm:p-4")
       .flex-1
         h1.font-bold.text-primary(class="text-2xl sm:text-3xl") {{ t('dash.greeting') }}
