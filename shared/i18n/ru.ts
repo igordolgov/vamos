@@ -24,7 +24,7 @@ export const RU = {
   'dash.stats.wordsTotal': '{n} слов',
   'dash.stats.phrases': 'доступно фраз: {n}',
   'dash.stats.phrasesTotal': '{n} возможных фраз',
-  'dash.stats.phrasesYou': 'Уже можешь сказать: {n}',
+  'dash.stats.phrasesYou': 'И ты уже можешь сказать: {n}',
   'dash.review': '{w} на повторение: {n}',
   'dash.reviewStart': 'Повторить',
   'dash.srsDue': 'карточек на повторение: {n}',
