@@ -4,7 +4,7 @@
 
 import { describe, it, expect } from 'vitest'
 import { emptyProgress, isWordKnown, KNOWN_THRESHOLD } from '../../shared/types'
-import { practicePool, hasPracticeMaterial, wordChoiceExercise, buildExercise, audioExercise, makeExercise, recordAnswer, shuffle, starExercise, starWord, unstarWord, phraseStarKey, autoWordTip, esNounDisplay, type Exercise } from '../../shared/practice'
+import { practicePool, hasPracticeMaterial, wordChoiceExercise, buildExercise, audioExercise, makeExercise, recordAnswer, shuffle, starExercise, starWord, unstarWord, phraseStarKey, autoWordTip, esNounDisplay, lessonPool, type Exercise } from '../../shared/practice'
 import { knownSet } from '../../shared/stats'
 import { getWord, ALL_WORDS } from '../../shared/data/words'
 import { TEMPLATES } from '../../shared/phrases/templates'
@@ -85,6 +85,32 @@ describe('Закрепление урока', () => {
       if (ex) asked++
     }
     expect(asked).toBe(30)
+  })
+
+  it('сборки фраз по уроку предпочитают слова урока (тема, а не только обзор)', () => {
+    // Все слова уроков 1–13 «выучены»: сборки могут использовать любой
+    // пройденный материал, но закрепление урока 13 (дом: mesa, silla,
+    // cama…) должно по возможности собирать фразы СО словами урока.
+    // Раньше шаблон выбирался равномерно из всех доступных — тема
+    // урока выпадала редко, практика состояла почти целиком
+    // из старого материала
+    const N = 13
+    const p = emptyProgress()
+    for (const w of ALL_WORDS.filter((x) => x.lesson <= N)) {
+      p.words[w.id] = { correct: 2, wrong: 0 }
+    }
+    const rand = seededRand(11)
+    const lessonIds = new Set(lessonPool(N).map((w) => w.id))
+    let onTopic = 0
+    let total = 0
+    for (let i = 0; i < 60; i++) {
+      const ex = makeExercise('build', p, rand, { lesson: N })
+      if (!ex) continue
+      total++
+      if (ex.wordIds.some((id) => lessonIds.has(id))) onTopic++
+    }
+    expect(total).toBeGreaterThan(40)
+    expect(onTopic).toBeGreaterThan(total * 0.5)
   })
 
   it('варианты теста не заходят дальше фронтира пользователя', () => {

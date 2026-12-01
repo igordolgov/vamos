@@ -20,7 +20,7 @@ import { allTemplates } from './phrases/templates'
 import { sampleFill, countTemplate } from './phrases/engine'
 import { knownSet } from './stats'
 import { phraseKey } from './phrases/schema'
-import type { Fill } from './phrases/schema'
+import type { Fill, Unit } from './phrases/schema'
 import { WORD_TIPS, PHRASE_TIPS } from './data/word-tips'
 import type { WordTip } from './data/word-tips'
 import type { PartOfSpeech } from './types'
@@ -934,28 +934,67 @@ export function makeExercise(
     const knownMaxLesson = ALL_WORDS.filter((w) => known.has(w.id)).reduce(
       (m, w) => Math.max(m, w.lesson), 0,
     )
+    // ТЕМА УРОКА В СБОРКАХ: без приоритета сборки выбирают шаблон
+    // равномерно из всех доступных — закрепление урока почти не
+    // задевает его слова и тему («практика включает остальные фразы,
+    // но не урока»). Теперь фраза по возможности содержит хотя бы
+    // одно слово урока; старый материал остаётся обзором
+    const lessonIds = new Set(lessonPool(opts.lesson).map((w) => w.id))
+    const fillOnTopic = (fill: Fill): boolean =>
+      Object.values(fill).some(
+        (v) => !!v && typeof v === 'object' && lessonIds.has((v as Word).id),
+      )
+    // Шаблоны, которые МОГУТ собрать фразу со словом урока: пулы
+    // юнитов (words/nouns/deps/verbs/…) или requires. Динамические
+    // пулы (words — функция) статически не видны — их ловит
+    // проверка уже собранной заливки
+    const unitTouchesLesson = (u: Unit): boolean =>
+      Object.values(u).some(
+        (v) => Array.isArray(v) && v.some(
+          (x) => !!x && typeof x === 'object' && lessonIds.has((x as Word).id),
+        ),
+      )
+    const lessonTemplates = templates.filter(
+      (t) => t.requires.some((id) => lessonIds.has(id)) || t.units.some(unitTouchesLesson),
+    )
     let neutral: FillPick | null = null
     let starred: FillPick | null = null
     let liked: FillPick | null = null
+    let topicNeutral: FillPick | null = null
+    let topicStarred: FillPick | null = null
+    let topicLiked: FillPick | null = null
     for (let i = 0; i < 10; i++) {
-      const t = templates[Math.floor(rand() * templates.length)]
+      // Первые попытки — «урочные» шаблоны (где слова урока вообще
+      // встречаются); последние — любые: часть сборок остаётся
+      // повторением старого материала
+      const src = i < 7 && lessonTemplates.length ? lessonTemplates : templates
+      const t = src[Math.floor(rand() * src.length)]
       const fill = sampleFill(t, known, rand)
       if (!fill) continue
       const kind2 = t.variants[Math.floor(rand() * t.variants.length)]
       const key = normalizePhraseKey(t.render(fill, kind2))
       // 👎 — фраза скрыта: даже в запас не берём
       if (hiddenPhrases[key]) continue
+      const onTopic = fillOnTopic(fill)
       if (likedPhrases[key]) {
-        if (!liked) liked = { fill, templateId: t.id, variant: kind2 }
+        if (onTopic) {
+          if (!topicLiked) topicLiked = { fill, templateId: t.id, variant: kind2 }
+        } else if (!liked) liked = { fill, templateId: t.id, variant: kind2 }
         continue
       }
       if (starredPhrases[key]) {
-        if (!starred) starred = { fill, templateId: t.id, variant: kind2 }
+        if (onTopic) {
+          if (!topicStarred) topicStarred = { fill, templateId: t.id, variant: kind2 }
+        } else if (!starred) starred = { fill, templateId: t.id, variant: kind2 }
         continue
       }
-      if (!neutral) neutral = { fill, templateId: t.id, variant: kind2 }
+      if (onTopic) {
+        if (!topicNeutral) topicNeutral = { fill, templateId: t.id, variant: kind2 }
+      } else if (!neutral) neutral = { fill, templateId: t.id, variant: kind2 }
     }
-    const picked = liked ?? neutral ?? starred
+    // Приоритет: «урочные» фразы — тема закрепляемого урока; затем
+    // 👍 «нравится» (личная коллекция), нейтральные, «уже выучил» (запас)
+    const picked = topicLiked ?? liked ?? topicNeutral ?? neutral ?? topicStarred ?? starred
     return picked
       ? buildExercise(picked.fill, picked.templateId, picked.variant, rand, Math.max(knownMaxLesson, opts.lesson), known, opts.staged === true)
       : null
