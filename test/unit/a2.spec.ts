@@ -605,3 +605,94 @@ describe('A2 волна 2: futuro simple (урок 50)', () => {
     expect(t.ru(f, 'qw')).toBe('Что ты сделаешь завтра?')
   })
 })
+
+// ============================================================
+// Регрессия: вежливое «Вы (вежл.)» (usted) — по-русски всегда
+// мн.ч. («Вы работали», «Вы съели»), хотя impliedNumber у usted —
+// 'sg' (по испанской грамматике). И: comer/beber в indefinido —
+// только с дополнением: «Вы съел в прошлом году?» — так не говорят.
+// ============================================================
+describe('A2: вежливое «Вы (вежл.)» — согласование мн.ч.', () => {
+  const fU = (extra: Record<string, unknown>): Fill => ({ s: w('p-usted'), ...extra } as unknown as Fill)
+
+  it('t-past-adv-bare: «¿Trabajó usted ayer?» → «Вы (вежл.) работали вчера?»', () => {
+    const t = T('t-past-adv-bare')
+    const f = { m: w('adv-ayer'), s: w('p-usted'), v: w('v-trabajar') } as unknown as Fill
+    expect(t.render(f, 'yesno')).toBe('¿Usted trabajó ayer?')
+    expect(t.ru(f, 'yesno')).toBe('Вы (вежл.) работали вчера?')
+  })
+
+  it('t-past-estar-place: «Anoche usted estuvo en casa» → «Вы (вежл.) были дома»', () => {
+    const t = T('t-past-estar-place')
+    const f = { m: w('adv-anoche'), s: w('p-usted') } as unknown as Fill
+    npFill(f, 'o', 'n-casa')
+    expect(t.ru(f, 'aff')).toBe('Вчера ночью Вы (вежл.) были дома')
+  })
+
+  it('t-past-obj: «¿Comió usted el pan?» → «Вы (вежл.) съели (известный) хлеб?»', () => {
+    const t = T('t-past-obj')
+    const f = fU({ v: w('v-comer') })
+    npFill(f, 'o', 'n-pan', 'd-el')
+    expect(t.render(f, 'yesno')).toBe('¿Usted comió el pan?')
+    expect(t.ru(f, 'yesno')).toBe('Вы (вежл.) съели (известный) хлеб?')
+  })
+
+  it('t-past-modal-inf: «¿Pudo usted dormir?» → «Вы (вежл.) смогли спать?»', () => {
+    const t = T('t-past-modal-inf')
+    const f = fU({ v: w('v-poder'), v2: w('v-dormir') })
+    expect(t.render(f, 'yesno')).toBe('¿Usted pudo dormir?')
+    expect(t.ru(f, 'yesno')).toBe('Вы (вежл.) смогли спать?')
+  })
+
+  it('t-qw-donde-estar-past: «¿Dónde estuvo usted?» → «Где вы (вежл.) были?»', () => {
+    const t = T('t-qw-donde-estar-past')
+    expect(t.render(fU({}), 'qw')).toBe('¿Dónde estuvo usted?')
+    expect(t.ru(fU({}), 'qw')).toBe('Где вы (вежл.) были?')
+  })
+
+  it('t-imp-adv-bare: «¿Trabajaba usted antes?» → «Вы (вежл.) работали раньше?»', () => {
+    const t = T('t-imp-adv-bare')
+    const f = { m: w('adv-antes'), s: w('p-usted'), v: w('v-trabajar') } as unknown as Fill
+    expect(t.render(f, 'yesno')).toBe('¿Usted trabajaba antes?')
+    expect(t.ru(f, 'yesno')).toBe('Вы (вежл.) работали раньше?')
+  })
+
+  it('t-pron-ser-adj: «Usted es viejo» → «Вы (вежл.) — старые» (испанская сторона — ед.ч.)', () => {
+    const t = T('t-pron-ser-adj')
+    const f = fU({ adj: w('a-viejo') })
+    expect(t.render(f, 'aff')).toBe('Usted es viejo')
+    expect(t.ru(f, 'aff')).toBe('Вы (вежл.) — старые')
+  })
+
+  it('comer/beber — не в bare-пуле прошедшего (нет объекта — нет фразы)', () => {
+    const t = T('t-past-adv-bare')
+    const unit = t.units.find((u) => u.role === 'v') as unknown as { words: Word[] }
+    expect(unit.words.map((x) => x.id)).not.toContain('v-comer')
+    expect(unit.words.map((x) => x.id)).not.toContain('v-beber')
+  })
+
+  it('imperfecto/futuro сохраняют comer/beber: «Antes comía» → «Раньше я ел»', () => {
+    const t = T('t-imp-adv-bare')
+    const f = { m: w('adv-antes'), s: w('p-yo'), v: w('v-comer') } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('Antes yo comía')
+    expect(t.ru(f, 'aff')).toBe('Раньше я ел')
+  })
+
+  it('скан прошедших шаблонов: после «Вы (вежл.)» глагол всегда -ли/-лись', () => {
+    const known = new Set(ALL_WORDS.map((x) => x.id))
+    const ids = [
+      't-past-adv-bare', 't-past-estar-place', 't-past-obj',
+      't-past-modal-inf', 't-imp-adv-bare', 't-imp-obj',
+    ]
+    for (const id of ids) {
+      const t = T(id)
+      walkFills(t, known, (fill, kind) => {
+        if ((fill.s as Word).id !== 'p-usted') return
+        const ru = t.ru(fill, kind)
+        const m = ru.match(/Вы \(вежл\.\)\s+(не\s+)?(\S+)/)
+        expect(m, id + ' → ' + ru).toBeTruthy()
+        expect(m![2], id + ' → ' + ru).toMatch(/ли(?:сь)?$/)
+      }, { maxLeaves: 20000 })
+    }
+  })
+})

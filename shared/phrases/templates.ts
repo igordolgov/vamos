@@ -484,17 +484,18 @@ function ruLanguageAdverb(lang: Word): string {
   return 'по-' + w.replace(/(ый|ий)$/, '') + 'и'
 }
 
-/** Согласованное русское прилагательное для местоимения */
-function ruAdjForPron(adj: Word, pron: Word): string {
-  return ruAdjForm(adj.ru[0] ?? adj.adj!.m, pronGender(pron), pronNumber(pron))
-}
-
 /** Краткая форма состояния (устал / устала / устали) для местоимения */
 function ruShortFor(adj: Word, pron: Word): string {
   const s = adj.ruShort
   if (!s) return adj.ru[0] ?? adj.adj!.m
   if (ruPluralSubject(pron)) return s.pl
   return pronGender(pron) === 'f' ? s.f : s.m
+}
+
+/** Русское прилагательное для местоимения-подлежащего: с вежливым «Вы» —
+ *  мн.ч. («Вы старые», как и «Вы работали») */
+function ruAdjForPron(adj: Word, pron: Word): string {
+  return ruAdjForm(adj.ru[0] ?? adj.adj!.m, pronGender(pron), ruPluralSubject(pron) ? 'pl' : 'sg')
 }
 
 /** Русская именная группа в винительном падеже (вижу курицу).
@@ -642,9 +643,12 @@ const PAST_MARKER_RU: Record<string, string> = {
 }
 
 /** Глаголы, полные без дополнения, в прошедшем: «Ayer trabajé»,
- *  «Anoche jugué», «La semana pasada descansé» */
+ *  «Anoche jugué», «La semana pasada descansé». comer/beber — ТОЛЬКО
+ *  с дополнением (t-past-obj): у них ruPast — совершенный вид
+ *  («съел», «выпил»), который без объекта не звучит —
+ *  «Вы (вежл.) съел в прошлом году?» — так не говорят */
 export const PAST_BARE_VERBS: Word[] = [
-  'v-trabajar', 'v-estudiar', 'v-vivir', 'v-dormir', 'v-comer', 'v-beber',
+  'v-trabajar', 'v-estudiar', 'v-vivir', 'v-dormir',
   'v-jugar', 'v-viajar', 'v-caminar', 'v-descansar', 'v-bailar', 'v-cantar',
   'v-correr', 'v-nadar', 'v-salir', 'v-llegar', 'v-volver',
 ].map(getWord)
@@ -667,17 +671,14 @@ const RU_PAST_OBJ_FORMS: Record<string, { m: string; f: string; pl: string }> = 
 /**
  * Русская форма прошедшего времени по роду и числу субъекта:
  * «я работал» / «она работала» / «они работали» (ср.р. = м.р.).
+ * Вежливое «Вы» (usted) — по-русски всегда мн.ч.: «Вы работали»
+ * (impliedNumber у usted — sg, по испанской грамматике).
  */
-function ruPastForm(verb: Word, g: 'm' | 'f', pl: boolean): string {
+function ruPastForPron(verb: Word, pron: Word): string {
   const rp = verb.verb?.ruPast
   if (!rp) return verb.verb?.ruInf ?? verb.ru[0] ?? verb.es
-  if (pl) return rp.pl
-  return g === 'f' ? rp.f : rp.m
-}
-
-/** Род/число субъекта-местоимения → русская форма прошедшего */
-function ruPastForPron(verb: Word, pron: Word): string {
-  return ruPastForm(verb, pronGender(pron), pronNumber(pron) === 'pl')
+  if (ruPluralSubject(pron)) return rp.pl
+  return pronGender(pron) === 'f' ? rp.f : rp.m
 }
 
 // ============================================================
@@ -790,9 +791,15 @@ const FUT_MARKER_RU: Record<string, string> = {
   'adv-manana': 'Завтра',
 }
 
-/** Действия без дополнения — общая ось для прошедшего (indefinido),
- *  imperfecto и будущего: у всех форм regular (dormía, dormiré) */
-const HABIT_BARE_VERBS: Word[] = PAST_BARE_VERBS
+/** Действия без дополнения — общая ось для imperfecto и будущего:
+ *  шире, чем PAST_BARE_VERBS — «Antes comía» → «Раньше я ел»,
+ *  «Mañana comeré» → «Завтра я буду есть»: несовершенный вид и
+ *  «буду + инфинитив» не требуют дополнения (в отличие от «съел») */
+const HABIT_BARE_VERBS: Word[] = [
+  ...PAST_BARE_VERBS.slice(0, 4),
+  getWord('v-comer'), getWord('v-beber'),
+  ...PAST_BARE_VERBS.slice(4),
+]
 
 /** Несовершенный вид русского прошедшего для imperfecto («читал»,
  *  не «прочитал»: ruPast данных описывает indefinido — «Antes leía
@@ -837,11 +844,12 @@ const IMP_RU_PAST: Record<string, { m: string; f: string; pl: string }> = {
   'v-dar': { m: 'давал', f: 'давала', pl: 'давали' },
 }
 
-/** Русский прошедший несовершенный по роду/числу субъекта */
+/** Русский прошедший несовершенный по роду/числу субъекта
+ *  (вежливое «Вы» — мн.ч., как в ruPastForPron) */
 function ruImpPastFor(verb: Word, pron: Word): string {
   const rp = IMP_RU_PAST[verb.id]
   if (!rp) return ruPastForPron(verb, pron)
-  if (pronNumber(pron) === 'pl') return rp.pl
+  if (ruPluralSubject(pron)) return rp.pl
   return pronGender(pron) === 'f' ? rp.f : rp.m
 }
 
@@ -855,7 +863,7 @@ const IMP_RU_OBJ_FORMS: Record<string, { m: string; f: string; pl: string }> = {
 function ruImpPastObjFor(verb: Word, pron: Word): string {
   const rp = IMP_RU_OBJ_FORMS[verb.id] ?? IMP_RU_PAST[verb.id]
   if (!rp) return ruPastForPron(verb, pron)
-  if (pronNumber(pron) === 'pl') return rp.pl
+  if (ruPluralSubject(pron)) return rp.pl
   return pronGender(pron) === 'f' ? rp.f : rp.m
 }
 
@@ -2858,7 +2866,7 @@ export const TEMPLATES: Template[] = [
       const v = fill.v as Word
       const objPast = RU_PAST_OBJ_FORMS[v.id]
       const ruV = objPast
-        ? (pronNumber(p) === 'pl' ? objPast.pl : pronGender(p) === 'f' ? objPast.f : objPast.m)
+        ? (ruPluralSubject(p) ? objPast.pl : pronGender(p) === 'f' ? objPast.f : objPast.m)
         : ruPastForPron(v, p)
       const np = ruObjNP(v, npRuAcc(fill, 'o', true))
       if (kind === 'neg') return `${capitalize(ruPron(p))} не ${ruV} ${np}`
