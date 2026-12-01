@@ -255,4 +255,29 @@ export const LESSON_WORDS: string[][] = [
     'num-seiscientos', 'num-setecientos', 'num-ochocientos', 'num-novecientos',
     'num-mil',
   ],
+
+  // ============================================================
+  // УРОВЕНЬ A2, ВОЛНА 2 (уроки 48–50) — возвратные глаголы
+  // (мой день), Pretérito imperfecto, Futuro simple.
+  // Грамматика учится на глаголах прошлых уроков (формы imp/fut),
+  // новые слова — маркеры времени и сами возвратные глаголы.
+  // ============================================================
+
+  // 48. Мой день: возвратные глаголы — Me levanto a las siete,
+  // Me ducho por la mañana, ¿A qué hora te acuestas?
+  [
+    'v-levantarse', 'v-despertarse', 'v-ducharse', 'v-afeitarse',
+    'v-maquillarse', 'v-acostarse',
+    'adv-por-manana', 'adv-por-tarde', 'adv-por-noche',
+  ],
+  // 49. Прошедшее (imperfecto): привычное и повторявшееся —
+  // Antes yo trabajaba, Normalmente dormía bien (маркеры habitual)
+  [
+    'adv-antes', 'adv-normalmente', 'adv-todos-los-dias',
+  ],
+  // 50. Будущее (futuro simple): неправильные основы tendré/haré/saldré,
+  // правильные comeré/vivirás — Mañana yo trabajaré, Esta noche comeré pizza
+  [
+    'adv-esta-noche', 'adv-pronto',
+  ],
 ]

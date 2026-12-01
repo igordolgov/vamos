@@ -74,6 +74,35 @@ export const ADVERBS: Word[] = [
   }),
   adv('adv-mes-pasado', 'el mes pasado', ['в прошлом месяце'], 40, {}),
   adv('adv-ano-pasado', 'el año pasado', ['в прошлом году'], 40, {}),
+
+  // --- A2, урок 48: части дня (возвратные глаголы, мой день).
+  // Многословные — одна плитка, ТОЛЬКО в шаблонах дня:
+  // в общие наречные оси настоящего времени не входят
+  adv('adv-por-manana', 'por la mañana', ['утром'], 48, {}, {
+    ruHint: 'Me ducho por la mañana — Я моюсь по утрам (утром)',
+  }),
+  adv('adv-por-tarde', 'por la tarde', ['днём', 'вечером (до темноты)'], 48, {}, {
+    ruHint: 'por la tarde — после обеда, до ~20:00',
+  }),
+  adv('adv-por-noche', 'por la noche', ['вечером', 'ночью'], 48, {}, {
+    ruHint: 'por la noche — после ужина, вечером/ночью',
+  }),
+
+  // --- A2, урок 49: маркеры Pretérito imperfecto — привычное, повторявшееся.
+  // Противопоставление маркеров: «вчера» → trabajé (indefinido),
+  // «раньше/обычно/каждый день» → trabajaba (imperfecto)
+  adv('adv-antes', 'antes', ['раньше', 'прежде'], 49, {}, {
+    ruHint: 'Antes yo trabajaba en una escuela — Раньше я работал в школе',
+  }),
+  adv('adv-normalmente', 'normalmente', ['обычно'], 49, {}),
+  adv('adv-todos-los-dias', 'todos los días', ['каждый день'], 49, {}),
+
+  // --- A2, урок 50: маркеры Futuro simple — планы.
+  // «Завтра» (adv-manana) уже есть в A1, поэтому гейт шаблона — esta noche
+  adv('adv-esta-noche', 'esta noche', ['сегодня вечером'], 50, {}, {
+    ruHint: 'Esta noche comeré pizza — Сегодня вечером я съем пиццу',
+  }),
+  adv('adv-pronto', 'pronto', ['скоро'], 50, {}),
 ]
 
 /** Вопросительные слова (урок 21) */

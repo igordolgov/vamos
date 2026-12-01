@@ -30,7 +30,9 @@ export const PRONOUNS: Word[] = [
     ruHint: 'В Латинской Америке единственная форма «вы» для мн.ч. (vosotros не используется)',
   }),
   p('p-ellos', 'ellos', ['они (муж.)'], 1, { role: 'subject', person: '3p', impliedGender: 'm', impliedNumber: 'pl', ruGen: 'них', ruDat: 'им' }),
-  p('p-ellas', 'ellas', ['они (жен.)'], 1, { role: 'subject', person: '3p', impliedGender: 'f', impliedNumber: 'pl', ruGen: 'них' }),
+  // ruDat обязателен у всех подлежащих: без него «Ellas necesitan leer»
+  // рендерилось в «Нужна эта кровать» без подлежащего (жалоба пользователя)
+  p('p-ellas', 'ellas', ['они (жен.)'], 1, { role: 'subject', person: '3p', impliedGender: 'f', impliedNumber: 'pl', ruGen: 'них', ruDat: 'им' }),
 
   // --- Местоимения-дополнения (урок 25) ---
   p('p-me', 'me', ['мне', 'меня'], 25, { role: 'object', io: true }, { ruHint: 'me gusta — мне нравится' }),

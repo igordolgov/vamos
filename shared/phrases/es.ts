@@ -95,9 +95,11 @@ export function joinPrepNP(prep: string, np: string): string {
   return prep + ' ' + np
 }
 
-/** Форма глагола для лица */
+/** Форма глагола для лица. Возвратные (levantarse) — с частицей:
+ *  «me levanto», «se acuesta» — в любой точке вызова */
 export function conjugate(verb: Word, person: import('../types').VerbPerson): string {
-  return verb.verb?.forms[person] ?? verb.es
+  const f = verb.verb?.forms[person] ?? verb.es
+  return verb.verb?.refl ? `${reflPronOf(person)} ${f}` : f
 }
 
 /**
@@ -112,7 +114,9 @@ export function conjugate(verb: Word, person: import('../types').VerbPerson): st
 export function pastOf(verb: Word, person: import('../types').VerbPerson): string {
   const stored = verb.verb?.past?.[person]
   if (stored) return stored
-  const inf = verb.es
+  // возвратные (levantarse): формы считаются по основе без -se —
+  // «me levanté», не «me levantarsé»
+  const inf = verb.verb?.refl ?? verb.es
   const stem = inf.slice(0, -2)
   if (inf.endsWith('ar')) {
     const p: Record<import('../types').VerbPerson, string> = {
@@ -132,6 +136,81 @@ export function gerundOf(verb: Word): string {
   const inf = verb.es
   if (inf.endsWith('ar')) return inf.slice(0, -2) + 'ando'
   return inf.slice(0, -2) + 'iendo'
+}
+
+/**
+ * Прошедшее несовершенное (Pretérito imperfecto, A2 урок 49).
+ * Неправильных мало (ser → era, ir → iba) — они хранят формы в verb.imp;
+ * у правильных вычисляются по инфинитиву:
+ * — -ar: hablaba, hablabas, hablaba, hablábamos, hablabais, hablaban;
+ * — -er / -ir: comía, comías, comía, comíamos, comíais, comían.
+ */
+export function imperfectOf(verb: Word, person: import('../types').VerbPerson): string {
+  const stored = verb.verb?.imp?.[person]
+  if (stored) return stored
+  // возвратные — по основе без -se: «me levantaba», не «me levantarsaba»
+  const inf = verb.verb?.refl ?? verb.es
+  const stem = inf.slice(0, -2)
+  if (inf.endsWith('ar')) {
+    const p: Record<import('../types').VerbPerson, string> = {
+      '1s': 'aba', '2s': 'abas', '3s': 'aba', '1p': 'ábamos', '2p': 'abais', '3p': 'aban',
+    }
+    return stem + p[person]
+  }
+  const p: Record<import('../types').VerbPerson, string> = {
+    '1s': 'ía', '2s': 'ías', '3s': 'ía', '1p': 'íamos', '2p': 'íais', '3p': 'ían',
+  }
+  return stem + p[person]
+}
+
+/**
+ * Будущее простое (Futuro simple, A2 урок 50). Неправильные основы
+ * (tener → tendr-, hacer → har-, salir → saldr-) хранят ПОЛНЫЕ формы
+ * в verb.fut; у правильных — инфинитив целиком + окончание:
+ * hablaré, hablarás, hablará, hablaremos, hablaréis, hablarán.
+ */
+export function futureOf(verb: Word, person: import('../types').VerbPerson): string {
+  const stored = verb.verb?.fut?.[person]
+  if (stored) return stored
+  const p: Record<import('../types').VerbPerson, string> = {
+    '1s': 'é', '2s': 'ás', '3s': 'á', '1p': 'emos', '2p': 'éis', '3p': 'án',
+  }
+  // возвратные: инфинитив-основа без -se + окончание («me levantaré»)
+  return (verb.verb?.refl ?? verb.es) + p[person]
+}
+
+/**
+ * Возвратная частица по лицу: me/te/se/nos/os/se.
+ * (Приложение использует латиноамериканский набор лиц, но os нужен
+ * для полной парадигмы на карточке слова.)
+ */
+export function reflPronOf(person: import('../types').VerbPerson): string {
+  const p: Record<import('../types').VerbPerson, string> = {
+    '1s': 'me', '2s': 'te', '3s': 'se', '1p': 'nos', '2p': 'os', '3p': 'se',
+  }
+  return p[person]
+}
+
+/** Форма возвратного глагола: levantarse + yo → «me levanto»
+ *  (частица + форма основы verb.refl в нужном лице) */
+export function reflForm(verb: Word, person: import('../types').VerbPerson): string {
+  if (!verb.verb?.refl) return conjugate(verb, person)
+  const base = verb.verb.refl
+  const forms = verb.verb?.forms ?? regularFormsOf(base)
+  return `${reflPronOf(person)} ${forms[person]}`
+}
+
+/** Правильное спряжение по инфинитиву-основе (для возвратных без forms) */
+function regularFormsOf(base: string): Record<import('../types').VerbPerson, string> {
+  const stem = base.slice(0, -2)
+  const ending = base.slice(-2)
+  if (ending === 'ar') {
+    return { '1s': stem + 'o', '2s': stem + 'as', '3s': stem + 'a', '1p': stem + 'amos', '2p': stem + 'áis', '3p': stem + 'an' }
+  }
+  if (ending === 'er') {
+    return { '1s': stem + 'o', '2s': stem + 'es', '3s': stem + 'e', '1p': stem + 'emos', '2p': stem + 'éis', '3p': stem + 'en' }
+  }
+  return { '1s': stem + 'o', '2s': stem + 'es', '3s': stem + 'e', '1p': stem + 'imos', '2p': stem + 'ís', '3p': stem + 'en' }
 }
 
 /** Лицо глагола для подлежащего-местоимения */

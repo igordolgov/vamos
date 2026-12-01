@@ -174,6 +174,6 @@ describe('Речевые достижения', () => {
   it('новый урок 33 «Спасательные фразы» попал в словарь', () => {
     const words = ALL_WORDS.filter((w) => w.lesson === 33)
     expect(words.map((w) => w.es).sort()).toEqual(['dame', 'dime', 'espera', 'mira', 'oye'])
-    expect(ALL_WORDS.length).toBe(452) // уроки 34–38 + урок 39 «В кафе» + A2 (40–47) (cuenta, menú)
+    expect(ALL_WORDS.length).toBe(466) // …+ A2 (40–47), волна 2 (48–50): 6 возвратных + 8 маркеров
   })
 })

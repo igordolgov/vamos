@@ -452,6 +452,44 @@ describe('Вопрос о возрасте — вежливое «Вы» (жал
   })
 })
 
+describe('сравнения — второй член в родительном с подсказкой (жалоба)', () => {
+  // «El pan es más grande que el café» раньше отвечало промпту
+  // «(Известный) хлеб больше кофе» — без подсказки у «кофе» и без «mi»:
+  // промпт не отличал «que el café» / «que un café» / «que mi café»
+  const cmp = (detId: string) => {
+    const t = T('t-compar-adj')
+    const fill = {
+      deg: w('adv-mas'), adj: w('a-caro'),
+      's#noun': w('n-pan'), 's#num': 'sg', 's#det': w('d-el'), 's#adj': null,
+      'o#noun': w('n-cafe'), 'o#num': 'sg', 'o#det': w(detId), 'o#adj': null,
+    } as unknown as Fill
+    return t.ru(fill, 'aff')
+  }
+
+  it('«que el café» → «дороже (известного) кофе»', () => {
+    expect(cmp('d-el')).toBe('(Известный) хлеб дороже (известного) кофе')
+  })
+
+  it('«que un café» → «дороже (какого-то) кофе»', () => {
+    expect(cmp('d-un')).toBe('(Известный) хлеб дороже (какого-то) кофе')
+  })
+
+  it('«que mi café» → «дороже моего кофе» (определитель виден в родительном)', () => {
+    expect(cmp('p-mi')).toBe('(Известный) хлеб дороже моего кофе')
+  })
+
+  it('mejor/peor — так же: «лучше (известного) кафе»', () => {
+    const t = T('t-compar-mejor')
+    const fill = {
+      adj: w('a-mejor'),
+      's#noun': w('n-libro'), 's#num': 'sg', 's#det': w('d-el'), 's#adj': null,
+      'o#noun': w('n-pelicula'), 'o#num': 'sg', 'o#det': w('d-la'), 'o#adj': null,
+    } as unknown as Fill
+    expect(t.render(fill, 'aff')).toBe('El libro es mejor que la película')
+    expect(t.ru(fill, 'aff')).toBe('(Известная) книга лучше (известного) фильма')
+  })
+})
+
 // ============================================================
 // Отрицание и неопределённый артикль (жалоба: «не всегда должен
 // использоваться неопределённый артикль»). В генерическом отрицании

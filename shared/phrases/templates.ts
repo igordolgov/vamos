@@ -10,8 +10,8 @@
 import type { GramNumber, VerbPerson, Word } from '../types'
 import { getWord } from '../data/words'
 import { ALL_WORDS, wordsByPos } from '../data/words'
-import { capitalize, conjugate, gerundOf, joinPrepNP, pastOf } from './es'
-import { ruAdjForNoun, ruAdjForm, ruArticleHint, ruDetForm, ruGustarForm, ruNounCaseWithDet, ruNounForm, ruNounPhrase } from './ru'
+import { capitalize, conjugate, futureOf, gerundOf, imperfectOf, joinPrepNP, pastOf, reflForm } from './es'
+import { ruAdjForNoun, ruAdjForm, ruArticleHint, ruDetCaseForm, ruDetForm, ruGustarForm, ruNounCaseWithDet, ruNounForm, ruNounPhrase } from './ru'
 import { ruAccusative, ruAdjGenitive, ruDetGenitive, ruGenitive, ruGenitivePlural, ruNominative, ruPlural } from './ru-morph'
 import { initEngine, npEs, npEsBare, npNumber, npRu, verbPrepRuKey, adjCompatible } from './engine'
 import { NEG_BEFORE_ADVERB_RU, TENER_NOUN_IDS, TENER_PLURAL_IDS, adjPersonCompatible, adjSemCompatible, verbObjAllowedNouns } from './collocations'
@@ -59,7 +59,7 @@ export const MODAL_VERBS: Word[] = wordsByPos('verb').filter((v) => v.verb?.moda
 export const PLACE_ADV_VERBS: Word[] = wordsByPos('verb').filter((v) => v.verb?.placeAdv)
 
 /** Все глаголы с русскими формами (ser/estar обрабатываются отдельно) */
-export const CONJUGATED_VERBS: Word[] = wordsByPos('verb').filter((v) => !!v.verb?.ruForms)
+export const CONJUGATED_VERBS: Word[] = wordsByPos('verb').filter((v) => !!v.verb?.ruForms && !v.verb?.refl)
 
 /** Глаголы с предлогами (estar исключён — есть отдельный шаблон) */
 export const PREP_VERBS: Word[] = wordsByPos('verb').filter((v) => !!v.verb?.withPrep && v.id !== 'v-estar')
@@ -533,6 +533,33 @@ export function npRuAcc(fill: Fill, role: string, articleHint = false): string {
 }
 
 /**
+ * Русская именная группа в РОДИТЕЛЬНОМ падеже с подсказкой артикля —
+ * для сравнений: «дороже (известного) кофе», «лучше моего стола».
+ * Раньше второй член сравнения терял определитель и подсказку целиком
+ * («El pan es más grande que el café» → «хлеб больше кофе» — промпт
+ * не отличал «que el café» от «que un café» и терял «mi»).
+ * Прилагательного в этих юнитах нет (withAdj: false).
+ */
+export function npRuGen(fill: Fill, role: string): string {
+  const noun = fill[role + '#noun'] as Word
+  const det = fill[role + '#det'] as Word | null
+  const numRaw = (fill[role + '#num'] as 'sg' | 'pl') ?? 'sg'
+  const num = noun.ruPluralOnly ? 'pl' : numRaw
+  const g = noun.ruGender ?? 'm'
+  const isArticle = !!det?.det?.definite || !!det?.det?.indefinite
+  const parts: string[] = []
+  const hint = ruArticleHint(noun, det, numRaw, 'gen')
+  if (hint) parts.push(hint.trim())
+  if (det && !isArticle && !det.det?.quantity) {
+    // мой/этот — форма родительного («моего»); количества в subject-наборе нет
+    const form = ruDetCaseForm(det, noun, 'de', num)
+    parts.push(form || ruDetForm(det, g, num))
+  }
+  parts.push(ruGenitive(noun))
+  return parts.join(' ')
+}
+
+/**
  * Испанская форма числа ПЕРЕД существительным: uno → un (м.р.)/una (ж.р.),
  * veintiuno → veintiún (м.р.)/veintiuna (ж.р.) — апокопа (исп. apócope).
  * Остальные числа перед существительным не меняются.
@@ -692,6 +719,155 @@ const RU_GO_FORMS: Record<string, string> = {
 const WEATHER_PAST_RU: Record<string, { aff: string; neg: string }> = {
   'v-llover': { aff: 'шёл дождь', neg: 'не шёл дождь' },
   'v-nevar': { aff: 'шёл снег', neg: 'не шёл снег' },
+}
+
+// ============================================================
+// A2 ВОЛНА 2: ВОЗВРАТНЫЕ (урок 48), IMPERFECTO (49), FUTURO (50)
+// ============================================================
+
+/** Возвратные глаголы (урок 48): ТОЛЬКО в своих шаблонах. В общие оси
+ *  не попадают — CONJUGATED_VERBS отфильтровывает verb.refl */
+export const REFL_VERBS: Word[] = [
+  'v-levantarse', 'v-despertarse', 'v-ducharse', 'v-afeitarse',
+  'v-maquillarse', 'v-acostarse',
+].map(getWord)
+
+/** Части дня (урок 48): многословные плитки «por la mañana» — одна плитка */
+export const DAYTIME_MARKERS: Word[] = [
+  'adv-por-manana', 'adv-por-tarde', 'adv-por-noche',
+].map(getWord)
+
+/** Русские части дня (в начале фразы — с заглавной) */
+const DAYTIME_RU: Record<string, string> = {
+  'adv-por-manana': 'Утром',
+  'adv-por-tarde': 'Днём',
+  'adv-por-noche': 'Вечером',
+}
+
+/** Семантика части дня: «Утром ложусь» не генерируем —
+ *  вставать/просыпаться утром, ложиться вечером/ночью */
+const DAYTIME_REFLEXIVE_VERBS: Record<string, string[]> = {
+  'adv-por-manana': ['v-despertarse', 'v-levantarse', 'v-ducharse', 'v-afeitarse', 'v-maquillarse'],
+  'adv-por-tarde': ['v-ducharse', 'v-afeitarse', 'v-maquillarse'],
+  'adv-por-noche': ['v-ducharse', 'v-afeitarse', 'v-maquillarse', 'v-acostarse'],
+}
+
+/** «a las + час»: a la una (ед.ч.), a las dos… — как в t-es-la-hora */
+function aLasHour(num: Word): string {
+  const h = NUM_VALUE[num.id] ?? 2
+  return h === 1 ? 'a la una' : `a las ${num.es}`
+}
+
+/** «в час / в два часа / в пять часов» */
+function hourRu(num: Word): string {
+  const h = NUM_VALUE[num.id] ?? 2
+  if (h === 1) return 'в час'
+  const word = h <= 4 ? 'часа' : 'часов'
+  return `в ${num.ru[0] ?? num.es} ${word}`
+}
+
+/** Маркеры Pretérito imperfecto (урок 49): привычное, повторявшееся.
+ *  Противопоставление: «вчера» → trabajé (indefinido), «раньше» → trabajaba */
+export const IMP_MARKERS: Word[] = [
+  'adv-antes', 'adv-normalmente', 'adv-todos-los-dias',
+].map(getWord)
+
+const IMP_MARKER_RU: Record<string, string> = {
+  'adv-antes': 'Раньше',
+  'adv-normalmente': 'Обычно',
+  'adv-todos-los-dias': 'Каждый день',
+}
+
+/** Маркеры Futuro simple (урок 50): планы. «Завтра» — слово A1 (урок 19),
+ *  в оси будущего оно уместно: гейт шаблона — esta noche (урок 50) */
+export const FUT_MARKERS: Word[] = [
+  'adv-esta-noche', 'adv-pronto', 'adv-manana',
+].map(getWord)
+
+const FUT_MARKER_RU: Record<string, string> = {
+  'adv-esta-noche': 'Сегодня вечером',
+  'adv-pronto': 'Скоро',
+  'adv-manana': 'Завтра',
+}
+
+/** Действия без дополнения — общая ось для прошедшего (indefinido),
+ *  imperfecto и будущего: у всех форм regular (dormía, dormiré) */
+const HABIT_BARE_VERBS: Word[] = PAST_BARE_VERBS
+
+/** Несовершенный вид русского прошедшего для imperfecto («читал»,
+ *  не «прочитал»: ruPast данных описывает indefinido — «Antes leía
+ *  libros» → «Раньше я читал книги», а не «прочитал») */
+const IMP_RU_PAST: Record<string, { m: string; f: string; pl: string }> = {
+  'v-trabajar': { m: 'работал', f: 'работала', pl: 'работали' },
+  'v-estudiar': { m: 'занимался', f: 'занималась', pl: 'занимались' },
+  'v-vivir': { m: 'жил', f: 'жила', pl: 'жили' },
+  'v-dormir': { m: 'спал', f: 'спала', pl: 'спали' },
+  'v-comer': { m: 'ел', f: 'ела', pl: 'ели' },
+  'v-beber': { m: 'пил', f: 'пила', pl: 'пили' },
+  'v-jugar': { m: 'играл', f: 'играла', pl: 'играли' },
+  'v-viajar': { m: 'путешествовал', f: 'путешествовала', pl: 'путешествовали' },
+  'v-caminar': { m: 'гулял', f: 'гуляла', pl: 'гуляли' },
+  'v-descansar': { m: 'отдыхал', f: 'отдыхала', pl: 'отдыхали' },
+  'v-bailar': { m: 'танцевал', f: 'танцевала', pl: 'танцевали' },
+  'v-cantar': { m: 'пел', f: 'пела', pl: 'пели' },
+  'v-correr': { m: 'бегал', f: 'бегала', pl: 'бегали' },
+  'v-nadar': { m: 'плавал', f: 'плавала', pl: 'плавали' },
+  'v-salir': { m: 'выходил', f: 'выходила', pl: 'выходили' },
+  'v-llegar': { m: 'приезжал', f: 'приезжала', pl: 'приезжали' },
+  'v-volver': { m: 'возвращался', f: 'возвращалась', pl: 'возвращались' },
+  'v-leer': { m: 'читал', f: 'читала', pl: 'читали' },
+  'v-escribir': { m: 'писал', f: 'писала', pl: 'писали' },
+  'v-ver': { m: 'видел', f: 'видела', pl: 'видели' },
+  'v-pagar': { m: 'платил', f: 'платила', pl: 'платили' },
+  'v-buscar': { m: 'искал', f: 'искала', pl: 'искали' },
+  'v-terminar': { m: 'заканчивал', f: 'заканчивала', pl: 'заканчивали' },
+  'v-abrir': { m: 'открывал', f: 'открывала', pl: 'открывали' },
+  'v-cerrar': { m: 'закрывал', f: 'закрывала', pl: 'закрывали' },
+  'v-empezar': { m: 'начинал', f: 'начинала', pl: 'начинали' },
+  'v-comprar': { m: 'покупал', f: 'покупала', pl: 'покупали' },
+  'v-perder': { m: 'терял', f: 'теряла', pl: 'теряли' },
+  'v-traer': { m: 'приносил', f: 'приносила', pl: 'приносили' },
+  'v-hacer': { m: 'делал', f: 'делала', pl: 'делали' },
+  'v-decir': { m: 'говорил', f: 'говорила', pl: 'говорили' },
+  'v-pedir': { m: 'просил', f: 'просила', pl: 'просили' },
+  'v-oir': { m: 'слышал', f: 'слышала', pl: 'слышали' },
+  'v-ganar': { m: 'выигрывал', f: 'выигрывала', pl: 'выигрывали' },
+  'v-limpiar': { m: 'убирал', f: 'убирала', pl: 'убирали' },
+  'v-cocinar': { m: 'готовил', f: 'готовила', pl: 'готовили' },
+  'v-dar': { m: 'давал', f: 'давала', pl: 'давали' },
+}
+
+/** Русский прошедший несовершенный по роду/числу субъекта */
+function ruImpPastFor(verb: Word, pron: Word): string {
+  const rp = IMP_RU_PAST[verb.id]
+  if (!rp) return ruPastForPron(verb, pron)
+  if (pronNumber(pron) === 'pl') return rp.pl
+  return pronGender(pron) === 'f' ? rp.f : rp.m
+}
+
+/** В шаблоне с дополнением estudiar — «изучал испанский» (как RU_PAST_OBJ_FORMS
+ *  у indefinido), без дополнения остаётся «занимался» из IMP_RU_PAST */
+const IMP_RU_OBJ_FORMS: Record<string, { m: string; f: string; pl: string }> = {
+  'v-estudiar': { m: 'изучал', f: 'изучала', pl: 'изучали' },
+}
+
+/** Форма imperfecto-русского в шаблоне С дополнением */
+function ruImpPastObjFor(verb: Word, pron: Word): string {
+  const rp = IMP_RU_OBJ_FORMS[verb.id] ?? IMP_RU_PAST[verb.id]
+  if (!rp) return ruPastForPron(verb, pron)
+  if (pronNumber(pron) === 'pl') return rp.pl
+  return pronGender(pron) === 'f' ? rp.f : rp.m
+}
+
+/**
+ * Русское будущее по лицу субъекта: у глагола с естественной парой вида —
+ * совершенный вид («куплю», «смогу»), у остальных — несовершенное
+ * «буду + инфинитив» («буду работать»).
+ */
+function ruFutForm(verb: Word, pron: Word): string {
+  const rf = verb.verb?.ruFut
+  if (rf) return rf[ruIndexFor(pron)]
+  return `${ruFuture(pron)} ${verb.verb?.ruInf ?? verb.ru[0] ?? verb.es}`
 }
 
 // ============================================================
@@ -2866,8 +3042,10 @@ export const TEMPLATES: Template[] = [
         if (kind === 'neg') return capitalize(`${npS} не менее ${full}, чем ${npO}`)
         return kind === 'yesno' ? `${capitalize(npS)} менее ${full}, чем ${npO}?` : capitalize(core)
       }
-      const nounO = fill['o#noun'] as Word
-      const gen = ruGenitive(nounO)
+      // второй член сравнения — в родительном с подсказкой артикля:
+      // «дороже (известного) кофе», «дешевле (какого-то) стола»,
+      // «меньше моего стула» (раньше определитель и подсказка терялись)
+      const gen = npRuGen(fill, 'o')
       if (kind === 'neg') return capitalize(`${npS} не ${comp} ${gen}`)
       if (kind === 'yesno') return `${capitalize(npS)} ${comp} ${gen}?`
       return capitalize(`${npS} ${comp} ${gen}`)
@@ -2915,8 +3093,8 @@ export const TEMPLATES: Template[] = [
     ru: (fill, kind) => {
       const npS = npRu(fill, 's', { articleHint: true })
       const comp = (fill.adj as Word).ruComp!
-      const nounO = fill['o#noun'] as Word
-      const gen = ruGenitive(nounO)
+      // как в t-compar-adj: родительный с подсказкой («лучше моей книги»)
+      const gen = npRuGen(fill, 'o')
       if (kind === 'neg') return capitalize(`${npS} не ${comp} ${gen}`)
       if (kind === 'yesno') return `${capitalize(npS)} ${comp} ${gen}?`
       return capitalize(`${npS} ${comp} ${gen}`)
@@ -3083,6 +3261,398 @@ export const TEMPLATES: Template[] = [
       const noun = fill['o#noun'] as Word
       const core = `Стоил ${ruNumPhrase(num, noun)}`
       return kind === 'yesno' ? `${core}?` : core
+    },
+  },
+
+  // ==========================================================
+  // A2 · ВОЗВРАТНЫЕ ГЛАГОЛЫ (урок 48): «Me levanto a las siete»
+  // ==========================================================
+  {
+    // Возвратный глагол + «a la/las + час»: «Me levanto a las siete»
+    // → «Я встаю в семь». Частица me/te/se/nos/se по лицу
+    id: 't-refl-hora',
+    lesson: 48,
+    group: 'возвратные глаголы',
+    requires: ['v-levantarse'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'num', words: HOURS_1_12 },
+      { kind: 'free', role: 'v', words: REFL_VERBS },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const num = fill.num as Word
+      const v = fill.v as Word
+      const refl = reflForm(v, pronPerson(p))
+      const hour = aLasHour(num)
+      if (kind === 'neg') return capitalize(`${p.es} no ${refl} ${hour}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${refl} ${hour}`)}?`
+      return capitalize(`${p.es} ${refl} ${hour}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const num = fill.num as Word
+      const v = fill.v as Word
+      const ruV = ruVerbP(v, p)
+      if (kind === 'neg') return `${capitalize(ruPron(p))} не ${ruV} ${hourRu(num)}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruV} ${hourRu(num)}?`
+      return `${capitalize(ruPron(p))} ${ruV} ${hourRu(num)}`
+    },
+  },
+  {
+    // Часть дня + возвратный глагол: «Por la mañana me ducho»
+    // → «Утром я моюсь». Пул глаголов зависит от части дня
+    // («Утром ложусь спать» не генерируем)
+    id: 't-refl-daytime',
+    lesson: 48,
+    group: 'возвратные глаголы',
+    requires: ['adv-por-manana'],
+    units: [
+      { kind: 'free', role: 'm', words: DAYTIME_MARKERS },
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      {
+        kind: 'free',
+        role: 'v',
+        words: (chosen) => {
+          const m = chosen.m as Word | undefined
+          if (!m) return REFL_VERBS
+          const ok = DAYTIME_REFLEXIVE_VERBS[m.id]
+          return ok ? REFL_VERBS.filter((v) => ok.includes(v.id)) : REFL_VERBS
+        },
+      },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const refl = reflForm(v, pronPerson(p))
+      if (kind === 'neg') return capitalize(`${m.es} ${p.es} no ${refl}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${refl} ${m.es}`)}?`
+      return capitalize(`${m.es} ${p.es} ${refl}`)
+    },
+    ru: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const ruV = ruVerbP(v, p)
+      const mRu = DAYTIME_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+      if (kind === 'neg') return `${mRu} ${ruPron(p)} не ${ruV}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruV} ${mRu.toLowerCase()}?`
+      return `${mRu} ${ruPron(p)} ${ruV}`
+    },
+  },
+  {
+    // ¿A qué hora te levantas? — «Во сколько ты встаёшь?» (по лицу субъекта)
+    id: 't-qw-a-que-hora',
+    lesson: 48,
+    group: 'возвратные глаголы',
+    requires: ['v-levantarse'],
+    questionWord: getWord('qw-cuando'),
+    units: [{ kind: 'free', role: 's', words: SUBJECT_PRONOUNS }],
+    variants: ['qw'],
+    render: (fill) => {
+      const p = fill.s as Word
+      const v = getWord('v-levantarse')
+      return `¿A qué hora ${reflForm(v, pronPerson(p))} ${p.es}?`
+    },
+    ru: (fill) => {
+      const p = fill.s as Word
+      const v = getWord('v-levantarse')
+      return `Во сколько ${ruPron(p).toLowerCase()} ${ruVerbP(v, p)}?`
+    },
+  },
+
+  // ==========================================================
+  // A2 · IMPERFECTO (урок 49): привычное и повторявшееся —
+  // «Antes yo trabajaba», «Normalmente leía libros».
+  // В русском время то же («работал»), что и у indefinido, —
+  // различие несёт МАРКЕР: «вчера» → trabajé, «раньше» → trabajaba
+  // ==========================================================
+  {
+    // Маркер habitual + действие без дополнения: «Antes yo descansaba»
+    id: 't-imp-adv-bare',
+    lesson: 49,
+    group: 'imperfecto',
+    // A2-гейт: adv-antes урока 49 — иначе «Antes trabajaba»
+    // открылось бы через adv-ayer на уроке 19
+    requires: ['adv-antes'],
+    units: [
+      { kind: 'free', role: 'm', words: IMP_MARKERS },
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v', words: HABIT_BARE_VERBS },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const imp = imperfectOf(v, pronPerson(p))
+      if (kind === 'neg') return capitalize(`${m.es} ${p.es} no ${imp}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${imp} ${m.es}`)}?`
+      return capitalize(`${m.es} ${p.es} ${imp}`)
+    },
+    ru: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const mRu = IMP_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+      const ruV = ruImpPastFor(v, p)
+      if (kind === 'neg') return `${mRu} ${ruPron(p)} не ${ruV}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruV} ${mRu.toLowerCase()}?`
+      return `${mRu} ${ruPron(p)} ${ruV}`
+    },
+  },
+  {
+    // Маркер habitual + прямое дополнение: «Antes yo leía libros»,
+    // «Normalmente yo pagaba por la comida» (pagar — с por)
+    id: 't-imp-obj',
+    lesson: 49,
+    group: 'imperfecto',
+    requires: ['adv-antes'],
+    units: [
+      { kind: 'free', role: 'm', words: IMP_MARKERS },
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'verbObj', verbRole: 'v', verbs: PAST_OBJ_VERBS, nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: false },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const imp = imperfectOf(v, pronPerson(p))
+      const np = esObjNP(v, npEs(fill, 'o'))
+      if (kind === 'neg') return capitalize(`${m.es} ${p.es} no ${imp} ${np}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${imp} ${np} ${m.es}`)}?`
+      return capitalize(`${m.es} ${p.es} ${imp} ${np}`)
+    },
+    ru: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const mRu = IMP_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+      const ruV = ruImpPastObjFor(v, p)
+      const np = ruObjNP(v, npRuAcc(fill, 'o', true))
+      if (kind === 'neg') return `${mRu} ${ruPron(p)} не ${ruV} ${np}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruV} ${np} ${mRu.toLowerCase()}?`
+      return `${mRu} ${ruPron(p)} ${ruV} ${np}`
+    },
+  },
+
+  // ==========================================================
+  // A2 · FUTURO SIMPLE (урок 50): «Mañana yo trabajaré».
+  // Правильные: инфинитив + -é/-ás/-á/-emos/-éis/-án;
+  // неправильные основы: tendré, haré, saldré, diré, podré…
+  // ==========================================================
+  {
+    // Маркер будущего + действие без дополнения: «Mañana yo dormiré»
+    id: 't-fut-adv-bare',
+    lesson: 50,
+    group: 'будущее время',
+    // A2-гейт: adv-esta-noche урока 50 — «Завтра» слово A1 (урок 19)
+    requires: ['adv-esta-noche'],
+    units: [
+      { kind: 'free', role: 'm', words: FUT_MARKERS },
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v', words: HABIT_BARE_VERBS },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const fut = futureOf(v, pronPerson(p))
+      if (kind === 'neg') return capitalize(`${m.es} ${p.es} no ${fut}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${fut} ${m.es}`)}?`
+      return capitalize(`${m.es} ${p.es} ${fut}`)
+    },
+    ru: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const mRu = FUT_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+      // будущее несовершенного вида: «буду работать»
+      const ruV = ruFutForm(v, p)
+      if (kind === 'neg') return `${mRu} ${ruPron(p)} не ${ruV}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruV} ${mRu.toLowerCase()}?`
+      return `${mRu} ${ruPron(p)} ${ruV}`
+    },
+  },
+  {
+    // Маркер будущего + прямое дополнение: «Esta noche yo compraré pan»
+    // → «Сегодня вечером я куплю хлеб» (совершенный вид — ruFut)
+    id: 't-fut-obj',
+    lesson: 50,
+    group: 'будущее время',
+    requires: ['adv-esta-noche'],
+    units: [
+      { kind: 'free', role: 'm', words: FUT_MARKERS },
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'verbObj', verbRole: 'v', verbs: PAST_OBJ_VERBS, nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: false },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const fut = futureOf(v, pronPerson(p))
+      const np = esObjNP(v, npEs(fill, 'o'))
+      if (kind === 'neg') return capitalize(`${m.es} ${p.es} no ${fut} ${np}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${fut} ${np} ${m.es}`)}?`
+      return capitalize(`${m.es} ${p.es} ${fut} ${np}`)
+    },
+    ru: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const mRu = FUT_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+      // у глагола с естественной парой вида — совершенное будущее
+      // («куплю»); у остальных — «буду + инфинитив»
+      const ruV = ruFutForm(v, p)
+      const np = ruObjNP(v, npRuAcc(fill, 'o', true))
+      if (kind === 'neg') return `${mRu} ${ruPron(p)} не ${ruV} ${np}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruV} ${np} ${mRu.toLowerCase()}?`
+      return `${mRu} ${ruPron(p)} ${ruV} ${np}`
+    },
+  },
+  {
+    // estar в будущем + место: «Mañana yo estaré en casa»
+    // → «Завтра я буду дома» (русское «буду» совпадает)
+    id: 't-fut-estar-place',
+    lesson: 50,
+    group: 'будущее время',
+    requires: ['v-estar', 'adv-esta-noche'],
+    units: [
+      { kind: 'free', role: 'm', words: FUT_MARKERS },
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'np', role: 'o', nouns: HUMAN_PLACE_NOUNS, number: 'sg', detSet: 'subject', bareAuto: true, withAdj: false },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const verb = futureOf(getWord('v-estar'), pronPerson(p))
+      const noun = fill['o#noun'] as Word
+      const place = noun.id === 'n-casa' ? 'casa' : npEs(fill, 'o')
+      if (kind === 'neg') return capitalize(`${m.es} ${p.es} no ${verb} en ${place}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${verb} en ${place} ${m.es}`)}?`
+      return capitalize(`${m.es} ${p.es} ${verb} en ${place}`)
+    },
+    ru: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const noun = fill['o#noun'] as Word
+      const detO = fill['o#det'] as Word | null
+      const loc = noun.id === 'n-casa'
+        ? noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`
+        : ruNounCaseWithDet(noun, detO, 'en', noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`)
+      const mRu = FUT_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+      if (kind === 'neg') return `${mRu} ${ruPron(p)} не буду ${loc}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} буду ${loc} ${mRu.toLowerCase()}?`
+      return `${mRu} ${ruPron(p)} буду ${loc}`
+    },
+  },
+  {
+    // tener в будущем: «Mañana yo tendré tiempo» → «Завтра у меня будет время»,
+    // отрицание — «не будет»: «No tendré tiempo» → «У меня не будет времени»
+    id: 't-fut-tener-noun',
+    lesson: 50,
+    group: 'будущее время',
+    requires: ['v-tener', 'adv-esta-noche'],
+    units: [
+      { kind: 'free', role: 'm', words: FUT_MARKERS },
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: GENERIC_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: true,
+        withAdj: false,
+        nounFilter: (n) => TENER_NOUN_IDS.includes(n.id),
+        detFilter: (d) => !d.det?.quantity && !d.det?.definite && !d.pronoun?.role,
+      },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const verb = futureOf(getWord('v-tener'), pronPerson(p))
+      const np = kind === 'neg' ? npEsBare(fill, 'o') : npEs(fill, 'o')
+      if (kind === 'neg') return capitalize(`${m.es} ${p.es} no ${verb} ${np}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${verb} ${np} ${m.es}`)}?`
+      return capitalize(`${m.es} ${p.es} ${verb} ${np}`)
+    },
+    ru: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const noun = fill['o#noun'] as Word
+      const det = fill['o#det'] as Word | null
+      const mRu = FUT_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+      if (kind === 'neg') return `${mRu} у ${p.pronoun?.ruGen} не будет ${ruTenerGenitive(noun, det, null)}`
+      if (kind === 'yesno') return `${mRu} у ${p.pronoun?.ruGen} будет ${npRu(fill, 'o')}?`
+      return `${mRu} у ${p.pronoun?.ruGen} будет ${npRu(fill, 'o')}`
+    },
+  },
+  {
+    // Модальный poder в будущем + инфинитив: «Mañana yo podré descansar»
+    // → «Завтра я смогу отдохнуть» (querer/в будущем без инфинитива звучит
+    // оборванно — только poder)
+    id: 't-fut-poder-inf',
+    lesson: 50,
+    group: 'будущее время',
+    requires: ['v-poder', 'adv-esta-noche'],
+    units: [
+      { kind: 'free', role: 'm', words: FUT_MARKERS },
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v2', words: BARE_OK_VERBS },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const v2 = fill.v2 as Word
+      const fut = futureOf(getWord('v-poder'), pronPerson(p))
+      if (kind === 'neg') return capitalize(`${m.es} ${p.es} no ${fut} ${v2.es}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${fut} ${v2.es} ${m.es}`)}?`
+      return capitalize(`${m.es} ${p.es} ${fut} ${v2.es}`)
+    },
+    ru: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const v2 = fill.v2 as Word
+      const mRu = FUT_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+      const inf = v2.verb?.ruInf ?? v2.ru[0]
+      const ruV = ruFutForm(getWord('v-poder'), p)
+      if (kind === 'neg') return `${mRu} ${ruPron(p)} не ${ruV} ${inf}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruV} ${inf} ${mRu.toLowerCase()}?`
+      return `${mRu} ${ruPron(p)} ${ruV} ${inf}`
+    },
+  },
+  {
+    // ¿Qué harás mañana? — «Что ты будешь делать завтра?»
+    id: 't-qw-que-haras',
+    lesson: 50,
+    group: 'будущее время',
+    requires: ['v-hacer', 'adv-esta-noche'],
+    questionWord: getWord('qw-que'),
+    units: [
+      { kind: 'free', role: 'm', words: FUT_MARKERS },
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+    ],
+    variants: ['qw'],
+    render: (fill) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      return `¿Qué ${futureOf(getWord('v-hacer'), pronPerson(p))} ${p.es} ${m.es}?`
+    },
+    ru: (fill) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const mRu = FUT_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+      return `Что ${ruPron(p).toLowerCase()} ${ruFutForm(getWord('v-hacer'), p)} ${mRu.toLowerCase()}?`
     },
   },
 ]

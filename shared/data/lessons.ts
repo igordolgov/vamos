@@ -77,6 +77,13 @@ export const LESSONS: Lesson[] = [
   { number: 45, titleRu: 'Транспорт и поездки', titleEs: 'Transporte y viajes', hintRu: 'Voy en bus — Я еду на автобусе; ¿Cuánto cuesta el boleto? — Сколько стоит билет?' },
   { number: 46, titleRu: 'Одежда', titleEs: 'La ropa', hintRu: 'Llevo una camiseta nueva — На мне новая футболка; ¿Puedo probar el vestido?' },
   { number: 47, titleRu: 'Большие числа и цены', titleEs: 'Números grandes y precios', hintRu: 'doscientos, quinientos, mil — El boleto costó quinientos pesos' },
+
+  // =========================================================
+  // УРОВЕНЬ A2, ВОЛНА 2 (48–50): возвратные, imperfecto, futuro simple
+  // =========================================================
+  { number: 48, titleRu: 'Мой день: возвратные глаголы', titleEs: 'Mi día: verbos reflexivos', hintRu: 'Me levanto a las siete — Я встаю в семь; Me ducho por la mañana; ¿A qué hora te acuestas?' },
+  { number: 49, titleRu: 'Прошедшее: привычное (imperfecto)', titleEs: 'Pasado: imperfecto', hintRu: 'Antes yo trabajaba — Раньше я работал; Normalmente dormía bien — Обычно я спал хорошо; «вчера» — trabajé, «раньше» — trabajaba' },
+  { number: 50, titleRu: 'Будущее (futuro simple)', titleEs: 'Futuro simple', hintRu: 'Mañana yo trabajaré — Завтра я буду работать; неправильные основы: tendré, haré, saldré, diré' },
 ]
 
 /** Метаданные урока по номеру */

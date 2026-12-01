@@ -1,12 +1,13 @@
 // ============================================================
 // test/unit/a2.spec.ts — уровень A2: прошедшее время (indefinido),
-// сравнения, тело/здоровье, транспорт, большие числа, гейтинг.
+// сравнения, тело/здоровье, транспорт, большие числа, гейтинг;
+// волна 2 — возвратные глаголы, imperfecto, futuro simple.
 // ============================================================
 import { describe, it, expect } from 'vitest'
-import { pastOf } from '../../shared/phrases/es'
+import { pastOf, imperfectOf, futureOf, reflForm } from '../../shared/phrases/es'
 import { getWord, ALL_WORDS } from '../../shared/data/words'
-import { allTemplates } from '../../shared/phrases/templates'
-import { countTemplate } from '../../shared/phrases/engine'
+import { allTemplates, REFL_VERBS, PRONOUN_CONJ_VERBS } from '../../shared/phrases/templates'
+import { walkFills, countTemplate } from '../../shared/phrases/engine'
 import { LESSON_WORDS } from '../../shared/data/curriculum'
 import { lessonLevel, lessonsOfLevel, levelMaxLesson, A1_LAST_LESSON } from '../../shared/data/lessons'
 import { progressByLessons, knownWordsCount, wordsCountOfLevel } from '../../shared/stats'
@@ -245,7 +246,9 @@ describe('A2: сравнения (урок 43)', () => {
     f.deg = w('adv-mas')
     npFill(f, 'o', 'n-telefono', 'd-el')
     expect(t.render(f, 'aff')).toBe('El café es más caro que el teléfono')
-    expect(t.ru(f, 'aff')).toBe('(Известный) кофе дороже телефона')
+    // второй член сравнения — родительный с подсказкой (жалоба: промпт
+    // не отличал «que el teléfono» от «que un teléfono» и терял «mi»)
+    expect(t.ru(f, 'aff')).toBe('(Известный) кофе дороже (известного) телефона')
   })
   it('«menos caro» → «менее дорогой, чем вода»', () => {
     const t = T('t-compar-adj')
@@ -264,7 +267,7 @@ describe('A2: сравнения (урок 43)', () => {
     f.adj = w('a-mejor')
     npFill(f, 'o', 'n-pelicula', 'd-la')
     expect(t.render(f, 'aff')).toBe('El libro es mejor que la película')
-    expect(t.ru(f, 'aff')).toBe('(Известная) книга лучше фильма')
+    expect(t.ru(f, 'aff')).toBe('(Известная) книга лучше (известного) фильма')
   })
   it('«peor» → «хуже»', () => {
     const t = T('t-compar-mejor')
@@ -273,7 +276,7 @@ describe('A2: сравнения (урок 43)', () => {
     f.adj = w('a-peor')
     npFill(f, 'o', 'n-pelicula', 'd-la')
     expect(t.render(f, 'aff')).toBe('El libro es peor que la película')
-    expect(t.ru(f, 'aff')).toBe('(Известная) книга хуже фильма')
+    expect(t.ru(f, 'aff')).toBe('(Известная) книга хуже (известного) фильма')
   })
 })
 
@@ -369,16 +372,18 @@ describe('A2: большие числа и цены (урок 47)', () => {
 })
 
 describe('A2: уровень и гейтинг', () => {
-  it('уроки 1–39 — A1, 40–47 — A2', () => {
+  it('уроки 1–39 — A1, 40–50 — A2 (волна 2: 48–50)', () => {
     expect(lessonLevel(1)).toBe('a1')
     expect(lessonLevel(39)).toBe('a1')
     expect(lessonLevel(40)).toBe('a2')
     expect(lessonLevel(47)).toBe('a2')
+    expect(lessonLevel(48)).toBe('a2')
+    expect(lessonLevel(50)).toBe('a2')
     expect(A1_LAST_LESSON).toBe(39)
     expect(lessonsOfLevel('a1').length).toBe(39)
-    expect(lessonsOfLevel('a2').length).toBe(8)
+    expect(lessonsOfLevel('a2').length).toBe(11)
     expect(levelMaxLesson('a1')).toBe(39)
-    expect(levelMaxLesson('a2')).toBe(47)
+    expect(levelMaxLesson('a2')).toBe(50)
   })
   it('шаблоны прошедшего не активны на словаре A1 (гейт adv-anoche)', () => {
     // все слова A1 включая «ayer» (урок 19) — шаблон всё равно заперт
@@ -422,6 +427,181 @@ describe('A2: уровень и гейтинг', () => {
     const lessons = progressByLessons(p, 'a1')
     expect(lessons.length).toBe(39)
     expect(lessons.find((l) => l.number === 40)).toBeUndefined()
-    expect(progressByLessons(p, 'a2').length).toBe(8)
+    expect(progressByLessons(p, 'a2').length).toBe(11)
+  })
+})
+
+describe('A2 волна 2: возвратные глаголы (урок 48)', () => {
+  const ALL = new Set(ALL_WORDS.map((x) => x.id))
+  it(' reflForm: «me levanto», «se acuesta», «me despierto» (e→ie)', () => {
+    expect(reflForm(w('v-levantarse'), '1s')).toBe('me levanto')
+    expect(reflForm(w('v-acostarse'), '3s')).toBe('se acuesta')
+    expect(reflForm(w('v-despertarse'), '1s')).toBe('me despierto')
+    expect(reflForm(w('v-acostarse'), '1p')).toBe('nos acostamos')
+  })
+
+  it('урок 48 в curriculum — ровно 6 возвратных + 3 части дня', () => {
+    const lesson = LESSON_WORDS[47]!
+    expect(lesson.filter((id) => id.startsWith('v-'))).toEqual([
+      'v-levantarse', 'v-despertarse', 'v-ducharse', 'v-afeitarse',
+      'v-maquillarse', 'v-acostarse',
+    ])
+    expect(REFL_VERBS.map((x) => x.id)).toEqual(lesson.filter((id) => id.startsWith('v-')))
+  })
+
+  it('«Yo me levanto a las siete» → «Я встаю в семь»', () => {
+    const t = T('t-refl-hora')
+    const f = { s: w('p-yo'), num: w('num-siete'), v: w('v-levantarse') } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('Yo me levanto a las siete')
+    expect(t.ru(f, 'aff')).toBe('Я встаю в семь часов')
+  })
+
+  it('«в час»: «Se acuesta a la una» → «Он ложится в час»', () => {
+    const t = T('t-refl-hora')
+    const f = { s: w('p-el'), num: w('num-uno'), v: w('v-acostarse') } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('Él se acuesta a la una')
+    expect(t.ru(f, 'aff')).toBe('Он ложится в час')
+  })
+
+  it('отрицание: «Yo no me levanto a las ocho» → «Я не встаю в восемь»', () => {
+    const t = T('t-refl-hora')
+    const f = { s: w('p-yo'), num: w('num-ocho'), v: w('v-levantarse') } as unknown as Fill
+    expect(t.render(f, 'neg')).toBe('Yo no me levanto a las ocho')
+    expect(t.ru(f, 'neg')).toBe('Я не встаю в восемь часов')
+  })
+
+  it('части дня: «Por la mañana me ducho» → «Утром я моюсь»', () => {
+    const t = T('t-refl-daytime')
+    const f = { m: w('adv-por-manana'), s: w('p-yo'), v: w('v-ducharse') } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('Por la mañana yo me ducho')
+    expect(t.ru(f, 'aff')).toBe('Утром я моюсь')
+  })
+
+  it('семантика дня: «Утром ложусь» не генерируется (walkFills)', () => {
+    const t = T('t-refl-daytime')
+    walkFills(t, ALL, (fill, kind) => {
+      const ru = t.ru(fill, kind)
+      // вставать/просыпаться — утром; ложиться — вечером/ночью
+      expect(ru, ru).not.toMatch(/(Утром|Днём) .* лож/)
+      expect(ru, ru).not.toMatch(/(Вечером|Днём) .* (вста|просыпа)/)
+    }, { maxLeaves: 30_000 })
+  })
+
+  it('«¿A qué hora te levantas?» → «Во сколько ты встаёшь?»', () => {
+    const t = T('t-qw-a-que-hora')
+    const f = { s: w('p-tu') } as unknown as Fill
+    expect(t.render(f, 'qw')).toBe('¿A qué hora te levantas tú?')
+    expect(t.ru(f, 'qw')).toBe('Во сколько ты встаёшь?')
+  })
+
+  it('возвратные не протекают в общие оси (CONJUGATED_VERBS)', () => {
+    const t = T('t-pron-v-bare')
+    walkFills(t, ALL, (fill, kind) => {
+      expect(t.render(fill, kind), t.render(fill, kind)).not.toMatch(/me levanto|se acuesta|me ducho/)
+    }, { maxLeaves: 20_000 })
+    expect(PRONOUN_CONJ_VERBS.some((v) => v.id === 'v-levantarse')).toBe(false)
+  })
+})
+
+describe('A2 волна 2: imperfecto (урок 49)', () => {
+  it('imperfectOf: правильные (trabajaba, comía, vivía) и неправильные (era, iba)', () => {
+    expect(imperfectOf(w('v-trabajar'), '1s')).toBe('trabajaba')
+    expect(imperfectOf(w('v-comer'), '3s')).toBe('comía')
+    expect(imperfectOf(w('v-vivir'), '1p')).toBe('vivíamos')
+    expect(imperfectOf(w('v-ser'), '1s')).toBe('era')
+    expect(imperfectOf(w('v-ir'), '3s')).toBe('iba')
+  })
+
+  it('«Antes yo trabajaba» → «Раньше я работал» (несовершенный вид)', () => {
+    const t = T('t-imp-adv-bare')
+    const f = { m: w('adv-antes'), s: w('p-yo'), v: w('v-trabajar') } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('Antes yo trabajaba')
+    expect(t.ru(f, 'aff')).toBe('Раньше я работал')
+  })
+
+  it('«Normalmente yo leía libros» → «Обычно я читал книги» (не «прочитал»)', () => {
+    const t = T('t-imp-obj')
+    const f = { m: w('adv-normalmente'), s: w('p-yo'), v: w('v-leer') } as unknown as Fill
+    npFill(f, 'o', 'n-libro', 'd-el')
+    expect(t.render(f, 'aff')).toBe('Normalmente yo leía el libro')
+    expect(t.ru(f, 'aff')).toBe('Обычно я читал (известную) книгу')
+  })
+
+  it('женский род: «Antes ella vivía en casa» → «Раньше она жила дома»', () => {
+    const t = T('t-imp-adv-bare')
+    const f = { m: w('adv-antes'), s: w('p-ella'), v: w('v-vivir') } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('Antes ella vivía')
+    expect(t.ru(f, 'aff')).toBe('Раньше она жила')
+  })
+})
+
+describe('A2 волна 2: futuro simple (урок 50)', () => {
+  it('futureOf: правильные (comeré, trabajará) и неправильные (tendré, haré, saldré)', () => {
+    expect(futureOf(w('v-comer'), '1s')).toBe('comeré')
+    expect(futureOf(w('v-trabajar'), '3s')).toBe('trabajará')
+    expect(futureOf(w('v-tener'), '1s')).toBe('tendré')
+    expect(futureOf(w('v-hacer'), '1s')).toBe('haré')
+    expect(futureOf(w('v-salir'), '1p')).toBe('saldremos')
+    expect(futureOf(w('v-decir'), '3p')).toBe('dirán')
+  })
+
+  it('«Mañana yo trabajaré» → «Завтра я буду работать»', () => {
+    const t = T('t-fut-adv-bare')
+    const f = { m: w('adv-manana'), s: w('p-yo'), v: w('v-trabajar') } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('Mañana yo trabajaré')
+    expect(t.ru(f, 'aff')).toBe('Завтра я буду работать')
+  })
+
+  it('«Esta noche yo compraré pan» → «Сегодня вечером я куплю хлеб» (сов. вид)', () => {
+    const t = T('t-fut-obj')
+    const f = { m: w('adv-esta-noche'), s: w('p-yo'), v: w('v-comprar') } as unknown as Fill
+    npFill(f, 'o', 'n-pan', null)
+    expect(t.render(f, 'aff')).toBe('Esta noche yo compraré pan')
+    expect(t.ru(f, 'aff')).toBe('Сегодня вечером я куплю хлеб')
+  })
+
+  it('«Esta noche yo comeré pan» → «буду есть» (без пары вида)', () => {
+    const t = T('t-fut-obj')
+    const f = { m: w('adv-esta-noche'), s: w('p-yo'), v: w('v-comer') } as unknown as Fill
+    npFill(f, 'o', 'n-pan', null)
+    expect(t.ru(f, 'aff')).toBe('Сегодня вечером я буду есть хлеб')
+  })
+
+  it('«Mañana yo estaré en casa» → «Завтра я буду дома»', () => {
+    const t = T('t-fut-estar-place')
+    const f = { m: w('adv-manana'), s: w('p-yo') } as unknown as Fill
+    npFill(f, 'o', 'n-casa', 'd-el')
+    expect(t.render(f, 'aff')).toBe('Mañana yo estaré en casa')
+    expect(t.ru(f, 'aff')).toBe('Завтра я буду дома')
+  })
+
+  it('«Mañana yo tendré tiempo» → «Завтра у меня будет время»', () => {
+    const t = T('t-fut-tener-noun')
+    const f = { m: w('adv-manana'), s: w('p-yo') } as unknown as Fill
+    npFill(f, 'o', 'n-tiempo', null)
+    expect(t.render(f, 'aff')).toBe('Mañana yo tendré tiempo')
+    expect(t.ru(f, 'aff')).toBe('Завтра у меня будет время')
+  })
+
+  it('отрицание: «No tendré tiempo» → «У меня не будет времени»', () => {
+    const t = T('t-fut-tener-noun')
+    const f = { m: w('adv-manana'), s: w('p-yo') } as unknown as Fill
+    npFill(f, 'o', 'n-tiempo', null)
+    expect(t.render(f, 'neg')).toBe('Mañana yo no tendré tiempo')
+    expect(t.ru(f, 'neg')).toBe('Завтра у меня не будет времени')
+  })
+
+  it('«Mañana yo podré descansar» → «Завтра я смогу отдохнуть»', () => {
+    const t = T('t-fut-poder-inf')
+    const f = { m: w('adv-manana'), s: w('p-yo'), v2: w('v-descansar') } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('Mañana yo podré descansar')
+    expect(t.ru(f, 'aff')).toBe('Завтра я смогу отдыхать')
+  })
+
+  it('«¿Qué harás mañana?» → «Что ты сделаешь завтра?»', () => {
+    const t = T('t-qw-que-haras')
+    const f = { m: w('adv-manana'), s: w('p-tu') } as unknown as Fill
+    expect(t.render(f, 'qw')).toBe('¿Qué harás tú mañana?')
+    expect(t.ru(f, 'qw')).toBe('Что ты сделаешь завтра?')
   })
 })

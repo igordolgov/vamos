@@ -75,6 +75,10 @@ export function v(
     verb: {
       forms: opts.forms ?? regularForms(es),
       past: opts.past,
+      imp: opts.imp,
+      fut: opts.fut,
+      ruFut: opts.ruFut,
+      refl: opts.refl,
       ruPast: opts.ruPast,
       transitive: opts.transitive ?? false,
       objClasses: opts.objClasses,

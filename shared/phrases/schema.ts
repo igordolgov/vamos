@@ -152,6 +152,10 @@ export const PHRASE_GROUPS = [
   'сравнения',
   'здоровье',
   'транспорт',
+  // A2 волна 2
+  'возвратные глаголы',
+  'imperfecto',
+  'будущее время',
 ] as const
 
 export type PhraseGroup = (typeof PHRASE_GROUPS)[number]

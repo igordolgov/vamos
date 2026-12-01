@@ -106,6 +106,33 @@ export interface VerbData {
    * полная парадигма: «вы» нужно и для usted, и для ustedes.
    */
   ruForms?: [string, string, string, string, string, string]
+  /**
+   * Прошедшее несовершенное (Pretérito imperfecto, A2): полная парадигма
+   * нужна только неправильным (ser → era, ir → iba); у правильных формы
+   * вычисляются по инфинитиву (см. es.imperfectOf).
+   */
+  imp?: Record<VerbPerson, string>
+  /**
+   * Будущее время (Futuro simple, A2): полная парадигма нужна
+   * неправильным (tener → tendré, hacer → haré, salir → saldré);
+   * у правильных — инфинитив + -é/-ás/-á/-emos/-éis/-án (es.futureOf).
+   */
+  fut?: Record<VerbPerson, string>
+  /**
+   * Русское будущее совершенного вида [я, ты, он/она, мы, вы, они]:
+   * «куплю/купишь/купит…». Будущее несовершенного вида строится
+   * из «буду» + ruInf (см. ruFuture) — поле нужно только тем глаголам,
+   * у которых есть естественная пара вида («Compraré pan» → «Я куплю хлеб»,
+   * а не «Я буду покупать хлеб»).
+   */
+  ruFut?: [string, string, string, string, string, string]
+  /**
+   * Возвратный глагол: инфинитив БЕЗ частицы -se (levantarse → levantar).
+   * Спряжение: частица по лицу (me/te/se/nos/os/se) + форма основного
+   * глагола (см. reflPronOf и reflForm). Русское спряжение — в ruForms
+   * («встаю»), инфинитив — в ruInf («вставать»).
+   */
+  refl?: string
 }
 
 /** Данные местоимения */
