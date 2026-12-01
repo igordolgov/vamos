@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "description": "¡Vamos! — PWA-приложение для изучения латиноамериканского испанского языка (Nuxt 4 + DaisyUI 5 + Pug + TypeScript)",
-  "packageManager": "pnpm@10.34.9",
   
   "scripts": {
     "dev": "nuxt dev",
@@ -39,8 +38,5 @@
     "typescript": "6.0.3",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.3.14"
-  },
-    "engines": {
-    "pnpm": ">=10.0.0"
   }
 }
