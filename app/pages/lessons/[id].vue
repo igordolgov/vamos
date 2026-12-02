@@ -64,7 +64,7 @@ function toggleStar(id: string, starred: boolean) {
   NuxtLink.btn.btn-ghost.btn-sm.px-2(to="/lessons") ← {{ t('lessons.back') }}
   // Закрепление урока: практика только по словам этого урока
   NuxtLink.btn.btn-primary.btn-sm(v-if="lesson && !lockedByLevel" :to="`/practice?lesson=${lesson.number}`")
-    AppIcon(name="target" class="mr-1.5 inline-block align-[-0.15em]")
+    AppIcon(name="target" class="inline-block mr-1.5 align-[-0.15em]")
     | {{ t('lessons.practice') }}
 
 template(v-if="lesson && lockedByLevel")
@@ -75,28 +75,28 @@ template(v-if="lesson && lockedByLevel")
 
 template(v-else-if="lesson")
   h1.text-2xl.font-bold.text-primary № {{ lesson.number }} — {{ lesson.titleRu }}
-  p(class="text-base-content/60 mb-3")
+  p(class="mb-3 text-base-content/60")
     | {{ lesson.titleEs }} · {{ lesson.hintRu }} ·
     | {{ t('lessons.knownOf', { known: knownCount, total: words.length }) }}
 
   // Что этот урок откроет
-  p(class="text-sm text-secondary mb-2" v-if="lesson.unlocksFrom")
-    AppIcon(name="zap" class="mr-1.5 inline-block align-[-0.15em]")
+  p(class="mb-2 text-secondary text-sm" v-if="lesson.unlocksFrom")
+    AppIcon(name="zap" class="inline-block mr-1.5 align-[-0.15em]")
     | {{ t('lessons.unlockHint') }}: {{ lesson.unlocksFrom }}
 
   // Шпаргалка урока: короткая теория (как Guidebook, только компактнее)
-  .card.bg-base-100.shadow-sm.border.border-primary/30.mb-3(v-if="theory")
-    button.card-body.cursor-pointer.text-left(class="p-3 sm:p-4 gap-1" @click="theoryOpen = !theoryOpen")
+  .card.bg-base-100.shadow-sm.border.mb-3(v-if="theory" class="border-primary/30")
+    button.card-body.cursor-pointer.text-left(class="gap-1 p-3 sm:p-4" @click="theoryOpen = !theoryOpen")
       .flex.items-center.justify-between.gap-2
         h2.card-title.text-base
-          AppIcon(name="lightbulb" class="mr-1.5 inline-block align-[-0.15em] text-primary")
+          AppIcon(name="lightbulb" class="inline-block mr-1.5 text-primary align-[-0.15em]")
           | {{ t('lessons.theory') }}
-        span(class="text-base-content/50 text-sm") {{ theoryOpen ? '▲' : '▼' }}
+        span(class="text-sm text-base-content/50") {{ theoryOpen ? '▲' : '▼' }}
     .px-4.pb-4.pt-0(v-if="theoryOpen")
       ul.list-disc.list-inside.text-sm.flex.flex-col.gap-1
         li(v-for="(point, i) in theory.points" :key="i") {{ point }}
 
-  .grid.grid-cols-1(class="md:grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3")
+  .grid.grid-cols-1(class="gap-2 lg:gap-3 md:grid-cols-2 lg:grid-cols-3")
     WordCard(
       v-for="card in cards"
       :key="card.word.id"

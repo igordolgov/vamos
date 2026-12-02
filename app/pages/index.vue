@@ -102,7 +102,7 @@ div(class="lg:gap-2 lg:grid lg:grid-cols-3")
         )
         // Серия дней: бейдж появляется СО ВТОРОГО дня подряд —
         // «1 день подряд» на первый день выглядит странно
-        StreakWidget(v-if="streak >= 2" :streak="streak")
+        StreakWidget.ml-auto(v-if="streak >= 2" :streak="streak")
 
   div(class="lg:items-center lg:content-start lg:grid lg:grid-cols-1")
     // Повторение: слова «в процессе» — карточка только когда есть что повторять

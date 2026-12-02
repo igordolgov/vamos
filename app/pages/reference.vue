@@ -62,7 +62,7 @@ const levelLabel = (lv: LevelId | 'all') =>
 
 <template lang="pug">
 h1.text-2xl.font-bold.text-primary {{ t('reference.title') }}
-p(class="text-base-content/60 mb-2") {{ t('reference.subtitle') }}
+p(class="mb-2 text-base-content/60") {{ t('reference.subtitle') }}
 
 // Фильтры
 .flex.flex-wrap.gap-2.mb-3
@@ -79,13 +79,13 @@ p(class="text-base-content/60 mb-2") {{ t('reference.subtitle') }}
     input(type="search" :placeholder="t('reference.search')" v-model="query" class="w-full")
 
 // Сетка тем
-.grid.grid-cols-1(class="md:grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3" v-if="topics.length")
+.grid.grid-cols-1(class="gap-2 lg:gap-3 md:grid-cols-2 lg:grid-cols-3" v-if="topics.length")
   .card.bg-base-100.shadow-sm.border.border-base-300(
     v-for="topic in topics"
     :key="topic.id"
     :class="{ 'border-primary/50': openId === topic.id }"
   )
-    button.card-body.text-left.w-full.cursor-pointer(class="p-3 sm:p-4 gap-1.5" @click="toggle(topic.id)")
+    button.card-body.text-left.w-full.cursor-pointer(class="gap-1.5 p-3 sm:p-4" @click="toggle(topic.id)")
       .flex.items-start.justify-between.gap-2
         h2.card-title.text-base {{ topic.title }}
         .badge.badge-sm.badge-ghost.flex-shrink-0 {{ topic.level.toUpperCase() }}
@@ -97,7 +97,7 @@ p(class="text-base-content/60 mb-2") {{ t('reference.subtitle') }}
         span.ml-auto {{ openId === topic.id ? '▲' : '▼' }}
 
     // Раскрытое содержимое темы
-    .px-3.pb-3(class="sm:px-4 sm:pb-4 pt-0 flex flex-col gap-3" v-if="openId === topic.id")
+    .px-3.pb-3(class="flex flex-col gap-3 sm:px-4 pt-0 sm:pb-4" v-if="openId === topic.id")
       template(v-for="(b, i) in topic.blocks" :key="i")
         p.text-sm(v-if="b.kind === 'text'") {{ b.text }}
         ul.list-disc.list-inside.text-sm.flex.flex-col.gap-1(v-else-if="b.kind === 'points'")
@@ -112,13 +112,13 @@ p(class="text-base-content/60 mb-2") {{ t('reference.subtitle') }}
                 td(v-for="(cell, k) in row" :key="k") {{ cell }}
         .flex.flex-col(class="gap-1.5" v-else-if="b.kind === 'examples'")
           .flex.items-center.justify-between(
-            class="gap-2 bg-base-200 rounded-lg px-2 py-1"
+            class="gap-2 bg-base-200 px-2 py-1 rounded-lg"
             v-for="(ex, j) in b.items"
             :key="j"
           )
             .flex.flex-col.min-w-0
               span.text-sm.font-medium {{ ex.es }}
-              span.text-xs.text-base-content/60 {{ ex.ru }}
+              span.text-xs(class="text-base-content/60") {{ ex.ru }}
             SpeakButton(:text="ex.es")
 
 EmptyState(v-else :text="t('reference.empty')" icon="library")
