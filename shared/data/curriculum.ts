@@ -323,7 +323,7 @@ export const LESSON_WORDS: string[][] = [
   // 56. Город II и направления: Girar a la derecha, Todo recto
   [
     'n-museo', 'n-iglesia', 'n-biblioteca', 'n-oficina', 'n-fabrica', 'n-correo', 'n-plaza',
-    'n-supermercado', 'n-bar', 'n-cine', 'n-teatro', 'n-puente',
+    'n-supermercado', 'n-bar', 'n-cine', 'n-teatro', 'n-puente', 'n-gasolinera',
     'adv-derecha', 'adv-izquierda', 'adv-recto', 'n-esquina', 'n-semaforo',
     'adv-arriba', 'adv-abajo', 'adv-delante', 'adv-detras', 'adv-enfrente', 'adv-quizas',
   ],

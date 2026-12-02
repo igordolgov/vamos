@@ -274,6 +274,7 @@ const NOUNS_CITY2: Word[] = withRuMeta([
   n('n-cine', 'cine', 'm', 'cines', ['кинотеатр'], 56, 'place'),
   n('n-teatro', 'teatro', 'm', 'teatros', ['театр'], 56, 'place'),
   n('n-puente', 'puente', 'm', 'puentes', ['мост'], 56, 'place'),
+  n('n-gasolinera', 'gasolinera', 'f', 'gasolineras', ['заправка'], 56, 'place'),
 ])
 
 const ADVERBS_DIRECTION: Word[] = [
