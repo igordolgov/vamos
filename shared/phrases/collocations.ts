@@ -71,6 +71,34 @@ export const ADJ_NOUN_CLASSES: Record<string, readonly NounClass[]> = {
   // Внешность: люди и осязаемое (валюта исключена — deny)
   'a-bonito': ['person', 'family', 'thing', 'place'],
   'a-feo': ['person', 'family', 'thing', 'place'],
+  // Характер и внешность II (урок 62): люди и животные
+  'a-enojado': ['person', 'family'],
+  'a-nervioso': ['person', 'family'],
+  'a-simpatico': ['person', 'family'],
+  'a-antipatico': ['person', 'family'],
+  'a-serio': ['person', 'family'],
+  'a-listo': ['person', 'family'],
+  'a-inteligente': ['person', 'family'],
+  'a-guapo': ['person', 'family'],
+  'a-gordo': ['person', 'family', 'animal'],
+  'a-delgado': ['person', 'family', 'animal'],
+  'a-casado': ['person', 'family'],
+  'a-soltero': ['person', 'family'],
+  // заполненность и состояния предметов (урок 62, дополнение)
+  'a-lleno': ['thing', 'place', 'drink'],
+  'a-vacio': ['thing', 'place'],
+  'a-abierto': ['thing', 'place'],
+  'a-cerrado': ['thing', 'place'],
+  'a-comodo': ['thing', 'place'],
+  'a-peligroso': ['thing', 'place', 'animal'],
+  'a-seco': ['thing'],
+  'a-mojado': ['thing'],
+  'a-pesado': ['thing'],
+  'a-ligero': ['thing'],
+  // состояния человека (дополнение)
+  'a-sorprendido': ['person', 'family'],
+  'a-enamorado': ['person', 'family'],
+  // aburrido — универсальное (человек «скучает», предмет «скучный»)
   // Рост (высокий/низкий): только люди и КРУПНОЕ осязаемое из исключений —
   // «высокий карандаш», «высокая школа», «высокие часы» — не генерируем
   'a-alto': ['person', 'family'],
@@ -94,14 +122,19 @@ export const ADJ_NOUN_CLASSES: Record<string, readonly NounClass[]> = {
   'a-caro': ['thing', 'food', 'drink'],
   'a-barato': ['thing', 'food', 'drink'],
 
-  // Цвета: предметы, еда, напитки + «белый дом» (исключение);
-  // «красная больница», «жёлтый банк» — не генерируем
-  'a-blanco': ['thing', 'food', 'drink'],
-  'a-negro': ['thing', 'food', 'drink'],
+  // Цвета: предметы, еда, напитки + животные («белая лошадь»)
+  // и «белый дом» (исключение); «красная больница» — не генерируем
+  'a-blanco': ['thing', 'food', 'drink', 'animal'],
+  'a-negro': ['thing', 'food', 'drink', 'animal'],
   'a-rojo': ['thing', 'food', 'drink'],
   'a-verde': ['thing', 'food', 'drink'],
   'a-azul': ['thing', 'food', 'drink'],
   'a-amarillo': ['thing', 'food', 'drink'],
+  // Цвета II (урок 20, расширение)
+  'a-gris': ['thing', 'food', 'drink', 'animal'],
+  'a-marron': ['thing', 'food', 'drink', 'animal'],
+  'a-rosa': ['thing', 'food', 'drink', 'animal'],
+  'a-morado': ['thing', 'food', 'drink'],
 
   // Вкус и богатство: еда/напитки — «вкусный», люди/семья — «богатый»
   'a-rico': ['food', 'drink', 'person', 'family'],
@@ -198,8 +231,8 @@ export const ADJ_NOUN_DENY: Record<string, readonly string[]> = {
   'a-rico': ['n-sal'],
   // крепкий/слабый — не про воду и молоко: «крепкая вода» — нет
   // (напитки разрешены классом, но вода/молоко не «крепкие»)
-  'a-fuerte': ['n-agua', 'n-leche'],
-  'a-debil': ['n-agua', 'n-leche'],
+  'a-fuerte': ['n-agua', 'n-leche', 'n-refresco'],
+  'a-debil': ['n-agua', 'n-leche', 'n-refresco'],
 }
 
 /** Прилагательное семантически сочетается с существительным? */
@@ -232,6 +265,11 @@ export interface VerbObjRule {
 
 /** «Иметь»: семья, имущество, время — но не еда («мало курицы»),
  *  не музыка/жизнь/слово («есть музыка») и не абстрактные дни */
+// ============================================================
+// 2.1. Новые слова расширения A1–A2: животные и семья II —
+// естественные хозяева «Tengo…»; новая еда — comer/dar/pagar
+// ============================================================
+
 export const TENER_NOUN_IDS: readonly string[] = [
   // семья и близкие
   'n-padre', 'n-madre', 'n-hijo', 'n-hija', 'n-hermano', 'n-hermana', 'n-familia', 'n-amigo', 'n-amiga', 'n-nino', 'n-nina',
@@ -244,6 +282,15 @@ export const TENER_NOUN_IDS: readonly string[] = [
   // fiebre без артикля; одежда — обычное имущество
   'n-fiebre', 'n-medicina',
   'n-camiseta', 'n-vestido', 'n-chaqueta', 'n-abrigo', 'n-sombrero',
+  // A2 волна 3: семья II (урок 51), животные-питомцы (52), вещи дома (55),
+  // здоровье II (58) — «Tengo un abuelo», «Tengo un perro», «Tengo gripe»
+  'n-abuelo', 'n-abuela', 'n-tio', 'n-tia', 'n-primo', 'n-prima', 'n-esposo', 'n-esposa',
+  'n-marido', 'n-novio', 'n-novia', 'n-nieto', 'n-nieta', 'n-sobrino', 'n-bebe',
+  'n-perro', 'n-gato', 'n-pajaro', 'n-caballo', 'n-tortuga', 'n-conejo', 'n-pez',
+  'n-nevera', 'n-plato', 'n-vaso', 'n-taza', 'n-espejo', 'n-lampara', 'n-sofa', 'n-toalla',
+  'n-maleta', 'n-mapa', 'n-pasaporte',
+  'n-cuaderno', 'n-mochila', 'n-tarjeta',
+  'n-resfriado', 'n-gripe', 'n-tos', 'n-pastilla',
 ]
 
 /** Существительные, естественно звучащие во мн.ч. с числом:
@@ -253,6 +300,10 @@ export const TENER_PLURAL_IDS: readonly string[] = [
   'n-casa', 'n-carro', 'n-telefono', 'n-computadora', 'n-libro', 'n-llave', 'n-reloj', 'n-camisa', 'n-zapato',
   'n-bolsa', 'n-pelicula', 'n-foto', 'n-regalo', 'n-carta', 'n-lapiz', 'n-pluma', 'n-mesa', 'n-silla', 'n-cama', 'n-cosa',
   'n-problema', 'n-pregunta', 'n-respuesta', 'n-idea', 'n-historia', 'n-trabajo',
+  // A2 волна 3: семья II, животные, вещи дома/школы
+  'n-primo', 'n-prima', 'n-nieto', 'n-nieta', 'n-sobrino',
+  'n-perro', 'n-gato', 'n-pajaro', 'n-caballo', 'n-tortuga', 'n-conejo',
+  'n-plato', 'n-vaso', 'n-taza', 'n-cuaderno', 'n-mochila', 'n-maleta', 'n-pastilla',
 ]
 
 /** Еда и напитки (для «дать/платить/делать» — ручные списки) */
@@ -260,6 +311,10 @@ const FOOD_DRINK: readonly string[] = [
   'n-agua', 'n-comida', 'n-pan', 'n-leche', 'n-queso', 'n-huevo', 'n-carne', 'n-pollo', 'n-pescado',
   'n-arroz', 'n-fruta', 'n-manzana', 'n-platano', 'n-tomate', 'n-cafe', 'n-cerveza', 'n-jugo', 'n-vino',
   'n-azucar', 'n-sal',
+  // расширение (урок 54): фрукты, овощи, блюда, напитки
+  'n-naranja', 'n-limon', 'n-fresa', 'n-papa', 'n-cebolla', 'n-lechuga', 'n-zanahoria',
+  'n-sopa', 'n-ensalada', 'n-pastel', 'n-helado', 'n-chocolate', 'n-mantequilla', 'n-aceite',
+  'n-galleta', 'n-jamon', 'n-tortilla', 'n-te', 'n-refresco',
 ]
 
 /** Глаголы, чьи грубые objClasses порождают абсурд — с точным списком */
@@ -273,10 +328,9 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
 
   // ---------- иметь/хотеть/нуждаться/ждать/искать ----------
   'v-tener': { classes: [], nouns: TENER_NOUN_IDS },
-  'v-querer': { classes: ['thing', 'food', 'drink'], nouns: ['n-tiempo', 'n-dinero'] },
   'v-necesitar': { classes: ['thing'], nouns: ['n-tiempo', 'n-dinero', 'n-trabajo', 'n-respuesta'] },
   'v-esperar': { classes: [], nouns: ['n-respuesta'] }, // лица — в шаблоне с личным «a»
-  'v-buscar': { classes: [], nouns: ['n-telefono', 'n-computadora', 'n-llave', 'n-libro', 'n-carro', 'n-bolsa', 'n-ropa', 'n-camisa', 'n-zapato', 'n-reloj', 'n-pluma', 'n-lapiz', 'n-dinero', 'n-trabajo', 'n-casa'] },
+  'v-buscar': { classes: [], nouns: ['n-telefono', 'n-computadora', 'n-llave', 'n-libro', 'n-carro', 'n-bolsa', 'n-ropa', 'n-camisa', 'n-zapato', 'n-reloj', 'n-pluma', 'n-lapiz', 'n-dinero', 'n-trabajo', 'n-casa', 'n-perro', 'n-gato', 'n-mapa', 'n-maleta', 'n-pasaporte'] },
 
   // ---------- давать/делать/платить/класть: «даю стол», «плачу деньги» — нет ----------
   'v-dar': { classes: [], nouns: ['n-regalo', 'n-libro', 'n-foto', 'n-carta', 'n-papel', 'n-lapiz', 'n-pluma', 'n-llave', 'n-bolsa', 'n-dinero', 'n-telefono', 'n-computadora', 'n-ropa', 'n-camisa', 'n-zapato', 'n-reloj', 'n-palabra', ...FOOD_DRINK] },
@@ -297,6 +351,20 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
   'v-terminar': { classes: [], nouns: ['n-libro', 'n-trabajo', 'n-historia', 'n-pelicula'] },
   'v-estudiar': { classes: ['language'], nouns: ['n-palabra', 'n-historia'] },
   'v-aprender': { classes: ['language'], nouns: ['n-palabra', 'n-historia'] },
+
+  // ---------- расширение A1–A2 (глаголы IV–V, уроки 63–64) ----------
+  'v-escuchar': { classes: [], nouns: ['n-musica', 'n-cancion', 'n-radio', 'n-palabra', 'n-historia', 'n-concierto', 'n-piano', 'n-guitarra'] },
+  'v-preguntar': { classes: [], nouns: ['n-pregunta', 'n-palabra'] },
+  'v-responder': { classes: [], nouns: ['n-pregunta', 'n-palabra', 'n-respuesta'] },
+  'v-manejar': { classes: [], nouns: ['n-carro', 'n-moto', 'n-bicicleta', 'n-camion', 'n-taxi'] },
+  'v-gastar': { classes: [], nouns: ['n-dinero', 'n-tiempo', 'n-sueldo'] },
+  'v-tomar': { classes: ['food', 'drink'], nouns: ['n-medicina', 'n-pastilla', 'n-foto'] },
+  'v-olvidar': { classes: ['abstract'], nouns: ['n-nombre', 'n-libro', 'n-llave', 'n-telefono', 'n-palabra', 'n-cumpleanos', 'n-cita'] },
+  'v-ensenar': { classes: ['language'], nouns: ['n-palabra', 'n-espanol', 'n-ruso', 'n-ingles', 'n-historia'] },
+  'v-ofrecer': { classes: ['food', 'drink'], nouns: ['n-ayuda', 'n-trabajo', 'n-regalo', 'n-dinero'] },
+  'v-cambiar': { classes: [], nouns: ['n-dinero', 'n-ropa', 'n-camisa', 'n-zapato', 'n-bolsa', 'n-telefono', 'n-idea'] },
+  // querer: + животные — «Quiero un perro» (данные objClasses не включают animal)
+  'v-querer': { classes: ['thing', 'food', 'drink'], nouns: ['n-tiempo', 'n-dinero', 'n-perro', 'n-gato', 'n-pajaro', 'n-caballo', 'n-tortuga', 'n-conejo'] },
 }
 
 /** Существительные, допустимые в роли дополнения глагола */

@@ -206,7 +206,7 @@ export const NOUNS: Word[] = withRuMeta([
   n('n-queso', 'queso', 'm', 'quesos', ['сыр'], 10, 'food'),
   n('n-huevo', 'huevo', 'm', 'huevos', ['яйцо'], 10, 'food'),
   n('n-carne', 'carne', 'f', 'carnes', ['мясо'], 10, 'food'),
-  n('n-pollo', 'pollo', 'm', 'pollos', ['курица', 'курятина'], 10, 'food'),
+  n('n-pollo', 'pollo', 'm', 'pollos', ['курица (мясо)', 'курятина'], 10, 'food'),
   n('n-pescado', 'pescado', 'm', 'pescados', ['рыба (блюдо)'], 10, 'food'),
   n('n-arroz', 'arroz', 'm', 'arroces', ['рис'], 10, 'food'),
   n('n-fruta', 'fruta', 'f', 'frutas', ['фрукт', 'фрукты'], 10, 'food'),

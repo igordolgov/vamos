@@ -62,7 +62,7 @@ describe('Статистика', () => {
     expect(verbs.total).toBeGreaterThan(40)
     const byLessons = progressByLessons(p)
     expect(byLessons.length).toBe(39) // 38 уроков + урок 39 «В кафе и магазине»
-    expect(byLessons[0].total).toBe(12) // местоимения + ser/estar/no
+    expect(byLessons[0].total).toBe(17) // местоимения + ser/estar/no + приветствия (cstr урок 1)
   })
 
   it('phraseStats кешируется', () => {

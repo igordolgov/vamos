@@ -206,7 +206,7 @@ export const VERBS: Word[] = [
     ruPast: ruPast('посмотрел', 'посмотрела', 'посмотрели'),
     ruFut: ['посмотрю', 'посмотришь', 'посмотрит', 'посмотрим', 'посмотрите', 'посмотрят'],
     transitive: true,
-    objClasses: ['thing'],
+    objClasses: ['thing', 'animal'],
     ruInf: 'видеть',
     ruForms: ['вижу', 'видишь', 'видит', 'видим', 'видите', 'видят'],
   }),

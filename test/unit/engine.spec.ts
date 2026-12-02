@@ -400,12 +400,18 @@ describe('Артикли: правила употребления', () => {
         expect(es.toLowerCase(), `${id}: ${es} — ${ru}`).not.toMatch(/no (tengo|tienes|tiene|tenemos|tienen) (el|la|los|las|mucho|mucha|poco|poca)\b/)
       }
     }
-    // «La hija no tiene tiempo» существует (дочь = подлежащее-существительное)
+    // «La hija no tiene tiempo» существует (дочь = подлежащее-существительное).
+    // После расширения словаря дерево шаблона выросло до ~47M листьев —
+    // обход с фильтром (не собираем все рендеры — только «la hija»)
     const tpl = TEMPLATES.find((x) => x.id === 't-noun-v-do')!
-    const esAll: string[] = []
-    walkFills(tpl, ALL, (fill, kind) => esAll.push(tpl.render(fill, kind)), { maxLeaves: 3_000_000 })
-    expect(esAll.some((es) => /la hija no tiene tiempo/i.test(es))).toBe(true)
-  }, 180_000)
+    const hijaEs: string[] = []
+    walkFills(tpl, ALL, (fill, kind) => {
+      const es = tpl.render(fill, kind)
+      if (/la hija/i.test(es)) hijaEs.push(es)
+    }, { maxLeaves: 60_000_000 })
+    expect(hijaEs.length).toBeGreaterThan(0)
+    expect(hijaEs.some((es) => /la hija no tiene tiempo/i.test(es))).toBe(true)
+  }, 590_000)
 
   it('предлоги: голая форма только у sin/casa и «sobre + тема»', () => {
     const t = TEMPLATES.find((x) => x.id === 't-pron-v-prep-np')!

@@ -166,6 +166,9 @@ export const PHRASE_GROUPS = [
   'возвратные глаголы',
   'imperfecto',
   'будущее время',
+  // A2 волна 3 (расширение словаря)
+  'приветствия и вежливость',
+  'страны',
 ] as const
 
 export type PhraseGroup = (typeof PHRASE_GROUPS)[number]

@@ -267,6 +267,96 @@ export const LESSON_THEORY: Record<number, LessonTheory> = {
     'Неправильные основы: tendré, haré, saldré, diré — окончания те же.',
     'Разговорный вариант: ir a + инфинитив: Voy a trabajar = Я буду работать.',
   ] },
+
+  // ============================================================
+  // A2, волна 3 (51–67): расширение словаря. Грамматика уже
+  // изучена — пункты про употребление новых слов во фразах.
+  // ============================================================
+  51: { points: [
+    'Семья II: abuelo/abuela (дедушка/бабушка), tío/tía (дядя/тётя), primo/prima (двоюродные), nieto/nieta (внуки), sobrino (племянник).',
+    'novio/novia — парень/девушка; esposo/esposa — супруг/супруга; marido — муж.',
+    'Как и с близкими, с семьёй II un/una не ставится: mi tío, «un abuelo» — не говорят.',
+  ] },
+  52: { points: [
+    'Животные с артиклем: el perro (собака), la vaca (корова). pez — живая рыба, pescado — рыба на столе.',
+    'Tengo un perro — У меня есть собака; Veo un gato — Я вижу кота.',
+    'Цвета с животными: el gato negro — чёрный кот; la oveja blanca — белая овца.',
+  ] },
+  53: { points: [
+    'Voy a la montaña — Я иду в горы; Voy al mar — Я еду к морю (a + el = al).',
+    'Природа: el árbol (дерево), la flor (цветок), el bosque (лес), la estrella (звезда).',
+    'По-русски направления различаются: в лес, в горах, на реке, к морю — форма зависит от слова.',
+  ] },
+  54: { points: [
+    'Фрукты и овощи: la naranja (апельсин), el limón (лимон), la papa (картошка), la cebolla (лук).',
+    'Приёмы пищи: el desayuno (завтрак), el almuerzo (обед), la cena (ужин). Como la ensalada — Я ем салат.',
+    'té — чай, refresco — газировка. Quiero un té, por favor — Я хочу чай, пожалуйста.',
+  ] },
+  55: { points: [
+    'Посуда: el plato (тарелка), el vaso (стакан), la taza (чашка), el tenedor (вилка), la cuchara (ложка).',
+    'Техника: la nevera (холодильник), el horno (духовка). El plato está sucio — Тарелка грязная.',
+    'Дом: la sala (зал), el jardín (сад), la pared (стена), el suelo (пол), la escalera (лестница).',
+  ] },
+  56: { points: [
+    'Направления: a la derecha (направо), a la izquierda (налево), todo recto (прямо).',
+    'Gire a la derecha y siga todo recto — Поверните направо и идите прямо.',
+    'Учреждения: el museo (музей), la biblioteca (библиотека), el correo (почта), el cine (кинотеатр), la plaza (площадь).',
+  ] },
+  57: { points: [
+    'Профессии II: el cocinero (повар), el camarero (официант), el abogado (юрист), el enfermero/la enfermera (медбрат/медсестра).',
+    'Soy cocinero — Я повар (без артикля после ser). El jefe trabaja aquí — Начальник работает здесь.',
+    'vendedor — продавец, conductor — водитель, dueño — владелец, empleado — сотрудник.',
+  ] },
+  58: { points: [
+    'Тело II: la boca (рот), la nariz (нос), el pelo (волосы), la cara (лицо), el dedo (палец), el cuello (шея).',
+    'Tengo tos — У меня кашель; Tengo gripe — У меня грипп (как «Tengo fiebre» — без артикля).',
+    'pastilla — таблетка, receta — рецепт, cita — запись: Hacer una cita — Записаться к врачу.',
+  ] },
+  59: { points: [
+    'taxi и metro — с артиклем: el taxi, el metro. Voy en taxi — Я еду на такси.',
+    'В поездке: la maleta (чемодан), el mapa (карта), el pasaporte (паспорт), el vuelo (рейс).',
+    '¿Dónde está mi maleta? — Где мой чемодан? Mi vuelo sale a las ocho — Мой рейс в восемь.',
+  ] },
+  60: { points: [
+    'Одежда II: la falda (юбка), la blusa (блузка), el suéter (свитер), los calcetines (носки), el cinturón (ремень).',
+    'lentes — очки (только мн.ч., как по-русски): Mis lentes son nuevos — Мои очки новые.',
+    'Talla уже есть из урока 46: ¿Tiene la falda en talla grande? — Есть юбка большого размера?',
+  ] },
+  61: { points: [
+    'Me gusta el fútbol — Мне нравится футбол (gustar + el/la + вещь).',
+    'Досуг: el partido (матч), el concierto (концерт), la fiesta (вечеринка), el paseo (прогулка).',
+    'las vacaciones — каникулы/отпуск (только мн.ч.): Voy de vacaciones — Я еду в отпуск.',
+  ] },
+  62: { points: [
+    'Характер с ser: Es simpático — Он приятный; Es serio — Он серьёзный.',
+    'Состояния с estar: Está enojado — Он злится; Está nervioso — Он нервничает.',
+    'listo двусмысленно: Es listo — Он умный (ser), Está listo — Он готов (estar).',
+  ] },
+  63: { points: [
+    'Escucho música — Я слушаю музыку; Miro la televisión — Я смотрю телевизор.',
+    'manejar — водить (Латинская Америка): Manejo el carro — Я вожу машину.',
+    'tomar — широкий глагол: tomar café (пить), tomar medicina (принимать), tomar una foto (сделать фото).',
+  ] },
+  64: { points: [
+    'Olvidé la llave — Я забыл ключ (indefinido). Enseño español — Я учу испанскому.',
+    'reír — смеяться (río, ríes, ríe), sonreír — улыбаться (sonrío).',
+    'Dibujo un perro — Я рисую собаку; Pinto la puerta — Я крашу дверь.',
+  ] },
+  65: { points: [
+    'Школа: el cuaderno (тетрадь), la mochila (рюкзак), el examen (экзамен), la universidad (университет).',
+    'Работа: la empresa (фирма), el sueldo (зарплата), el jefe (начальник), el colega (коллега).',
+    'Связь: el mensaje (сообщение), internet (без артикля), la página (страница).',
+  ] },
+  66: { points: [
+    'Порядковые: primero → primer перед сущ. м.р.: el primer día — первый день; tercero → tercer.',
+    'Время II: el mediodía (полдень), la madrugada (раннее утро), el fin (конец), el principio (начало).',
+    'al principio — в начале, al final — в конце.',
+  ] },
+  67: { points: [
+    'Soy de México — Я из Мексики; ¿De dónde eres? — Откуда ты?',
+    'Национальность — существительное без артикля: Soy cubano — Я кубинец; Es colombiana — Она колумбийка.',
+    'Voy a México, Voy a Cuba — в страны едет без артикля (но: Voy a Estados Unidos).',
+  ] },
 }
 
 /** Все номера уроков с теорией */

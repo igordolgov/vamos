@@ -106,15 +106,37 @@ export const WEATHER_NOUN_IDS: ReadonlySet<string> = new Set([
  *  menú — в заказе «Quiero un menú», «¿Tiene menú?» */
 export const SCENARIO_NOUN_IDS: ReadonlySet<string> = new Set(['n-cuenta', 'n-menu'])
 
+/** Страны (урок 67): в общие пулы не попадают («Hay una México» — нет);
+ *  живут в шаблоне «Soy de México» / «Voy a México» */
+export const COUNTRY_NOUN_IDS: ReadonlySet<string> = new Set([
+  'n-mexico', 'n-espana', 'n-estados-unidos', 'n-colombia', 'n-argentina',
+  'n-cuba', 'n-peru', 'n-chile',
+])
+
+/** Массовые/несчётные: «Hay un fútbol», «Veo un internet» — не говорят;
+ *  живут в слове-карточке и в шаблоне «Me gusta el fútbol» */
+export const MASS_NOUN_IDS: ReadonlySet<string> = new Set(['n-futbol', 'n-deporte', 'n-internet'])
+
+/** Страны для шаблонов «Soy de México» / «Voy a España» (урок 67) */
+export const COUNTRIES: Word[] = [...COUNTRY_NOUN_IDS].map(getWord)
+
+/** Спорт и досуг для «Me gusta el fútbol» (урок 61) — существительные,
+ *  естественные с gustar; fútbol/deporte живут ТОЛЬКО здесь */
+export const SPORT_HOBBY_NOUNS: Word[] = [
+  'n-futbol', 'n-deporte', 'n-partido', 'n-concierto', 'n-fiesta', 'n-baile',
+  'n-paseo', 'n-musica', 'n-pelicula', 'n-cine', 'n-teatro', 'n-libro',
+].map(getWord)
+
 /** Исключить слова погоды и сценарных уроков из общего пула (как календарные) */
 function notSpecialNoun(w: Word): boolean {
   return !CALENDAR_NOUN_IDS.has(w.id) && !WEATHER_NOUN_IDS.has(w.id) && !SCENARIO_NOUN_IDS.has(w.id)
+    && !COUNTRY_NOUN_IDS.has(w.id) && !MASS_NOUN_IDS.has(w.id)
 }
 
 /** Абстрактные состояния здоровья (A2, урок 44): «Hay fiebre»,
  *  «Necesito dolor», «Veo la fiebre» — не генерируем; живут только
  *  в «Tengo fiebre» (GENERIC + TENER_NOUN_IDS) и слове-карточке */
-const HEALTH_ABSTRACT_IDS: ReadonlySet<string> = new Set(['n-fiebre', 'n-dolor'])
+const HEALTH_ABSTRACT_IDS: ReadonlySet<string> = new Set(['n-fiebre', 'n-dolor', 'n-resfriado', 'n-tos', 'n-gripe'])
 
 /** Общие существительные (без календарных, погодных и сценарных): для шаблонов предметов и дополнений */
 export const GENERIC_NOUNS: Word[] = ALL_WORDS.filter((w) => w.pos === 'noun' && notSpecialNoun(w))
@@ -129,6 +151,9 @@ export const PERSON_NOUNS: Word[] = ALL_WORDS.filter((w) => w.nounClass === 'per
  *  (подсказки артикля в промпте нет), поэтому un/una в tener остаётся */
 export const RELATIVE_NOUN_IDS: ReadonlySet<string> = new Set([
   'n-padre', 'n-madre', 'n-hijo', 'n-hija', 'n-hermano', 'n-hermana', 'n-familia',
+  // семья II (урок 51): родные — «(какой-то) дедушка» — не говорят
+  'n-abuelo', 'n-abuela', 'n-tio', 'n-tia', 'n-primo', 'n-prima', 'n-esposo', 'n-esposa',
+  'n-marido', 'n-nieto', 'n-nieta', 'n-sobrino', 'n-bebe',
 ])
 
 /** Фильтр определителей для юнитов с людьми: у родных нет un/una/unos/unas.
@@ -143,6 +168,10 @@ export function detNoIndefForRelatives(d: Word, noun?: Word): boolean {
 export const GENDERED_PERSON_IDS: ReadonlySet<string> = new Set([
   'n-padre', 'n-madre', 'n-hijo', 'n-hija', 'n-hermano', 'n-hermana', 'n-familia',
   'n-amigo', 'n-amiga', 'n-nino', 'n-nina', 'n-hombre', 'n-mujer', 'n-senor',
+  // семья II и национальности: «Муж — женщина» — тавтология/бессмыслица
+  'n-abuelo', 'n-abuela', 'n-tio', 'n-tia', 'n-primo', 'n-prima', 'n-esposo', 'n-esposa',
+  'n-marido', 'n-novio', 'n-novia', 'n-nieto', 'n-nieta', 'n-sobrino', 'n-bebe',
+  'n-mexicano', 'n-colombiano', 'n-argentino', 'n-cubano', 'n-peruano', 'n-americano',
 ])
 /** Люди для сер-профессий: без собирательных — «Она — семья», «Сестра — семья»
  *  не генерируем (familia — не профессия и не качество, жалоба пользователя) */
@@ -3971,6 +4000,178 @@ export const TEMPLATES: Template[] = [
       return capitalize(`${ruPron(p)} ${verb} кого-то`)
     },
   },
+  {
+    id: 't-saludo',
+    lesson: 1,
+    group: 'приветствия и вежливость',
+    requires: ['cstr-hola'],
+    units: [
+      {
+        kind: 'free',
+        role: 'sal',
+        words: ['cstr-hola', 'cstr-buenos-dias', 'cstr-buenas-tardes', 'cstr-buenas-noches', 'cstr-adios', 'cstr-hasta-luego'].map(getWord),
+      },
+    ],
+    variants: ['aff'],
+    render: (fill) => {
+      const sal = fill.sal as Word
+      return sal.construction?.fixedEs ?? sal.es
+    },
+    ru: (fill) => {
+      const sal = fill.sal as Word
+      return sal.construction?.fixedRu ?? sal.ru[0] ?? sal.es
+    },
+  },
+  {
+    id: 't-cortesia',
+    lesson: 3,
+    group: 'приветствия и вежливость',
+    requires: ['cstr-gracias'],
+    units: [
+      {
+        kind: 'free',
+        role: 'sal',
+        words: ['cstr-gracias', 'cstr-por-favor', 'cstr-perdon', 'cstr-disculpe', 'cstr-de-nada', 'cstr-lo-siento', 'cstr-mucho-gusto', 'cstr-salud'].map(getWord),
+      },
+    ],
+    variants: ['aff'],
+    render: (fill) => {
+      const sal = fill.sal as Word
+      return sal.construction?.fixedEs ?? sal.es
+    },
+    ru: (fill) => {
+      const sal = fill.sal as Word
+      return sal.construction?.fixedRu ?? sal.ru[0] ?? sal.es
+    },
+  },
+  {
+    id: 't-hola-que-tal',
+    // урок 3: в фразе есть «qué tal» — гейт по qw-que (урок 3),
+    // иначе «qué» появляется раньше, чем вопросительные изучены
+    lesson: 3,
+    group: 'приветствия и вежливость',
+    requires: ['cstr-hola', 'qw-que'],
+    units: [],
+    variants: ['aff'],
+    render: () => 'Hola, ¿qué tal?',
+    ru: () => 'Привет, как дела?',
+  },
+  {
+    id: 't-bien-gracias',
+    lesson: 3,
+    group: 'приветствия и вежливость',
+    requires: ['cstr-gracias'],
+    units: [],
+    variants: ['aff'],
+    render: () => 'Bien, gracias',
+    ru: () => 'Хорошо, спасибо',
+  },
+  {
+    id: 't-mucho-gusto-preg',
+    lesson: 3,
+    group: 'приветствия и вежливость',
+    requires: ['cstr-mucho-gusto'],
+    units: [],
+    variants: ['qw'],
+    render: () => 'Mucho gusto, ¿cómo te llamas?',
+    ru: () => 'Очень приятно, как тебя зовут?',
+  },
+
+  // ==========================================================
+  // СТРАНЫ (урок 67): ¿De dónde eres? — Soy de México,
+  // ¿Vas a España? —prepare поездки
+  // ==========================================================
+  {
+    id: 't-pais-de',
+    lesson: 67,
+    group: 'страны',
+    requires: ['v-ser', 'prep-de'],
+    units: [
+      { kind: 'free', role: 'pais', words: COUNTRIES },
+    ],
+    variants: ['yesno', 'qw'],
+    render: (fill, kind) => {
+      const pais = fill.pais as Word
+      if (kind === 'qw') return '¿De dónde eres?'
+      return `¿Eres de ${pais.es}?`
+    },
+    ru: (fill, kind) => {
+      const pais = fill.pais as Word
+      if (kind === 'qw') return 'Откуда ты?'
+      return `Ты из ${ruGenCountry(pais)}?`
+    },
+  },
+  {
+    id: 't-pais-ser-de',
+    lesson: 67,
+    group: 'страны',
+    requires: ['v-ser', 'prep-de'],
+    units: [
+      { kind: 'free', role: 'pais', words: COUNTRIES },
+    ],
+    variants: ['aff'],
+    render: (fill) => {
+      const pais = fill.pais as Word
+      return `Soy de ${pais.es}`
+    },
+    ru: (fill) => {
+      const pais = fill.pais as Word
+      return `Я из ${ruGenCountry(pais)}`
+    },
+  },
+  {
+    id: 't-pais-ir',
+    lesson: 67,
+    group: 'страны',
+    requires: ['v-ir'],
+    units: [
+      { kind: 'free', role: 'pais', words: COUNTRIES },
+    ],
+    variants: ['aff'],
+    render: (fill) => {
+      const pais = fill.pais as Word
+      return `Voy a ${pais.es}`
+    },
+    ru: (fill) => {
+      const pais = fill.pais as Word
+      return `Я еду ${pais.ruCases?.a ?? `в ${pais.ru[0] ?? pais.es}`}`
+    },
+  },
+
+  // ==========================================================
+  // СПОРТ И ДОСУГ (урок 61): Me gusta el fútbol, Vamos al cine
+  // (массовые слова — fútbol/deporte — только здесь и в слове)
+  // ==========================================================
+  {
+    id: 't-gusta-deporte',
+    lesson: 61,
+    group: 'gustar',
+    requires: ['v-gustar'],
+    units: [
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: SPORT_HOBBY_NOUNS,
+        number: 'sg',
+        detSet: 'subject',
+        bareAuto: false,
+        withAdj: false,
+      },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const np = npEs(fill, 'o')
+      const no = kind === 'neg' ? ' no' : ''
+      if (kind === 'yesno') return `¿Te gusta ${np}?`
+      return capitalize(`Me gusta${no} ${np}`)
+    },
+    ru: (fill, kind) => {
+      const noun = fill['o#noun'] as Word
+      const name = noun.ru[0] ?? noun.es
+      if (kind === 'yesno') return `Тебе нравится ${name.toLowerCase()}?`
+      return kind === 'neg' ? `Мне не нравится ${name.toLowerCase()}` : `Мне нравится ${name.toLowerCase()}`
+    },
+  },
 ]
 
 /**
@@ -4119,6 +4320,7 @@ function dayTemplate(id: string, art: 'el' | 'los'): Template {
   }
 }
 
+
 /** Русское будущее время: буду/будешь/будет/будем/будете/будут.
  *  «он» (p-el) — тоже ЕДИНСТВЕННОЕ число («он будет жить»):
  *  раньше он попадал в общий «будут» — «он будут жить» (ошибка). */
@@ -4130,6 +4332,13 @@ function ruFuture(pron: Word): string {
   if (id === 'p-nosotros') return 'будем'
   if (id === 'p-el' || id === 'p-ella') return 'будет'
   return 'будут'
+}
+
+/** Родительный падеж страны для «из Мексики», «из США» */
+function ruGenCountry(pais: Word): string {
+  const de = pais.ruCases?.de
+  if (de) return de.replace(/^из\s+/, '')
+  return pais.ru[0] ?? pais.es
 }
 
 // Экспорт для тестов и страниц

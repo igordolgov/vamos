@@ -11,12 +11,13 @@ import { WORD_TIPS, PHRASE_TIPS } from '../../shared/data/word-tips'
 import { allTemplates, BARE_VERBS, SUBJECT_PRONOUNS } from '../../shared/phrases/templates'
 import { countTemplate, enumerateTemplate } from '../../shared/phrases/engine'
 import type { PartOfSpeech } from '../../shared/types'
+import { COUNTRY_NOUN_IDS } from '../../shared/phrases/templates'
 
 describe('Словарь', () => {
-  it('содержит ~452 слова (39 уроков A1 + 8 уроков A2)', () => {
+  it('содержит ~729 слов (39 уроков A1 + волны A2 40–67)', () => {
     expect(WORD_COUNT).toBe(ALL_WORDS.length)
-    expect(WORD_COUNT).toBeGreaterThanOrEqual(430)
-    expect(WORD_COUNT).toBeLessThanOrEqual(470)
+    expect(WORD_COUNT).toBeGreaterThanOrEqual(700)
+    expect(WORD_COUNT).toBeLessThanOrEqual(760)
   })
 
   it('идентификаторы уникальны', () => {
@@ -45,7 +46,7 @@ describe('Словарь', () => {
   it('существительные: род, мн.ч., класс', () => {
     for (const w of ALL_WORDS.filter((w) => w.pos === 'noun')) {
       expect(['m', 'f'], w.id).toContain(w.gender)
-      expect(w.nounPlural, w.id).toBeTruthy()
+      expect(w.nounPlural || COUNTRY_NOUN_IDS.has(w.id), w.id).toBeTruthy()
       expect(w.nounClass, w.id).toBeTruthy()
     }
   })
@@ -182,7 +183,14 @@ describe('Фразы после ранних уроков (1 и 4)', () => {
     // прилагательные/артикли из более поздних уроков. Регрессия: только новый
     // шаблон даёт фразы, остальные пока недоступны — как и было
     const withPhrases = allTemplates().filter((t) => countTemplate(t, known) > 0)
-    expect(withPhrases.map((t) => t.id)).toEqual(['t-pron-v-bare'])
+    expect(withPhrases.map((t) => t.id)).toEqual([
+      't-pron-v-bare',
+      // приветствия и вежливость — с расширением словаря
+      // («Hola, ¿qué tal?» гейтится по qw-que — после уроков 1 и 4 ещё нет)
+      't-saludo',
+      't-cortesia',
+      't-bien-gracias',
+    ])
   })
 
   it('шаблон собирается из местоимений и глаголов уроков 1+4', () => {

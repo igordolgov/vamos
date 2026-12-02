@@ -372,7 +372,7 @@ describe('A2: большие числа и цены (урок 47)', () => {
 })
 
 describe('A2: уровень и гейтинг', () => {
-  it('уроки 1–39 — A1, 40–50 — A2 (волна 2: 48–50)', () => {
+  it('уроки 1–39 — A1, 40–67 — A2 (волны 2–3)', () => {
     expect(lessonLevel(1)).toBe('a1')
     expect(lessonLevel(39)).toBe('a1')
     expect(lessonLevel(40)).toBe('a2')
@@ -381,9 +381,9 @@ describe('A2: уровень и гейтинг', () => {
     expect(lessonLevel(50)).toBe('a2')
     expect(A1_LAST_LESSON).toBe(39)
     expect(lessonsOfLevel('a1').length).toBe(39)
-    expect(lessonsOfLevel('a2').length).toBe(11)
+    expect(lessonsOfLevel('a2').length).toBe(28)
     expect(levelMaxLesson('a1')).toBe(39)
-    expect(levelMaxLesson('a2')).toBe(50)
+    expect(levelMaxLesson('a2')).toBe(67)
   })
   it('шаблоны прошедшего не активны на словаре A1 (гейт adv-anoche)', () => {
     // все слова A1 включая «ayer» (урок 19) — шаблон всё равно заперт
@@ -427,7 +427,7 @@ describe('A2: уровень и гейтинг', () => {
     const lessons = progressByLessons(p, 'a1')
     expect(lessons.length).toBe(39)
     expect(lessons.find((l) => l.number === 40)).toBeUndefined()
-    expect(progressByLessons(p, 'a2').length).toBe(11)
+    expect(progressByLessons(p, 'a2').length).toBe(28)
   })
 })
 

@@ -84,6 +84,29 @@ export const LESSONS: Lesson[] = [
   { number: 48, titleRu: 'Мой день: возвратные глаголы', titleEs: 'Mi día: verbos reflexivos', hintRu: 'Me levanto a las siete — Я встаю в семь; Me ducho por la mañana; ¿A qué hora te acuestas?' },
   { number: 49, titleRu: 'Прошедшее: привычное (imperfecto)', titleEs: 'Pasado: imperfecto', hintRu: 'Antes yo trabajaba — Раньше я работал; Normalmente dormía bien — Обычно я спал хорошо; «вчера» — trabajé, «раньше» — trabajaba' },
   { number: 50, titleRu: 'Будущее (futuro simple)', titleEs: 'Futuro simple', hintRu: 'Mañana yo trabajaré — Завтра я буду работать; неправильные основы: tendré, haré, saldré, diré' },
+
+  // =========================================================
+  // УРОВЕНЬ A2, ВОЛНА 3 (51–67): расширение словаря до полного
+  // покрытия A1–A2. Грамматика уже изучена — новая лексика сразу
+  // работает во всех шаблонах и временах.
+  // =========================================================
+  { number: 51, titleRu: 'Семья II', titleEs: 'La familia II', hintRu: 'abuelo, tío, primo, novio — вся семья: Tengo un nieto — У меня есть внук' },
+  { number: 52, titleRu: 'Животные', titleEs: 'Los animales', hintRu: 'perro, gato, caballo — Tengo un perro — У меня есть собака' },
+  { number: 53, titleRu: 'Природа', titleEs: 'La naturaleza', hintRu: 'mar, montaña, árbol — Voy al mar — Я еду к морю' },
+  { number: 54, titleRu: 'Еда и напитки II', titleEs: 'La comida II', hintRu: 'naranja, sopa, pastel — Me gusta el helado — Мне нравится мороженое' },
+  { number: 55, titleRu: 'Дом и кухня', titleEs: 'La casa y la cocina', hintRu: 'nevera, plato, tenedor — La cocina está limpia — Кухня чистая' },
+  { number: 56, titleRu: 'Город II и направления', titleEs: 'La ciudad II y direcciones', hintRu: 'museo, derecha, recto — Siga todo recto — Идите прямо' },
+  { number: 57, titleRu: 'Профессии II', titleEs: 'Las profesiones II', hintRu: 'cocinero, abogado, jefe — El jefe trabaja mucho — Начальник много работает' },
+  { number: 58, titleRu: 'Тело II и здоровье II', titleEs: 'El cuerpo II y la salud II', hintRu: 'boca, dedo, gripe — Tengo tos — У меня кашель' },
+  { number: 59, titleRu: 'Транспорт II и поездки', titleEs: 'Transporte II y viajes', hintRu: 'taxi, maleta, pasaporte — ¿Dónde está mi maleta? — Где мой чемодан?' },
+  { number: 60, titleRu: 'Одежда II', titleEs: 'La ropa II', hintRu: 'falda, calcetín, bufanda — Los calcetines son nuevos — Носки новые' },
+  { number: 61, titleRu: 'Спорт и отдых', titleEs: 'Deporte y ocio', hintRu: 'fútbol, fiesta, guitarra — Me gusta el fútbol — Мне нравится футбол' },
+  { number: 62, titleRu: 'Эмоции и характер', titleEs: 'Emociones y carácter', hintRu: 'enojado, simpático, listo — Está enojado — Он злится' },
+  { number: 63, titleRu: 'Глаголы IV', titleEs: 'Verbos IV', hintRu: 'escuchar, mirar, manejar, tomar — Escucho música — Я слушаю музыку' },
+  { number: 64, titleRu: 'Глаголы V', titleEs: 'Verbos V', hintRu: 'olvidar, enseñar, dibujar — Reír — смеяться: ¡Qué rico, me río!' },
+  { number: 65, titleRu: 'Школа, работа и связь', titleEs: 'Escuela, trabajo y conexión', hintRu: 'examen, empresa, mensaje — Escribo un mensaje — Я пишу сообщение' },
+  { number: 66, titleRu: 'Порядковые и время II', titleEs: 'Ordinales y tiempo II', hintRu: 'primero, mediodía, madrugada — El primer día — первый день' },
+  { number: 67, titleRu: 'Страны и национальности', titleEs: 'Países y nacionalidades', hintRu: 'México, español, cubano — Soy de México — Я из Мексики' },
 ]
 
 /** Метаданные урока по номеру */

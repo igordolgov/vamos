@@ -13,19 +13,23 @@
 
 /** Слова каждого урока, в порядке изучения (индекс + 1 = номер урока) */
 export const LESSON_WORDS: string[][] = [
-  // 1. Местоимения + ser/estar: кто делает и «быть»
+  // 1. Местоимения + ser/estar: кто делает и «быть» + первые
+  // приветствия — с них начинается реальный разговор
   [
     'p-yo', 'p-tu', 'p-usted', 'p-el', 'p-ella', 'p-nosotros', 'p-ustedes', 'p-ellos', 'p-ellas',
     'v-ser', 'v-estar', 'adv-no',
+    'cstr-hola', 'cstr-buenos-dias', 'cstr-gracias', 'cstr-por-favor', 'cstr-adios',
   ],
   // 2. Артикли и количество
   [
     'd-el', 'd-la', 'd-los', 'd-las', 'd-un', 'd-una', 'd-unos', 'd-unas', 'd-mucho', 'd-poco',
   ],
-  // 3. Первые вопросы + оценки: ¿Qué es? ¿Dónde está? — Muy bien
+  // 3. Первые вопросы + оценки + вежливость: ¿Qué es? ¿Dónde está? — Muy bien
   [
     'qw-que', 'qw-quien', 'qw-donde', 'qw-como', 'qw-cuando', 'qw-por-que',
     'adv-muy', 'adv-tambien', 'adv-bien', 'adv-mal',
+    'cstr-buenas-tardes', 'cstr-buenas-noches', 'cstr-hasta-luego', 'cstr-perdon',
+    'cstr-disculpe', 'cstr-de-nada', 'cstr-lo-siento', 'cstr-mucho-gusto', 'cstr-salud',
   ],
   // 4. Базовые глаголы
   [
@@ -104,6 +108,7 @@ export const LESSON_WORDS: string[][] = [
   // 20. Цвета и вкусы
   [
     'a-blanco', 'a-negro', 'a-rojo', 'a-verde', 'a-azul', 'a-amarillo',
+    'a-gris', 'a-marron', 'a-rosa', 'a-morado',
     'a-rico', 'a-pobre', 'a-famoso', 'a-dulce', 'a-delicioso',
   ],
   // 21. Еда и напитки I
@@ -279,5 +284,107 @@ export const LESSON_WORDS: string[][] = [
   // правильные comeré/vivirás — Mañana yo trabajaré, Esta noche comeré pizza
   [
     'adv-esta-noche', 'adv-pronto',
+  ],
+
+  // ============================================================
+  // УРОВЕНЬ A2, ВОЛНА 3 (уроки 51–67): расширение словаря до
+  // полного покрытия A1–A2. Грамматика уже изучена (уроки 40–50) —
+  // новая лексика сразу работает во всех временах и шаблонах.
+  // ============================================================
+
+  // 51. Семья II: бабушка и дедушка, дяди и тёти, парень/жених
+  [
+    'n-abuelo', 'n-abuela', 'n-tio', 'n-tia', 'n-primo', 'n-prima', 'n-esposo', 'n-esposa',
+    'n-marido', 'n-novio', 'n-novia', 'n-nieto', 'n-nieta', 'n-sobrino', 'n-sobrina', 'n-gente', 'n-pareja', 'n-bebe',
+  ],
+  // 52. Животные: домашние и дикие — Tengo un perro, Veo un gato
+  [
+    'n-perro', 'n-gato', 'n-pajaro', 'n-caballo', 'n-vaca', 'n-cerdo', 'n-oveja', 'n-pez',
+    'n-oso', 'n-leon', 'n-raton', 'n-tortuga', 'n-gallina', 'n-mono', 'n-conejo', 'n-serpiente', 'n-lobo',
+  ],
+  // 53. Природа: Voy al mar, Está en el bosque
+  [
+    'n-arbol', 'n-flor', 'n-mar', 'n-montana', 'n-rio', 'n-lago', 'n-bosque',
+    'n-cielo', 'n-luna', 'n-estrella', 'n-campo', 'n-planta', 'n-isla',
+  ],
+  // 54. Еда и напитки II: фрукты, овощи, приёмы пищи — Me gusta el pastel
+  [
+    'n-naranja', 'n-limon', 'n-fresa', 'n-papa', 'n-cebolla', 'n-lechuga', 'n-zanahoria',
+    'n-sopa', 'n-ensalada', 'n-pastel', 'n-helado', 'n-chocolate', 'n-mantequilla',
+    'n-aceite', 'n-pimienta', 'n-te', 'n-refresco', 'n-galleta', 'n-jamon', 'n-tortilla',
+    'n-desayuno', 'n-almuerzo', 'n-cena',
+  ],
+  // 55. Дом и кухня: посуда и техника — La nevera está limpia
+  [
+    'n-sala', 'n-jardin', 'n-pared', 'n-suelo', 'n-nevera', 'n-horno', 'n-plato', 'n-vaso',
+    'n-taza', 'n-cuchara', 'n-tenedor', 'n-cuchillo', 'n-toalla', 'n-jabon', 'n-espejo',
+    'n-lampara', 'n-sofa', 'n-escalera', 'n-garaje', 'n-alfombra', 'n-apartamento',
+  ],
+  // 56. Город II и направления: Girar a la derecha, Todo recto
+  [
+    'n-museo', 'n-iglesia', 'n-biblioteca', 'n-oficina', 'n-fabrica', 'n-correo', 'n-plaza',
+    'n-supermercado', 'n-bar', 'n-cine', 'n-teatro', 'n-puente',
+    'adv-derecha', 'adv-izquierda', 'adv-recto', 'n-esquina', 'n-semaforo',
+  ],
+  // 57. Профессии II: El cocinero trabaja en el restaurante
+  [
+    'n-cocinero', 'n-camarero', 'n-policia', 'n-ingeniero', 'n-abogado', 'n-enfermera',
+    'n-vendedor', 'n-taxista', 'n-conductor', 'n-jefe', 'n-empleado', 'n-peluquero', 'n-dueno',
+  ],
+  // 58. Тело II и здоровье II: Me duele el cuello, Tengo gripe
+  [
+    'n-boca', 'n-nariz', 'n-oreja', 'n-pelo', 'n-cara', 'n-dedo', 'n-brazo', 'n-cuello',
+    'n-rodilla', 'n-hombro', 'n-corazon', 'n-piel', 'n-labio', 'n-unna',
+    'n-resfriado', 'n-tos', 'n-gripe', 'n-pastilla', 'n-receta', 'n-cita', 'n-jarabe', 'n-aspirina',
+  ],
+  // 59. Транспорт II и поездки: Taxi, metro, maleta, pasaporte
+  [
+    'n-taxi', 'n-metro', 'n-camion', 'n-barco', 'n-maleta', 'n-mapa', 'n-pasaporte', 'n-vuelo',
+  ],
+  // 60. Одежда II: Necesito una bufanda, Los calcetines son nuevos
+  [
+    'n-falda', 'n-blusa', 'n-sueter', 'n-calcetin', 'n-cinturon', 'n-bota', 'n-pijama',
+    'n-lentes', 'n-guante', 'n-bufanda', 'n-bolsillo', 'n-boton',
+  ],
+  // 61. Спорт и отдых: Me gusta el fútbol, Vamos al concierto
+  [
+    'n-futbol', 'n-deporte', 'n-partido', 'n-equipo', 'n-concierto', 'n-fiesta', 'n-baile',
+    'n-guitarra', 'n-piano', 'n-paseo', 'n-vacaciones', 'n-juguete', 'n-radio', 'n-television', 'n-camara',
+  ],
+  // 62. Эмоции и характер: Está enojado, Es muy simpático
+  [
+    'a-enojado', 'a-nervioso', 'a-simpatico', 'a-antipatico', 'a-serio', 'a-listo',
+    'a-inteligente', 'a-guapo', 'a-gordo', 'a-delgado', 'a-casado', 'a-soltero',
+    'a-aburrido', 'a-sorprendido', 'a-enamorado', 'a-lleno', 'a-vacio', 'a-abierto',
+    'a-cerrado', 'a-comodo', 'a-peligroso', 'a-seco', 'a-mojado', 'a-pesado', 'a-ligero',
+  ],
+  // 63. Глаголы IV: escuchar, mirar, manejar, tomar…
+  [
+    'v-escuchar', 'v-mirar', 'v-preguntar', 'v-responder', 'v-manejar', 'v-vender', 'v-gastar',
+    'v-amar', 'v-odiar', 'v-lavar', 'v-cepillar', 'v-visitar', 'v-entrar', 'v-servir',
+    'v-deber', 'v-tomar',
+  ],
+  // 64. Глаголы V: olvidar, enseñar, dibujar, reír…
+  [
+    'v-olvidar', 'v-ensenar', 'v-dibujar', 'v-pintar', 'v-pasear', 'v-regresar', 'v-llorar',
+    'v-gritar', 'v-invitar', 'v-ofrecer', 'v-cambiar', 'v-reir', 'v-sonreir',
+  ],
+  // 65. Школа, работа и связь: examen, empresa, mensaje, internet
+  [
+    'n-cuaderno', 'n-mochila', 'n-clase', 'n-leccion', 'n-examen', 'n-universidad',
+    'n-empresa', 'n-sueldo', 'n-colega', 'n-precio', 'n-tarjeta', 'n-moneda',
+    'n-internet', 'n-mensaje', 'n-pagina', 'n-reunion', 'n-efectivo',
+  ],
+  // 66. Порядковые и время II: primero, mediodía, madrugada
+  [
+    'a-primero', 'a-segundo', 'a-tercero', 'a-ultimo', 'a-medio',
+    'n-mediodia', 'n-madrugada', 'n-fin', 'n-principio',
+  ],
+  // 67. Страны и национальности: ¿De dónde eres? — Soy de México
+  [
+    'n-pais', 'n-mexico', 'n-espana', 'n-estados-unidos', 'n-colombia', 'n-argentina',
+    'n-cuba', 'n-peru', 'n-chile',
+    'n-mexicano', 'n-colombiano', 'n-argentino', 'n-cubano', 'n-peruano', 'n-americano',
+    'n-nacionalidad',
   ],
 ]

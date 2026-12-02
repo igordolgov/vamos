@@ -12,6 +12,7 @@ import { CONJUNCTIONS, CONSTRUCTIONS, NUMBERS, ADVERBS, PREPOSITIONS, QUESTIONS 
 import { DETERMINERS, PRONOUNS } from './pronouns-determiners'
 import { NOUNS } from './nouns'
 import { VERBS } from './verbs'
+import { EXPANSION_ADJECTIVES, EXPANSION_ADVERBS, EXPANSION_CONSTRUCTIONS, EXPANSION_NOUNS, EXPANSION_VERBS } from './expansion'
 
 /**
  * Все слова приложения (уровень A1: 39 уроков; A2: уроки 40–47 —
@@ -40,6 +41,12 @@ function buildAllWords(): Word[] {
     ...CONJUNCTIONS,
     ...NUMBERS,
     ...CONSTRUCTIONS,
+    // Расширение A1–A2 (уроки 51–67 + этикет в уроках 1/3 + цвета в 20)
+    ...EXPANSION_NOUNS,
+    ...EXPANSION_VERBS,
+    ...EXPANSION_ADJECTIVES,
+    ...EXPANSION_ADVERBS,
+    ...EXPANSION_CONSTRUCTIONS,
   ]
   return raw.map((w) => {
     const lesson = lessonOf.get(w.id)
