@@ -110,7 +110,7 @@ export const SCENARIO_NOUN_IDS: ReadonlySet<string> = new Set(['n-cuenta', 'n-me
  *  живут в шаблоне «Soy de México» / «Voy a México» */
 export const COUNTRY_NOUN_IDS: ReadonlySet<string> = new Set([
   'n-mexico', 'n-espana', 'n-estados-unidos', 'n-colombia', 'n-argentina',
-  'n-cuba', 'n-peru', 'n-chile',
+  'n-cuba', 'n-peru', 'n-chile', 'n-rusia',
 ])
 
 /** Массовые/несчётные: «Hay un fútbol», «Veo un internet» — не говорят;
@@ -202,7 +202,7 @@ export const NUMBERS_ALL: Word[] = [
   'num-ochenta', 'num-noventa', 'num-cien',
   // A2 (урок 47): сотни и тысяча
   'num-doscientos', 'num-trescientos', 'num-cuatrocientos', 'num-quinientos',
-  'num-seiscientos', 'num-setecientos', 'num-ochocientos', 'num-novecientos', 'num-mil',
+  'num-seiscientos', 'num-setecientos', 'num-ochocientos', 'num-novecientos', 'num-mil', 'num-millon',
 ].map(getWord)
 
 /** Числовое значение числительного (для русского согласования: 2–4/5+) */
@@ -219,7 +219,7 @@ const NUM_VALUE: Record<string, number> = {
   // A2 (урок 47): сотни и тысяча
   'num-doscientos': 200, 'num-trescientos': 300, 'num-cuatrocientos': 400,
   'num-quinientos': 500, 'num-seiscientos': 600, 'num-setecientos': 700,
-  'num-ochocientos': 800, 'num-novecientos': 900, 'num-mil': 1000,
+  'num-ochocientos': 800, 'num-novecientos': 900, 'num-mil': 1000, 'num-millon': 1000000,
 }
 
 /** Часы 1–12 (для «Son las tres»): часы по-русски и по-испански — только до двенадцати */
@@ -350,7 +350,7 @@ export const PREVERB_ADVERBS_NO_NEG: Word[] = [
 export const NEG_ADV_ADVERBS: Word[] = ['adv-ya', 'adv-todavia'].map(getWord)
 
 /** Наречия места и образа действия */
-export const PLACE_ADVERBS: Word[] = ['adv-aqui', 'adv-alli'].map(getWord)
+export const PLACE_ADVERBS: Word[] = ['adv-aqui', 'adv-alli', 'adv-arriba', 'adv-abajo'].map(getWord)
 export const MANNER_ADVERBS: Word[] = ['adv-despacio', 'adv-rapido', 'adv-bien', 'adv-mal', 'adv-juntos'].map(getWord)
 
 // ============================================================
@@ -683,6 +683,8 @@ function numEs(num: Word, noun: Word): string {
   // uno/veintiuno → apócope перед м.р. ед.ч.: «un grado», «veintiún grados»
   if (num.id === 'num-uno') return noun.gender === 'f' ? 'una' : 'un'
   if (num.id === 'num-veintiuno') return noun.gender === 'f' ? 'veintiuna' : 'veintiún'
+  // «un millón de libros» — с millón испанский требует «de»
+  if (num.id === 'num-millon') return `${num.es} de`
   return num.es
 }
 

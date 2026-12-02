@@ -17,7 +17,7 @@ describe('Словарь', () => {
   it('содержит ~729 слов (39 уроков A1 + волны A2 40–67)', () => {
     expect(WORD_COUNT).toBe(ALL_WORDS.length)
     expect(WORD_COUNT).toBeGreaterThanOrEqual(700)
-    expect(WORD_COUNT).toBeLessThanOrEqual(760)
+    expect(WORD_COUNT).toBeLessThanOrEqual(790)
   })
 
   it('идентификаторы уникальны', () => {

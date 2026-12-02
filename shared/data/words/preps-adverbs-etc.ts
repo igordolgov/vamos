@@ -193,6 +193,7 @@ export const NUMBERS: Word[] = [
   num('num-ochocientos', 'ochocientos', ['восемьсот'], 47),
   num('num-novecientos', 'novecientos', ['девятьсот'], 47),
   num('num-mil', 'mil', ['тысяча'], 47, { ruHint: 'mil pesos — тысяча песо (без «un»: mil, не «un mil»)' }),
+  num('num-millon', 'un millón', ['миллион'], 47, { ruHint: 'un millón de libros — миллион книг (с «de»)' }),
 ]
 
 /** Конструкции (урок 26) — «кирпичи» для фраз */

@@ -108,7 +108,7 @@ export const LESSON_WORDS: string[][] = [
   // 20. Цвета и вкусы
   [
     'a-blanco', 'a-negro', 'a-rojo', 'a-verde', 'a-azul', 'a-amarillo',
-    'a-gris', 'a-marron', 'a-rosa', 'a-morado',
+    'a-gris', 'a-marron', 'a-rosa', 'a-morado', 'a-anaranjado',
     'a-rico', 'a-pobre', 'a-famoso', 'a-dulce', 'a-delicioso',
   ],
   // 21. Еда и напитки I
@@ -258,7 +258,7 @@ export const LESSON_WORDS: string[][] = [
   [
     'num-doscientos', 'num-trescientos', 'num-cuatrocientos', 'num-quinientos',
     'num-seiscientos', 'num-setecientos', 'num-ochocientos', 'num-novecientos',
-    'num-mil',
+    'num-mil', 'num-millon',
   ],
 
   // ============================================================
@@ -312,19 +312,20 @@ export const LESSON_WORDS: string[][] = [
     'n-naranja', 'n-limon', 'n-fresa', 'n-papa', 'n-cebolla', 'n-lechuga', 'n-zanahoria',
     'n-sopa', 'n-ensalada', 'n-pastel', 'n-helado', 'n-chocolate', 'n-mantequilla',
     'n-aceite', 'n-pimienta', 'n-te', 'n-refresco', 'n-galleta', 'n-jamon', 'n-tortilla',
-    'n-desayuno', 'n-almuerzo', 'n-cena',
+    'n-desayuno', 'n-almuerzo', 'n-cena', 'n-maiz', 'n-frijol',
   ],
   // 55. Дом и кухня: посуда и техника — La nevera está limpia
   [
     'n-sala', 'n-jardin', 'n-pared', 'n-suelo', 'n-nevera', 'n-horno', 'n-plato', 'n-vaso',
     'n-taza', 'n-cuchara', 'n-tenedor', 'n-cuchillo', 'n-toalla', 'n-jabon', 'n-espejo',
-    'n-lampara', 'n-sofa', 'n-escalera', 'n-garaje', 'n-alfombra', 'n-apartamento',
+    'n-lampara', 'n-sofa', 'n-escalera', 'n-garaje', 'n-alfombra', 'n-apartamento', 'n-estufa',
   ],
   // 56. Город II и направления: Girar a la derecha, Todo recto
   [
     'n-museo', 'n-iglesia', 'n-biblioteca', 'n-oficina', 'n-fabrica', 'n-correo', 'n-plaza',
     'n-supermercado', 'n-bar', 'n-cine', 'n-teatro', 'n-puente',
     'adv-derecha', 'adv-izquierda', 'adv-recto', 'n-esquina', 'n-semaforo',
+    'adv-arriba', 'adv-abajo', 'adv-delante', 'adv-detras', 'adv-enfrente', 'adv-quizas',
   ],
   // 57. Профессии II: El cocinero trabaja en el restaurante
   [
@@ -356,7 +357,7 @@ export const LESSON_WORDS: string[][] = [
     'a-enojado', 'a-nervioso', 'a-simpatico', 'a-antipatico', 'a-serio', 'a-listo',
     'a-inteligente', 'a-guapo', 'a-gordo', 'a-delgado', 'a-casado', 'a-soltero',
     'a-aburrido', 'a-sorprendido', 'a-enamorado', 'a-lleno', 'a-vacio', 'a-abierto',
-    'a-cerrado', 'a-comodo', 'a-peligroso', 'a-seco', 'a-mojado', 'a-pesado', 'a-ligero',
+    'a-cerrado', 'a-comodo', 'a-peligroso', 'a-seco', 'a-mojado', 'a-pesado', 'a-ligero', 'a-tonto',
   ],
   // 63. Глаголы IV: escuchar, mirar, manejar, tomar…
   [
@@ -367,24 +368,24 @@ export const LESSON_WORDS: string[][] = [
   // 64. Глаголы V: olvidar, enseñar, dibujar, reír…
   [
     'v-olvidar', 'v-ensenar', 'v-dibujar', 'v-pintar', 'v-pasear', 'v-regresar', 'v-llorar',
-    'v-gritar', 'v-invitar', 'v-ofrecer', 'v-cambiar', 'v-reir', 'v-sonreir',
+    'v-gritar', 'v-invitar', 'v-ofrecer', 'v-cambiar', 'v-reir', 'v-sonreir', 'v-besar', 'v-abrazar', 'v-alquilar',
   ],
   // 65. Школа, работа и связь: examen, empresa, mensaje, internet
   [
     'n-cuaderno', 'n-mochila', 'n-clase', 'n-leccion', 'n-examen', 'n-universidad',
     'n-empresa', 'n-sueldo', 'n-colega', 'n-precio', 'n-tarjeta', 'n-moneda',
-    'n-internet', 'n-mensaje', 'n-pagina', 'n-reunion', 'n-efectivo',
+    'n-internet', 'n-mensaje', 'n-pagina', 'n-reunion', 'n-efectivo', 'n-video',
   ],
   // 66. Порядковые и время II: primero, mediodía, madrugada
   [
     'a-primero', 'a-segundo', 'a-tercero', 'a-ultimo', 'a-medio',
-    'n-mediodia', 'n-madrugada', 'n-fin', 'n-principio',
+    'n-mediodia', 'n-madrugada', 'n-fin', 'n-principio', 'n-mitad',
   ],
   // 67. Страны и национальности: ¿De dónde eres? — Soy de México
   [
     'n-pais', 'n-mexico', 'n-espana', 'n-estados-unidos', 'n-colombia', 'n-argentina',
-    'n-cuba', 'n-peru', 'n-chile',
+    'n-cuba', 'n-peru', 'n-chile', 'n-rusia',
     'n-mexicano', 'n-colombiano', 'n-argentino', 'n-cubano', 'n-peruano', 'n-americano',
-    'n-nacionalidad',
+    'n-nacionalidad', 'n-ruso-nac',
   ],
 ]

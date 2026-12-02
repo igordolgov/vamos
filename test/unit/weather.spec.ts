@@ -152,11 +152,11 @@ describe('Шаблоны погоды: испанский и русский', ()
     const ids = unit.words.map((w) => w.id)
     expect(ids).toContain('num-cero')
     expect(ids).toContain('num-cuarenta')
-    for (const bad of ['num-cincuenta', 'num-sesenta', 'num-setenta', 'num-ochenta', 'num-noventa', 'num-cien', 'num-quinientos', 'num-mil']) {
+    for (const bad of ['num-cincuenta', 'num-sesenta', 'num-setenta', 'num-ochenta', 'num-noventa', 'num-cien', 'num-quinientos', 'num-mil', 'num-millon']) {
       expect(ids).not.toContain(bad)
     }
     // полный список чисел не пострадал (36 A1 + 9 A2)
-    expect(NUMBERS_ALL.length).toBe(45)
+    expect(NUMBERS_ALL.length).toBe(46)
   })
 
   it('шаблоны погоды зарегистрированы в группе «погода», урок 38', () => {

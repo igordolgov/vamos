@@ -221,6 +221,8 @@ const NOUNS_FOOD2: Word[] = withRuMeta([
   n('n-galleta', 'galleta', 'f', 'galletas', ['печенье'], 54, 'food'),
   n('n-jamon', 'jamón', 'm', 'jamones', ['ветчина'], 54, 'food'),
   n('n-tortilla', 'tortilla', 'f', 'tortillas', ['тортилья (лепёшка)'], 54, 'food', { ruHint: 'в Мексике tortilla — основа тако' }),
+  n('n-maiz', 'maíz', 'm', 'maíces', ['кукуруза'], 54, 'food', { ruHint: 'z → c во мн.ч.: maíces' }),
+  n('n-frijol', 'frijol', 'm', 'frijoles', ['фасоль'], 54, 'food', { ruHint: 'los frijoles — фасоль (Лат. Ам.); в Испании las alubias' }),
   n('n-desayuno', 'desayuno', 'm', 'desayunos', ['завтрак'], 54, 'food'),
   n('n-almuerzo', 'almuerzo', 'm', 'almuerzos', ['обед'], 54, 'food'),
   n('n-cena', 'cena', 'f', 'cenas', ['ужин'], 54, 'food'),
@@ -236,6 +238,7 @@ const NOUNS_HOUSE2: Word[] = withRuMeta([
   n('n-suelo', 'suelo', 'm', 'suelos', ['пол'], 55, 'thing'),
   n('n-nevera', 'nevera', 'f', 'neveras', ['холодильник'], 55, 'thing', { esAlt: ['refrigerador'] }),
   n('n-horno', 'horno', 'm', 'hornos', ['духовка', 'печь'], 55, 'thing'),
+  n('n-estufa', 'estufa', 'f', 'estufas', ['плита'], 55, 'thing', { ruHint: 'la estufa — плита (Лат. Ам.); в Испании la cocina' }),
   n('n-plato', 'plato', 'm', 'platos', ['тарелка', 'блюдо'], 55, 'thing'),
   n('n-vaso', 'vaso', 'm', 'vasos', ['стакан'], 55, 'thing'),
   n('n-taza', 'taza', 'f', 'tazas', ['чашка'], 55, 'thing'),
@@ -277,6 +280,12 @@ const ADVERBS_DIRECTION: Word[] = [
   adv('adv-derecha', 'a la derecha', ['направо', 'справа'], 56, {}, { ruHint: 'Gire a la derecha — поверните направо' }),
   adv('adv-izquierda', 'a la izquierda', ['налево', 'слева'], 56, {}, { ruHint: 'a la izquierda — налево; не путать с derecha' }),
   adv('adv-recto', 'todo recto', ['прямо'], 56, {}, { ruHint: 'Siga todo recto — идите прямо' }),
+  adv('adv-arriba', 'arriba', ['наверху'], 56, {}, { ruHint: 'El gato está arriba — кот наверху' }),
+  adv('adv-abajo', 'abajo', ['внизу'], 56, {}),
+  adv('adv-delante', 'delante (de)', ['впереди', 'перед'], 56, {}),
+  adv('adv-detras', 'detrás (de)', ['позади', 'за'], 56, {}, { ruHint: 'detrás (de) — позади; delante (de) — впереди' }),
+  adv('adv-enfrente', 'enfrente (de)', ['напротив'], 56, {}),
+  adv('adv-quizas', 'quizás', ['наверное', 'может быть'], 56, {}, { ruHint: 'quizás — допущение, не место' }),
 ]
 
 const NOUNS_DIRECTION: Word[] = withRuMeta([
@@ -408,6 +417,7 @@ const NOUNS_SCHOOL: Word[] = withRuMeta([
   n('n-pagina', 'página', 'f', 'páginas', ['страница'], 65, 'thing'),
   n('n-reunion', 'reunión', 'f', 'reuniones', ['совещание', 'встреча'], 65, 'abstract'),
   n('n-efectivo', 'efectivo', 'm', 'efectivos', ['наличные'], 65, 'thing', { ruHint: 'en efectivo — наличными (по-русски только мн.ч.)' }),
+  n('n-video', 'video', 'm', 'videos', ['видео'], 65, 'thing', { ruHint: 'el video — es-419; в Испании el vídeo' }),
 ])
 
 // ============================================================
@@ -418,6 +428,7 @@ const NOUNS_TIME2: Word[] = withRuMeta([
   n('n-madrugada', 'madrugada', 'f', 'madrugadas', ['раннее утро'], 66, 'abstract', { ruHint: 'de madrugada — рано утром, до рассвета' }),
   n('n-fin', 'fin', 'm', 'fines', ['конец'], 66, 'abstract', { ruHint: 'al final — в конце; el fin de semana — выходные' }),
   n('n-principio', 'principio', 'm', 'principios', ['начало'], 66, 'abstract', { ruHint: 'al principio — в начале' }),
+  n('n-mitad', 'mitad', 'f', 'mitades', ['половина (часть)'], 66, 'abstract', { ruHint: 'la mitad — половина (целого)' }),
 ])
 
 // ============================================================
@@ -435,6 +446,7 @@ const NOUNS_COUNTRIES: Word[] = withRuMeta([
   n('n-cuba', 'Cuba', 'f', 'Cubas', ['Куба'], 67, 'place'),
   n('n-peru', 'Perú', 'm', 'Perús', ['Перу'], 67, 'place'),
   n('n-chile', 'Chile', 'm', 'Chiles', ['Чили'], 67, 'place'),
+  n('n-rusia', 'Rusia', 'f', 'Rusias', ['Россия'], 67, 'place'),
 ])
 
 const NOUNS_NATIONALITY: Word[] = withRuMeta([
@@ -445,6 +457,7 @@ const NOUNS_NATIONALITY: Word[] = withRuMeta([
   n('n-peruano', 'peruano', 'm', 'peruanos', ['перуанец'], 67, 'person'),
   n('n-americano', 'americano', 'm', 'americanos', ['американец'], 67, 'person'),
   n('n-nacionalidad', 'nacionalidad', 'f', 'nacionalidades', ['национальность'], 67, 'abstract'),
+  n('n-ruso-nac', 'ruso', 'm', 'rusos', ['россиянин'], 67, 'person', { ruHint: 'el ruso — россиянин; la rusa — россиянка; ruso — и «русский язык»' }),
 ])
 
 // ============================================================
@@ -458,6 +471,7 @@ const ADJECTIVES_EMOTIONS: Word[] = [
   a('a-serio', 'serio', ['серьёзный'], 62, regA('serio')),
   a('a-listo', 'listo', ['сообразительный', 'готов'], 62, regA('listo'), true, { ruHint: 'listo — и «умный», и «готов»: Estoy listo — Я готов' }),
   a('a-inteligente', 'inteligente', ['умный'], 62, invA('inteligente', 'inteligentes')),
+  a('a-tonto', 'tonto', ['глупый'], 62, regA('tonto'), false, { ruHint: 'tonto — глупый (грубо); tonta — ж.р.' }),
   a('a-guapo', 'guapo', ['красивый (о человеке)'], 62, regA('guapo')),
   a('a-gordo', 'gordo', ['толстый'], 62, regA('gordo')),
   a('a-delgado', 'delgado', ['худой', 'стройный'], 62, regA('delgado')),
@@ -487,6 +501,7 @@ const ADJECTIVES_COLORS2: Word[] = [
   a('a-marron', 'marrón', ['коричневый'], 20, invA('marrón', 'marrones')),
   a('a-rosa', 'rosa', ['розовый'], 20, invA('rosa', 'rosas'), false, { ruHint: 'rosa не меняется: camisa rosa, camisas rosa' }),
   a('a-morado', 'morado', ['фиолетовый'], 20, regA('morado')),
+  a('a-anaranjado', 'anaranjado', ['оранжевый'], 20, regA('anaranjado'), false, { ruHint: 'anaranjado — оранжевый; цвет апельсина (naranja)' }),
 ]
 
 /** regA нужна в этом файле для прилагательных выше */
@@ -734,6 +749,30 @@ const VERBS_EXPANSION: Word[] = [
     ruInf: 'улыбаться',
     ruForms: ['улыбаюсь', 'улыбаешься', 'улыбается', 'улыбаемся', 'улыбаетесь', 'улыбаются'],
   }),
+  v('v-besar', 'besar', ['целовать'], 64, {
+    transitive: true,
+    objClasses: ['person', 'family'],
+    ruPast: ruPast('целовал', 'целовала', 'целовали'),
+    ruFut: ['поцелую', 'поцелуешь', 'поцелует', 'поцелуем', 'поцелуете', 'поцелуют'],
+    ruInf: 'целовать',
+    ruForms: ['целую', 'целуешь', 'целует', 'целуем', 'целуете', 'целуют'],
+  }),
+  v('v-abrazar', 'abrazar', ['обнимать'], 64, {
+    transitive: true,
+    objClasses: ['person', 'family'],
+    ruPast: ruPast('обнимал', 'обнимала', 'обнимали'),
+    ruFut: ['обниму', 'обнимешь', 'обнимет', 'обнимем', 'обнимете', 'обнимут'],
+    ruInf: 'обнимать',
+    ruForms: ['обнимаю', 'обнимаешь', 'обнимает', 'обнимаем', 'обнимаете', 'обнимают'],
+  }),
+  v('v-alquilar', 'alquilar', ['арендовать'], 64, {
+    transitive: true,
+    objClasses: ['thing', 'place'],
+    ruPast: ruPast('арендовал', 'арендовала', 'арендовали'),
+    ruFut: ['арендую', 'арендуешь', 'арендует', 'арендуем', 'арендуете', 'арендуют'],
+    ruInf: 'арендовать',
+    ruForms: ['арендую', 'арендуешь', 'арендует', 'арендуем', 'арендуете', 'арендуют'],
+  }, { ruHint: 'alquilar — арендовать/снимать (квартиру, машину)' }),
 ]
 
 // ============================================================

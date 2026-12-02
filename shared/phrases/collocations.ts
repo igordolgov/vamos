@@ -98,6 +98,7 @@ export const ADJ_NOUN_CLASSES: Record<string, readonly NounClass[]> = {
   // состояния человека (дополнение)
   'a-sorprendido': ['person', 'family'],
   'a-enamorado': ['person', 'family'],
+  'a-tonto': ['person', 'family'],
   // aburrido — универсальное (человек «скучает», предмет «скучный»)
   // Рост (высокий/низкий): только люди и КРУПНОЕ осязаемое из исключений —
   // «высокий карандаш», «высокая школа», «высокие часы» — не генерируем
@@ -135,6 +136,7 @@ export const ADJ_NOUN_CLASSES: Record<string, readonly NounClass[]> = {
   'a-marron': ['thing', 'food', 'drink', 'animal'],
   'a-rosa': ['thing', 'food', 'drink', 'animal'],
   'a-morado': ['thing', 'food', 'drink'],
+  'a-anaranjado': ['thing', 'food', 'drink'],
 
   // Вкус и богатство: еда/напитки — «вкусный», люди/семья — «богатый»
   'a-rico': ['food', 'drink', 'person', 'family'],
@@ -208,6 +210,7 @@ export const ADJ_NOUN_DENY: Record<string, readonly string[]> = {
   'a-verde': ['n-pelicula', 'n-foto', 'n-peso', 'n-dolar'],
   'a-azul': ['n-pelicula', 'n-foto', 'n-peso', 'n-dolar'],
   'a-amarillo': ['n-pelicula', 'n-foto', 'n-peso', 'n-dolar'],
+  'a-anaranjado': ['n-pelicula', 'n-foto', 'n-peso', 'n-dolar'],
   // размер не описывает вещество/блюдо целиком: «маленькая соль»,
   // «маленькое мясо» — не генерируем (жалоба пользователя);
   // и длительности: «маленькая минута», «большой час», «маленькая неделя»
@@ -363,6 +366,9 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
   'v-ensenar': { classes: ['language'], nouns: ['n-palabra', 'n-espanol', 'n-ruso', 'n-ingles', 'n-historia'] },
   'v-ofrecer': { classes: ['food', 'drink'], nouns: ['n-ayuda', 'n-trabajo', 'n-regalo', 'n-dinero'] },
   'v-cambiar': { classes: [], nouns: ['n-dinero', 'n-ropa', 'n-camisa', 'n-zapato', 'n-bolsa', 'n-telefono', 'n-idea'] },
+  'v-besar': { classes: ['person', 'family'], nouns: [] },
+  'v-abrazar': { classes: ['person', 'family'], nouns: [] },
+  'v-alquilar': { classes: [], nouns: ['n-casa', 'n-carro', 'n-apartamento', 'n-bicicleta', 'n-moto', 'n-maleta'] },
   // querer: + животные — «Quiero un perro» (данные objClasses не включают animal)
   'v-querer': { classes: ['thing', 'food', 'drink'], nouns: ['n-tiempo', 'n-dinero', 'n-perro', 'n-gato', 'n-pajaro', 'n-caballo', 'n-tortuga', 'n-conejo'] },
 }
