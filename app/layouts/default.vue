@@ -41,6 +41,7 @@ const mobileNav = [
   { to: '/practice', key: 'nav.practice', icon: 'target' },
   { to: '/review', key: 'nav.review', icon: 'repeat' },
   { to: '/words', key: 'nav.words', icon: 'letter-text' },
+  { to: '/reference', key: 'nav.reference', icon: 'library' },
   { to: '/settings', key: 'nav.settings', icon: 'settings' },
 ]
 </script>

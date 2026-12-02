@@ -89,6 +89,10 @@ export function v(
       special: opts.special,
       ruInf: opts.ruInf,
       ruForms: opts.ruForms,
+      impT: opts.impT,
+      impNeg: opts.impNeg,
+      ruImp: opts.ruImp,
+      ruImpNeg: opts.ruImpNeg,
     },
     ...extra,
   }

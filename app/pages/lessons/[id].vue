@@ -2,10 +2,11 @@
 // ============================================================
 // pages/lessons/[id].vue — слова урока + проекция «что откроет».
 // ============================================================
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
 import { getLesson, lessonLevel } from '#shared/data/lessons'
+import { theoryOf } from '#shared/data/lesson-theory'
 import { wordsByLesson } from '#shared/data/words'
 import { knownSet, opportunityFor } from '#shared/stats'
 import { isWordKnown } from '#shared/types'
@@ -23,6 +24,9 @@ const lessonNumber = computed(() => Number(route.params.id) || 1)
 const lesson = computed(() => getLesson(lessonNumber.value))
 const words = computed(() => wordsByLesson(lessonNumber.value))
 const known = computed(() => knownSet(progress.value))
+// Шпаргалка урока: короткая теория перед словами
+const theory = computed(() => theoryOf(lessonNumber.value))
+const theoryOpen = ref(true)
 
 // Урок A2 при выключенном уровне: показываем подсказку вместо слов
 const lockedByLevel = computed(() =>
@@ -79,6 +83,18 @@ template(v-else-if="lesson")
   p(class="text-sm text-secondary mb-2" v-if="lesson.unlocksFrom")
     AppIcon(name="zap" class="mr-1.5 inline-block align-[-0.15em]")
     | {{ t('lessons.unlockHint') }}: {{ lesson.unlocksFrom }}
+
+  // Шпаргалка урока: короткая теория (как Guidebook, только компактнее)
+  .card.bg-base-100.shadow-sm.border.border-primary/30.mb-3(v-if="theory")
+    button.card-body.cursor-pointer.text-left(class="p-3 sm:p-4 gap-1" @click="theoryOpen = !theoryOpen")
+      .flex.items-center.justify-between.gap-2
+        h2.card-title.text-base
+          AppIcon(name="lightbulb" class="mr-1.5 inline-block align-[-0.15em] text-primary")
+          | {{ t('lessons.theory') }}
+        span(class="text-base-content/50 text-sm") {{ theoryOpen ? '▲' : '▼' }}
+    .px-4.pb-4.pt-0(v-if="theoryOpen")
+      ul.list-disc.list-inside.text-sm.flex.flex-col.gap-1
+        li(v-for="(point, i) in theory.points" :key="i") {{ point }}
 
   .grid.grid-cols-1(class="md:grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3")
     WordCard(

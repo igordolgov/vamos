@@ -44,6 +44,9 @@ export const VERBS: Word[] = [
     withPrep: ['prep-con', 'prep-sobre'],
     ruInf: 'говорить',
     ruForms: ['говорю', 'говоришь', 'говорит', 'говорим', 'говорите', 'говорят'],
+    impT: 'habla',
+    impNeg: 'hables',
+    ruImp: 'говори',
   }, { ruHint: 'hablo español — говорю по-испански (язык без предлога)' }),
 
   v('v-comer', 'comer', ['есть'], 4, {
@@ -52,6 +55,9 @@ export const VERBS: Word[] = [
     ruPast: ruPast('съел', 'съела', 'съели'),
     ruInf: 'есть',
     ruForms: ['ем', 'ешь', 'ест', 'едим', 'едите', 'едят'],
+    impT: 'come',
+    impNeg: 'comas',
+    ruImp: 'ешь',
   }),
 
   v('v-vivir', 'vivir', ['жить'], 4, {
@@ -77,6 +83,9 @@ export const VERBS: Word[] = [
     ruPast: ruPast('занимался', 'занималась', 'занимались'),
     ruInf: 'учить',
     ruForms: ['учусь', 'учишься', 'учится', 'учимся', 'учитесь', 'учатся'],
+    impT: 'estudia',
+    impNeg: 'estudies',
+    ruImp: 'учись',
   }),
 
   v('v-aprender', 'aprender', ['учить (что-то), усваивать'], 4, {
@@ -96,6 +105,9 @@ export const VERBS: Word[] = [
     ruFut: ['прочитаю', 'прочитаешь', 'прочитает', 'прочитаем', 'прочитаете', 'прочитают'],
     ruInf: 'читать',
     ruForms: ['читаю', 'читаешь', 'читает', 'читаем', 'читаете', 'читают'],
+    impT: 'lee',
+    impNeg: 'leas',
+    ruImp: 'читай',
   }),
 
   v('v-escribir', 'escribir', ['писать'], 4, {
@@ -131,6 +143,9 @@ export const VERBS: Word[] = [
     objClasses: ['thing', 'food', 'abstract'],
     ruInf: 'делать',
     ruForms: ['делаю', 'делаешь', 'делает', 'делаем', 'делаете', 'делают'],
+    impT: 'haz',
+    impNeg: 'hagas',
+    ruImp: 'делай',
   }),
 
   v('v-ir', 'ir', ['идти', 'ехать'], 5, {
@@ -234,6 +249,9 @@ export const VERBS: Word[] = [
     ruFut: ['открою', 'откроешь', 'откроет', 'откроем', 'откроете', 'откроют'],
     ruInf: 'открывать',
     ruForms: ['открываю', 'открываешь', 'открывает', 'открываем', 'открываете', 'открывают'],
+    impT: 'abre',
+    impNeg: 'abras',
+    ruImp: 'открой',
   }),
 
   v('v-cerrar', 'cerrar', ['закрывать'], 27, {
@@ -313,6 +331,9 @@ export const VERBS: Word[] = [
     ruPast: ruPast('ждал', 'ждала', 'ждали'),
     ruInf: 'ждать',
     ruForms: ['жду', 'ждёшь', 'ждёт', 'ждём', 'ждёте', 'ждут'],
+    impT: 'espera',
+    impNeg: 'esperes',
+    ruImp: 'жди',
   }),
 
   // ===== Урок 28: частотные глаголы III =====
@@ -399,6 +420,9 @@ export const VERBS: Word[] = [
     transitive: true,
     ruInf: 'звонить',
     ruForms: ['звоню', 'звонишь', 'звонит', 'звоним', 'звоните', 'звонят'],
+    impT: 'llama',
+    impNeg: 'llames',
+    ruImp: 'звони',
   }, { ruHint: 'Llamo a mi amigo — звоню другу' }),
 
   // ===== Урок 29: неправильные глаголы =====
@@ -427,6 +451,10 @@ export const VERBS: Word[] = [
     gerund: 'viniendo',
     ruInf: 'приходить',
     ruForms: ['прихожу', 'приходишь', 'приходит', 'приходим', 'приходите', 'приходят'],
+    impT: 'ven',
+    impNeg: 'vengas',
+    ruImp: 'иди',
+    ruImpNeg: 'приходи',
   }),
 
   v('v-poner', 'poner', ['класть', 'ставить'], 29, {
@@ -439,6 +467,9 @@ export const VERBS: Word[] = [
     objClasses: ['thing'],
     ruInf: 'класть',
     ruForms: ['кладу', 'кладёшь', 'кладёт', 'кладём', 'кладёте', 'кладут'],
+    impT: 'pon',
+    impNeg: 'pongas',
+    ruImp: 'положи',
   }),
 
   v('v-dormir', 'dormir', ['спать'], 29, {
@@ -449,6 +480,9 @@ export const VERBS: Word[] = [
     ruPast: ruPast('спал', 'спала', 'спали'),
     ruInf: 'спать',
     ruForms: ['сплю', 'спишь', 'спит', 'спим', 'спите', 'спят'],
+    impT: 'duerme',
+    impNeg: 'duermas',
+    ruImp: 'спи',
   }, { ruHint: 'o → ue: duermo' }),
 
   v('v-pedir', 'pedir', ['просить', 'заказывать'], 29, {

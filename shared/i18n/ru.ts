@@ -12,6 +12,7 @@ export const RU = {
   'nav.phrases': 'Фразы',
   'nav.practice': 'Практика',
   'nav.review': 'Карточки',
+  'nav.reference': 'Справочник',
   'nav.opportunities': 'Возможности',
   'nav.achievements': 'Достижения',
   'nav.settings': 'Настройки',
@@ -50,6 +51,15 @@ export const RU = {
   'lessons.practice': 'Практика по уроку',
   'lessons.back': 'Все уроки',
   'lessons.unlockHint': 'Что это откроет',
+  'lessons.theory': 'Шпаргалка урока',
+
+  // Справочник
+  'reference.title': 'Справочник',
+  'reference.subtitle': 'Правила и шпаргалки A1–A2: таблицы, примеры, озвучка — всё из слов ваших уроков',
+  'reference.levelAll': 'Все уровни',
+  'reference.search': 'Найти правило…',
+  'reference.lesson': 'урок',
+  'reference.empty': 'Ничего не нашлось — попробуйте другое слово',
 
   // Слова
   'words.title': 'Словарь',

@@ -324,6 +324,48 @@ export const NEG_ADV_ADVERBS: Word[] = ['adv-ya', 'adv-todavia'].map(getWord)
 export const PLACE_ADVERBS: Word[] = ['adv-aqui', 'adv-alli'].map(getWord)
 export const MANNER_ADVERBS: Word[] = ['adv-despacio', 'adv-rapido', 'adv-bien', 'adv-mal', 'adv-juntos'].map(getWord)
 
+// ============================================================
+// ИМПЕРАТИВ (уроки 33+): формы impT/impNeg/ruImp — в данных глаголов.
+// Пулы собраны только из глаголов с заполненными императивами
+// ============================================================
+
+/** Императив, звучащий просьбой и без обстоятельства: «Espera», «Ven», «Lee» */
+export const IMP_BARE_VERBS: Word[] = ['v-esperar', 'v-venir', 'v-leer', 'v-abrir', 'v-llamar'].map(getWord)
+
+/** Императив с обстоятельством места: «Espera aquí», «Ven aquí» */
+export const IMP_PLACE_VERBS: Word[] = ['v-esperar', 'v-venir'].map(getWord)
+
+/** Русское «место» зависит от глагола: жди ЗДЕСЬ, но иди СЮДА */
+const IMP_PLACE_RU: Record<string, Record<string, string>> = {
+  'v-esperar': { 'adv-aqui': 'здесь', 'adv-alli': 'там' },
+  'v-venir': { 'adv-aqui': 'сюда', 'adv-alli': 'туда' },
+}
+
+/** Императив с образом действия: «Habla despacio», «Come despacio» */
+export const IMP_MANNER_VERBS: Word[] = ['v-hablar', 'v-comer'].map(getWord)
+
+/** Русское наречие при императиве (кроме «говори — медленнее») */
+const IMP_MANNER_RU: Record<string, string> = {
+  'v-comer': 'медленно',
+}
+
+/** Прямое дополнение — местоимение: lo, la, los, las (урок 25/30) */
+export const DO_CLITICS: Word[] = ['p-lo', 'p-la', 'p-los', 'p-las'].map(getWord)
+
+/** Русское местоимение-дополнение по id (без глосс-пометок «(вин. п)») */
+const DO_CLITIC_RU: Record<string, string> = {
+  'p-lo': 'его',
+  'p-la': 'её',
+  'p-los': 'их',
+  'p-las': 'их',
+}
+
+/** Глаголы, естественно звучащие с местоимением-дополнением: «Lo veo» */
+export const DO_VERBS: Word[] = ['v-ver', 'v-conocer', 'v-esperar', 'v-buscar'].map(getWord)
+
+/** «Dime la verdad» — речь, которую просят: абстрактные с определённым артиклем */
+export const DIME_NOUNS: Word[] = ['n-verdad', 'n-nombre', 'n-respuesta', 'n-palabra', 'n-pregunta'].map(getWord)
+
 /** Прилагательные состояния: для людей (с краткой формой) и для предметов */
 export const STATE_ADJ_PEOPLE: Word[] = ALL_WORDS.filter((w) => w.adjState && !!w.ruShort)
 export const STATE_ADJ_THINGS: Word[] = ALL_WORDS.filter((w) => w.adjState && !w.ruShort)
@@ -3724,6 +3766,209 @@ export const TEMPLATES: Template[] = [
       const p = fill.s as Word
       const mRu = FUT_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
       return `Что ${ruPron(p).toLowerCase()} ${ruFutForm(getWord('v-hacer'), p)} ${mRu.toLowerCase()}?`
+    },
+  },
+
+  // ==========================================================
+  // ИМПЕРАТИВ (уроки 33+): спасательные фразы — попроси и останови.
+  // Формы impT/impNeg/ruImp живут в данных глаголов (verbs.ts).
+  // ==========================================================
+  {
+    // «Espera», «Ven», «Lee» — императив без обстоятельства: только
+    // глаголы, которые сами по себе звучат как просьба.
+    // Гейт cstr-espera (урок 33): «Lee» без изученного императива —
+    // преждевременно (после урока 4 читатель ещё не просит)
+    id: 't-imp-bare',
+    lesson: 33,
+    group: 'спасательные фразы',
+    requires: ['cstr-espera'],
+    units: [
+      { kind: 'free', role: 'v', words: IMP_BARE_VERBS },
+    ],
+    variants: ['aff'],
+    render: (fill) => capitalize((fill.v as Word).verb!.impT!),
+    ru: (fill) => capitalize((fill.v as Word).verb!.ruImp!),
+  },
+  {
+    // «Espera aquí», «Ven aquí» + запреты «No esperes aquí»:
+    // место императива — обстоятельство, как у PLACE_ADV_VERBS.
+    // Русское «место» зависит от глагола: жди ЗДЕСЬ, но иди СЮДА
+    id: 't-imp-place',
+    lesson: 33,
+    group: 'спасательные фразы',
+    requires: ['v-esperar'],
+    units: [
+      { kind: 'free', role: 'v', words: IMP_PLACE_VERBS },
+      { kind: 'free', role: 'a', words: PLACE_ADVERBS },
+    ],
+    variants: ['aff', 'neg'],
+    render: (fill, kind) => {
+      const v = fill.v as Word
+      const a = fill.a as Word
+      const core = `${v.verb!.impT!} ${a.es}`
+      return kind === 'neg' ? `No ${v.verb!.impNeg!} ${a.es}` : capitalize(core)
+    },
+    ru: (fill, kind) => {
+      const v = fill.v as Word
+      const a = fill.a as Word
+      const place = IMP_PLACE_RU[v.id]?.[a.id] ?? a.ru[0] ?? 'здесь'
+      const imp = kind === 'neg' ? (v.verb!.ruImpNeg ?? v.verb!.ruImp!) : v.verb!.ruImp!
+      return kind === 'neg' ? `Не ${imp} ${place}` : capitalize(`${imp} ${place}`)
+    },
+  },
+  {
+    // «Habla despacio, por favor» — самая частая фраза выживания:
+    // императив + образ действия + смягчение
+    id: 't-imp-manner',
+    lesson: 33,
+    group: 'спасательные фразы',
+    requires: ['v-hablar', 'adv-despacio'],
+    units: [
+      { kind: 'free', role: 'v', words: IMP_MANNER_VERBS },
+      { kind: 'free', role: 'a', words: ['adv-despacio'].map(getWord) },
+    ],
+    variants: ['aff'],
+    render: (fill) => `${capitalize((fill.v as Word).verb!.impT!)} ${(fill.a as Word).es}, por favor`,
+    ru: (fill) => {
+      const v = fill.v as Word
+      // «Говори медленнее» — наречие despacio при императиве звучит сравнением
+      const advRu = v.id === 'v-hablar' ? 'медленнее' : (IMP_MANNER_RU[v.id] ?? 'медленно')
+      return `${capitalize(v.verb!.ruImp!)} ${advRu}, пожалуйста`
+    },
+  },
+
+  // ==========================================================
+  // РЕСКАТЕ-ШАБЛОНЫ С ДОПОЛНЕНИЕМ: Dame un café / Dime la verdad
+  // (cstr-слова урока 33 получают комбинаторику по словарю еды/речи)
+  // ==========================================================
+  {
+    // «Dame un café, por favor» — просьба о еде/напитке. Артикль un/una
+    // обязателен (как в заказе t-cafe-quiero); «No dame» — не говорят
+    id: 't-dame-np',
+    lesson: 33,
+    group: 'спасательные фразы',
+    requires: ['cstr-dame'],
+    units: [
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: CAFE_ORDER_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.indefinite,
+      },
+    ],
+    variants: ['aff'],
+    render: (fill) => `Dame ${npEs(fill, 'o')}, por favor`,
+    ru: (fill) => `Дай мне ${npRuAcc(fill, 'o', true)}, пожалуйста`,
+  },
+  {
+    // «Dime la verdad» — просьба о речи: определённый артикль
+    // (правду-то конкретную просим); «Dime una verdad» — не звучит
+    id: 't-dime-np',
+    lesson: 33,
+    group: 'спасательные фразы',
+    requires: ['cstr-dime'],
+    units: [
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: DIME_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.definite,
+      },
+    ],
+    variants: ['aff'],
+    render: (fill) => `Dime ${npEs(fill, 'o')}`,
+    ru: (fill) => `Скажи мне ${npRuAcc(fill, 'o', true)}`,
+  },
+
+  // ==========================================================
+  // ПРЯМОЕ ДОПОЛНЕНИЕ — МЕСТОИМЕНИЕ (урок 30): lo, la, los, las.
+  // «Lo veo» — Я вижу его. Место clитики — перед глаголом,
+  // в русском утверждении — после глагола, в отрицании — перед «не»
+  // ==========================================================
+  {
+    id: 't-pron-do',
+    lesson: 30,
+    group: 'прямое дополнение',
+    requires: ['p-lo', 'v-ver'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'o', words: DO_CLITICS },
+      { kind: 'free', role: 'v', words: DO_VERBS },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const c = fill.o as Word
+      const v = fill.v as Word
+      const verb = conjugate(v, pronPerson(p))
+      // «Yo lo veo» / «Yo no lo veo» / «¿Tú lo ves?»
+      if (kind === 'neg') return capitalize(`${p.es} no ${c.es} ${verb}`)
+      if (kind === 'yesno') return `¿${capitalize(p.es)} ${c.es} ${verb}?`
+      return capitalize(`${p.es} ${c.es} ${verb}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const c = fill.o as Word
+      const v = fill.v as Word
+      const verb = ruVerbI(v, ruIndexFor(p))
+      const cRu = DO_CLITIC_RU[c.id] ?? c.ru[0] ?? 'его'
+      // «Я вижу его» / «Я его не вижу» / «Ты его видишь?»
+      if (kind === 'neg') return capitalize(`${ruPron(p)} ${cRu} не ${verb}`)
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${cRu} ${verb}?`
+      return capitalize(`${ruPron(p)} ${verb} ${cRu}`)
+    },
+  },
+  {
+    // «¿Ves a alguien?» / «No veo a nadie» — alguien/nadie — тоже
+    // прямые дополнения: с людьми обязательное личное «a»,
+    // в русском — «кого-то» (вин.) / «никого» (род. при отрицании)
+    id: 't-pron-alguien',
+    lesson: 30,
+    group: 'прямое дополнение',
+    requires: ['p-alguien', 'v-ver'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v', words: DO_VERBS },
+      {
+        kind: 'free',
+        role: 'o',
+        words: ['p-alguien', 'p-nadie'].map(getWord),
+      },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const o = fill.o as Word
+      const verb = conjugate(v, pronPerson(p))
+      if (o.id === 'p-nadie') {
+        // nadie — только в отрицании: «No veo a nadie»
+        return kind === 'yesno'
+          ? `¿${capitalize(p.es)} no ${verb} a nadie?`
+          : capitalize(`${p.es} no ${verb} a nadie`)
+      }
+      if (kind === 'neg') return capitalize(`${p.es} no ${verb} a nadie`)
+      if (kind === 'yesno') return `¿${capitalize(p.es)} ${verb} a alguien?`
+      return capitalize(`${p.es} ${verb} a alguien`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const o = fill.o as Word
+      const verb = ruVerbI(v, ruIndexFor(p))
+      // nadie — всегда отрицание; положительный вопрос — «кого-то»
+      const nobody = o.id === 'p-nadie' || kind === 'neg'
+      if (nobody) return `${capitalize(ruPron(p))} никого не ${verb}${kind === 'yesno' ? '?' : ''}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} кого-то ${verb}?`
+      return capitalize(`${ruPron(p)} ${verb} кого-то`)
     },
   },
 ]

@@ -35,6 +35,8 @@ header.navbar.shadow-sm.sticky.top-0.z-40(class="bg-base-200/90 backdrop-blur-md
       li
         NuxtLink(to="/review") {{ t('nav.review') }}
       li
+        NuxtLink(to="/reference") {{ t('nav.reference') }}
+      li
         NuxtLink(to="/opportunities") {{ t('nav.opportunities') }}
       li
         NuxtLink(to="/achievements") {{ t('nav.achievements') }}

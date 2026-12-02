@@ -1,0 +1,825 @@
+// ============================================================
+// shared/data/reference.ts — Справочник: правила и шпаргалки A1–A2.
+//
+// Один источник контента для страницы «Справочник» (/reference):
+// тема = карточка со сводкой и блоками (текст, пункты, таблица,
+// примеры es/ru). Примеры — только реальные разговорные фразы
+// из слов приложения. Данные чистые (без импортов) — их читают
+// и страница, и тесты.
+// ============================================================
+
+/** Пример фразы: испанский + русский */
+export interface RefExample {
+  es: string
+  ru: string
+}
+
+/** Блок темы справочника */
+export type RefBlock =
+  | { kind: 'text'; text: string }
+  | { kind: 'points'; items: string[] }
+  | { kind: 'table'; head: string[]; rows: string[][] }
+  | { kind: 'examples'; items: RefExample[] }
+
+/** Тема справочника */
+export interface RefTopic {
+  id: string
+  title: string
+  titleEs: string
+  /** Уровень темы */
+  level: 'a1' | 'a2'
+  /** Урок, к которому относится тема (подсказка «повторить урок N») */
+  lesson?: number
+  /** Однострочная сводка для карточки в сетке тем */
+  summary: string
+  blocks: RefBlock[]
+}
+
+// ============================================================
+// УРОВЕНЬ A1
+// ============================================================
+
+const refArticulos: RefTopic = {
+  id: 'ref-articulos',
+  title: 'Артикли и род',
+  titleEs: 'Los artículos y el género',
+  level: 'a1',
+  lesson: 2,
+  summary: 'el/la/un/una: почему la mano, el día, el agua — и как угадать род',
+  blocks: [
+    { kind: 'text', text: 'У каждого испанского существительного есть род — мужской (el) или женский (la). Род нужно запоминать вместе со словом: в приложении он всегда показан в скобках — (el) libro, (la) mesa.' },
+    {
+      kind: 'table',
+      head: ['Род и число', 'Определённый («этот»)', 'Неопределённый («какой-то»)', 'Русский пример'],
+      rows: [
+        ['м.р. ед.ч.', 'el libro', 'un libro', 'книга / (какая-то) книга'],
+        ['ж.р. ед.ч.', 'la mesa', 'una mesa', 'стол / (какой-то) стол'],
+        ['м.р. мн.ч.', 'los libros', 'unos libros', 'книги / (какие-то) книги'],
+        ['ж.р. мн.ч.', 'las mesas', 'unas mesas', 'столы / (какие-то) столы'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Чаще всего род виден по окончанию: -o → мужской (el gato), -a → женский (la gata).',
+      'Но есть «перевёртыши»: el día (день), la mano (рука), la foto (фотография), la moto (мотоцикл), el problema, el idioma.',
+      '-ma/-ión обычно мужской: el clima, el sistema, el avión, el camión — но la razón.',
+      'Слова на -e и согласный — учим с артиклем: el nombre, la clase, el café, la ciudad.',
+      'Если слово начинается с ударной a- и женское — берём el: el agua (холодная вода = el agua fría). Во мн.ч. — las: las aguas.',
+    ] },
+    { kind: 'points', items: [
+      'Перед родными людьми (padre, hermana, María) неопределённый артикль не ставят: «(какая-то) сестра» — не говорят, просто hermana.',
+      'В отрицаниях «нет/не имею» артикль отпадает: No tengo coche — У меня нет машины.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'El agua está fría', ru: 'Вода холодная' },
+      { es: 'Tengo una pregunta', ru: 'У меня есть (один) вопрос' },
+      { es: 'No tengo coche', ru: 'У меня нет машины' },
+    ] },
+  ],
+}
+
+const refPlural: RefTopic = {
+  id: 'ref-plural',
+  title: 'Множественное число',
+  titleEs: 'El plural',
+  level: 'a1',
+  lesson: 2,
+  summary: 'гласная + s, согласная + es, -z → -ces: libro→libros, ciudad→ciudades, lápiz→lápices',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Окончание ед.ч.', 'Правило', 'Пример', 'Мн.ч.'],
+      rows: [
+        ['гласная', '+ s', 'libro, casa', 'libros, casas'],
+        ['согласная', '+ es', 'ciudad, profesor', 'ciudades, profesores'],
+        ['-z', '→ -ces', 'lápiz, pez', 'lápices, peces'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Артикль меняется вместе с числом: el libro → los libros, un libro → unos libros.',
+      'Прилагательное согласуется: la casa grande → las casas grandes.',
+      'Русские слова, которые только во мн.ч. (деньги, люди), в испанском обычные: dinero, gente.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Tengo dos hermanos', ru: 'У меня есть два брата' },
+      { es: 'Las casas son grandes', ru: 'Дома большие' },
+    ] },
+  ],
+}
+
+const refPronombres: RefTopic = {
+  id: 'ref-pronombres',
+  title: 'Личные местоимения',
+  titleEs: 'Los pronombres personales',
+  level: 'a1',
+  lesson: 1,
+  summary: 'yo, tú, usted, nosotros, ustedes: пять форм вместо шести и когда местоимение можно выбросить',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Испанский', 'Русский', 'Пояснение'],
+      rows: [
+        ['yo', 'я', '—'],
+        ['tú', 'ты', 'неформальное общение'],
+        ['usted', 'Вы (вежл.)', 'форма глагола — как он: usted habla'],
+        ['él / ella', 'он / она', '—'],
+        ['nosotros', 'мы', 'vosotros в Латинской Америке не используют'],
+        ['ustedes', 'вы (мн.ч.)', 'форма глагола — как они: ustedes hablan'],
+        ['ellos / ellas', 'они', '—'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Форма глагола уже показывает лицо, поэтому yo/tú обычно опускают: (Yo) trabajo, (Tú) hablas español.',
+      'Вежливое «Вы» = usted, но глагол в 3-м лице ед.ч.: ¿Usted habla español? — Вы говорите по-испански?',
+      '«Вы» ко многим = ustedes + 3-е лицо мн.ч.: ¿Ustedes son maestros?',
+      'В русском вежливое «Вы» требует большой буквы — в испанском usted пишется с маленькой.',
+    ] },
+    { kind: 'examples', items: [
+      { es: '¿Usted habla español?', ru: 'Вы говорите по-испански?' },
+      { es: 'Nosotros vivimos aquí', ru: 'Мы живём здесь' },
+    ] },
+  ],
+}
+
+const refSerEstar: RefTopic = {
+  id: 'ref-ser-estar',
+  title: 'Ser vs Estar',
+  titleEs: 'Ser y estar',
+  level: 'a1',
+  lesson: 1,
+  summary: 'ser — постоянный признак, estar — место и состояние: Soy maestro, pero hoy estoy cansado',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Лицо', 'ser (быть — признак)', 'estar (быть — состояние/место)'],
+      rows: [
+        ['yo', 'soy', 'estoy'],
+        ['tú', 'eres', 'estás'],
+        ['él/ella/usted', 'es', 'está'],
+        ['nosotros', 'somos', 'estamos'],
+        ['ustedes/ellos', 'son', 'están'],
+      ],
+    },
+    { kind: 'points', items: [
+      'ser — то, что человек ЕСТЬ по жизни: профессия, национальность, характер, материал, цена: Soy ruso, es maestro, la mesa es de madera.',
+      'estar — ГДЕ и В КАКОМ СОСТОЯНИИ: estoy en casa, está aquí.',
+      'Состояние, которое изменилось (устал, болен, грустен) — estar: Estoy cansado, la sopa está fría.',
+      'Погода: Hace frío (букв. «делает холод» — без ser/estar), Está nublado (облачно) — estar для того, как выглядит небо прямо сейчас.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Soy maestro', ru: 'Я учитель' },
+      { es: 'Estoy en la cocina', ru: 'Я на кухне' },
+      { es: 'Estoy cansado', ru: 'Я усталый' },
+      { es: 'La sopa está caliente', ru: 'Суп горячий (сейчас)' },
+    ] },
+  ],
+}
+
+const refPresente: RefTopic = {
+  id: 'ref-presente',
+  title: 'Настоящее время',
+  titleEs: 'El presente',
+  level: 'a1',
+  lesson: 4,
+  summary: 'три спряжения -ar/-er/-ir + главные неправильные: soy, tengo, voy, hago, salgo',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Лицо', '-ar (hablar)', '-er (comer)', '-ir (vivir)'],
+      rows: [
+        ['yo', 'hablo', 'como', 'vivo'],
+        ['tú', 'hablas', 'comes', 'vives'],
+        ['él/ella/usted', 'habla', 'come', 'vive'],
+        ['nosotros', 'hablamos', 'comemos', 'vivimos'],
+        ['ustedes/ellos', 'hablan', 'comen', 'viven'],
+      ],
+    },
+    { kind: 'text', text: 'Неправильные глаголы — самые нужные в разговоре. Их формы из словаря приложения:' },
+    {
+      kind: 'table',
+      head: ['глагол', 'yo', 'tú', 'él/usted', 'ustedes'],
+      rows: [
+        ['ser', 'soy', 'eres', 'es', 'son'],
+        ['estar', 'estoy', 'estás', 'está', 'están'],
+        ['ir', 'voy', 'vas', 'va', 'van'],
+        ['tener', 'tengo', 'tienes', 'tiene', 'tienen'],
+        ['hacer', 'hago', 'haces', 'hace', 'hacen'],
+        ['poder', 'puedo', 'puedes', 'puede', 'pueden'],
+        ['querer', 'quiero', 'quieres', 'quiere', 'quieren'],
+        ['venir', 'vengo', 'vienes', 'viene', 'vienen'],
+        ['salir', 'salgo', 'sales', 'sale', 'salen'],
+        ['poner', 'pongo', 'pones', 'pone', 'ponen'],
+        ['decir', 'digo', 'dices', 'dice', 'dicen'],
+        ['ver', 'veo', 'ves', 've', 'ven'],
+        ['dar', 'doy', 'das', 'da', 'dan'],
+        ['conocer', 'conozco', 'conoces', 'conoce', 'conocen'],
+        ['dormir', 'duermo', 'duermes', 'duerme', 'duermen'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Чередование гласной (e→ie, o→ue) в первых лицах: querer → quiero, poder → puedo, dormir → duerme.',
+      'Глаголы на -go в «я»: tengo, vengo, salgo, pongo, digo, hago — их стоит выучить столбиком.',
+      'В Латинской Америке vosotros не используется: вместо него ustedes + форма «они».',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Hablo un poco de español', ru: 'Я немного говорю по-испански' },
+      { es: 'Tengo dos hermanos', ru: 'У меня есть два брата' },
+    ] },
+  ],
+}
+
+const refPreguntas: RefTopic = {
+  id: 'ref-preguntas',
+  title: 'Вопросы',
+  titleEs: 'Las preguntas',
+  level: 'a1',
+  lesson: 3,
+  summary: 'qué, dónde, cuándo, cómo, quién, cuánto + порядок «вопрос + глагол» и ¿...?',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Слово', 'Русский', 'Пример'],
+      rows: [
+        ['¿Qué?', 'Что?', '¿Qué es? — Что это?'],
+        ['¿Quién?', 'Кто?', '¿Quién es? — Кто это?'],
+        ['¿Dónde?', 'Где?', '¿Dónde trabajas? — Где ты работаешь?'],
+        ['¿Cuándo?', 'Когда?', '¿Cuándo vienes? — Когда ты придёшь?'],
+        ['¿Cómo?', 'Как?', '¿Cómo estás? — Как ты?'],
+        ['¿Cuánto?', 'Сколько?', '¿Cuánto cuesta? — Сколько стоит?'],
+        ['¿Cuál?', 'Который/Какой?', '¿Cuál es tu nombre? — Как тебя зовут?'],
+        ['¿Por qué?', 'Почему?', '¿Por qué no? — Почему нет?'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Вопросительное слово ставится в начало: ¿Dónde vives? — порядок «вопрос + глагол (+ подлежащее)».',
+      'Вопрос с ¿...? начинается с ¿ (вопросительный знак открывает фразу).',
+      'Да/нет-вопросы строит интонация: ¿Trabajas aquí? — Ты работаешь здесь? Порядок слов как в утверждении.',
+      'por qué = «почему», porque = «потому что», pero = «но».',
+      'cuánto с существительным согласуется: ¿Cuántos años tienes? — Сколько тебе лет?',
+    ] },
+    { kind: 'examples', items: [
+      { es: '¿Qué es esto?', ru: 'Что это такое?' },
+      { es: '¿Dónde está el baño?', ru: 'Где туалет?' },
+    ] },
+  ],
+}
+
+const refPosesivos: RefTopic = {
+  id: 'ref-posesivos',
+  title: 'Притяжательные и указательные',
+  titleEs: 'Posesivos y demostrativos',
+  level: 'a1',
+  lesson: 9,
+  summary: 'mi/tu/su + este/ese/aquel: одна форма на всех владельцев и «свой» по-испански',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Испанский', 'Русский', 'Пример'],
+      rows: [
+        ['mi / mis', 'мой / мои', 'mi casa — мой дом'],
+        ['tu / tus', 'твой / твои', 'tu libro — твоя книга'],
+        ['su / sus', 'его, её, их, Ваш / —и', 'su coche — его/её/их машина'],
+        ['nuestro/-a/-os/-as', 'наш / наши', 'nuestra escuela'],
+      ],
+    },
+    { kind: 'points', items: [
+      'su = «его», «её», «их» и вежливое «Ваш» — из-за этого частая двусмысленность: если непонятно, уточняют словом de él/de ella.',
+      'mi/tu/su не меняются по роду (mi padre, mi madre), но меняются по числу: mis libros, tus cosas.',
+      '«свой» в испанском отдельного слова нет: «Он читает свою книгу» = Él lee su libro.',
+      'указательные: este (этот, рядом со мной), ese (этот, рядом с тобой), aquel (тот, далеко).',
+    ] },
+    {
+      kind: 'table',
+      head: ['Расстояние', 'м.р. ед.ч.', 'ж.р. ед.ч.', 'мн.ч.'],
+      rows: [
+        ['этот', 'este', 'esta', 'estos / estas'],
+        ['этот (у тебя)', 'ese', 'esa', 'esos / esas'],
+        ['тот (далеко)', 'aquel', 'aquella', 'aquellos / aquellas'],
+      ],
+    },
+    { kind: 'examples', items: [
+      { es: 'Mi hermana habla español', ru: 'Моя сестра говорит по-испански' },
+      { es: 'Este libro es nuevo', ru: 'Эта книга новая' },
+    ] },
+  ],
+}
+
+const refGustar: RefTopic = {
+  id: 'ref-gustar',
+  title: 'Gustar: мне нравится',
+  titleEs: 'El verbo gustar',
+  level: 'a1',
+  lesson: 7,
+  summary: 'me gusta el café / me gustan los libros: согласуется ВЕЩЬ, а не «я»',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Испанский', 'Русский'],
+      rows: [
+        ['Me gusta el café', 'Мне нравится кофе (одна вещь)'],
+        ['Me gustan los libros', 'Мне нравятся книги (много)'],
+        ['Me gusta hablar español', 'Мне нравится говорить по-испански'],
+        ['¿Te gusta la música?', 'Тебе нравится музыка?'],
+        ['No me gusta el frío', 'Мне не нравится холод'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Логика испанского: «кофе нравится мне». Поэтому меняется не «я», а форма глагола: gusta (ед.ч.) / gustan (мн.ч.).',
+      'Кому: me (мне), te (тебе), le (ему/ей), nos (нам), les (им).',
+      'С едой/вещами во мн.ч. — gustan: Me gustan las manzanas.',
+      'усиление: me encanta = «мне очень нравится», no me gusta nada = «совсем не нравится».',
+      'Болезнь/боль так же: Me duele la cabeza — «мне болит голова» (голова болит мне).',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Me gusta la música', ru: 'Мне нравится музыка' },
+      { es: 'Me gustan los libros nuevos', ru: 'Мне нравятся новые книги' },
+    ] },
+  ],
+}
+
+const refHay: RefTopic = {
+  id: 'ref-hay',
+  title: 'Hay: есть / имеется',
+  titleEs: 'Hay',
+  level: 'a1',
+  lesson: 26,
+  summary: 'hay una mesa / no hay mesa: одна форма на все числа и особое «нет» в русском',
+  blocks: [
+    { kind: 'text', text: 'hay — неизменяемая форма (от haber): «есть», «имеется». Работает и с единственным, и с множественным числом: Hay una mesa — Hay dos mesas.' },
+    { kind: 'points', items: [
+      'Неопределённость обязательна: говорят Hay un teléfono (есть какой-то телефон), а не «Hay el teléfono».',
+      'В отрицании артикль отпадает: No hay teléfono — Телефона нет. Русский при этом ставит родительный: «нет стола», «нет воды».',
+      'Вопрос: ¿Hay wifi? — Есть вай-фай?',
+      'С местом: Hay un problema en la casa — В доме есть проблема.',
+      'Не путать с «есть/кушать»: comer — кушать, hay — «имеется». В приложении фраза «здесь есть хлеб» = hay, потому что «есть»-кушать звучало бы двусмысленно.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Hay una mesa en la cocina', ru: 'На кухне есть стол' },
+      { es: 'No hay agua', ru: 'Нет воды' },
+      { es: '¿Hay wifi aquí?', ru: 'Здесь есть вай-фай?' },
+    ] },
+  ],
+}
+
+const refTener: RefTopic = {
+  id: 'ref-tener',
+  title: 'Tener: иметь, возраст, должен',
+  titleEs: 'El verbo tener',
+  level: 'a1',
+  lesson: 6,
+  summary: 'tengo dos hermanos, tengo 30 años, tengo que trabajar — три главные роли',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Лицо', 'форма', 'Пример'],
+      rows: [
+        ['yo', 'tengo', 'Tengo un coche'],
+        ['tú', 'tienes', '¿Tienes hora?'],
+        ['él/ella/usted', 'tiene', 'Tiene 30 años'],
+        ['nosotros', 'tenemos', 'Tenemos tiempo'],
+        ['ustedes/ellos', 'tienen', 'Tienen dos hijos'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Возраст — tener, а не ser: Tengo 30 años (букв. «я имею 30 лет»), не «soy 30».',
+      'Долженствование: tener que + инфинитив = «надо/должен»: Tengo que trabajar — Мне надо работать.',
+      '«У меня есть …» — именно tener: No tengo dinero — У меня нет денег.',
+      'Русское «мне нужно» может быть и «necesito»: Necesito agua — Мне нужна вода.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Tengo dos hermanos', ru: 'У меня есть два брата' },
+      { es: 'Tengo que estudiar hoy', ru: 'Мне надо учиться сегодня' },
+    ] },
+  ],
+}
+
+const refPreposiciones: RefTopic = {
+  id: 'ref-preposiciones',
+  title: 'Предлоги: a, de, en, con, para, por',
+  titleEs: 'Las preposiciones',
+  level: 'a1',
+  lesson: 23,
+  summary: 'al/del, «идти в» — ir a, «жить в» — vivir en: предлог закреплён за глаголом',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Предлог', 'Основные значения', 'Пример'],
+      rows: [
+        ['a', 'куда, кому', 'Voy a la escuela — Я иду в школу'],
+        ['de', 'откуда, чей, из', 'Soy de Rusia, el libro de Ana'],
+        ['en', 'где (в/на)', 'Vivo en Moscú, estoy en casa'],
+        ['con', 'с', 'Habla conmigo — Говори со мной'],
+        ['para', 'для, чтобы', 'para mí — для меня'],
+        ['por', 'по, из-за, за (обмен)', 'por favor, gracias por todo'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Слитные формы: a + el → al (al trabajo), de + el → del (del centro).',
+      '«идти в/на» = ir a, но «быть в» = estar en: Voy a la escuela, pero estoy en casa.',
+      'Предлог живёт у глагола: hablar con (говорить с), depender de (зависеть от), pensar en (думать о).',
+      'Личное «а» перед людьми — обязательный предлог-знак прямого дополнения: Veo a María (Я вижу Марию), но Veo la casa.',
+      'con + mí/ti сливаются: conmigo (со мной), contigo (с тобой).',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Voy al trabajo', ru: 'Я иду на работу' },
+      { es: 'Veo a mi hermana', ru: 'Я вижу мою сестру' },
+      { es: 'Hablo con ella', ru: 'Я говорю с ней' },
+    ] },
+  ],
+}
+
+const refComplementos: RefTopic = {
+  id: 'ref-complementos',
+  title: 'Прямое и косвенное дополнение: lo, la, le',
+  titleEs: 'Los complementos lo/la/le',
+  level: 'a1',
+  lesson: 30,
+  summary: 'Lo veo — Я его вижу; Le doy el libro — Я даю ему книгу; место — перед глаголом',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Кого/что', 'м.р.', 'ж.р.', 'мн.ч.', 'Русский'],
+      rows: [
+        ['прямое (кого? что?)', 'lo', 'la', 'los / las', 'его / её / их'],
+        ['кому? (получатель)', 'le', 'le', 'les', 'ему / ей / им'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Место — перед глаголом: Lo veo (Я его вижу), No lo conozco (Я его не знаю).',
+      'С инфинитивом можно приклеить в конец: Quiero verlo = Lo quiero ver.',
+      'Личное а сохраняется, если человек назван словом: Veo a mi hermano — Veo... а если заменён на lo — предлог исчезает: Lo veo.',
+      'le для получателя: Le escribo una carta — Я пишу ему письмо.',
+      'В отрицании no ставится перед местоимением: No lo veo — Я его не вижу.',
+      'В Латинской Америке lo заменяет и «его»-человека: Lo conozco — Я его знаю.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Lo veo todos los días', ru: 'Я вижу его каждый день' },
+      { es: '¿La conoces?', ru: 'Ты её знаешь?' },
+      { es: 'No lo tengo', ru: 'У меня его нет' },
+    ] },
+  ],
+}
+
+const refImperativo: RefTopic = {
+  id: 'ref-imperativo',
+  title: 'Императив: попроси и останови',
+  titleEs: 'El imperativo',
+  level: 'a1',
+  lesson: 33,
+  summary: 'Espera, ven, mira — и как запретить: no + глагол с другой формой',
+  blocks: [
+    { kind: 'text', text: 'Императив — форма просьбы и приказа. Для «ты» она почти совпадает с формой «он»: hablar → habla (говори), comer → come, vivir → vive, esperar → espera. Самые нужные — неправильные:' },
+    {
+      kind: 'table',
+      head: ['глагол', 'делай (tú)', 'запрет (no + …)', 'Русский'],
+      rows: [
+        ['decir', 'di', 'no digas', 'скажи / не говори'],
+        ['venir', 'ven', 'no vengas', 'иди / не приходи'],
+        ['hacer', 'haz', 'no hagas', 'делай / не делай'],
+        ['poner', 'pon', 'no pongas', 'клади / не клади'],
+        ['salir', 'sal', 'no salgas', 'выходи / не выходи'],
+        ['esperar', 'espera', 'no esperes', 'жди / не жди'],
+        ['hablar', 'habla', 'no hables', 'говори / не говори'],
+        ['dormir', 'duerme', 'no duermas', 'спи / не спи'],
+      ],
+    },
+    { kind: 'points' , items: [
+      'Местоимения приклеиваются к утверждению: dime (скажи мне), dame (дай мне), но разделяются в запрете: no me digas (не говори мне).',
+      'Смягчение — por favor в конце: Espera aquí, por favor.',
+      'Вежливое «Вы» использует форму на -a/-e (hable, espere) — приложение пока учит неформальное tú, как в спасательных фразах.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Espera aquí, por favor', ru: 'Подожди здесь, пожалуйста' },
+      { es: 'Dame un café, por favor', ru: 'Дай мне кофе, пожалуйста' },
+      { es: 'No hables tan rápido', ru: 'Не говори так быстро' },
+    ] },
+  ],
+}
+
+const refNumerosTiempo: RefTopic = {
+  id: 'ref-numeros-tiempo',
+  title: 'Числа, даты, время',
+  titleEs: 'Números, fechas y hora',
+  level: 'a1',
+  lesson: 12,
+  summary: 'cero—cien, el lunes = в понедельник, en mayo = в мае, ¿Qué hora es?',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['1–10', '11–20', '21–60', 'круглые'],
+      rows: [
+        ['uno', 'once', 'veintiuno', 'treinta (30)'],
+        ['dos', 'doce', 'veintidós', 'cuarenta (40)'],
+        ['tres', 'trece', 'veintitrés', 'cincuenta (50)'],
+        ['cuatro', 'catorce', 'cuarenta y dos', 'sesenta (60)'],
+        ['cinco', 'quince', 'treinta y cinco', 'cien (100)'],
+      ],
+    },
+    { kind: 'points', items: [
+      'После 20 — «десяток + y + единица»: treinta y cinco (35), cuarenta y dos (42).',
+      'Дни недели: el lunes = «в понедельник», los lunes = «по понедельникам»: El lunes trabajo — В понедельник я работаю.',
+      'Месяцы: en mayo = «в мае»: Mi cumpleaños es en mayo.',
+      'Возраст и цены — cuánto: ¿Cuánto cuesta? — Сколько стоит? Cuesta veinte pesos.',
+      'Время: ¿Qué hora es? — Es la una (1:00), Son las dos (2:00), Son las tres y media (3:30).',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Tengo veinticinco años', ru: 'Мне двадцать пять лет' },
+      { es: 'El lunes voy al médico', ru: 'В понедельник я иду к врачу' },
+      { es: 'Son las dos y media', ru: 'Сейчас пол третьего' },
+    ] },
+  ],
+}
+
+const refAdverbios: RefTopic = {
+  id: 'ref-adverbios',
+  title: 'Наречия и их место',
+  titleEs: 'Los adverbios',
+  level: 'a1',
+  lesson: 25,
+  summary: 'también/tampoco, ya/todavía, siempre/nunca: до глагола или после всей фразы',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Пара', 'Русский', 'Пример'],
+      rows: [
+        ['también / tampoco', 'тоже / тоже НЕ', 'Yo también — Я тоже; Yo tampoco — Я тоже не'],
+        ['ya / todavía', 'уже / ещё', 'Ya comí — Я уже поел; Todavía no — Ещё нет'],
+        ['siempre / nunca', 'всегда / никогда', 'Siempre trabajo — Я всегда работаю'],
+        ['muy / mucho', 'очень / много', 'muy bueno, trabajo mucho'],
+        ['bien / mal', 'хорошо / плохо', 'Hablo bien — Я хорошо говорю'],
+      ],
+    },
+    { kind: 'points', items: [
+      'siempre, nunca, ya, todavía, también, tampoco ставятся ПЕРЕД глаголом: Nunca fumo — Я никогда не курю.',
+      'Двойное отрицание — норма: No veo nada — Я ничего не вижу (букв. «не вижу ничего»).',
+      'nunca может стоять в начале и тогда no не нужен: Nunca como aquí.',
+      'mucho после глагола: Trabajo mucho — Я много работаю; muy перед прилагательным: muy bueno.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Yo tampoco hablo ruso', ru: 'Я тоже не говорю по-русски' },
+      { es: 'Todavía no tengo hora', ru: 'У меня ещё нет времени' },
+    ] },
+  ],
+}
+
+const refRescate: RefTopic = {
+  id: 'ref-rescate',
+  title: 'Шпаргалка: спасательные фразы',
+  titleEs: 'Frases de rescate',
+  level: 'a1',
+  lesson: 33,
+  summary: 'фразы, которые держат разговор, пока словарь маленький',
+  blocks: [
+    { kind: 'text', text: 'Эти фразы стоит проговорить наизусть в первую неделю: они держат любой разговор, пока словарь маленький.' },
+    { kind: 'examples', items: [
+      { es: '¿Cómo se dice «…» en español?', ru: 'Как сказать «…» по-испански?' },
+      { es: 'Más despacio, por favor', ru: 'Медленнее, пожалуйста' },
+      { es: '¿Puede repetir?', ru: 'Повторите, пожалуйста' },
+      { es: 'No entiendo', ru: 'Я не понимаю' },
+      { es: '¿Hablas ruso?', ru: 'Ты говоришь по-русски?' },
+      { es: 'Dame agua, por favor', ru: 'Дай мне воды, пожалуйста' },
+      { es: 'Espera aquí', ru: 'Подожди здесь' },
+      { es: 'La cuenta, por favor', ru: 'Счёт, пожалуйста' },
+      { es: '¿Dónde está el baño?', ru: 'Где туалет?' },
+      { es: 'Me duele la cabeza', ru: 'У меня болит голова' },
+    ] },
+  ],
+}
+
+// ============================================================
+// УРОВЕНЬ A2
+// ============================================================
+
+const refIndefinido: RefTopic = {
+  id: 'ref-indefinido',
+  title: 'Прошедшее: indefinido',
+  titleEs: 'Pretérito indefinido',
+  level: 'a2',
+  lesson: 40,
+  summary: 'trabajé, comí, viví + неправильные fui, estuve, tuve: завершённое прошлое',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Лицо', '-ar (trabajar)', '-er/-ir (comer/vivir)'],
+      rows: [
+        ['yo', 'trabajé', 'comí / viví'],
+        ['tú', 'trabajaste', 'comiste / viviste'],
+        ['él/ella/usted', 'trabajó', 'comió / vivió'],
+        ['nosotros', 'trabajamos', 'comimos / vivimos'],
+        ['ustedes/ellos', 'trabajaron', 'comieron / vivieron'],
+      ],
+    },
+    { kind: 'text', text: 'Главные неправильные — их формы из уроков 40–42:' },
+    {
+      kind: 'table',
+      head: ['глагол', 'я', 'ты', 'он/она', 'они'],
+      rows: [
+        ['ser / ir', 'fui', 'fuiste', 'fue', 'fueron'],
+        ['estar', 'estuve', 'estuviste', 'estuvo', 'estuvieron'],
+        ['tener', 'tuve', 'tuviste', 'tuvo', 'tuvieron'],
+        ['hacer', 'hice', 'hiciste', 'hizo', 'hicieron'],
+        ['poder', 'pude', 'pudiste', 'pudo', 'pudieron'],
+        ['venir', 'vine', 'viniste', 'vino', 'vinieron'],
+        ['decir', 'dije', 'dijiste', 'dijo', 'dijeron'],
+        ['poner', 'puse', 'pusiste', 'puso', 'pusieron'],
+        ['querer', 'quise', 'quisiste', 'quiso', 'quisieron'],
+        ['dormir', 'dormí', 'dormiste', 'durmió', 'durmieron'],
+      ],
+    },
+    { kind: 'points', items: [
+      'indefinido — завершённый эпизод: Вчера, ночью, в прошлом году: Ayer trabajé — Вчера я работал.',
+      'ser и ir в этом времени совпадают: fui = «я был» и «я пошёл».',
+      'Обратите внимание на ударения: trabajé, comió, vivieron — ударная буква ставится явно.',
+      'В Латинской Америке для «сегодня утром» тоже берут indefinido; форму he hablado (испания) можно не учить до B1.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Ayer trabajé en casa', ru: 'Вчера я работал дома' },
+      { es: 'Anoche estuve en el centro', ru: 'Вчера ночью я был в центре' },
+      { es: 'No pude dormir', ru: 'Я не смог спать' },
+    ] },
+  ],
+}
+
+const refComparaciones: RefTopic = {
+  id: 'ref-comparaciones',
+  title: 'Сравнения',
+  titleEs: 'Las comparaciones',
+  level: 'a2',
+  lesson: 43,
+  summary: 'más caro que, mejor que, peor que: четыре прилагательных со своими формами',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Испанский', 'Русский'],
+      rows: [
+        ['El café es más caro que el té', 'Кофе дороже чая'],
+        ['Este libro es menos interesante', 'Эта книга менее интересная'],
+        ['Tan caro como el té', 'такой же дорогой, как чай'],
+        ['Mejor / peor', 'лучше / хуже'],
+        ['Mayor / menor', 'старше / младше'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Схема: más/menos + прилагательное + que + то, с чем сравниваем: más caro que el té.',
+      'равенство: tan + прилагательное + como: Tan caro como.',
+      'четыре нерегулярных: bueno → mejor, malo → peor, grande → mayor (о возрасте), pequeño → menor.',
+      'В русском сравнение строится родительным: «дороже ЧАЯ» — в испанском после que артикль сохраняется: más caro que el té.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'La casa es más grande que el auto', ru: 'Дом больше машины' },
+      { es: 'Este café es mejor', ru: 'Этот кофе лучше' },
+    ] },
+  ],
+}
+
+const refReflexivos: RefTopic = {
+  id: 'ref-reflexivos',
+  title: 'Возвратные глаголы',
+  titleEs: 'Los verbos reflexivos',
+  level: 'a2',
+  lesson: 48,
+  summary: 'levantarse → me levanto: частица me/te/se меняется вместе с лицом, глагол — с числом',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Лицо', 'levantarse (вставать)', 'Русский'],
+      rows: [
+        ['yo', 'me levanto', 'я встаю'],
+        ['tú', 'te levantas', 'ты встаёшь'],
+        ['él/ella/usted', 'se levanta', 'он встаёт'],
+        ['nosotros', 'nos levantamos', 'мы встаём'],
+        ['ustedes/ellos', 'se levantan', 'они встают'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Возвратный глагол = действие на себя: levantarse (вставать), ducharse (душиться), acostarse (ложиться), despertarse (просыпаться).',
+      'Частица идёт перед глаголом: Me levanto a las siete — Я встаю в семь.',
+      'В вопросе о времени дня: ¿A qué hora te acuestas? — Во сколько ты ложишься?',
+      'Часть глагола спрягается, частица меняется по лицу — никогда «se levanto».',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Me levanto a las siete', ru: 'Я встаю в семь' },
+      { es: 'Me ducho por la mañana', ru: 'Я принимаю душ утром' },
+    ] },
+  ],
+}
+
+const refImperfecto: RefTopic = {
+  id: 'ref-imperfecto',
+  title: 'Imperfecto: привычное прошлое',
+  titleEs: 'Pretérito imperfecto',
+  level: 'a2',
+  lesson: 49,
+  summary: 'trabajaba, era, iba: «раньше», «обычно» — и как выбрать между indefinido и imperfecto',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Лицо', '-ar (trabajar)', '-er/-ir (comer/vivir)'],
+      rows: [
+        ['yo', 'trabajaba', 'comía / vivía'],
+        ['tú', 'trabajabas', 'comías / vivías'],
+        ['él/ella/usted', 'trabajaba', 'comía / vivía'],
+        ['nosotros', 'trabajábamos', 'comíamos / vivíamos'],
+        ['ustedes/ellos', 'trabajaban', 'comían / vivían'],
+      ],
+    },
+    {
+      kind: 'table',
+      head: ['глагол', 'я', 'он/она', 'они'],
+      rows: [
+        ['ser', 'era', 'era', 'eran'],
+        ['ir', 'iba', 'iba', 'iban'],
+        ['ver', 'veía', 'veía', 'veían'],
+      ],
+    },
+    { kind: 'points', items: [
+      'imperfecto — процесс, привычка, фон: Antes yo trabajaba — Раньше я работал. Normalmente dormía bien — Обычно я спал хорошо.',
+      'Маркеры imperfecto: antes (раньше), normalmente (обычно), siempre (всегда), cada día (каждый день).',
+      'Маркеры indefinido: ayer (вчера), anoche (вчера ночью), el año pasado (в прошлом году), dos veces (два раза).',
+      '«вчера» — trabajé (завершённый факт), «раньше» — trabajaba (повторявшееся).',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Antes yo vivía en Moscú', ru: 'Раньше я жил в Москве' },
+      { es: 'Normalmente dormía bien', ru: 'Обычно я спал хорошо' },
+    ] },
+  ],
+}
+
+const refFuturo: RefTopic = {
+  id: 'ref-futuro',
+  title: 'Будущее: futuro simple и ir a',
+  titleEs: 'El futuro',
+  level: 'a2',
+  lesson: 50,
+  summary: 'trabajaré, tendré, haré — и разговорное voy a + инфинитив',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Лицо', '-ar/-er/-ir (одинаково: hablar)', 'Русский'],
+      rows: [
+        ['yo', 'hablaré', 'я буду говорить'],
+        ['tú', 'hablarás', 'ты будешь говорить'],
+        ['él/ella/usted', 'hablará', 'он будет говорить'],
+        ['nosotros', 'hablaremos', 'мы будем говорить'],
+        ['ustedes/ellos', 'hablarán', 'они будут говорить'],
+      ],
+    },
+    { kind: 'text', text: 'Несколько глаголов меняют основу — окончания те же:' },
+    {
+      kind: 'table',
+      head: ['глагол', 'основа', 'я', 'Русский'],
+      rows: [
+        ['tener', 'tendr-', 'tendré', 'буду иметь'],
+        ['poder', 'podr-', 'podré', 'смогу'],
+        ['hacer', 'har-', 'haré', 'сделаю'],
+        ['venir', 'vendr-', 'vendré', 'приду'],
+        ['salir', 'saldr-', 'saldré', 'выйду'],
+        ['poner', 'pondr-', 'pondré', 'положу'],
+        ['decir', 'dir-', 'diré', 'скажу'],
+        ['ser', 'ser-', 'seré', 'буду'],
+        ['estar', 'estar-', 'estaré', 'буду (где-то)'],
+        ['querer', 'querr-', 'querré', 'захочу'],
+      ],
+    },
+    { kind: 'points', items: [
+      'В разговоре будущее чаще строят через ir a + инфинитив: Voy a trabajar — Я буду работать.',
+      'futuro simple звучит чуть формальнее и про обещания: Mañana lo haré — Завтра я это сделаю.',
+      'Русское будущее несовершенного вида = «буду + инфинитив»: «буду читать»; совершенного — одним словом: «прочитаю» = leeré.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Mañana trabajaré en casa', ru: 'Завтра я буду работать дома' },
+      { es: 'Voy a estudiar español', ru: 'Я буду изучать испанский' },
+      { es: 'Tendré tiempo mañana', ru: 'У меня будет время завтра' },
+    ] },
+  ],
+}
+
+/** Все темы справочника (порядок = порядок уровней и уроков) */
+export const REFERENCE_TOPICS: RefTopic[] = [
+  refPronombres,
+  refArticulos,
+  refPlural,
+  refSerEstar,
+  refPreguntas,
+  refPresente,
+  refPosesivos,
+  refGustar,
+  refHay,
+  refTener,
+  refPreposiciones,
+  refComplementos,
+  refImperativo,
+  refNumerosTiempo,
+  refAdverbios,
+  refRescate,
+  // A2
+  refIndefinido,
+  refComparaciones,
+  refReflexivos,
+  refImperfecto,
+  refFuturo,
+]
+
+/** Тема по идентификатору */
+export function getRefTopic(id: string): RefTopic | undefined {
+  return REFERENCE_TOPICS.find((t) => t.id === id)
+}
