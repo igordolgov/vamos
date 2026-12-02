@@ -2858,7 +2858,7 @@ export const TEMPLATES: Template[] = [
       const a = fill.adj as Word
       const noun = fill['s#noun'] as Word
       const g = noun.ruGender ?? 'm'
-      const was = g === 'f' ? 'была' : 'был'
+      const was = g === 'f' ? 'была' : g === 'n' ? 'было' : 'был'
       const adj = ruAdjForm(a.ru[0] ?? a.adj!.m, g, 'sg')
       if (kind === 'neg') return capitalize(`${np} не ${was} ${adj}`)
       if (kind === 'yesno') return `${capitalize(np)} ${was} ${adj}?`

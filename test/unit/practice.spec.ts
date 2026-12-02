@@ -3,7 +3,7 @@
 // ============================================================
 
 import { describe, it, expect } from 'vitest'
-import { emptyProgress, isWordKnown, KNOWN_THRESHOLD } from '../../shared/types'
+import { emptyProgress, isWordKnown, KNOWN_THRESHOLD, type Word } from '../../shared/types'
 import { practicePool, hasPracticeMaterial, wordChoiceExercise, buildExercise, audioExercise, makeExercise, recordAnswer, shuffle, starExercise, starWord, unstarWord, phraseStarKey, autoWordTip, esNounDisplay, lessonPool, type Exercise } from '../../shared/practice'
 import { knownSet } from '../../shared/stats'
 import { getWord, ALL_WORDS } from '../../shared/data/words'
@@ -54,6 +54,27 @@ describe('Закрепление урока', () => {
     }
   }
 
+  /** Прогресс: все слова до урока N «выучены» (correct = 2) */
+  function richProgress(N: number) {
+    const p = emptyProgress()
+    for (const w of ALL_WORDS.filter((x) => x.lesson <= N)) {
+      p.words[w.id] = { correct: 2, wrong: 0 }
+    }
+    return p
+  }
+
+  /** «Урочная» сборка/фраза: есть слово урока ИЛИ шаблон принадлежит
+   *  уроку (грамматическая тема — например, прошедшее время урока 40).
+   *  id шаблона восстанавливается из phraseKey («t-id|0|aff») */
+  function isLessonBuild(ex: Exercise, lesson: number): boolean {
+    const lessonIds = new Set(lessonPool(lesson).map((w) => w.id))
+    const templateId = (ex.phraseKey ?? '').split('|')[0]
+    return (
+      ex.wordIds.some((id) => lessonIds.has(id)) ||
+      TEMPLATES.find((t) => t.id === templateId)?.lesson === lesson
+    )
+  }
+
   it('невыученные слова урока спрашиваются заметно чаще выученных', () => {
     // урок 1 (12 слов): 2 выучены, 1 в процессе (1 верный ответ), 9 новых
     const p = withProgress({ 'v-ser': 2, 'v-estar': 2, 'p-yo': 1 })
@@ -95,22 +116,88 @@ describe('Закрепление урока', () => {
     // урока выпадала редко, практика состояла почти целиком
     // из старого материала
     const N = 13
-    const p = emptyProgress()
-    for (const w of ALL_WORDS.filter((x) => x.lesson <= N)) {
-      p.words[w.id] = { correct: 2, wrong: 0 }
-    }
+    const p = richProgress(N)
     const rand = seededRand(11)
     const lessonIds = new Set(lessonPool(N).map((w) => w.id))
     let onTopic = 0
+    let onTopicOrGrammar = 0
     let total = 0
     for (let i = 0; i < 60; i++) {
       const ex = makeExercise('build', p, rand, { lesson: N })
       if (!ex) continue
       total++
       if (ex.wordIds.some((id) => lessonIds.has(id))) onTopic++
+      if (isLessonBuild(ex, N)) onTopicOrGrammar++
     }
     expect(total).toBeGreaterThan(40)
-    expect(onTopic).toBeGreaterThan(total * 0.5)
+    expect(onTopic).toBeGreaterThan(total * 0.3)
+    // слова урока или грамматическая тема урока — заметное большинство:
+    // целевая доля LESSON_BUILD_SHARE = 0.75, наблюдается 70–80%
+    expect(onTopicOrGrammar / total).toBeGreaterThan(0.65)
+  })
+
+  it('доля «урочных» сборок — в коридоре 70–80% и на грамматике A2', () => {
+    // Урок 40 (indefinido): тема урока — прошедшее время. Фраза может
+    // не содержать слов урока, но собрана из шаблона урока
+    // (t-past-ser-adj и др.) — это тоже «урочная» сборка
+    const N = 40
+    const p = richProgress(N)
+    const rand = seededRand(42)
+    let total = 0
+    let onTopic = 0
+    for (let i = 0; i < 80; i++) {
+      const ex = makeExercise('build', p, rand, { lesson: N })
+      if (!ex) continue
+      total++
+      if (isLessonBuild(ex, N)) onTopic++
+    }
+    expect(total).toBeGreaterThan(60)
+    expect(onTopic / total).toBeGreaterThan(0.65)
+  })
+
+  it('аудио-режим включает фразы: услышь целую фразу — выбери перевод', () => {
+    // Раньше аудио было только по отдельным словам. Половина аудио —
+    // фразы (AUDIO_PHRASE_SHARE = 0.5, с откатами на слово на бедных
+    // шаблонах наблюдается ~45–50%); у фразы 4 варианта с пояснениями
+    const p = richProgress(13)
+    const rand = seededRand(5)
+    let total = 0
+    let phrases = 0
+    for (let i = 0; i < 60; i++) {
+      const ex = makeExercise('audio', p, rand)
+      if (!ex) continue
+      total++
+      if (!ex.phraseKey) continue
+      phrases++
+      // озвучка — вся фраза; после проверки показывается текст
+      expect(ex.speak).toBeTruthy()
+      expect(ex.options.length).toBe(4)
+      expect(ex.options[ex.answerIndex]).toBe(ex.questionRu)
+      // у каждого отвлекающего — пояснение «это «фраза»»
+      for (const o of ex.options) {
+        if (o === ex.questionRu) continue
+        expect(ex.optionNotes?.[o], o).toMatch(/^это «.+»$/)
+      }
+    }
+    expect(total).toBeGreaterThan(50)
+    expect(phrases / total).toBeGreaterThan(0.3)
+  })
+
+  it('фразы-аудио по уроку — на теме урока (та же доля, что у сборок)', () => {
+    const N = 40
+    const p = richProgress(N)
+    const rand = seededRand(11)
+    let phrases = 0
+    let onTopic = 0
+    for (let i = 0; i < 80; i++) {
+      const ex = makeExercise('audio', p, rand, { lesson: N })
+      if (!ex?.phraseKey) continue
+      phrases++
+      if (isLessonBuild(ex, N)) onTopic++
+    }
+    // фразы-аудио реально собираются в практике по уроку
+    expect(phrases).toBeGreaterThan(15)
+    expect(onTopic / phrases).toBeGreaterThan(0.55)
   })
 
   it('варианты теста не заходят дальше фронтира пользователя', () => {
@@ -463,6 +550,30 @@ describe('Упражнение «Сборка фразы»: hay × comida (жа�
     }, { maxLeaves: 120_000 })
     expect(comidaExercises, 'в шаблоне есть упражнения с comida').toBeGreaterThan(0)
     expect(bareNeg, 'есть упражнение с ответом «No hay comida»').toBe(true)
+    expect(bad, bad.join('; ')).toEqual([])
+  })
+})
+
+// ============================================================
+// Прошедшее ser + существительное среднего рода: «Это окно не было
+// зелёное» — связка согласуется по РУССКОМУ роду существительного
+// (окно — с.р. → «было»), а не только м/ж («был/была»).
+// ============================================================
+describe('Прошедшее ser + с.р.: «окно не было зелёное»', () => {
+  it('t-past-ser-adj: сущ. среднего рода — связка «было»', () => {
+    const t = TEMPLATES.find((x) => x.id === 't-past-ser-adj')!
+    const KNOWN = new Set(ALL_WORDS.map((w) => w.id))
+    let checked = 0
+    const bad: string[] = []
+    walkFills(t, KNOWN, (fill, kind) => {
+      const noun = fill['s#noun'] as Word
+      if ((noun.ruGender ?? 'm') !== 'n') return
+      checked++
+      const ru = t.ru(fill, kind)
+      // \b в JS-regex не работает с кириллицей — границы по пробелам
+      if (!/ было /.test(` ${ru} `)) bad.push(ru)
+    }, { maxLeaves: 30_000 })
+    expect(checked, 'в шаблоне есть сущ. среднего рода').toBeGreaterThan(0)
     expect(bad, bad.join('; ')).toEqual([])
   })
 })
