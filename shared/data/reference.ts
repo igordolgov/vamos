@@ -561,6 +561,101 @@ const refAdverbios: RefTopic = {
   ],
 }
 
+const refAdjetivos: RefTopic = {
+  id: 'ref-adjetivos',
+  title: 'Прилагательные: род и место',
+  titleEs: 'Los adjetivos: género y posición',
+  level: 'a1',
+  lesson: 17,
+  summary: 'alto/alta/altos: прилагательное согласуется с существительным и стоит ПОСЛЕ него',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Тип', 'м.р.', 'ж.р.', 'мн.ч.', 'Пример'],
+      rows: [
+        ['-o', 'alto', 'alta', 'altos / altas', 'Eres alto — Ты высокий'],
+        ['-e (одинаково)', 'grande', 'grande', 'grandes', 'La casa es grande — Дом большой'],
+        ['согласный (одинаково)', 'feliz', 'feliz', 'felices', 'Estoy feliz — Я счастлив'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Прилагательное стоит ПОСЛЕ существительного: un carro nuevo — новая машина (не «un nuevo carro»).',
+      'Род и число меняются вместе с существительным: un carro nuevo, una casa nueva, unos carros nuevos, casas nuevas.',
+      'Перед существительным в ед.ч. три прилагательные укорачиваются: bueno → buen (un buen café), malo → mal, grande → gran (una gran casa).',
+      'muy стоит перед прилагательным: muy bueno — очень хороший; mucho — отдельно (mucho trabajo).',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Eres alto', ru: 'Ты высокий' },
+      { es: 'Un buen café, por favor', ru: 'Хороший кофе, пожалуйста' },
+      { es: 'La casa es grande', ru: 'Дом большой' },
+    ] },
+  ],
+}
+
+const refEste: RefTopic = {
+  id: 'ref-este',
+  title: 'Указательные: este, esa',
+  titleEs: 'Los demostrativos: este, ese',
+  level: 'a1',
+  lesson: 9,
+  summary: 'este — этот (рядом со мной), ese — тот (около собеседника): род и число как у артикля',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Рядом со мной', 'Около собеседника / дальше', 'Русский'],
+      rows: [
+        ['este libro', 'ese libro', 'эта книга / та книга'],
+        ['esta mesa', 'esa mesa', 'этот стол / тот стол'],
+        ['estos libros', 'esos libros', 'эти книги / те книги'],
+        ['estas mesas', 'esas mesas', 'эти столы / те столы'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Указательное согласуется как артикль: род + число — este (м.р.), esta (ж.р.), estos/esas (мн.ч.).',
+      'este = рядом со мной, ese = около собеседника или просто дальше.',
+      'Для «совсем вон там» есть aquel/aquella — в приложении не используется, но встречается в жизни.',
+      'В вопросе «Что это?» артикль не нужен: ¿Qué es esto? — Что это?',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Este libro es nuevo', ru: 'Эта книга новая' },
+      { es: 'Ese carro es nuevo', ru: 'Та машина новая' },
+      { es: '¿Qué es esto?', ru: 'Что это?' },
+    ] },
+  ],
+}
+
+const refGerundio: RefTopic = {
+  id: 'ref-gerundio',
+  title: 'Прямо сейчас: estar + gerundio',
+  titleEs: 'Estar + gerundio',
+  level: 'a1',
+  lesson: 32,
+  summary: 'estoy trabajando: процесс в момент речи — -ando/-iendo, как русское «прямо сейчас»',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Инфинитив', 'Gerundio', 'Пример'],
+      rows: [
+        ['-ar', '-ando', 'trabajar → trabajando'],
+        ['-er', '-iendo', 'comer → comiendo'],
+        ['-ir', '-iendo', 'vivir → viviendo'],
+        ['неправильные', 'o→u, e→i', 'dormir → durmiendo, pedir → pidiendo'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Схема: estar (estoy, estás, está…) + gerundio: Estoy trabajando — Я (прямо сейчас) работаю.',
+      'Обычное настоящее тоже говорит о «сейчас» (Trabajo), но gerundio подчёркивает процесс в момент речи.',
+      'Gerundio не меняется по лицам и числам — меняется только estar: estamos comiendo — мы сейчас едим.',
+      'Отрицание обычное: No estoy durmiendo — Я не сплю.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Estoy trabajando', ru: 'Я сейчас работаю' },
+      { es: 'Estoy comiendo pan', ru: 'Я сейчас ем хлеб' },
+      { es: 'Estoy durmiendo', ru: 'Я сплю' },
+    ] },
+  ],
+}
+
 const refRescate: RefTopic = {
   id: 'ref-rescate',
   title: 'Шпаргалка: спасательные фразы',
@@ -793,6 +888,40 @@ const refFuturo: RefTopic = {
   ],
 }
 
+const refPorPara: RefTopic = {
+  id: 'ref-por-para',
+  title: 'Para или por',
+  titleEs: 'Para o por',
+  level: 'a2',
+  lesson: 23,
+  summary: 'para = «для, чтобы» (цель), por = «из-за, за» (причина): главная путаница A2',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Предлог', 'Когда', 'Пример', 'Русский'],
+      rows: [
+        ['para', 'цель, назначение', 'El regalo es para ti', 'Подарок для тебя'],
+        ['para', 'адресат', 'Una mesa para dos', 'Стол на двоих'],
+        ['para', 'срок «к»', 'Para mañana', 'К завтрашнему дню'],
+        ['por', 'причина «из-за»', 'Gracias por la ayuda', 'Спасибо за помощь'],
+        ['por', 'обмен «за»', 'Dos por veinte', 'Два за двадцать'],
+        ['por', 'время суток', 'por la noche', 'ночью'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Простое правило-подсказка: para смотрит ВПЕРЁД (для кого/зачем это), por смотрит НАЗАД (почему/за что).',
+      'Устойчивые пары с por: por favor (пожалуйста), gracias por todo (спасибо за всё), por la mañana (утром).',
+      '«чтобы + глагол» = para + инфинитив: Estudio para hablar español — Я учусь, чтобы говорить по-испански.',
+      'Движение: por = «по/через» (по улице), para = «в направлении» (Voy para casa — разговорное «домой»).',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'El regalo es para ti', ru: 'Подарок для тебя' },
+      { es: 'Gracias por todo', ru: 'Спасибо за всё' },
+      { es: 'Trabajo por la noche', ru: 'Я работаю ночью' },
+    ] },
+  ],
+}
+
 /** Все темы справочника (порядок = порядок уровней и уроков) */
 export const REFERENCE_TOPICS: RefTopic[] = [
   refPronombres,
@@ -801,12 +930,15 @@ export const REFERENCE_TOPICS: RefTopic[] = [
   refSerEstar,
   refPreguntas,
   refPresente,
+  refAdjetivos,
   refPosesivos,
+  refEste,
   refGustar,
   refHay,
   refTener,
   refPreposiciones,
   refComplementos,
+  refGerundio,
   refImperativo,
   refNumerosTiempo,
   refAdverbios,
@@ -817,6 +949,7 @@ export const REFERENCE_TOPICS: RefTopic[] = [
   refReflexivos,
   refImperfecto,
   refFuturo,
+  refPorPara,
 ]
 
 /** Тема по идентификатору */
