@@ -115,6 +115,11 @@ export const ADJ_NOUN_CLASSES: Record<string, readonly NounClass[]> = {
   // «знаменитый карандаш», «известный банк» — не генерируем
   'a-famoso': ['person', 'family'],
 
+  // Сила/слабость: люди, напитки («крепкий кофе») и боль (исключения) —
+  // «сильная минута», «ботинок сильный» — не говорят (жалоба пользователя)
+  'a-fuerte': ['person', 'family', 'drink'],
+  'a-debil': ['person', 'family', 'drink'],
+
   // Погода (урок 38): облака/ясность — только о погоде (климате),
   // в общие пулы не попадают: «ясная книга», «облачный стол» — нет
   'a-nublado': [],
@@ -134,6 +139,9 @@ export const ADJ_NOUN_EXCEPTIONS: Record<string, readonly string[]> = {
   // быстрый/медленный — люди, машина, еда (fast food), ответ, музыка
   'a-rapido': ['n-carro', 'n-comida', 'n-respuesta', 'n-musica', 'n-cancion'],
   'a-lento': ['n-carro', 'n-musica', 'n-cancion'],
+  // крепкий/слабый — о боли: «сильная боль», «слабая боль»
+  'a-fuerte': ['n-dolor'],
+  'a-debil': ['n-dolor'],
   // дешёвый/дорогой о жизни, музыке и местах с ценой за вход/услугу:
   // «жизнь здесь дешёвая», «дешёвая музыка», «дорогой ресторан»
   'a-caro': ['n-vida', 'n-musica', 'n-tienda', 'n-restaurante', 'n-hotel'],
@@ -188,6 +196,10 @@ export const ADJ_NOUN_DENY: Record<string, readonly string[]> = {
   'a-dulce': ['n-sal', 'n-carne', 'n-huevo', 'n-pescado', 'n-pollo'],
   'a-delicioso': ['n-sal'],
   'a-rico': ['n-sal'],
+  // крепкий/слабый — не про воду и молоко: «крепкая вода» — нет
+  // (напитки разрешены классом, но вода/молоко не «крепкие»)
+  'a-fuerte': ['n-agua', 'n-leche'],
+  'a-debil': ['n-agua', 'n-leche'],
 }
 
 /** Прилагательное семантически сочетается с существительным? */

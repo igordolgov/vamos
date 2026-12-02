@@ -1166,10 +1166,98 @@ export function walkFills(
 // Хелперы для render-функций шаблонов
 // ============================================================
 
+// ============================================================
+// Притяжательные и подлежащее: «свой» и согласование «Вы ↔ su»
+//
+// Русское «свой» обязательно, когда владелец = подлежащее:
+// «Вы пишете СВОЮ книгу», «Отец убирает СВОЙ стол» —
+// «Вы пишете твою книгу», «Отец убирает его стол» — так не говорят
+// (жалоба пользователя). В испанском пара «usted + tu» несогласована:
+// «Usted escribe tu libro» не говорят — с подлежащим usted/ustedes
+// притяжательное tu подменяется на su.
+// ============================================================
+
+/** Контекст притяжательного: чей предмет относительно подлежащего.
+ *  'auto' — вывести из заполнения (fill.s); 'none' — не заменять. */
+export type PossCtx = 'auto' | 'none' | 'tu' | 'adressee' | '3s' | '3p' | '1p' | 'noun'
+
+type PossCtxResolved = Exclude<PossCtx, 'auto'>
+
+/** Слово «свой» — только для рендера: в пулы определителей не входит
+ *  (движок его не выбирает, подмена происходит в npRu/npRuAcc/npEs) */
+export const SVY_POSS: Word = {
+  id: 'p-svoy',
+  pos: 'pronoun',
+  es: '(se)',
+  ru: ['свой'],
+  lesson: 24,
+  pronoun: { role: 'possessive', forms: { m: '(se)', f: '(se)', mp: '(ses)', fp: '(ses)' } },
+  ruDet: { m: 'свой', n: 'своё', f: 'свой', pl: 'свои', accF: 'свою' },
+  ruDetCases: {
+    gen: { m: 'своего', f: 'своей', pl: 'своих' },
+    dat: { m: 'своему', f: 'своей', pl: 'своим' },
+    instr: { m: 'своим', f: 'своей', pl: 'своими' },
+    prep: { m: 'своём', f: 'своей', pl: 'своих' },
+  },
+}
+
+/** Контекст по заполнению: подлежащее-местоимение или подлежащее-лицо.
+ *  Роль 's' (определитель при самом подлежащем) — контекст не применяется:
+ *  «Su padre trabaja» → «Его отец работает» (владелец — не отец) */
+function possCtxOf(fill: Fill, ctx: PossCtx, role: string): PossCtxResolved {
+  if (ctx !== 'auto') return ctx
+  if (role === 's') return 'none'
+  const s = fill.s as Word | undefined
+  if (s?.pronoun?.role === 'subject') {
+    if (s.id === 'p-usted' || s.id === 'p-ustedes') return 'adressee'
+    if (s.id === 'p-tu') return 'tu'
+    if (s.id === 'p-el' || s.id === 'p-ella') return '3s'
+    if (s.id === 'p-ellos' || s.id === 'p-ellas') return '3p'
+    if (s.id === 'p-nosotros') return '1p'
+    return 'none' // yo: «Я пишу мой/свой» — остаётся «мой» (конвенция приложения)
+  }
+  // подлежащее — лицо (Отец убирает свой/его стол)
+  const sNoun = fill['s#noun'] as Word | undefined
+  if (sNoun && (sNoun.nounClass === 'person' || sNoun.nounClass === 'family')) return 'noun'
+  return 'none'
+}
+
+/** Притяжательное согласовано с подлежащим? (владелец = подлежащее) */
+function possMatchesSubject(det: Word | null | undefined, ctx: PossCtxResolved): boolean {
+  if (!det || det.pronoun?.role !== 'possessive') return false
+  switch (det.id) {
+    case 'p-tu-pos': return ctx === 'tu' || ctx === 'adressee'
+    case 'p-su': return ctx === 'adressee' || ctx === '3s' || ctx === '3p' || ctx === 'noun'
+    case 'p-nuestro': return ctx === '1p'
+    default: return false // p-mi — остаётся «мой»
+  }
+}
+
+/**
+ * Русский определитель с учётом подлежащего: притяжательное,
+ * совпадающее с подлежащим по лицу, рендерится как «свой»
+ * («Вы пишете свою книгу», «Они читают свою книгу»).
+ */
+export function ruPossSwap(fill: Fill, role: string, det: Word | null, ctx: PossCtx = 'auto'): Word | null {
+  const resolved = possCtxOf(fill, ctx, role)
+  return possMatchesSubject(det, resolved) ? SVY_POSS : det
+}
+
+/**
+ * Испанский определитель с учётом подлежащего: tu при подлежащем
+ * usted/ustedes (в том числе подразумеваемом io-шаблонами) несогласован —
+ * подменяется на su («Usted escribe su libro»).
+ */
+export function esPossSwap(fill: Fill, role: string, det: Word | null, ctx: PossCtx = 'auto'): Word | null {
+  const resolved = possCtxOf(fill, ctx, role)
+  if (det?.id === 'p-tu-pos' && resolved === 'adressee') return getWord('p-su')
+  return det
+}
+
 /** Испанская именная группа по заполнению np-юнита */
-export function npEs(fill: Fill, role: string): string {
+export function npEs(fill: Fill, role: string, possCtx: PossCtx = 'auto'): string {
   const noun = fill[`${role}#noun`] as Word
-  const det = fill[`${role}#det`] as Word | null
+  const det = esPossSwap(fill, role, fill[`${role}#det`] as Word | null, possCtx)
   const adj = fill[`${role}#adj`] as Word | null
   const num = (fill[`${role}#num`] as GramNumber) ?? 'sg'
   // Артикль ставится только для настоящих артиклей;
@@ -1187,9 +1275,9 @@ export function npEs(fill: Fill, role: string): string {
  *  opts.articleHint — подсказка артикля в промпте: «(какой-то) маленький хлеб»
  *  (el/la → «известный», un/una → «какой-то» — жалобa: промпт не отличает
  *  «El maestro quiere un pan pequeño» от «Un maestro quiere el pan pequeño») */
-export function npRu(fill: Fill, role: string, opts: { articleHint?: boolean } = {}): string {
+export function npRu(fill: Fill, role: string, opts: { articleHint?: boolean; possCtx?: PossCtx } = {}): string {
   const noun = fill[`${role}#noun`] as Word
-  const det = fill[`${role}#det`] as Word | null
+  const det = ruPossSwap(fill, role, fill[`${role}#det`] as Word | null, opts.possCtx ?? 'auto')
   const adj = fill[`${role}#adj`] as Word | null
   const num = (fill[`${role}#num`] as GramNumber) ?? 'sg'
   return ruNounPhrase(noun, { number: num, det: det ?? undefined, adj: adj ?? undefined, hint: opts.articleHint })

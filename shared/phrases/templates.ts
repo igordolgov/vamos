@@ -13,7 +13,8 @@ import { ALL_WORDS, wordsByPos } from '../data/words'
 import { capitalize, conjugate, futureOf, gerundOf, imperfectOf, joinPrepNP, pastOf, reflForm } from './es'
 import { ruAdjForNoun, ruAdjForm, ruArticleHint, ruDetCaseForm, ruDetForm, ruGustarForm, ruNounCaseWithDet, ruNounForm, ruNounPhrase } from './ru'
 import { ruAccusative, ruAdjGenitive, ruDetGenitive, ruGenitive, ruGenitivePlural, ruNominative, ruPlural, ruQuantityGen } from './ru-morph'
-import { initEngine, npEs, npEsBare, npNumber, npRu, verbPrepRuKey, adjCompatible } from './engine'
+import { initEngine, npEs, npEsBare, npNumber, npRu, ruPossSwap, esPossSwap, verbPrepRuKey, adjCompatible } from './engine'
+import type { PossCtx } from './engine'
 import { NEG_BEFORE_ADVERB_RU, TENER_NOUN_IDS, TENER_PLURAL_IDS, adjPersonCompatible, adjSemCompatible, verbObjAllowedNouns } from './collocations'
 import type { Fill, PhraseKind, Template } from './schema'
 
@@ -75,6 +76,21 @@ export const CALENDAR_NOUN_IDS: ReadonlySet<string> = new Set([
   'n-cumpleanos',
 ])
 
+/** Временны́е существительные (урок 30): «Hay una semana»,
+ *  «Есть (какая-то) неделя», «Минута — сильная», «Год не старый» —
+ *  так не говорят (жалоба пользователя). В оси hay и в «сущ. + качество»
+ *  время-календарь не участвует. n-tiempo («время») остаётся: «Hay tiempo»,
+ *  «есть время», «время — важное/трудное» — естественные фразы, опасные
+ *  пары («время — новое/интересное») закрыты deny-списками прилагательных */
+export const TIME_NOUN_IDS: ReadonlySet<string> = new Set([
+  'n-minuto', 'n-hora', 'n-momento', 'n-manana', 'n-tarde', 'n-noche',
+  'n-dia', 'n-semana', 'n-mes', 'n-ano',
+])
+
+function notTimeNoun(w: Word): boolean {
+  return !TIME_NOUN_IDS.has(w.id)
+}
+
 /** Погода (урок 38): слова ТОЛЬКО в своих шаблонах (t-hace-clima,
  *  t-tiempo-bueno, t-esta-nublado, t-llueve-nieva, t-hace-grados):
  *  «Tengo sol», «Hay nieve», «Quiero lluvia», «¿Cuál es el clima?» —
@@ -120,6 +136,14 @@ export const RELATIVE_NOUN_IDS: ReadonlySet<string> = new Set([
 export function detNoIndefForRelatives(d: Word, noun?: Word): boolean {
   return !noun || !RELATIVE_NOUN_IDS.has(noun.id) || !d.det?.indefinite
 }
+
+/** Лица с лексически заданным полом/статусом: «Сестра — не женщина»,
+ *  «Отец — мужчина», «Мальчик — женщина» — тавтология или бессмыслица
+ *  (жалоба пользователя). Профессии (учитель/врач/студент) — можно */
+export const GENDERED_PERSON_IDS: ReadonlySet<string> = new Set([
+  'n-padre', 'n-madre', 'n-hijo', 'n-hija', 'n-hermano', 'n-hermana', 'n-familia',
+  'n-amigo', 'n-amiga', 'n-nino', 'n-nina', 'n-hombre', 'n-mujer', 'n-senor',
+])
 /** Люди для сер-профессий: без собирательных — «Она — семья», «Сестра — семья»
  *  не генерируем (familia — не профессия и не качество, жалоба пользователя) */
 export const PROF_NOUNS: Word[] = PERSON_NOUNS.filter((w) => w.id !== 'n-familia')
@@ -516,10 +540,13 @@ function ruAdjForPron(adj: Word, pron: Word): string {
 
 /** Русская именная группа в винительном падеже (вижу курицу).
  *  Прилагательное и определитель согласуются и в падеже: дешёвую музыку,
- *  мою машину; м.р./с.р./мн.ч. неодушевлённых совпадают с именительным. */
-export function npRuAcc(fill: Fill, role: string, articleHint = false): string {
+ *  мою машину; м.р./с.р./мн.ч. неодушевлённых совпадают с именительным.
+ *  possCtx — контекст притяжательных («свой», подмена tu→su при «Вы»):
+ *  по умолчанию выводится из подлежащего fill.s; io-шаблоны передают
+ *  контекст явно (подлежащее там подразумевается получателем). */
+export function npRuAcc(fill: Fill, role: string, articleHint = false, possCtx: PossCtx = 'auto'): string {
   const noun = fill[role + '#noun'] as Word
-  const det = fill[role + '#det'] as Word | null
+  const det = ruPossSwap(fill, role, fill[role + '#det'] as Word | null, possCtx)
   const adj = fill[role + '#adj'] as Word | null
   const numRaw = (fill[role + '#num'] as 'sg' | 'pl') ?? 'sg'
   const isQuantity = !!det?.det?.quantity
@@ -1016,9 +1043,14 @@ export const TEMPLATES: Template[] = [
         bareAuto: false,
         detFilter: detNoIndefForRelatives,
         depRole: 'n',
-        // Профессия/качество, не родня: «Отец — сын» не генерируем
+        // Профессия/качество, не родня: «Отец — сын» не генерируем.
+        // И не пол родне/детям/господину: «Сестра — не женщина»,
+        // «Отец — мужчина» — тавтология или бессмыслица (жалоба)
         deps: PROF_NOUNS.filter((n) => !RELATIVE_NOUN_IDS.has(n.id)),
-        compat: (noun, dep) => noun.gender === dep.gender && noun.id !== dep.id,
+        compat: (noun, dep) =>
+          noun.gender === dep.gender
+          && noun.id !== dep.id
+          && !(GENDERED_PERSON_IDS.has(noun.id) && (dep.id === 'n-hombre' || dep.id === 'n-mujer' || dep.id === 'n-nino' || dep.id === 'n-nina')),
       },
     ],
     variants: ['aff', 'neg', 'yesno'],
@@ -1049,7 +1081,9 @@ export const TEMPLATES: Template[] = [
       {
         kind: 'npDep',
         role: 's',
-        nouns: GENERIC_NOUNS,
+        // время в «сущ. + качество» не участвует: «Минута — сильная»,
+        // «Год не старый» — не говорят (жалоба пользователя)
+        nouns: GENERIC_NOUNS.filter(notTimeNoun),
         number: 'sg',
         detSet: 'subject',
         bareAuto: false,
@@ -1116,7 +1150,7 @@ export const TEMPLATES: Template[] = [
       // или подсказкой артикля («в (какой-то) школе»)
       const loc = noun.id === 'n-casa'
         ? noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`
-        : ruNounCaseWithDet(noun, detO, 'en', noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`)
+        : ruNounCaseWithDet(noun, ruPossSwap(fill, 'o', detO), 'en', noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`)
       const core = `${capitalize(ruPron(p))} ${loc}`
       if (kind === 'neg') return `${capitalize(ruPron(p))} не ${loc}`
       return kind === 'yesno' ? `${capitalize(ruPron(p))} ${loc}?` : core
@@ -1176,7 +1210,7 @@ export const TEMPLATES: Template[] = [
       // casa — ES всегда голая форма («en casa»), подсказки нет
       const loc = noun.id === 'n-casa'
         ? noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`
-        : ruNounCaseWithDet(noun, detO, 'en', noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`)
+        : ruNounCaseWithDet(noun, ruPossSwap(fill, 'o', detO), 'en', noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`)
       // «находится» — обязательно: безглагольное «Кровать на кухне» не
       // отличить от простой фразы про кровать (жалоба пользователя);
       //estar = находиться — так промпт прямо отвечает глаголу
@@ -1295,8 +1329,9 @@ export const TEMPLATES: Template[] = [
       {
         kind: 'np',
         role: 'o',
-        // языки не бывают «hay»: «Hay español» — нет; только вещи/еда/напитки/абстрактные
-        nouns: THING_NOUNS.filter((n) => n.nounClass !== 'language'),
+        // языки не бывают «hay»: «Hay español» — нет; только вещи/еда/напитки/абстрактные.
+        // и не время: «Hay una semana» / «Есть (какая-то) неделя» — не говорят
+        nouns: THING_NOUNS.filter((n) => n.nounClass !== 'language' && notTimeNoun(n)),
         number: 'sg',
         detSet: 'object',
         bareAuto: true,
@@ -1333,8 +1368,9 @@ export const TEMPLATES: Template[] = [
       {
         kind: 'np',
         role: 's',
-        // языки не бывают «hay» — только вещи/еда/напитки/абстрактные
-        nouns: THING_NOUNS.filter((n) => n.nounClass !== 'language'),
+        // языки не бывают «hay» — только вещи/еда/напитки/абстрактные;
+        // время («Hay una semana en casa») — тоже нет
+        nouns: THING_NOUNS.filter((n) => n.nounClass !== 'language' && notTimeNoun(n)),
         number: 'sg',
         detSet: 'object',
         bareAuto: true,
@@ -1546,7 +1582,7 @@ export const TEMPLATES: Template[] = [
       // мой/этот артикль заменяют собой и склоняются: «вижу мою мать»,
       // «помогаю моей маме» (dat у ayudar/llamar)
       const caseForm = noun.ruCases?.[ruCaseKey] ?? ruAccusative(noun)
-      const ruNoun = ruNounCaseWithDet(noun, detO, ruCaseKey, caseForm)
+      const ruNoun = ruNounCaseWithDet(noun, ruPossSwap(fill, 'o', detO), ruCaseKey, caseForm)
       const ruCore = `${capitalize(ruPron(p))} ${ruVerbP(v, p)} ${ruNoun}`
       if (kind === 'neg') return `${capitalize(ruPron(p))} не ${ruVerbP(v, p)} ${ruNoun}`
       return kind === 'yesno' ? `${ruCore}?` : ruCore
@@ -1747,7 +1783,7 @@ export const TEMPLATES: Template[] = [
       // артикль → подсказка «(какую-то)»; мой/этот — склоняются:
       // «знает эту женщину», «зовёт моего брата»
       const caseForm = noun.ruCases?.[ruCaseKey] ?? ruAccusative(noun)
-      const ruNoun = ruNounCaseWithDet(noun, detO, ruCaseKey, caseForm)
+      const ruNoun = ruNounCaseWithDet(noun, ruPossSwap(fill, 'o', detO), ruCaseKey, caseForm)
       const ruForm = ruVerbI(v, 2)
       if (kind === 'neg') return `${capitalize(np)} не ${ruForm} ${ruNoun}`
       if (kind === 'yesno') return `${capitalize(np)} ${ruForm} ${ruNoun}?`
@@ -1792,7 +1828,7 @@ export const TEMPLATES: Template[] = [
       const ruKey = verbPrepRuKey(v.id, prep.id)
       const ruNoun = ruNounCaseWithDet(
         noun,
-        detO,
+        ruPossSwap(fill, 'o', detO),
         ruKey,
         noun.ruCases?.[ruKey as import('../types').RuCaseKey] ?? `? ${noun.ru[0] ?? noun.es}`,
       )
@@ -2783,7 +2819,7 @@ export const TEMPLATES: Template[] = [
       const detO = fill['o#det'] as Word | null
       const loc = noun.id === 'n-casa'
         ? noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`
-        : ruNounCaseWithDet(noun, detO, 'en', noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`)
+        : ruNounCaseWithDet(noun, ruPossSwap(fill, 'o', detO), 'en', noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`)
       const was = ruPastForPron(getWord('v-estar'), p)
       const mRu = PAST_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
       if (kind === 'neg') return `${mRu} ${ruPron(p)} не ${was} ${loc}`
@@ -2832,7 +2868,7 @@ export const TEMPLATES: Template[] = [
       {
         kind: 'npDep',
         role: 's',
-        nouns: THING_NOUNS,
+        nouns: THING_NOUNS.filter(notTimeNoun),
         number: 'sg',
         detSet: 'subject',
         bareAuto: false,
@@ -3581,7 +3617,7 @@ export const TEMPLATES: Template[] = [
       const detO = fill['o#det'] as Word | null
       const loc = noun.id === 'n-casa'
         ? noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`
-        : ruNounCaseWithDet(noun, detO, 'en', noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`)
+        : ruNounCaseWithDet(noun, ruPossSwap(fill, 'o', detO), 'en', noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`)
       const mRu = FUT_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
       if (kind === 'neg') return `${mRu} ${ruPron(p)} не буду ${loc}`
       if (kind === 'yesno') return `${capitalize(ruPron(p))} буду ${loc} ${mRu.toLowerCase()}?`
@@ -3725,7 +3761,10 @@ function ioDoTemplate(id: string, verbId: string): Template {
       const io = fill.io as Word
       const v = fill.v as Word
       const verbForm = conjugate(v, ioSubjectFor(io).person)
-      const np = npEs(fill, 'o')
+      // подразумеваемое подлежащее — получатель: nos → «Вы» —
+      // притяжательное tu с ним несогласовано, подменяем на su
+      // («Nos escriben su libro», не «tu libro» — жалоба пользователя)
+      const np = npEs(fill, 'o', io.id === 'p-nos' ? 'adressee' : 'auto')
       if (kind === 'neg') return `No ${io.es} ${verbForm} ${np}`
       if (kind === 'yesno') return `¿${capitalize(`${io.es} ${verbForm} ${np}`)}?`
       return capitalize(`${io.es} ${verbForm} ${np}`)
@@ -3734,7 +3773,10 @@ function ioDoTemplate(id: string, verbId: string): Template {
       const io = fill.io as Word
       const v = fill.v as Word
       const subj = ioSubjectFor(io)
-      const np = npRuAcc(fill, 'o', true)
+      // подлежащее подразумевается получателем: me → ты, nos → вы —
+      // притяжательное tu с ним совпадает по лицу → русский «свой»
+      const possCtx: PossCtx = io.id === 'p-me' ? 'tu' : io.id === 'p-nos' ? 'adressee' : 'none'
+      const np = npRuAcc(fill, 'o', true, possCtx)
       const verbRu = ruVerbI(v, subj.ruIdx)
       const ioRu = io.ru[0] ?? ''
       // Вопрос с подразумеваемым «я» — предложение действия: «Дать ему книгу?»

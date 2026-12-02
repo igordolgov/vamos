@@ -9,7 +9,10 @@ import { adv, conj, cstr, num, prep, qw } from './helpers'
 
 /** Предлоги (уроки 17–18). nounClasses — с чем предлог образует фразы */
 export const PREPOSITIONS: Word[] = [
-  prep('prep-a', 'a', ['в (куда?)', 'к', 'на'], 17, ['place', 'person', 'family']),
+  // a — только направление к МЕСТУ: «voy a la escuela», «llego al trabajo».
+  // С лицами личное «a» строят шаблоны PERSON_VERBS («veo a mi madre»);
+  // «llego al padre» → «приезжаю папу» — не говорят (жалоба пользователя)
+  prep('prep-a', 'a', ['в (куда?)', 'к', 'на'], 17, ['place']),
   prep('prep-de', 'de', ['из', 'от', 'с (обозначает принадлежность)'], 17, ['place', 'thing', 'food', 'drink', 'abstract', 'family', 'person']),
   prep('prep-en', 'en', ['в (где?)', 'на'], 17, ['place']),
   prep('prep-con', 'con', ['с', 'со'], 17, ['person', 'family', 'animal', 'thing']),
