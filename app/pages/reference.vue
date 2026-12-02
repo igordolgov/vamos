@@ -1,17 +1,19 @@
 <script setup lang="ts">
 // ============================================================
 // pages/reference.vue — Справочник: правила и шпаргалки A1–A2.
-// Темы из shared/data/reference.ts: карточки с сводкой,
-// раскрытие — таблицы, пункты, примеры с озвучкой.
+// Темы из shared/data/reference.ts: карточки с сводкой.
+// Мобильный: тема раскрывается инлайн под карточкой; десктоп
+// (lg+): статья открывается в модальном окне — длинные темы
+// не растягивают сетку, контент скроллится внутри модалки.
 // ============================================================
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
 import { REFERENCE_TOPICS } from '#shared/data/reference'
 import type { RefBlock, RefTopic } from '#shared/data/reference'
 import { lessonLevel, type LevelId } from '#shared/data/lessons'
-import SpeakButton from '~/components/SpeakButton.vue'
 import EmptyState from '~/components/EmptyState.vue'
+import RefTopicBody from '~/components/RefTopicBody.vue'
 
 const t = useT()
 const { progress, ensureLoaded } = useProgress()
@@ -41,6 +43,39 @@ const topics = computed<RefTopic[]>(() => {
   })
 })
 
+// Открытая тема — для модалки на десктопе
+const openedTopic = computed<RefTopic | null>(() => {
+  if (!openId.value) return null
+  return (
+    topics.value.find((tp) => tp.id === openId.value) ??
+    REFERENCE_TOPICS.find((tp) => tp.id === openId.value) ??
+    null
+  )
+})
+
+// Десктоп = lg+ (та же граница, что у сетки карточек).
+// matchMedia доступен только в браузере, поэтому в onMounted.
+const isDesktop = ref(false)
+const modalEl = ref<HTMLDialogElement | null>(null)
+let mq: MediaQueryList | null = null
+
+function onMqChange(e: MediaQueryListEvent) {
+  isDesktop.value = e.matches
+  // Сузили окно при открытой модалке — закрываем её
+  if (!e.matches && modalEl.value?.open) closeModal()
+}
+
+onMounted(() => {
+  mq = window.matchMedia('(min-width: 1024px)')
+  isDesktop.value = mq.matches
+  mq.addEventListener('change', onMqChange)
+})
+
+onUnmounted(() => {
+  mq?.removeEventListener('change', onMqChange)
+  document.documentElement.style.overflow = ''
+})
+
 function blocksText(blocks: RefBlock[]): string[] {
   const out: string[] = []
   for (const b of blocks) {
@@ -53,7 +88,31 @@ function blocksText(blocks: RefBlock[]): string[] {
 }
 
 function toggle(id: string) {
-  openId.value = openId.value === id ? null : id
+  if (openId.value === id) {
+    closeModal()
+    return
+  }
+  openId.value = id
+  if (isDesktop.value) openModal()
+}
+
+function openModal() {
+  const el = modalEl.value
+  if (!el || el.open) return
+  // Блокируем скролл фона, пока модалка открыта
+  document.documentElement.style.overflow = 'hidden'
+  el.showModal()
+}
+
+// Идемпотентно: @close срабатывает и от Esc/бекдропа нативного dialog
+function closeModal() {
+  if (modalEl.value?.open) modalEl.value.close()
+  onModalClose()
+}
+
+function onModalClose() {
+  openId.value = null
+  document.documentElement.style.overflow = ''
 }
 
 const levelLabel = (lv: LevelId | 'all') =>
@@ -96,30 +155,31 @@ p(class="mb-2 text-base-content/60") {{ t('reference.subtitle') }}
         span(v-if="topic.lesson") · {{ t('reference.lesson') }} {{ topic.lesson }}
         span.ml-auto {{ openId === topic.id ? '▲' : '▼' }}
 
-    // Раскрытое содержимое темы
-    .px-3.pb-3(class="flex flex-col gap-3 sm:px-4 pt-0 sm:pb-4" v-if="openId === topic.id")
-      template(v-for="(b, i) in topic.blocks" :key="i")
-        p.text-sm(v-if="b.kind === 'text'") {{ b.text }}
-        ul.list-disc.list-inside.text-sm.flex.flex-col.gap-1(v-else-if="b.kind === 'points'")
-          li(v-for="(item, j) in b.items" :key="j") {{ item }}
-        .overflow-x-auto(v-else-if="b.kind === 'table'")
-          table.table.table-sm.table-zebra
-            thead
-              tr
-                th(v-for="h in b.head" :key="h") {{ h }}
-            tbody
-              tr(v-for="(row, j) in b.rows" :key="j")
-                td(v-for="(cell, k) in row" :key="k") {{ cell }}
-        .flex.flex-col(class="gap-1.5" v-else-if="b.kind === 'examples'")
-          .flex.items-center.justify-between(
-            class="gap-2 bg-base-200 px-2 py-1 rounded-lg"
-            v-for="(ex, j) in b.items"
-            :key="j"
-          )
-            .flex.flex-col.min-w-0
-              span.text-sm.font-medium {{ ex.es }}
-              span.text-xs(class="text-base-content/60") {{ ex.ru }}
-            SpeakButton(:text="ex.es")
+    // Раскрытое содержимое темы — только мобильный (на десктопе модалка)
+    .px-3.pb-3(class="flex flex-col gap-3 sm:px-4 pt-0 sm:pb-4" v-if="openId === topic.id && !isDesktop")
+      RefTopicBody(:blocks="topic.blocks" lang="es")
 
 EmptyState(v-else :text="t('reference.empty')" icon="library")
+
+// Модалка статьи — десктоп (lg+)
+dialog.modal(ref="modalEl" @close="onModalClose")
+  .modal-box(class="max-w-3xl overflow-y-auto")
+    // Липкая шапка: заголовок и кнопка закрытия видны при скролле
+    .sticky.top-0.z-10.flex.items-start.justify-between.gap-3(
+      class="bg-base-100 pb-3 mb-3 border-b border-base-300"
+    )
+      .flex.items-center.gap-2.min-w-0
+        h2.card-title.text-lg.truncate {{ openedTopic?.title }}
+        .badge.badge-sm.badge-ghost.flex-shrink-0(v-if="openedTopic") {{ openedTopic.level.toUpperCase() }}
+      button.btn.btn-ghost.btn-sm.btn-circle(
+        :aria-label="t('common.close')"
+        :title="t('common.close')"
+        @click="closeModal"
+      )
+        AppIcon(name="x" class="text-base")
+    .flex.flex-col.gap-3(v-if="openedTopic")
+      RefTopicBody(:blocks="openedTopic.blocks" lang="es")
+      p.text-xs(class="text-base-content/50" v-if="openedTopic.lesson") {{ t('reference.lesson') }} {{ openedTopic.lesson }}
+  form(method="dialog").modal-backdrop
+    button(:aria-label="t('common.close')")
 </template>

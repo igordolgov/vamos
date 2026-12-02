@@ -233,6 +233,7 @@ export const ES: Dict = {
   'common.save': 'Guardar',
   'common.loading': 'Cargando...',
   'common.error': 'Error',
+  'common.close': 'Cerrar',
   'common.today': 'hoy',
   'common.of': 'de',
   'footer.tagline': '¡Vamos! — español latinoamericano · Nuxt 4 + PWA',

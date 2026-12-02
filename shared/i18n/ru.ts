@@ -240,6 +240,7 @@ export const RU = {
   'common.save': 'Сохранить',
   'common.loading': 'Загрузка...',
   'common.error': 'Ошибка',
+  'common.close': 'Закрыть',
   'common.today': 'сегодня',
   'common.of': 'из',
   'footer.tagline': '¡Vamos! — латиноамериканский испанский · Nuxt 4 + PWA',
