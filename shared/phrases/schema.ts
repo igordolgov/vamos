@@ -57,8 +57,10 @@ export type Unit =
       /** Фильтр существительных (статический, от chosen не зависит) */
       nounFilter?: (n: Word) => boolean
       /** Фильтр определителей: hay сочетается только с un/una/mucho/poco,
-       *  «No hay la comida» и «Hay mi comida» — неправильно */
-      detFilter?: (d: Word) => boolean
+       *  «No hay la comida» и «Hay mi comida» — неправильно.
+       *  Второй аргумент — существительное оси: фильтр может зависеть
+       *  от него (родные — без неопределённого артикля) */
+      detFilter?: (d: Word, noun?: Word) => boolean
       /** Существительное не может совпадать с существительным оси
        *  notSameNounAs: «Una maestra ve a la maestra» — не генерируем */
       notSameNounAs?: string
@@ -84,6 +86,8 @@ export type Unit =
       nouns: Word[]
       /** Число именной группы существительного */
       number: GramNumber | 'any'
+      /** Фильтр определителей именной группы (родные — без un/una) */
+      detFilter?: (d: Word, noun?: Word) => boolean
     }
   | {
       /** Глагол + семантически совместимое прямое дополнение
@@ -110,6 +114,8 @@ export type Unit =
       depRole: string
       deps: Word[]
       compat: (noun: Word, dep: Word) => boolean
+      /** Фильтр определителей именной группы (родные — без un/una) */
+      detFilter?: (d: Word, noun?: Word) => boolean
     }
 
 /** Комбинаторный шаблон фразы */

@@ -222,6 +222,9 @@ const GEN_PLURAL: Record<string, string> = {
   кровать: 'кроватей',
   вещь: 'вещей',
   книга: 'книг',
+  // --- еда (счётные продукты: «много яиц», «нет яблок») ---
+  яйцо: 'яиц',
+  яблоко: 'яблок',
   // --- абстрактное (tener-num) ---
   проблема: 'проблем',
   вопрос: 'вопросов',
@@ -278,6 +281,19 @@ export function ruGenitivePlural(noun: Word): string {
   if (w.endsWith('о')) return w.slice(0, -1)
   if (w.endsWith('е')) return w + 'ей'
   return w
+}
+
+/** Счётные продукты: после «много/мало» и «нет» — родительный мн.ч.
+ *  («много яиц», «нет яблок»), а не единственного («много яйца» —
+ *  не говорят — жалоба пользователя). Остальные продукты — масса:
+ *  «много хлеба», «много воды» — ед.ч. */
+const COUNTABLE_FOOD_IDS: ReadonlySet<string> = new Set([
+  'n-huevo', 'n-fruta', 'n-manzana', 'n-platano', 'n-tomate',
+])
+
+/** Родительный для «много/мало/нет»: счётные продукты — мн.ч. */
+export function ruQuantityGen(noun: Word): string {
+  return COUNTABLE_FOOD_IDS.has(noun.id) ? ruGenitivePlural(noun) : ruGenitive(noun)
 }
 
 /**

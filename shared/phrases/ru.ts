@@ -8,7 +8,7 @@
 // ============================================================
 
 import type { GramNumber, Word } from '../types'
-import { ruGenitive, ruPlural } from './ru-morph'
+import { ruGenitive, ruGenitivePlural, ruPlural, ruQuantityGen } from './ru-morph'
 
 /**
  * Род и число для русского согласования:
@@ -138,8 +138,9 @@ export function ruNounPhrase(
     parts.push(ruAdjForm(masc, gender, ruNum))
   }
 
-  // «много/мало» + родительный падеж: «много работы»
-  parts.push(isQuantity ? ruGenitive(noun) : ruNounForm(noun, number))
+  // «много/мало» + родительный падеж: «много работы»; счётные продукты —
+  // мн.ч.: «много яиц» (не «много яйца»)
+  parts.push(isQuantity ? ruQuantityGen(noun) : ruNounForm(noun, number))
   return parts.join(' ')
 }
 

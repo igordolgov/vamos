@@ -187,7 +187,7 @@ function detsCountAdj(
   let ways = 0
   for (const det of detWords(unit.detSet)) {
     if (known.has(det.id) && detCompatible(det, noun, number) && !det.det?.quantity) {
-      if (!unit.detFilter || unit.detFilter(det)) ways++
+      if (!unit.detFilter || unit.detFilter(det, noun)) ways++
     }
   }
   if (unit.bareAuto && bareAllowed(noun, number)) ways += 1
@@ -281,7 +281,7 @@ export function unitWays(unit: Unit, known: Set<string>, chosen: Fill): number {
         for (const prepId of verb.verb.withPrep) {
           const prep = tryWord(prepId)
           if (!prep || !known.has(prep.id)) continue
-          ways += prepNounWays(prep, unit.nouns, known, unit.number, verb.id)
+          ways += prepNounWays(prep, unit.nouns, known, unit.number, verb.id, unit.detFilter)
         }
       }
       return ways
@@ -294,7 +294,7 @@ export function unitWays(unit: Unit, known: Set<string>, chosen: Fill): number {
         if (depWays === 0) continue
         const numbers: GramNumber[] = unitNumbers(noun, unit.number)
         for (const num of numbers) {
-          ways += npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, num, known) * depWays
+          ways += npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, num, known, false, unit.detFilter) * depWays
         }
       }
       return ways
@@ -325,7 +325,7 @@ function npWaysPerNounFor(
   number: GramNumber,
   known: Set<string>,
   withAdj = false,
-  detFilter?: (d: Word) => boolean,
+  detFilter?: (d: Word, noun?: Word) => boolean,
   detPool?: Word[],
   noBare = false,
 ): number {
@@ -335,7 +335,7 @@ function npWaysPerNounFor(
   let ways = 0
   for (const det of detPool ?? detWords(detSet)) {
     if (!known.has(det.id) || !detCompatible(det, noun, number)) continue
-    if (detFilter && !detFilter(det)) continue
+    if (detFilter && !detFilter(det, noun)) continue
     ways += det.det?.quantity ? 1 : adjWays
   }
   if (bareAuto && !noBare && bareAllowed(noun, number)) ways += adjWays
@@ -375,8 +375,16 @@ function objNounWays(
   return ways
 }
 
-/** Способы заполнения существительного для конкретного предлога */
-function prepNounWays(prep: Word, nouns: Word[], known: Set<string>, number: GramNumber | 'any', verbId?: string): number {
+/** Способы заполнения существительного для конкретного предлога.
+ *  detFilter ограничивает определители именной группы (родные — без un/una) */
+function prepNounWays(
+  prep: Word,
+  nouns: Word[],
+  known: Set<string>,
+  number: GramNumber | 'any',
+  verbId?: string,
+  detFilter?: (d: Word, noun?: Word) => boolean,
+): number {
   let ways = 0
   for (const noun of nouns) {
     if (!known.has(noun.id)) continue
@@ -388,7 +396,8 @@ function prepNounWays(prep: Word, nouns: Word[], known: Set<string>, number: Gra
         ways += 1
         continue
       }
-      let w = compatibleDets(detWords('object'), noun, num, known).filter((d) => !d.det?.quantity).length
+      let w = compatibleDets(detWords('object'), noun, num, known)
+        .filter((d) => !d.det?.quantity && (!detFilter || detFilter(d, noun))).length
       // «sobre + абстрактное» — тема без артикля: «hablar sobre música»;
       // остальные предлоги требуют определитель: «al trabajo», «de la comida»
       if (prep.id === 'prep-sobre' && noun.nounClass === 'abstract' && num === 'sg') w += 1
@@ -595,7 +604,6 @@ function unitGains(unit: Unit, known: Set<string>): Map<string, number> {
       if (unit.detSet !== 'none') {
         for (const det of detWords(unit.detSet)) {
           if (known.has(det.id)) continue
-          if (unit.detFilter && !unit.detFilter(det)) continue
           let ways = 0
           for (const noun of unit.nouns) {
             if (unit.nounFilter && !unit.nounFilter(noun)) continue
@@ -603,6 +611,9 @@ function unitGains(unit: Unit, known: Set<string>): Map<string, number> {
             const numbers: GramNumber[] = unitNumbers(noun, unit.number)
             for (const num of numbers) {
               if (!detCompatible(det, noun, num)) continue
+              // фильтр определителя зависит от существительного
+              // (родные — без неопределённого артикля)
+              if (unit.detFilter && !unit.detFilter(det, noun)) continue
               ways += det.det?.quantity ? 1 : npAdjWays(unit, noun, known)
             }
           }
@@ -631,7 +642,7 @@ function unitGains(unit: Unit, known: Set<string>): Map<string, number> {
         let ways = 0
         for (const prepId of verb.verb.withPrep) {
           const prep = tryWord(prepId)
-          if (prep && known.has(prep.id)) ways += prepNounWays(prep, unit.nouns, known, unit.number, verb.id)
+          if (prep && known.has(prep.id)) ways += prepNounWays(prep, unit.nouns, known, unit.number, verb.id, unit.detFilter)
         }
         if (ways > 0) gains.set(verb.id, ways)
       }
@@ -641,7 +652,7 @@ function unitGains(unit: Unit, known: Set<string>): Map<string, number> {
         let ways = 0
         for (const verb of unit.verbs) {
           if (!known.has(verb.id) || !verb.verb?.withPrep?.includes(prep.id)) continue
-          ways += prepNounWays(prep, unit.nouns, known, unit.number)
+          ways += prepNounWays(prep, unit.nouns, known, unit.number, verb.id, unit.detFilter)
         }
         if (ways > 0) gains.set(prep.id, ways)
       }
@@ -668,7 +679,7 @@ function unitGains(unit: Unit, known: Set<string>): Map<string, number> {
         let ways = 0
         const numbers: GramNumber[] = unitNumbers(noun, unit.number)
         for (const num of numbers) {
-          ways += npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, num, known)
+          ways += npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, num, known, false, unit.detFilter)
         }
         gains.set(noun.id, ways * depWays)
       }
@@ -679,7 +690,7 @@ function unitGains(unit: Unit, known: Set<string>): Map<string, number> {
           if (!known.has(noun.id) || !unit.compat(noun, dep)) continue
           const numbers: GramNumber[] = unitNumbers(noun, unit.number)
           for (const num of numbers) {
-            ways += npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, num, known)
+            ways += npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, num, known, false, unit.detFilter)
           }
         }
         if (ways > 0) gains.set(dep.id, ways)
@@ -840,7 +851,7 @@ function unitOptionsWithIndexes(unit: Unit, chosen: Fill, known: Set<string>): A
             if (unit.bareAuto && bareAllowed(noun, num)) dets.push(null)
             for (const d of detWords(unit.detSet)) {
               if (known.has(d.id) && detCompatible(d, noun, num)) {
-                if (unit.detFilter && !unit.detFilter(d)) continue
+                if (unit.detFilter && !unit.detFilter(d, noun)) continue
                 dets.push(d)
               }
             }
@@ -943,7 +954,12 @@ function unitOptionsWithIndexes(unit: Unit, chosen: Fill, known: Set<string>): A
               } else {
                 if (prep.id === 'prep-sobre' && noun.nounClass === 'abstract' && num === 'sg') dets.push(null)
                 for (const d of detWords('object')) {
-                  if (known.has(d.id) && detCompatible(d, noun, num) && !d.det?.quantity) dets.push(d)
+                  if (known.has(d.id) && detCompatible(d, noun, num) && !d.det?.quantity) {
+                    // фильтр определителя зависит от существительного
+                    // (родные — без неопределённого артикля)
+                    if (unit.detFilter && !unit.detFilter(d, noun)) continue
+                    dets.push(d)
+                  }
                 }
               }
               for (const det of dets) {
@@ -976,7 +992,10 @@ function unitOptionsWithIndexes(unit: Unit, chosen: Fill, known: Set<string>): A
           const dets: Array<Word | null> = []
           if (unit.bareAuto && bareAllowed(noun, num) && unit.detSet !== 'none') dets.push(null)
           for (const d of detWords(unit.detSet === 'none' ? 'subject' : unit.detSet)) {
-            if (known.has(d.id) && detCompatible(d, noun, num)) dets.push(d)
+            if (known.has(d.id) && detCompatible(d, noun, num)) {
+              if (unit.detFilter && !unit.detFilter(d, noun)) continue
+              dets.push(d)
+            }
           }
           for (const det of dets) {
             for (const dep of deps) {

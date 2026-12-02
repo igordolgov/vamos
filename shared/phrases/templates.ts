@@ -12,7 +12,7 @@ import { getWord } from '../data/words'
 import { ALL_WORDS, wordsByPos } from '../data/words'
 import { capitalize, conjugate, futureOf, gerundOf, imperfectOf, joinPrepNP, pastOf, reflForm } from './es'
 import { ruAdjForNoun, ruAdjForm, ruArticleHint, ruDetCaseForm, ruDetForm, ruGustarForm, ruNounCaseWithDet, ruNounForm, ruNounPhrase } from './ru'
-import { ruAccusative, ruAdjGenitive, ruDetGenitive, ruGenitive, ruGenitivePlural, ruNominative, ruPlural } from './ru-morph'
+import { ruAccusative, ruAdjGenitive, ruDetGenitive, ruGenitive, ruGenitivePlural, ruNominative, ruPlural, ruQuantityGen } from './ru-morph'
 import { initEngine, npEs, npEsBare, npNumber, npRu, verbPrepRuKey, adjCompatible } from './engine'
 import { NEG_BEFORE_ADVERB_RU, TENER_NOUN_IDS, TENER_PLURAL_IDS, adjPersonCompatible, adjSemCompatible, verbObjAllowedNouns } from './collocations'
 import type { Fill, PhraseKind, Template } from './schema'
@@ -104,6 +104,22 @@ const HEALTH_ABSTRACT_IDS: ReadonlySet<string> = new Set(['n-fiebre', 'n-dolor']
 export const GENERIC_NOUNS: Word[] = ALL_WORDS.filter((w) => w.pos === 'noun' && notSpecialNoun(w))
 
 export const PERSON_NOUNS: Word[] = ALL_WORDS.filter((w) => w.nounClass === 'person' || w.nounClass === 'family')
+
+/** Родные (не друзья): с неопределённым артиклем не сочетаются —
+ *  «(какая-то) сестра», «вижу (какого-то) папу», «Una hermana está en
+ *  la cocina» — не говорят (жалоба пользователя): свой человек — либо
+ *  mi/mis, либо el/la в понятном контексте. Исключение — tener:
+ *  «У меня есть сестра» ↔ «Tengo una hermana» — пара детерминирована
+ *  (подсказки артикля в промпте нет), поэтому un/una в tener остаётся */
+export const RELATIVE_NOUN_IDS: ReadonlySet<string> = new Set([
+  'n-padre', 'n-madre', 'n-hijo', 'n-hija', 'n-hermano', 'n-hermana', 'n-familia',
+])
+
+/** Фильтр определителей для юнитов с людьми: у родных нет un/una/unos/unas.
+ *  Второй аргумент — существительное оси (детFilter получает его из движка) */
+export function detNoIndefForRelatives(d: Word, noun?: Word): boolean {
+  return !noun || !RELATIVE_NOUN_IDS.has(noun.id) || !d.det?.indefinite
+}
 /** Люди для сер-профессий: без собирательных — «Она — семья», «Сестра — семья»
  *  не генерируем (familia — не профессия и не качество, жалоба пользователя) */
 export const PROF_NOUNS: Word[] = PERSON_NOUNS.filter((w) => w.id !== 'n-familia')
@@ -524,8 +540,8 @@ export function npRuAcc(fill: Fill, role: string, articleHint = false): string {
     parts.push(ruAdjForm(masc, g, num, 'acc'))
   }
   if (isQuantity) {
-    // «много/мало» + родительный: много работы
-    parts.push(det!.ru[0] ?? '', ruGenitive(noun))
+    // «много/мало» + родительный: много работы; счётные продукты — мн.ч.: много яиц
+    parts.push(det!.ru[0] ?? '', ruQuantityGen(noun))
     return parts.join(' ')
   }
   // винительный: ж.р. -а→-у/-я→-ю, остальное = именительный
@@ -998,8 +1014,10 @@ export const TEMPLATES: Template[] = [
         number: 'sg',
         detSet: 'subject',
         bareAuto: false,
+        detFilter: detNoIndefForRelatives,
         depRole: 'n',
-        deps: PROF_NOUNS,
+        // Профессия/качество, не родня: «Отец — сын» не генерируем
+        deps: PROF_NOUNS.filter((n) => !RELATIVE_NOUN_IDS.has(n.id)),
         compat: (noun, dep) => noun.gender === dep.gender && noun.id !== dep.id,
       },
     ],
@@ -1035,6 +1053,7 @@ export const TEMPLATES: Template[] = [
         number: 'sg',
         detSet: 'subject',
         bareAuto: false,
+        detFilter: detNoIndefForRelatives,
         depRole: 'adj',
         deps: QUALITY_ADJECTIVES,
         compat: (noun, dep) => adjCompatible(dep, noun),
@@ -1137,7 +1156,7 @@ export const TEMPLATES: Template[] = [
     group: 'ser/estar',
     requires: ['v-estar', 'prep-en'],
     units: [
-      { kind: 'np', role: 's', nouns: SURFACE_NOUNS, number: 'sg', detSet: 'subject', bareAuto: false, withAdj: false },
+      { kind: 'np', role: 's', nouns: SURFACE_NOUNS, number: 'sg', detSet: 'subject', bareAuto: false, withAdj: false, detFilter: detNoIndefForRelatives },
       { kind: 'np', role: 'o', nouns: HUMAN_PLACE_NOUNS, number: 'sg', detSet: 'subject', bareAuto: true, withAdj: false },
     ],
     variants: ['aff', 'neg', 'yesno'],
@@ -1158,9 +1177,12 @@ export const TEMPLATES: Template[] = [
       const loc = noun.id === 'n-casa'
         ? noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`
         : ruNounCaseWithDet(noun, detO, 'en', noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`)
-      const core = `${capitalize(np)} ${loc}`
-      if (kind === 'neg') return `${capitalize(np)} не ${loc}`
-      return kind === 'yesno' ? `${capitalize(np)} ${loc}?` : core
+      // «находится» — обязательно: безглагольное «Кровать на кухне» не
+      // отличить от простой фразы про кровать (жалоба пользователя);
+      //estar = находиться — так промпт прямо отвечает глаголу
+      const core = `${capitalize(np)} находится ${loc}`
+      if (kind === 'neg') return `${capitalize(np)} не находится ${loc}`
+      return kind === 'yesno' ? `${capitalize(np)} находится ${loc}?` : core
     },
   },
 
@@ -1292,10 +1314,14 @@ export const TEMPLATES: Template[] = [
     },
     ru: (fill, kind) => {
       const noun = fill['o#noun'] as Word
-      const det = fill['o#det'] as Word | null
       const np = npRu(fill, 'o', { articleHint: true })
-      // «мало/много» уже согласуются внутри npRu; un/una → «(какой-то)»
-      return kind === 'neg' ? capitalize(`нет ${ruGenitive(noun)}`) : capitalize(`есть ${np}`)
+      // «Здесь есть хлеб» — не просто «Есть хлеб»: без места «есть + еда»
+      // двусмысленно (кушать или имеется? — жалоба пользователя);
+      // «здесь» снимает двусмысленность, в испанском ему отвечает hay.
+      // Счётные продукты в отрицании — родительный мн.ч.: «нет яиц»
+      const eatAmbiguous = noun.nounClass === 'food' || noun.nounClass === 'drink'
+      if (kind === 'neg') return capitalize(`нет ${ruQuantityGen(noun)}`)
+      return capitalize(`${eatAmbiguous ? 'здесь есть' : 'есть'} ${np}`)
     },
   },
   {
@@ -1335,7 +1361,7 @@ export const TEMPLATES: Template[] = [
         ? placeN.ruCases?.en ?? `в ${ruNounPhrase(placeN)}`
         : ruNounCaseWithDet(placeN, detP, 'en', placeN.ruCases?.en ?? `в ${ruNounPhrase(placeN)}`)
       return kind === 'neg'
-        ? capitalize(`${loc} нет ${ruGenitive(thingN)}`)
+        ? capitalize(`${loc} нет ${ruQuantityGen(thingN)}`)
         : capitalize(`${loc} есть ${npRu(fill, 's', { articleHint: true })}`)
     },
   },
@@ -1492,7 +1518,7 @@ export const TEMPLATES: Template[] = [
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
       { kind: 'free', role: 'v', words: PERSON_VERBS },
-      { kind: 'np', role: 'o', nouns: PERSON_NOUNS, number: 'sg', detSet: 'subject', bareAuto: false, withAdj: false },
+      { kind: 'np', role: 'o', nouns: PERSON_NOUNS, number: 'sg', detSet: 'subject', bareAuto: false, withAdj: false, detFilter: detNoIndefForRelatives },
     ],
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
@@ -1601,7 +1627,8 @@ export const TEMPLATES: Template[] = [
     group: 'глагол + дополнение',
     requires: [],
     units: [
-      { kind: 'np', role: 's', nouns: PERSON_NOUNS, number: 'any', detSet: 'subject', bareAuto: false, withAdj: false },
+      // родные — без неопределённого артикля: «(Какой-то) отец ест еду» — не говорят
+      { kind: 'np', role: 's', nouns: PERSON_NOUNS, number: 'any', detSet: 'subject', bareAuto: false, withAdj: false, detFilter: detNoIndefForRelatives },
       // necesitar исключён: дательного падежа подлежащего во мн.ч. нет
       // («Дочкам нужна вода» не собрать — «Дочери нужна вода» не восстановить)
       { kind: 'verbObj', verbRole: 'v', verbs: TRANSITIVE_VERBS.filter((x) => x.id !== 'v-necesitar'), nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: false },
@@ -1650,7 +1677,7 @@ export const TEMPLATES: Template[] = [
     group: 'глагол + дополнение',
     requires: [],
     units: [
-      { kind: 'np', role: 's', nouns: PERSON_NOUNS, number: 'sg', detSet: 'subject', bareAuto: false, withAdj: false },
+      { kind: 'np', role: 's', nouns: PERSON_NOUNS, number: 'sg', detSet: 'subject', bareAuto: false, withAdj: false, detFilter: detNoIndefForRelatives },
       // necesitar исключён — как в t-noun-v-do (нет дат. падежа подлежащего)
       { kind: 'verbObj', verbRole: 'v', verbs: TRANSITIVE_VERBS.filter((x) => x.id !== 'v-necesitar'), nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: true },
     ],
@@ -1697,9 +1724,9 @@ export const TEMPLATES: Template[] = [
     group: 'глагол + дополнение',
     requires: [],
     units: [
-      { kind: 'np', role: 's', nouns: PERSON_NOUNS, number: 'sg', detSet: 'subject', bareAuto: false, withAdj: false },
+      { kind: 'np', role: 's', nouns: PERSON_NOUNS, number: 'sg', detSet: 'subject', bareAuto: false, withAdj: false, detFilter: detNoIndefForRelatives },
       { kind: 'free', role: 'v', words: PERSON_VERBS },
-      { kind: 'np', role: 'o', nouns: PERSON_NOUNS, number: 'sg', detSet: 'subject', bareAuto: false, withAdj: false, notSameNounAs: 's' },
+      { kind: 'np', role: 'o', nouns: PERSON_NOUNS, number: 'sg', detSet: 'subject', bareAuto: false, withAdj: false, notSameNounAs: 's', detFilter: detNoIndefForRelatives },
     ],
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
@@ -1738,7 +1765,7 @@ export const TEMPLATES: Template[] = [
     requires: [],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
-      { kind: 'verbPrep', verbRole: 'v', verbs: PREP_VERBS, prepRole: 'prep', preps: wordsByPos('preposition'), nounRole: 'o', nouns: GENERIC_NOUNS, number: 'sg' },
+      { kind: 'verbPrep', verbRole: 'v', verbs: PREP_VERBS, prepRole: 'prep', preps: wordsByPos('preposition'), nounRole: 'o', nouns: GENERIC_NOUNS, number: 'sg', detFilter: detNoIndefForRelatives },
     ],
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
@@ -2891,7 +2918,7 @@ export const TEMPLATES: Template[] = [
         detSet: 'object',
         bareAuto: true,
         withAdj: false,
-        nounFilter: (n) => TENER_NOUN_IDS.includes(n.id),
+        nounFilter: (n) => TENER_NOUN_IDS.includes(n.id) && !RELATIVE_NOUN_IDS.has(n.id),
         detFilter: (d) => !d.det?.quantity && !d.det?.definite && !d.pronoun?.role,
       },
     ],
@@ -3579,7 +3606,7 @@ export const TEMPLATES: Template[] = [
         detSet: 'object',
         bareAuto: true,
         withAdj: false,
-        nounFilter: (n) => TENER_NOUN_IDS.includes(n.id),
+        nounFilter: (n) => TENER_NOUN_IDS.includes(n.id) && !RELATIVE_NOUN_IDS.has(n.id),
         detFilter: (d) => !d.det?.quantity && !d.det?.definite && !d.pronoun?.role,
       },
     ],
