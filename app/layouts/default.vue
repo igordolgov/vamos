@@ -30,7 +30,9 @@ onMounted(() => {
 })
 
 // Пункты мобильной нижней навигации (labels — ключи i18n).
-// «Повторение» — флешки по интервалам (SRS) и слабые слова
+// «Повторение» — флешки по интервалам (SRS) и слабые слова.
+// Настройки здесь больше нет: 7 пунктов не влезали в сетку 6 колонок —
+// иконка настроек переехала в шапку (AppHeader, правый угол, видна и на ПК)
 //
 // Иконки — одноцветные SVG из реестра appIcons (стиль Lucide):
 // AppIcon наследует цвет пункта меню (активный — primary).
@@ -42,7 +44,6 @@ const mobileNav = [
   { to: '/review', key: 'nav.review', icon: 'repeat' },
   { to: '/words', key: 'nav.words', icon: 'letter-text' },
   { to: '/reference', key: 'nav.reference', icon: 'library' },
-  { to: '/settings', key: 'nav.settings', icon: 'settings' },
 ]
 </script>
 
