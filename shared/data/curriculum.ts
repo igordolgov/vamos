@@ -297,10 +297,12 @@ export const LESSON_WORDS: string[][] = [
     'n-abuelo', 'n-abuela', 'n-tio', 'n-tia', 'n-primo', 'n-prima', 'n-esposo', 'n-esposa',
     'n-marido', 'n-novio', 'n-novia', 'n-nieto', 'n-nieta', 'n-sobrino', 'n-sobrina', 'n-gente', 'n-pareja', 'n-bebe',
   ],
-  // 52. Животные: домашние и дикие — Tengo un perro, Veo un gato
+  // 52. Животные и птицы: домашние и дикие — Tengo un perro, Veo un gato,
+  // el gallo поёт, la lagartija бегает по стене
   [
     'n-perro', 'n-gato', 'n-pajaro', 'n-caballo', 'n-vaca', 'n-cerdo', 'n-oveja', 'n-pez',
     'n-oso', 'n-leon', 'n-raton', 'n-tortuga', 'n-gallina', 'n-mono', 'n-conejo', 'n-serpiente', 'n-lobo',
+    'n-gallo', 'n-pato', 'n-paloma', 'n-loro', 'n-cabra', 'n-lagartija',
   ],
   // 53. Природа: Voy al mar, Está en el bosque
   [
@@ -387,5 +389,44 @@ export const LESSON_WORDS: string[][] = [
     'n-cuba', 'n-peru', 'n-chile', 'n-rusia',
     'n-mexicano', 'n-colombiano', 'n-argentino', 'n-cubano', 'n-peruano', 'n-americano',
     'n-nacionalidad', 'n-ruso-nac',
+  ],
+
+  // ============================================================
+  // УРОВЕНЬ A2, ВОЛНА 3, ПРОДОЛЖЕНИЕ (уроки 68–73): «то, что нужно
+  // говорить на Кубе» — насекомые, фрукты и viandas, морская еда,
+  // посуда, покупки. Классы автоматически попадают в пулы движка;
+  // курируемые списки — в collocations.ts (TENER, FOOD_DRINK).
+  // ============================================================
+
+  // 68. Насекомые: комар кусает, таракан бегает — repelente!
+  [
+    'n-mosca', 'n-mosquito', 'n-abeja', 'n-mariposa', 'n-arana', 'n-hormiga', 'n-cucaracha',
+  ],
+  // 69. Фрукты Кубы: mango, piña, papaya (lechosa), mamey — ¡Está dulce!
+  [
+    'n-mango', 'n-pina', 'n-papaya', 'n-guayaba', 'n-mamey', 'n-aguacate', 'n-sandia', 'n-uva',
+  ],
+  // 70. Овощи, viandas и продукты: юка/маланга/батат — гарниры Кубы;
+  // чеснок/лук — база софрито; чёрная фасоль уже в уроке 54
+  [
+    'n-ajo', 'n-pepino', 'n-repollo', 'n-pimiento', 'n-calabaza',
+    'n-yuca', 'n-malanga', 'n-boniato',
+    'n-garbanzo', 'n-lenteja', 'n-salchicha', 'n-caramelo', 'n-miel', 'n-batido',
+  ],
+  // 71. Рыба и морепродукты: langosta — главное блюдо кубинских ресторанов;
+  // pez — живая рыба (урок 52), здесь — на тарелке
+  [
+    'n-langosta', 'n-camaron', 'n-cangrejo', 'n-pulpo', 'n-calamar', 'n-caracol',
+    'n-atun', 'n-sardina',
+  ],
+  // 72. Посуда и кухня Кубы: la olla a presión — сердце кубинской кухни,
+  // pilón — ступка для чеснока
+  [
+    'n-olla', 'n-sarten', 'n-colador', 'n-botella', 'n-jarra', 'n-copa', 'n-servilleta', 'n-pilon',
+  ],
+  // 73. За покупками на Кубе: бодега по карточкам (la libreta), агрорынок;
+  // меры рынка — media libra de carne, una docena de huevos
+  [
+    'n-bodega', 'n-panaderia', 'n-agromercado', 'n-carniceria', 'n-docena', 'n-libra', 'n-kilo',
   ],
 ]

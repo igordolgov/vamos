@@ -381,9 +381,9 @@ describe('A2: уровень и гейтинг', () => {
     expect(lessonLevel(50)).toBe('a2')
     expect(A1_LAST_LESSON).toBe(39)
     expect(lessonsOfLevel('a1').length).toBe(39)
-    expect(lessonsOfLevel('a2').length).toBe(28)
+    expect(lessonsOfLevel('a2').length).toBe(34)
     expect(levelMaxLesson('a1')).toBe(39)
-    expect(levelMaxLesson('a2')).toBe(67)
+    expect(levelMaxLesson('a2')).toBe(73)
   })
   it('шаблоны прошедшего не активны на словаре A1 (гейт adv-anoche)', () => {
     // все слова A1 включая «ayer» (урок 19) — шаблон всё равно заперт
@@ -427,7 +427,7 @@ describe('A2: уровень и гейтинг', () => {
     const lessons = progressByLessons(p, 'a1')
     expect(lessons.length).toBe(39)
     expect(lessons.find((l) => l.number === 40)).toBeUndefined()
-    expect(progressByLessons(p, 'a2').length).toBe(28)
+    expect(progressByLessons(p, 'a2').length).toBe(34)
   })
 })
 

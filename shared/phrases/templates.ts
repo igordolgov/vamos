@@ -180,7 +180,7 @@ export const THING_NOUNS: Word[] = ALL_WORDS.filter(
   (w) =>
     notSpecialNoun(w) &&
     !HEALTH_ABSTRACT_IDS.has(w.id) &&
-    (w.nounClass === 'thing' || w.nounClass === 'food' || w.nounClass === 'drink' || w.nounClass === 'abstract' || w.nounClass === 'language'),
+    (w.nounClass === 'thing' || w.nounClass === 'food' || w.nounClass === 'drink' || w.nounClass === 'abstract' || w.nounClass === 'language' || w.nounClass === 'animal'),
 )
 export const PLACE_NOUNS: Word[] = ALL_WORDS.filter((w) => w.nounClass === 'place')
 export const HUMAN_PLACE_NOUNS: Word[] = PLACE_NOUNS.filter((w) => !!w.ruCases?.en)

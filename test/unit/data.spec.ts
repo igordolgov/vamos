@@ -14,10 +14,10 @@ import type { PartOfSpeech } from '../../shared/types'
 import { COUNTRY_NOUN_IDS } from '../../shared/phrases/templates'
 
 describe('Словарь', () => {
-  it('содержит ~729 слов (39 уроков A1 + волны A2 40–67)', () => {
+  it('содержит ~729 слов (39 уроков A1 + волны A2 40–73)', () => {
     expect(WORD_COUNT).toBe(ALL_WORDS.length)
     expect(WORD_COUNT).toBeGreaterThanOrEqual(700)
-    expect(WORD_COUNT).toBeLessThanOrEqual(800)
+    expect(WORD_COUNT).toBeLessThanOrEqual(850)
   })
 
   it('идентификаторы уникальны', () => {

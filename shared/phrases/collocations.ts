@@ -232,10 +232,10 @@ export const ADJ_NOUN_DENY: Record<string, readonly string[]> = {
   'a-dulce': ['n-sal', 'n-carne', 'n-huevo', 'n-pescado', 'n-pollo'],
   'a-delicioso': ['n-sal'],
   'a-rico': ['n-sal'],
-  // крепкий/слабый — не про воду и молоко: «крепкая вода» — нет
-  // (напитки разрешены классом, но вода/молоко не «крепкие»)
-  'a-fuerte': ['n-agua', 'n-leche', 'n-refresco'],
-  'a-debil': ['n-agua', 'n-leche', 'n-refresco'],
+  // крепкий/слабый — не про воду, молоко и газировку: «крепкая вода» — нет
+  // (напитки разрешены классом, но вода/молоко/батидо не «крепкие»)
+  'a-fuerte': ['n-agua', 'n-leche', 'n-refresco', 'n-batido'],
+  'a-debil': ['n-agua', 'n-leche', 'n-refresco', 'n-batido'],
 }
 
 /** Прилагательное семантически сочетается с существительным? */
@@ -290,6 +290,9 @@ export const TENER_NOUN_IDS: readonly string[] = [
   'n-abuelo', 'n-abuela', 'n-tio', 'n-tia', 'n-primo', 'n-prima', 'n-esposo', 'n-esposa',
   'n-marido', 'n-novio', 'n-novia', 'n-nieto', 'n-nieta', 'n-sobrino', 'n-bebe',
   'n-perro', 'n-gato', 'n-pajaro', 'n-caballo', 'n-tortuga', 'n-conejo', 'n-pez',
+  // A2 волна 3, продолжение: посуда (72) и фрукты (69) — домашний запас
+  'n-olla', 'n-sarten', 'n-botella', 'n-jarra', 'n-copa', 'n-colador', 'n-pilon',
+  'n-mango', 'n-pina', 'n-papaya', 'n-aguacate', 'n-mamey',
   'n-nevera', 'n-plato', 'n-vaso', 'n-taza', 'n-espejo', 'n-lampara', 'n-sofa', 'n-toalla',
   'n-maleta', 'n-mapa', 'n-pasaporte',
   'n-cuaderno', 'n-mochila', 'n-tarjeta',
@@ -306,6 +309,8 @@ export const TENER_PLURAL_IDS: readonly string[] = [
   // A2 волна 3: семья II, животные, вещи дома/школы
   'n-primo', 'n-prima', 'n-nieto', 'n-nieta', 'n-sobrino',
   'n-perro', 'n-gato', 'n-pajaro', 'n-caballo', 'n-tortuga', 'n-conejo',
+  // A2 волна 3, продолжение: посуда и фрукты — «две сковородки», «два манго»
+  'n-olla', 'n-sarten', 'n-botella', 'n-copa', 'n-jarra', 'n-mango', 'n-sandia', 'n-aguacate',
   'n-plato', 'n-vaso', 'n-taza', 'n-cuaderno', 'n-mochila', 'n-maleta', 'n-pastilla',
 ]
 
@@ -318,6 +323,11 @@ const FOOD_DRINK: readonly string[] = [
   'n-naranja', 'n-limon', 'n-fresa', 'n-papa', 'n-cebolla', 'n-lechuga', 'n-zanahoria',
   'n-sopa', 'n-ensalada', 'n-pastel', 'n-helado', 'n-chocolate', 'n-mantequilla', 'n-aceite',
   'n-galleta', 'n-jamon', 'n-tortilla', 'n-te', 'n-refresco',
+  // волна 3, продолжение (69–71): фрукты Кубы, viandas, морская еда
+  'n-mango', 'n-pina', 'n-papaya', 'n-guayaba', 'n-mamey', 'n-aguacate', 'n-sandia', 'n-uva',
+  'n-ajo', 'n-pepino', 'n-repollo', 'n-pimiento', 'n-calabaza', 'n-yuca', 'n-malanga', 'n-boniato',
+  'n-langosta', 'n-camaron', 'n-cangrejo', 'n-pulpo', 'n-calamar', 'n-caracol', 'n-atun', 'n-sardina',
+  'n-garbanzo', 'n-lenteja', 'n-salchicha', 'n-caramelo', 'n-miel', 'n-batido',
 ]
 
 /** Глаголы, чьи грубые objClasses порождают абсурд — с точным списком */
@@ -370,7 +380,7 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
   'v-abrazar': { classes: ['person', 'family'], nouns: [] },
   'v-alquilar': { classes: [], nouns: ['n-casa', 'n-carro', 'n-apartamento', 'n-bicicleta', 'n-moto', 'n-maleta'] },
   // querer: + животные — «Quiero un perro» (данные objClasses не включают animal)
-  'v-querer': { classes: ['thing', 'food', 'drink'], nouns: ['n-tiempo', 'n-dinero', 'n-perro', 'n-gato', 'n-pajaro', 'n-caballo', 'n-tortuga', 'n-conejo'] },
+  'v-querer': { classes: ['thing', 'food', 'drink'], nouns: ['n-tiempo', 'n-dinero', 'n-perro', 'n-gato', 'n-pajaro', 'n-caballo', 'n-tortuga', 'n-conejo', 'n-loro', 'n-pato', 'n-langosta', 'n-camaron'] },
 }
 
 /** Существительные, допустимые в роли дополнения глагола */

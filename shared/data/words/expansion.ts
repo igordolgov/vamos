@@ -67,6 +67,9 @@ const RU_GENDER: Record<string, 'm' | 'f' | 'n'> = {
   'n-camara': 'm',      // фотоаппарат — м.р.
   'n-apartamento': 'f', // квартира — ж.р.
   'n-reunion': 'n',     // совещание — с.р.
+  // волна 3, продолжение (68–73): «то, что нужно говорить на Кубе»
+  'n-paloma': 'm',    // голубь — м.р. (нарушает «ь → ж.р.»)
+  'n-batido': 'm',    // коктейль — м.р. (нарушает «ь → ж.р.»)
 }
 
 /** Русские переводы, существующие только во мн.ч. */
@@ -112,6 +115,11 @@ const RU_CASES: Record<string, Partial<Record<RuCaseKey, string>>> = {
   'n-chile': { a: 'в Чили', en: 'в Чили', de: 'из Чили', sobre: 'о Чили' },
   'n-estados-unidos': { a: 'в США', en: 'в США', de: 'из США', sobre: 'о США' },
   'n-pais': { sobre: 'о стране' },
+  // --- Покупки (урок 73): места назначения — «Voy a la bodega» → «иду в бодегу» ---
+  'n-bodega': { a: 'в бодегу', en: 'в бодеге', de: 'из бодеги' },
+  'n-panaderia': { a: 'в пекарню', en: 'в пекарне', de: 'из пекарни' },
+  'n-agromercado': { a: 'на агрорынок', en: 'на агрорынке', de: 'с агрорынка' },
+  'n-carniceria': { a: 'в мясную лавку', en: 'в мясной лавке', de: 'из мясной лавки' },
 }
 
 /** Механический род русского слова: consonant/й → м.р., а/я/ь → ж.р., о/е → с.р. */
@@ -176,6 +184,12 @@ const NOUNS_ANIMALS: Word[] = withRuMeta([
   n('n-conejo', 'conejo', 'm', 'conejos', ['кролик', 'заяц'], 52, 'animal'),
   n('n-serpiente', 'serpiente', 'f', 'serpientes', ['змея'], 52, 'animal'),
   n('n-lobo', 'lobo', 'm', 'lobos', ['волк'], 52, 'animal'),
+  n('n-gallo', 'gallo', 'm', 'gallos', ['петух'], 52, 'animal', { ruHint: 'На Кубе петухи поют с рассвета: el gallo canta' }),
+  n('n-pato', 'pato', 'm', 'patos', ['утка'], 52, 'animal'),
+  n('n-paloma', 'paloma', 'f', 'palomas', ['голубь'], 52, 'animal'),
+  n('n-loro', 'loro', 'm', 'loros', ['попугай'], 52, 'animal', { esAlt: ['cotorra'], ruHint: 'В Латинской Америке попугаев часто зовут cotorra' }),
+  n('n-cabra', 'cabra', 'f', 'cabras', ['коза'], 52, 'animal'),
+  n('n-lagartija', 'lagartija', 'f', 'lagartijas', ['ящерица'], 52, 'animal', { ruHint: 'Ящерицы бегают по стенам каждого дома на Кубе' }),
 ])
 
 // ============================================================
@@ -459,6 +473,98 @@ const NOUNS_NATIONALITY: Word[] = withRuMeta([
   n('n-americano', 'americano', 'm', 'americanos', ['американец'], 67, 'person'),
   n('n-nacionalidad', 'nacionalidad', 'f', 'nacionalidades', ['национальность'], 67, 'abstract'),
   n('n-ruso-nac', 'ruso', 'm', 'rusos', ['россиянин'], 67, 'person', { ruHint: 'el ruso — россиянин; la rusa — россиянка; ruso — и «русский язык»' }),
+])
+
+// ============================================================
+// Урок 68: насекомые — комар кусает, таракан бегает — repelente!
+// ============================================================
+const NOUNS_INSECTS: Word[] = withRuMeta([
+  n('n-mosca', 'mosca', 'f', 'moscas', ['муха'], 68, 'animal'),
+  n('n-mosquito', 'mosquito', 'm', 'mosquitos', ['комар'], 68, 'animal', { ruHint: 'Комары на Кубе — главная летняя беда: repelente!' }),
+  n('n-abeja', 'abeja', 'f', 'abejas', ['пчела'], 68, 'animal'),
+  n('n-mariposa', 'mariposa', 'f', 'mariposas', ['бабочка'], 68, 'animal'),
+  n('n-arana', 'araña', 'f', 'arañas', ['паук'], 68, 'animal'),
+  n('n-hormiga', 'hormiga', 'f', 'hormigas', ['муравей'], 68, 'animal'),
+  n('n-cucaracha', 'cucaracha', 'f', 'cucarachas', ['таракан'], 68, 'animal'),
+])
+
+// ============================================================
+// Урок 69: фрукты Кубы — mango, piña, papaya (lechosa), mamey
+// ============================================================
+const NOUNS_FRUITS_CUBA: Word[] = withRuMeta([
+  n('n-mango', 'mango', 'm', 'mangos', ['манго'], 69, 'food'),
+  n('n-pina', 'piña', 'f', 'piñas', ['ананас'], 69, 'food'),
+  n('n-papaya', 'papaya', 'f', 'papayas', ['папайя'], 69, 'food', { esAlt: ['lechosa'], ruHint: 'На Кубе папайю называют lechosa' }),
+  n('n-guayaba', 'guayaba', 'f', 'guayabas', ['гуава'], 69, 'food', { ruHint: 'С ней делают dulce de guayaba и соки' }),
+  n('n-mamey', 'mamey', 'm', 'mameyes', ['мамей'], 69, 'food', { ruHint: 'Красный сладкий фрукт; batido de mamey — любимый коктейль Кубы' }),
+  n('n-aguacate', 'aguacate', 'm', 'aguacates', ['авокадо'], 69, 'food'),
+  n('n-sandia', 'sandía', 'f', 'sandías', ['арбуз'], 69, 'food'),
+  n('n-uva', 'uva', 'f', 'uvas', ['виноград'], 69, 'food'),
+])
+
+// ============================================================
+// Урок 70: овощи, viandas и продукты — юка/маланга/батат —
+// гарниры Кубы; чеснок — база софрито
+// ============================================================
+const NOUNS_VIANDAS: Word[] = withRuMeta([
+  n('n-ajo', 'ajo', 'm', 'ajos', ['чеснок'], 70, 'food', { ruHint: 'el mojo — кубинский чесночный соус' }),
+  n('n-pepino', 'pepino', 'm', 'pepinos', ['огурец'], 70, 'food'),
+  n('n-repollo', 'repollo', 'm', 'repollos', ['капуста'], 70, 'food'),
+  n('n-pimiento', 'pimiento', 'm', 'pimientos', ['перец (овощ)'], 70, 'food', { ruHint: 'Не путать с pimienta (урок 54) — специя' }),
+  n('n-calabaza', 'calabaza', 'f', 'calabazas', ['тыква'], 70, 'food'),
+  n('n-yuca', 'yuca', 'f', 'yucas', ['юка (маниока)'], 70, 'food', { ruHint: 'yuca con mojo — главный гарнир кубинского стола' }),
+  n('n-malanga', 'malanga', 'f', 'malangas', ['маланга'], 70, 'food', { ruHint: 'Корень вроде картошки — vianda Кубы' }),
+  n('n-boniato', 'boniato', 'm', 'boniatos', ['батат'], 70, 'food', { ruHint: 'Сладкий картофель — тоже vianda' }),
+  n('n-garbanzo', 'garbanzo', 'm', 'garbanzos', ['нут'], 70, 'food'),
+  n('n-lenteja', 'lenteja', 'f', 'lentejas', ['чечевица'], 70, 'food'),
+  n('n-salchicha', 'salchicha', 'f', 'salchichas', ['колбаса'], 70, 'food'),
+  n('n-caramelo', 'caramelo', 'm', 'caramelos', ['конфета'], 70, 'food'),
+  n('n-miel', 'miel', 'f', 'mieles', ['мёд'], 70, 'food'),
+  n('n-batido', 'batido', 'm', 'batidos', ['молочный коктейль'], 70, 'drink', { ruHint: 'batido de mamey / de plátano — надо попробовать' }),
+])
+
+// ============================================================
+// Урок 71: рыба и морепродукты — langosta — главное блюдо
+// кубинских ресторанов; pez (урок 52) — живая рыба
+// ============================================================
+const NOUNS_SEAFOOD: Word[] = withRuMeta([
+  n('n-langosta', 'langosta', 'f', 'langostas', ['лангуст'], 71, 'food', { ruHint: 'langosta — лобстер/лангуст, главное блюдо кубинских ресторанов' }),
+  n('n-camaron', 'camarón', 'm', 'camarones', ['креветка'], 71, 'food'),
+  n('n-cangrejo', 'cangrejo', 'm', 'cangrejos', ['краб'], 71, 'food', { ruHint: 'Крабы бегают по манграм всего карибского побережья' }),
+  n('n-pulpo', 'pulpo', 'm', 'pulpos', ['осьминог'], 71, 'food'),
+  n('n-calamar', 'calamar', 'm', 'calamares', ['кальмар'], 71, 'food'),
+  n('n-caracol', 'caracol', 'm', 'caracoles', ['улитка'], 71, 'food'),
+  n('n-atun', 'atún', 'm', 'atunes', ['тунец'], 71, 'food', { ruHint: 'В бодегах продают консервированный atún' }),
+  n('n-sardina', 'sardina', 'f', 'sardinas', ['сардина'], 71, 'food'),
+])
+
+// ============================================================
+// Урок 72: посуда и кухня Кубы — la olla a presión — сердце
+// кубинской кухни, pilón — ступка для чеснока
+// ============================================================
+const NOUNS_KITCHEN_CUBA: Word[] = withRuMeta([
+  n('n-olla', 'olla', 'f', 'ollas', ['кастрюля'], 72, 'thing', { ruHint: 'la olla a presión — скороварка: сердце каждой кубинской кухни' }),
+  n('n-sarten', 'sartén', 'f', 'sartenes', ['сковорода'], 72, 'thing'),
+  n('n-colador', 'colador', 'm', 'coladores', ['дуршлаг'], 72, 'thing'),
+  n('n-botella', 'botella', 'f', 'botellas', ['бутылка'], 72, 'thing'),
+  n('n-jarra', 'jarra', 'f', 'jarras', ['кувшин'], 72, 'thing'),
+  n('n-copa', 'copa', 'f', 'copas', ['бокал'], 72, 'thing'),
+  n('n-servilleta', 'servilleta', 'f', 'servilletas', ['салфетка'], 72, 'thing'),
+  n('n-pilon', 'pilón', 'm', 'pilones', ['ступка'], 72, 'thing', { ruHint: 'Деревянная ступка для чеснока и специй — есть на каждой кубинской кухне' }),
+])
+
+// ============================================================
+// Урок 73: за покупками на Кубе — бодега по карточкам (la libreta),
+// агрорынок; меры рынка — media libra de carne, una docena de huevos
+// ============================================================
+const NOUNS_SHOPPING_CUBA: Word[] = withRuMeta([
+  n('n-bodega', 'bodega', 'f', 'bodegas', ['бодега'], 73, 'place', { ruHint: 'Бодега — продуктовая лавка по карточкам (la libreta)' }),
+  n('n-panaderia', 'panadería', 'f', 'panaderías', ['пекарня'], 73, 'place'),
+  n('n-agromercado', 'agromercado', 'm', 'agromercados', ['агрорынок'], 73, 'place', { ruHint: 'Рынок сельхозпродукции: там свежие фрукты и овощи' }),
+  n('n-carniceria', 'carnicería', 'f', 'carnicerías', ['мясная лавка'], 73, 'place'),
+  n('n-docena', 'docena', 'f', 'docenas', ['дюжина'], 73, 'abstract', { ruHint: 'una docena de huevos — дюжина яиц; на Кубе яйца продают дюжинами' }),
+  n('n-libra', 'libra', 'f', 'libras', ['фунт'], 73, 'abstract', { ruHint: 'На агрорынках взвешивают в libras: media libra de carne — полфунта мяса' }),
+  n('n-kilo', 'kilo', 'm', 'kilos', ['килограмм'], 73, 'abstract', { esAlt: ['kilogramo'] }),
 ])
 
 // ============================================================
@@ -836,6 +942,12 @@ export const EXPANSION_NOUNS: Word[] = [
   ...NOUNS_TIME2,
   ...NOUNS_COUNTRIES,
   ...NOUNS_NATIONALITY,
+  ...NOUNS_INSECTS,
+  ...NOUNS_FRUITS_CUBA,
+  ...NOUNS_VIANDAS,
+  ...NOUNS_SEAFOOD,
+  ...NOUNS_KITCHEN_CUBA,
+  ...NOUNS_SHOPPING_CUBA,
 ]
 
 export const EXPANSION_ADVERBS: Word[] = ADVERBS_DIRECTION

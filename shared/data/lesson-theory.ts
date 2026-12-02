@@ -280,7 +280,7 @@ export const LESSON_THEORY: Record<number, LessonTheory> = {
   52: { points: [
     'Животные с артиклем: el perro (собака), la vaca (корова). pez — живая рыба, pescado — рыба на столе.',
     'Tengo un perro — У меня есть собака; Veo un gato — Я вижу кота.',
-    'Цвета с животными: el gato negro — чёрный кот; la oveja blanca — белая овца.',
+    'На Кубе их видно каждый день: el gallo поёт, la lagartija бегает по стене.',
   ] },
   53: { points: [
     'Voy a la montaña — Я иду в горы; Voy al mar — Я еду к морю (a + el = al).',
@@ -356,6 +356,36 @@ export const LESSON_THEORY: Record<number, LessonTheory> = {
     'Soy de México — Я из Мексики; ¿De dónde eres? — Откуда ты?',
     'Национальность — существительное без артикля: Soy cubano — Я кубинец; Es colombiana — Она колумбийка.',
     'Voy a México, Voy a Cuba — в страны едет без артикля (но: Voy a Estados Unidos).',
+  ] },
+  68: { points: [
+    'Насекомые — тоже animal: la mosca, el mosquito. Hay una cucaracha en la cocina — на кухне таракан.',
+    'На Кубе против комаров — repelente: ¡Los mosquitos son terribles!',
+    'Кубизмы: попугай — cotorra, змея — culebra (урок 52): regionalismo важнее «учебного» слова.',
+  ] },
+  69: { points: [
+    'Фрукты — еда: без артикля в заказе — Quiero mango, compro piña (масса, не «один фрукт»).',
+    'На Кубе папайя — lechosa, а limón (урок 54) — зелёный лайм.',
+    'Оценка вкуса: ¡Está dulce! — сладкая; muy maduro — очень спелый.',
+  ] },
+  70: { points: [
+    'yuca, malanga, boniato — «viandas» — корневые гарниры Кубы: их едят каждый день.',
+    'ajo + cebolla (урок 54) — база софрито: без них на Кубе не готовят.',
+    'Напитки: batido de mamey — надо попробовать; refresco (54) — газировка.',
+  ] },
+  71: { points: [
+    'langosta — лобстер/лангуст, главное блюдо кубинских ресторанов: Quiero una langosta.',
+    'pez (урок 52) — живая рыба; camarones, cangrejos, calamar — уже еда: Como camarones.',
+    'atún и sardina — консервы бодеги: ¿Tiene atún? — У вас есть тунец?',
+  ] },
+  72: { points: [
+    'Посуда — вещь: la olla (кастрюля), la sartén (сковорода); приборы уже в уроке 55 — el tenedor, la cuchara.',
+    'la olla a presión — скороварка: сердце кубинской кухни; el pilón — ступка для чеснока.',
+    'Dame una cuchara, por favor — Дай ложку, пожалуйста (imperativo урока 33 работает и здесь).',
+  ] },
+  73: { points: [
+    'Куда ходят за едой: la bodega (по карточке la libreta), el agromercado (рынок), la panadería (пекарня).',
+    'Меры на рынке: la libra (фунт) и la docena (дюжина): media libra de carne, una docena de huevos.',
+    'Вопрос цены: ¿Cuál es el precio? (урок 65) — и вежливо: ¿A cómo los aguacates? — почём авокадо?',
   ] },
 }
 

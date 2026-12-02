@@ -91,7 +91,7 @@ export const LESSONS: Lesson[] = [
   // работает во всех шаблонах и временах.
   // =========================================================
   { number: 51, titleRu: 'Семья II', titleEs: 'La familia II', hintRu: 'abuelo, tío, primo, novio — вся семья: Tengo un nieto — У меня есть внук' },
-  { number: 52, titleRu: 'Животные', titleEs: 'Los animales', hintRu: 'perro, gato, caballo — Tengo un perro — У меня есть собака' },
+  { number: 52, titleRu: 'Животные и птицы', titleEs: 'Animales y aves', hintRu: 'perro, gallo, lagartija — Tengo un perro, Veo una lagartija' },
   { number: 53, titleRu: 'Природа', titleEs: 'La naturaleza', hintRu: 'mar, montaña, árbol — Voy al mar — Я еду к морю' },
   { number: 54, titleRu: 'Еда и напитки II', titleEs: 'La comida II', hintRu: 'naranja, sopa, pastel — Me gusta el helado — Мне нравится мороженое' },
   { number: 55, titleRu: 'Дом и кухня', titleEs: 'La casa y la cocina', hintRu: 'nevera, plato, tenedor — La cocina está limpia — Кухня чистая' },
@@ -107,6 +107,18 @@ export const LESSONS: Lesson[] = [
   { number: 65, titleRu: 'Школа, работа и связь', titleEs: 'Escuela, trabajo y conexión', hintRu: 'examen, empresa, mensaje — Escribo un mensaje — Я пишу сообщение' },
   { number: 66, titleRu: 'Порядковые и время II', titleEs: 'Ordinales y tiempo II', hintRu: 'primero, mediodía, madrugada — El primer día — первый день' },
   { number: 67, titleRu: 'Страны и национальности', titleEs: 'Países y nacionalidades', hintRu: 'México, español, cubano — Soy de México — Я из Мексики' },
+
+  // =========================================================
+  // УРОВЕНЬ A2, ВОЛНА 3, ПРОДОЛЖЕНИЕ (68–73): «то, что нужно
+  // говорить на Кубе» — насекомые, фрукты и viandas, морская
+  // еда, посуда, покупки.
+  // =========================================================
+  { number: 68, titleRu: 'Насекомые', titleEs: 'Los insectos', hintRu: 'el mosquito кусает, la cucaracha бегает — repelente!', unlocksFrom: 'Урок 68: «Hay una cucaracha en la cocina» — первые фразы о насекомых' },
+  { number: 69, titleRu: 'Фрукты Кубы', titleEs: 'Frutas de Cuba', hintRu: 'mango, piña, papaya (lechosa), mamey — ¡Está dulce!' },
+  { number: 70, titleRu: 'Овощи, viandas и продукты', titleEs: 'Verduras, viandas y productos', hintRu: 'yuca, malanga, boniato — гарниры Кубы; ajo — база софрито' },
+  { number: 71, titleRu: 'Рыба и морепродукты', titleEs: 'Pescados y mariscos', hintRu: 'langosta — главное блюдо кубинских ресторанов; camarones' },
+  { number: 72, titleRu: 'Посуда и кухня Кубы', titleEs: 'Utensilios de cocina', hintRu: 'la olla a presión — сердце кубинской кухни; pilón — ступка', unlocksFrom: 'Урок 72: «Dame una cuchara, por favor» — что просят на кухне' },
+  { number: 73, titleRu: 'За покупками на Кубе', titleEs: 'De compras en Cuba', hintRu: 'бодега по карточкам (la libreta), агрорынок; media libra, una docena', unlocksFrom: 'Урок 73: «Voy a la bodega» — куда ходят за едой' },
 ]
 
 /** Метаданные урока по номеру */

@@ -263,7 +263,7 @@ describe('Примеры из жалоб — больше не генериру�
     expect(phrases.some((p) => p.es === 'Te doy la leche')).toBe(true)
     expect(phrases.some((p) => p.ru === 'Я даю тебе молоко')).toBe(true)
     for (const p of phrases) {
-      expect(p.es, p.es).not.toMatch(/una? (leche|azúcar|sal|arroz)|\b(leches|azúcares|arroces)\b/)
+      expect(p.es, p.es).not.toMatch(/una? (leche|azúcar|sal|arroz)\b|\b(leches|azúcares|arroces)\b/)
     }
   })
 
