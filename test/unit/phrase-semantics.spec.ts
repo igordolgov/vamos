@@ -9,9 +9,10 @@ import { getWord } from '../../shared/data/words'
 
 const KNOWN = new Set(ALL_WORDS.map((w) => w.id))
 
-/** Родные (не друзья) — с неопределённым артиклем не сочетаются */
+/** Родные и близкие друзья — с неопределённым артиклем не сочетаются */
 const RELATIVES = new Set([
   'n-padre', 'n-madre', 'n-hijo', 'n-hija', 'n-hermano', 'n-hermana', 'n-familia',
+  'n-amigo', 'n-amiga',
 ])
 
 const INDEF_HINT = /какой-то|какая-то|какое-то|какую-то|какого-то|каких-то|какие-то|каким-то|каком-то/
@@ -79,6 +80,50 @@ describe('семантика фраз: родные без «какой-то»',
       const dep = fill.n as { id: string }
       if (RELATIVES.has(dep.id)) bad.push(`[${kind}] ${t.ru(fill, kind)}`)
     }, { maxLeaves: 30_000 })
+    expect(bad, bad.slice(0, 5).join('\n')).toEqual([])
+  })
+})
+
+describe('семантика фраз: признак задаёт конкретность', () => {
+  it('ser-adj: «(Какая-то) книга (была) большая» — нет: предикат известен, предмет конкретный', () => {
+    for (const id of ['t-noun-ser-adj', 't-past-ser-adj']) {
+      const t = allTemplates().find((x) => x.id === id)!
+      const bad: string[] = []
+      walkFills(t, KNOWN, (fill, kind) => {
+        const ru = t.ru(fill, kind)
+        if (INDEF_HINT.test(ru)) bad.push(`${id} [${kind}] ${ru}`)
+      }, { maxLeaves: 50_000 })
+      expect(bad, bad.slice(0, 5).join('\n')).toEqual([])
+    }
+  })
+})
+
+describe('семантика фраз: уборка — только помещения', () => {
+  it('«Limpio la cocina» → «Я убираю (известную) кухню»', () => {
+    const t = allTemplates().find((x) => x.id === 't-pron-v-limpiar')!
+    const fill = {
+      s: getWord('p-yo'),
+      'o#noun': getWord('n-cocina'),
+      'o#num': 'sg' as const,
+      'o#det': getWord('d-la'),
+      'o#adj': null,
+    }
+    expect(t.render(fill, 'aff')).toBe('Yo limpio la cocina')
+    expect(t.ru(fill, 'aff')).toBe('Я убираю (известную) кухню')
+  })
+
+  it('«учитель убирает карандаш/книгу/стол» нигде не генерируется', () => {
+    const bad: string[] = []
+    for (const t of allTemplates()) {
+      if (!templateReady(t, KNOWN)) continue
+      walkFills(t, KNOWN, (fill, kind) => {
+        const v = fill.v as { id?: string } | undefined
+        const ru = t.ru(fill, kind)
+        if (v?.id === 'v-limpiar' && /(карандаш|ручк|книг|стол|телефон|рубашк)/.test(ru)) {
+          bad.push(`${t.id} [${kind}] ${ru}`)
+        }
+      }, { maxLeaves: 20_000 })
+    }
     expect(bad, bad.slice(0, 5).join('\n')).toEqual([])
   })
 })

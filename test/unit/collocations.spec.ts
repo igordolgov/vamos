@@ -13,6 +13,7 @@ import { getWord, ALL_WORDS } from '../../shared/data/words'
 import { TEMPLATES, allTemplates, BARE_OK_VERBS, MANNER_VERBS, PRONOUN_CONJ_VERBS } from '../../shared/phrases/templates'
 import {
   adjSemCompatible,
+  adjPersonCompatible,
   verbObjCompatible,
   ADJ_NOUN_CLASSES,
   ADJ_NOUN_EXCEPTIONS,
@@ -97,6 +98,17 @@ describe('Прилагательное × существительное', () =>
     expect(adjSemCompatible(w('a-nublado'), w('n-libro'))).toBe(false)
     expect(adjSemCompatible(w('a-despejado'), w('n-casa'))).toBe(false)
   })
+
+  it('длина: предметы и места — да, люди и еда — нет («Мы — длинные» не генерируем)', () => {
+    expect(adjSemCompatible(w('a-largo'), w('n-calle'))).toBe(true)
+    expect(adjSemCompatible(w('a-largo'), w('n-pelicula'))).toBe(true)
+    expect(adjSemCompatible(w('a-largo'), w('n-historia'))).toBe(true)
+    expect(adjSemCompatible(w('a-largo'), w('n-hombre'))).toBe(false)
+    expect(adjSemCompatible(w('a-largo'), w('n-cafe'))).toBe(false)
+    expect(adjSemCompatible(w('a-corto'), w('n-cancion'))).toBe(true)
+    expect(adjPersonCompatible(w('a-largo'))).toBe(false)
+    expect(adjPersonCompatible(w('a-corto'))).toBe(false)
+  })
 })
 
 describe('Глагол × прямое дополнение', () => {
@@ -130,6 +142,15 @@ describe('Глагол × прямое дополнение', () => {
     expect(verbObjCompatible(w('v-comer'), w('n-libro'))).toBe(false)
     expect(verbObjCompatible(w('v-beber'), w('n-agua'))).toBe(true)
     expect(verbObjCompatible(w('v-beber'), w('n-pan'))).toBe(false)
+  })
+
+  it('limpiar — уборка помещений: карандаш не «убирают» (жалоба: «учитель не убирает карандаш»)', () => {
+    expect(verbObjCompatible(w('v-limpiar'), w('n-lapiz'))).toBe(false)
+    expect(verbObjCompatible(w('v-limpiar'), w('n-camisa'))).toBe(false)
+    expect(verbObjCompatible(w('v-limpiar'), w('n-casa'))).toBe(true)
+    expect(verbObjCompatible(w('v-limpiar'), w('n-cocina'))).toBe(true)
+    expect(verbObjCompatible(w('v-limpiar'), w('n-cuarto'))).toBe(true)
+    expect(verbObjCompatible(w('v-limpiar'), w('n-bano'))).toBe(true)
   })
 })
 
@@ -200,6 +221,28 @@ describe('Инвариант: подсчёт = перечисление, все 
       const after = countTemplate(t, extended)
       expect(after, t.id).toBeGreaterThanOrEqual(before)
     }
+  })
+
+  it('t-compar-adj (adjMatchAs): подсчёт = перечислению, второй член умеет то же качество', () => {
+    const t = TEMPLATES.find((x) => x.id === 't-compar-adj')!
+    // малый словарь — пространство перечисляется целиком
+    const small = new Set([
+      'v-ser', 'adv-mas', 'adv-menos',
+      'n-carro', 'n-camisa', 'n-libro', 'n-cafe', 'n-casa',
+      'a-rapido', 'a-lento', 'a-caro', 'a-barato',
+      'd-el', 'd-la', 'd-un',
+    ])
+    const { phrases, total } = enumerateTemplate(t, small, 0, 100_000)
+    expect(phrases.length).toBe(total)
+    expect(total).toBe(countTemplate(t, small))
+    // каждое заполнение: второй член сравнения совместим с прилагательным
+    walkFills(t, small, (fill) => {
+      const adj = fill.adj as Word | undefined
+      const o = fill['o#noun'] as Word | undefined
+      if (adj && o) {
+        expect(adjSemCompatible(adj, o), `${adj.id} × ${o.id}`).toBe(true)
+      }
+    }, { maxLeaves: 200_000 })
   })
 })
 

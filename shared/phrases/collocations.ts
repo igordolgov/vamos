@@ -118,6 +118,11 @@ export const ADJ_NOUN_CLASSES: Record<string, readonly NounClass[]> = {
   'a-rapido': ['person', 'family'],
   'a-lento': ['person', 'family'],
 
+  // Длина: предметы и места — «Мы не длинные», «длинный день» — не
+  // генерируем (жалоба пользователя); про людей тоже не говорят
+  'a-largo': ['thing', 'place'],
+  'a-corto': ['thing', 'place'],
+
   // Цена: предметы и еда; места — только те, где есть цена
   // (магазин/ресторан/отель — исключения): «дешёвая школа», «дешёвый парк» — нет
   'a-caro': ['thing', 'food', 'drink'],
@@ -174,6 +179,10 @@ export const ADJ_NOUN_EXCEPTIONS: Record<string, readonly string[]> = {
   // быстрый/медленный — люди, машина, еда (fast food), ответ, музыка
   'a-rapido': ['n-carro', 'n-comida', 'n-respuesta', 'n-musica', 'n-cancion'],
   'a-lento': ['n-carro', 'n-musica', 'n-cancion'],
+  // длинный/короткий — произведения и сюжеты: «длинный фильм»,
+  // «длинная история», «короткая песня»
+  'a-largo': ['n-historia', 'n-pelicula', 'n-cancion'],
+  'a-corto': ['n-historia', 'n-pelicula', 'n-cancion'],
   // крепкий/слабый — о боли: «сильная боль», «слабая боль»
   'a-fuerte': ['n-dolor'],
   'a-debil': ['n-dolor'],
@@ -381,6 +390,11 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
   'v-alquilar': { classes: [], nouns: ['n-casa', 'n-carro', 'n-apartamento', 'n-bicicleta', 'n-moto', 'n-maleta'] },
   // querer: + животные — «Quiero un perro» (данные objClasses не включают animal)
   'v-querer': { classes: ['thing', 'food', 'drink'], nouns: ['n-tiempo', 'n-dinero', 'n-perro', 'n-gato', 'n-pajaro', 'n-caballo', 'n-tortuga', 'n-conejo', 'n-loro', 'n-pato', 'n-langosta', 'n-camaron'] },
+  // ---------- уборка: limpiar — только о ПОМЕЩЕНИЯХ ----------
+  // «Учитель убирает карандаш» — не говорят: limpiar — об уборке
+  // (жалоба пользователя), а убирают дом/кухню/комнату, не вещи.
+  // Вещи — чистить-вытирать, в словаре их нет: убираем помещения
+  'v-limpiar': { classes: [], nouns: ['n-casa', 'n-cocina', 'n-cuarto', 'n-bano'] },
 }
 
 /** Существительные, допустимые в роли дополнения глагола */

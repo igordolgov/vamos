@@ -278,6 +278,18 @@ describe('A2: сравнения (урок 43)', () => {
     expect(t.render(f, 'aff')).toBe('El libro es peor que la película')
     expect(t.ru(f, 'aff')).toBe('(Известная) книга хуже (известного) фильма')
   })
+  it('второй член умеет то же качество: «машина не менее быстрая, чем рубашка» не собирается', () => {
+    const known = new Set(ALL_WORDS.map((x) => x.id))
+    const t = T('t-compar-adj')
+    const bad: string[] = []
+    walkFills(t, known, (fill, kind) => {
+      const ru = t.ru(fill, kind)
+      if (/быстр|медленн/.test(ru) && /(рубашк|телефон|компьютер|билет|книг)/.test(ru)) {
+        bad.push(`[${kind}] ${ru} ⇄ ${t.render(fill, kind)}`)
+      }
+    }, { maxLeaves: 150_000 })
+    expect(bad, bad.slice(0, 5).join('\n')).toEqual([])
+  })
 })
 
 describe('A2: тело и здоровье (урок 44)', () => {
@@ -331,6 +343,18 @@ describe('A2: транспорт (урок 45)', () => {
     npFill(f, 'o', 'n-tren')
     expect(t.render(f, 'aff')).toBe('Ella va en tren')
     expect(t.ru(f, 'aff')).toBe('Она едет на поезде')
+  })
+  it('«Ustedes van en carro» → «Вы (мн. ч.) едете в машине» («Вы едут» — не говорят)', () => {
+    const t = T('t-transport-ir')
+    const f = { s: w('p-ustedes') } as Fill
+    npFill(f, 'o', 'n-carro')
+    expect(t.render(f, 'aff')).toBe('Ustedes van en carro')
+    expect(t.ru(f, 'aff')).toBe('Вы (мн. ч.) едете в машине')
+    // и вежливое ед.ч. — тоже «едете»
+    const f2 = { s: w('p-usted') } as Fill
+    npFill(f2, 'o', 'n-carro')
+    expect(t.ru(f2, 'aff')).toContain('едете')
+    expect(t.ru(f2, 'aff')).not.toContain('едут')
   })
 })
 

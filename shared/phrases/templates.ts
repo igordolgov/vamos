@@ -143,14 +143,15 @@ export const GENERIC_NOUNS: Word[] = ALL_WORDS.filter((w) => w.pos === 'noun' &&
 
 export const PERSON_NOUNS: Word[] = ALL_WORDS.filter((w) => w.nounClass === 'person' || w.nounClass === 'family')
 
-/** Родные (не друзья): с неопределённым артиклем не сочетаются —
- *  «(какая-то) сестра», «вижу (какого-то) папу», «Una hermana está en
- *  la cocina» — не говорят (жалоба пользователя): свой человек — либо
- *  mi/mis, либо el/la в понятном контексте. Исключение — tener:
+/** Родные и близкие (включая друзей): с неопределённым артиклем не сочетаются —
+ *  «(какая-то) сестра», «(какой-то) друг», «вижу (какого-то) папу» — не говорят
+ *  (жалобы пользователя: «друг не может быть неизвестным»): свой человек —
+ *  либо mi/mis, либо el/la в понятном контексте. Исключение — tener:
  *  «У меня есть сестра» ↔ «Tengo una hermana» — пара детерминирована
  *  (подсказки артикля в промпте нет), поэтому un/una в tener остаётся */
 export const RELATIVE_NOUN_IDS: ReadonlySet<string> = new Set([
   'n-padre', 'n-madre', 'n-hijo', 'n-hija', 'n-hermano', 'n-hermana', 'n-familia',
+  'n-amigo', 'n-amiga',
   // семья II (урок 51): родные — «(какой-то) дедушка» — не говорят
   'n-abuelo', 'n-abuela', 'n-tio', 'n-tia', 'n-primo', 'n-prima', 'n-esposo', 'n-esposa',
   'n-marido', 'n-nieto', 'n-nieta', 'n-sobrino', 'n-bebe',
@@ -822,10 +823,12 @@ export const TRANSPORT_NOUNS: Word[] = [
   getWord('n-carro'),
 ]
 
-/** Русские формы «ехать» (ir + транспорт — «Я еду», не «я иду») */
+/** Русские формы «ехать» (ir + транспорт — «Я еду», не «я иду»):
+ *  «Вы» (и вежл. ед.ч., и мн.ч.) — всегда «едете», как ruForms[4]
+ *  («Вы едут» — так не говорят, жалоба пользователя) */
 const RU_GO_FORMS: Record<string, string> = {
   'p-yo': 'еду', 'p-tu': 'едешь', 'p-usted': 'едете', 'p-el': 'едет', 'p-ella': 'едет',
-  'p-nosotros': 'едем', 'p-ustedes': 'едут', 'p-ellos': 'едут', 'p-ellas': 'едут',
+  'p-nosotros': 'едем', 'p-ustedes': 'едете', 'p-ellos': 'едут', 'p-ellas': 'едут',
 }
 
 // ============================================================
@@ -1160,7 +1163,10 @@ export const TEMPLATES: Template[] = [
         number: 'sg',
         detSet: 'subject',
         bareAuto: false,
-        detFilter: detNoIndefForRelatives,
+        // без неопределённого артикля: утверждение о признаке — о конкретном
+        // предмете, «(Какая-то) книга большая» — не говорят (жалоба пользователя:
+        // если у предмета есть определение, он не может быть «каким-то»)
+        detFilter: (d) => !d.det?.indefinite,
         depRole: 'adj',
         deps: QUALITY_ADJECTIVES,
         compat: (noun, dep) => adjCompatible(dep, noun),
@@ -1659,6 +1665,44 @@ export const TEMPLATES: Template[] = [
       const ruCore = `${capitalize(ruPron(p))} ${ruVerbP(v, p)} ${ruNoun}`
       if (kind === 'neg') return `${capitalize(ruPron(p))} не ${ruVerbP(v, p)} ${ruNoun}`
       return kind === 'yesno' ? `${ruCore}?` : ruCore
+    },
+  },
+  {
+    // limpiar — уборка ПОМЕЩЕНИЙ: «Limpio la cocina» → «Я убираю кухню».
+    // В общих глагольных шаблонах limpiar закрыт белым списком
+    // («учитель убирает карандаш» — не говорят: жалоба пользователя),
+    // здесь — единственное естественное дополнение: дом/кухня/комната/ванная
+    id: 't-pron-v-limpiar',
+    lesson: 41,
+    group: 'глагол + дополнение',
+    requires: ['v-limpiar'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: ['n-casa', 'n-cocina', 'n-cuarto', 'n-bano'].map(getWord),
+        number: 'sg',
+        detSet: 'subject',
+        bareAuto: false,
+        withAdj: false,
+      },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const verb = conjugate(getWord('v-limpiar'), pronPerson(p))
+      const core = `${p.es} ${verb} ${npEs(fill, 'o')}`
+      if (kind === 'neg') return capitalize(`${p.es} no ${verb} ${npEs(fill, 'o')}`)
+      if (kind === 'yesno') return `¿${capitalize(core)}?`
+      return capitalize(core)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const np = npRuAcc(fill, 'o', true)
+      const core = `${capitalize(ruPron(p))} ${ruVerbP(getWord('v-limpiar'), p)} ${np}`
+      if (kind === 'neg') return `${capitalize(ruPron(p))} не ${ruVerbP(getWord('v-limpiar'), p)} ${np}`
+      return kind === 'yesno' ? `${core}?` : core
     },
   },
   {
@@ -2945,6 +2989,10 @@ export const TEMPLATES: Template[] = [
         number: 'sg',
         detSet: 'subject',
         bareAuto: false,
+        // без неопределённого артикля: «(Какая-то) книга была большая» —
+        // не говорят: признак известен — предмет конкретный
+        // (жалоба пользователя; как в t-noun-ser-adj)
+        detFilter: (d) => !d.det?.indefinite,
         depRole: 'adj',
         // mejor/peor — ТОЛЬКО в шаблоне сравнения: «La canción fue mejor»
         // без сравнения звучит оборванной
@@ -3157,6 +3205,10 @@ export const TEMPLATES: Template[] = [
         bareAuto: false,
         withAdj: false,
         notSameNounAs: 's',
+        // второй член сравнения должен уметь то же качество, что и первый:
+        // «машина не менее быстрая, чем рубашка» — рубашка не бывает быстрой
+        // (жалоба пользователя); «adj» — ключ заполнения npDep-оси выше
+        adjMatchAs: 'adj',
       },
     ],
     variants: ['aff', 'neg', 'yesno'],

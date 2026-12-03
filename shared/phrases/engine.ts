@@ -129,6 +129,16 @@ function npNounBlocked(unit: NPUnit, noun: Word, chosen: Fill): boolean {
   return !!other && typeof other === 'object' && 'id' in other && (other as Word).id === noun.id
 }
 
+/** Существительное оси несовместимо с прилагательным, уже выбранным на
+ *  другой оси (adjMatchAs — ключ заполнения, куда npDep положил зависимое):
+ *  второй член сравнения должен уметь то же качество — «машина быстрее
+ *  рубашки» не генерируем (рубашка не бывает быстрой, жалоба пользователя) */
+function npAdjBlocked(unit: NPUnit, noun: Word, chosen: Fill): boolean {
+  if (!unit.adjMatchAs) return false
+  const adj = chosen[unit.adjMatchAs]
+  return !!adj && typeof adj === 'object' && 'id' in adj && !adjSemCompatible(adj as Word, noun)
+}
+
 /** Разрешена ли «голая» форма (без артикля) для существительного ед.ч.:
  *  неисчисляемые (комо pan, hay dinero) и casa (en casa).
  *  Счётные абстрактные — всегда с артиклем: «hay una idea»,
@@ -256,6 +266,7 @@ export function unitWays(unit: Unit, known: Set<string>, chosen: Fill): number {
       for (const noun of unit.nouns) {
         if (unit.nounFilter && !unit.nounFilter(noun)) continue
         if (npNounBlocked(unit, noun, chosen)) continue
+        if (npAdjBlocked(unit, noun, chosen)) continue
         if (!known.has(noun.id)) continue
         const numbers: GramNumber[] = unitNumbers(noun, unit.number)
         for (const num of numbers) {
@@ -461,14 +472,72 @@ function npExclusionPair(
   return null
 }
 
+/** Пара «npDep с прилагательным + np с adjMatchAs» — второй член сравнения
+ *  совместим не со всяким прилагательным, точный подсчёт — сумма по паре */
+function npAdjPair(
+  t: Template,
+): { src: Extract<Unit, { kind: 'npDep' }>; dep: NPUnit; srcIdx: number; depIdx: number } | null {
+  for (let i = 0; i < t.units.length; i++) {
+    const u = t.units[i]!
+    if (u.kind !== 'np' || !u.adjMatchAs) continue
+    const srcIdx = t.units.findIndex(
+      (x) => x.kind === 'npDep' && x.depRole === u.adjMatchAs,
+    )
+    if (srcIdx >= 0 && srcIdx !== i) {
+      return { src: t.units[srcIdx] as Extract<Unit, { kind: 'npDep' }>, dep: u, srcIdx, depIdx: i }
+    }
+  }
+  return null
+}
+
 /**
  * Сколько фраз (с учётом вариантов) собирается из известных слов.
  * Аналитическая комбинаторика: произведение способов по юнитам × варианты.
- * Для осей с запретом одинаковых существительных — точная сумма по паре
- * (произведение завышало бы счёт: «Una maestra ve a la maestra» исключена).
+ * Для пар-ограничений (запрет одинаковых существительных, совместимость
+ * второго члена сравнения с прилагательным) — точная сумма по паре
+ * (произведение завышало бы счёт: «Una maestra ve a la maestra»,
+ * «машина быстрее рубашки» исключены).
  */
 export function countTemplate(t: Template, known: Set<string>): number {
   if (!templateReady(t, known)) return 0
+  const adjPair = npAdjPair(t)
+  if (adjPair) {
+    const { src, dep, srcIdx, depIdx } = adjPair
+    let rest = t.variants.length
+    for (let k = 0; k < t.units.length; k++) {
+      if (k !== srcIdx && k !== depIdx) rest *= unitWays(t.units[k]!, known, {})
+    }
+    let sum = 0
+    for (const s of src.nouns) {
+      if (!known.has(s.id)) continue
+      // способы «определитель × число» для подлежащего (без зависимого)
+      let waysS = 0
+      for (const num of unitNumbers(s, src.number)) {
+        waysS += npWaysPerNounFor(src.detSet, src.bareAuto, s, num, known, false, src.detFilter)
+      }
+      if (waysS === 0) continue
+      const adjs = src.deps.filter((d) => known.has(d.id) && src.compat(s, d))
+      if (adjs.length === 0) continue
+      // сумма ПО КАЖДОМУ прилагательному (не объединение): объект, совместимый
+      // с двумя прилагательными, даёт два разных заполнения
+      let adjSum = 0
+      for (const a of adjs) {
+        let wDep = 0
+        for (const o of dep.nouns) {
+          if (dep.nounFilter && !dep.nounFilter(o)) continue
+          if (dep.notSameNounAs && o.id === s.id) continue
+          if (!known.has(o.id)) continue
+          // объект должен уметь то же качество, что и подлежащее
+          if (!adjSemCompatible(a, o)) continue
+          wDep += npNounWays(dep, o, known)
+        }
+        adjSum += wDep
+      }
+      if (adjSum === 0) continue
+      sum += waysS * adjSum
+    }
+    return rest * sum
+  }
   const pair = npExclusionPair(t)
   if (pair) {
     const { src, dep, srcIdx, depIdx } = pair
@@ -840,6 +909,7 @@ function unitOptionsWithIndexes(unit: Unit, chosen: Fill, known: Set<string>): A
       for (const noun of unit.nouns) {
         if (unit.nounFilter && !unit.nounFilter(noun)) continue
         if (npNounBlocked(unit, noun, chosen)) continue
+        if (npAdjBlocked(unit, noun, chosen)) continue
         if (!known.has(noun.id)) { i++; continue }
         const numbers: GramNumber[] = unitNumbers(noun, unit.number)
         for (const num of numbers) {
