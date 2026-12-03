@@ -38,12 +38,32 @@ export function detFormsOf(det: Word): import('../types').AdjectiveForms | undef
  * bare = без артикля — для неисчисляемых и языков:
  * «Como pan», «hablo español», «No tengo dinero».
  */
+/** Существительные, в испанском существующие только во мн.ч.:
+ *  определитель и прилагательное согласуются во мн.ч.
+ *  («esos lentes sucios», не «ese lentes sucio») */
+const ES_PLURAL_ONLY = new Set(['n-lentes'])
+
+/** Прилагательные, которые в испанском стоят ПЕРЕД существительным:
+ *  сравнительные степени и порядковые («su peor caracol», «el último
+ *  dólar» — не «caracol peor», «dólar último») */
+const ES_PRE_ADJ = new Set([
+  'peor', 'mejor', 'primero', 'primera', 'segundo', 'segunda',
+  'tercero', 'tercera', 'último', 'última', 'mismo', 'misma',
+])
+
 export function esNounPhrase(
   noun: Word,
   opts: { number?: GramNumber; definite?: boolean | null; det?: Word; adj?: Word } = {},
 ): string {
-  const number = opts.number ?? 'sg'
+  const rawNumber = opts.number ?? 'sg'
+  const number = ES_PLURAL_ONLY.has(noun.id) ? 'pl' : rawNumber
   const parts: string[] = []
+
+  const g = noun.gender ?? 'm'
+  const adjKey: keyof import('../types').AdjectiveForms =
+    number === 'pl' ? (g === 'm' ? 'mp' : 'fp') : g === 'm' ? 'm' : 'f'
+  const adjForm = opts.adj?.adj?.[adjKey]
+  const preAdj = !!adjForm && (ES_PRE_ADJ.has(opts.adj!.es) || (adjForm ? ES_PRE_ADJ.has(adjForm) : false))
 
   // Согласованный определитель: mi casa, este libro, mucho trabajo
   const detForms = opts.det ? detFormsOf(opts.det) : undefined
@@ -57,14 +77,14 @@ export function esNounPhrase(
     parts.push(esArticle(noun, number, opts.definite))
   }
 
+  // Пред-прилагательное: antes del sustantivo («su peor caracol»)
+  if (preAdj) parts.push(adjForm!)
+
   parts.push(nounForm(noun, number))
 
   // Прилагательное после существительного, согласованное в роде и числе
-  if (opts.adj?.adj) {
-    const g = noun.gender ?? 'm'
-    const key: keyof import('../types').AdjectiveForms =
-      number === 'pl' ? (g === 'm' ? 'mp' : 'fp') : g === 'm' ? 'm' : 'f'
-    parts.push(opts.adj.adj[key])
+  if (opts.adj?.adj && !preAdj) {
+    parts.push(adjForm!)
   }
 
   return parts.join(' ')

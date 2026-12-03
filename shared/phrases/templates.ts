@@ -12,7 +12,7 @@ import { getWord } from '../data/words'
 import { ALL_WORDS, wordsByPos } from '../data/words'
 import { capitalize, conjugate, futureOf, gerundOf, imperfectOf, joinPrepNP, pastOf, reflForm } from './es'
 import { ruAdjForNoun, ruAdjForm, ruArticleHint, ruDetCaseForm, ruDetForm, ruGustarForm, ruNounCaseWithDet, ruNounForm, ruNounPhrase } from './ru'
-import { ruAccusative, ruAdjGenitive, ruDetGenitive, ruGenitive, ruGenitivePlural, ruNominative, ruPlural, ruQuantityGen } from './ru-morph'
+import { ruAccusative, ruAdjGenitive, ruDetGenitive, ruDative, ruGenitive, ruGenitivePlural, ruNominative, ruPlural, ruQuantityGen } from './ru-morph'
 import { initEngine, npEs, npEsBare, npNumber, npRu, ruPossSwap, esPossSwap, verbPrepRuKey, adjCompatible } from './engine'
 import type { PossCtx } from './engine'
 import { NEG_BEFORE_ADVERB_RU, TENER_NOUN_IDS, TENER_PLURAL_IDS, adjPersonCompatible, adjSemCompatible, verbObjAllowedNouns } from './collocations'
@@ -184,7 +184,14 @@ export const THING_NOUNS: Word[] = ALL_WORDS.filter(
     (w.nounClass === 'thing' || w.nounClass === 'food' || w.nounClass === 'drink' || w.nounClass === 'abstract' || w.nounClass === 'language' || w.nounClass === 'animal'),
 )
 export const PLACE_NOUNS: Word[] = ALL_WORDS.filter((w) => w.nounClass === 'place')
-export const HUMAN_PLACE_NOUNS: Word[] = PLACE_NOUNS.filter((w) => !!w.ruCases?.en)
+// Страны в «Hay … en …» не участвуют: «Hay poca ensalada en el México»,
+// «…en su Chile» — не говорят (аудит фраз); артикль у стран тоже не нужен
+const COUNTRY_PLACE_IDS = new Set(['n-mexico', 'n-espana', 'n-argentina', 'n-cuba', 'n-peru', 'n-chile'])
+export const HUMAN_PLACE_NOUNS: Word[] = PLACE_NOUNS.filter((w) => !!w.ruCases?.en && !COUNTRY_PLACE_IDS.has(w.id))
+
+// «Существующее» в hay: не количество и не граница/национальность —
+// «Есть конец», «нет национальности», «килограмм в ванной» — не говорят
+const HAY_SUBJECT_DENY = new Set(['n-fin', 'n-nacionalidad', 'n-kilo', 'n-docena', 'n-mitad', 'n-precio', 'n-principio', 'n-fin-de-semana'])
 export const SURFACE_NOUNS: Word[] = ALL_WORDS.filter((w) => !!w.ruCases?.en && (w.nounClass === 'thing' || w.nounClass === 'food' || w.nounClass === 'drink' || w.nounClass === 'person' || w.nounClass === 'family'))
 
 /** Числа 2–4 (для «dos hermanos», «hace dos años») */
@@ -401,6 +408,12 @@ export const STATE_ADJ_PEOPLE: Word[] = ALL_WORDS.filter((w) => w.adjState && !!
 export const STATE_ADJ_THINGS: Word[] = ALL_WORDS.filter((w) => w.adjState && !w.ruShort)
 
 /** Прилагательные качества (не состояния) */
+/** Порядковые: предикатом вещей не бывают («телефон не третий» — нет);
+ *  у людей остаются («Мы вторые») (аудит фраз) */
+export const ORDINAL_ADJ_IDS: ReadonlySet<string> = new Set([
+  'a-primero', 'a-segundo', 'a-tercero', 'a-ultimo',
+])
+
 export const QUALITY_ADJECTIVES: Word[] = ALL_WORDS.filter((w) => w.pos === 'adjective' && !w.adjState)
 
 /** Все прилагательные */
@@ -1050,7 +1063,7 @@ export const TEMPLATES: Template[] = [
         anchorRole: 's',
         anchors: SUBJECT_PRONOUNS,
         depRole: 'n',
-        deps: PROF_NOUNS,
+        deps: PROF_NOUNS.filter((n) => n.id !== 'n-gente'),
         compat: (a, d) => !a.pronoun?.impliedGender || a.pronoun.impliedGender === d.gender,
       },
     ],
@@ -1122,7 +1135,7 @@ export const TEMPLATES: Template[] = [
         // Профессия/качество, не родня: «Отец — сын» не генерируем.
         // И не пол родне/детям/господину: «Сестра — не женщина»,
         // «Отец — мужчина» — тавтология или бессмыслица (жалоба)
-        deps: PROF_NOUNS.filter((n) => !RELATIVE_NOUN_IDS.has(n.id)),
+        deps: PROF_NOUNS.filter((n) => !RELATIVE_NOUN_IDS.has(n.id) && n.id !== 'n-gente'),
         compat: (noun, dep) =>
           noun.gender === dep.gender
           && noun.id !== dep.id
@@ -1168,7 +1181,7 @@ export const TEMPLATES: Template[] = [
         // если у предмета есть определение, он не может быть «каким-то»)
         detFilter: (d) => !d.det?.indefinite,
         depRole: 'adj',
-        deps: QUALITY_ADJECTIVES,
+        deps: QUALITY_ADJECTIVES.filter((a) => !ORDINAL_ADJ_IDS.has(a.id)),
         compat: (noun, dep) => adjCompatible(dep, noun),
       },
     ],
@@ -1410,7 +1423,7 @@ export const TEMPLATES: Template[] = [
         role: 'o',
         // языки не бывают «hay»: «Hay español» — нет; только вещи/еда/напитки/абстрактные.
         // и не время: «Hay una semana» / «Есть (какая-то) неделя» — не говорят
-        nouns: THING_NOUNS.filter((n) => n.nounClass !== 'language' && notTimeNoun(n)),
+        nouns: THING_NOUNS.filter((n) => n.nounClass !== 'language' && notTimeNoun(n) && !HAY_SUBJECT_DENY.has(n.id)),
         number: 'sg',
         detSet: 'object',
         bareAuto: true,
@@ -1449,7 +1462,7 @@ export const TEMPLATES: Template[] = [
         role: 's',
         // языки не бывают «hay» — только вещи/еда/напитки/абстрактные;
         // время («Hay una semana en casa») — тоже нет
-        nouns: THING_NOUNS.filter((n) => n.nounClass !== 'language' && notTimeNoun(n)),
+        nouns: THING_NOUNS.filter((n) => n.nounClass !== 'language' && notTimeNoun(n) && !HAY_SUBJECT_DENY.has(n.id)),
         number: 'sg',
         detSet: 'object',
         bareAuto: true,
@@ -1660,7 +1673,8 @@ export const TEMPLATES: Template[] = [
       // подсказка артикля: «Veo a una maestra» → «вижу (какую-то) учительницу»;
       // мой/этот артикль заменяют собой и склоняются: «вижу мою мать»,
       // «помогаю моей маме» (dat у ayudar/llamar)
-      const caseForm = noun.ruCases?.[ruCaseKey] ?? ruAccusative(noun)
+      const caseForm =
+        noun.ruCases?.[ruCaseKey] ?? (ruCaseKey === 'dat' ? ruDative(noun) : ruAccusative(noun))
       const ruNoun = ruNounCaseWithDet(noun, ruPossSwap(fill, 'o', detO), ruCaseKey, caseForm)
       const ruCore = `${capitalize(ruPron(p))} ${ruVerbP(v, p)} ${ruNoun}`
       if (kind === 'neg') return `${capitalize(ruPron(p))} не ${ruVerbP(v, p)} ${ruNoun}`
@@ -1802,7 +1816,10 @@ export const TEMPLATES: Template[] = [
       const np = npRu(fill, 's', { articleHint: true })
       const v = fill.v as Word
       const subj = fill['s#noun'] as Word
-      const ruForm = npNumber(fill, 's') === 'pl' ? ruVerbObjI(v, 5) : ruVerbObjI(v, 2)
+      // глагол согласуется с РУССКИМ числом: «люди» мн.ч. при исп. singular
+      // «Nuestra gente» («Наши люди не предлагает» — нет)
+      const ruPl = npNumber(fill, 's') === 'pl' || !!subj.ruPluralOnly
+      const ruForm = ruPl ? ruVerbObjI(v, 5) : ruVerbObjI(v, 2)
       const npO = ruObjNP(v, npRuAcc(fill, 'o', true))
       if (v.id === 'v-tener') {
         const det = fill['o#det'] as Word | null
@@ -1849,7 +1866,8 @@ export const TEMPLATES: Template[] = [
       const np = npRu(fill, 's', { articleHint: true })
       const v = fill.v as Word
       const npO = ruObjNP(v, npRuAcc(fill, 'o', true))
-      const ruForm = ruVerbObjI(v, 2)
+      // русское число подлежащего: «Его люди слышит» — нет (аудит фраз)
+      const ruForm = (fill['s#noun'] as Word).ruPluralOnly ? ruVerbObjI(v, 5) : ruVerbObjI(v, 2)
       if (v.id === 'v-tener') {
         const subj = fill['s#noun'] as Word
         const det = fill['o#det'] as Word | null
@@ -1899,7 +1917,8 @@ export const TEMPLATES: Template[] = [
       const ruCaseKey = PERSON_VERB_RU_CASE[v.id] ?? 'a'
       // артикль → подсказка «(какую-то)»; мой/этот — склоняются:
       // «знает эту женщину», «зовёт моего брата»
-      const caseForm = noun.ruCases?.[ruCaseKey] ?? ruAccusative(noun)
+      const caseForm =
+        noun.ruCases?.[ruCaseKey] ?? (ruCaseKey === 'dat' ? ruDative(noun) : ruAccusative(noun))
       const ruNoun = ruNounCaseWithDet(noun, ruPossSwap(fill, 'o', detO), ruCaseKey, caseForm)
       const ruForm = ruVerbI(v, 2)
       if (kind === 'neg') return `${capitalize(np)} не ${ruForm} ${ruNoun}`
@@ -4233,6 +4252,13 @@ export const TEMPLATES: Template[] = [
  * Урок 26 — с местоимениями-дополнениями; глагол везёт сам себя:
  * decir (урок 29) добавит фразы только после его изучения (countTemplate).
  */
+/** Совершенный вид для вопросов-предложений («Дать/Написать/Сказать…?») */
+const OFFER_INF: Record<string, string> = {
+  'v-dar': 'дать',
+  'v-escribir': 'написать',
+  'v-decir': 'сказать',
+}
+
 function ioDoTemplate(id: string, verbId: string): Template {
   const verb = getWord(verbId)
   const nouns = verbObjAllowedNouns(verb, GENERIC_NOUNS)
@@ -4283,7 +4309,8 @@ function ioDoTemplate(id: string, verbId: string): Template {
       // (а не «Я даю ему книгу?»). Отрицание — отдельный вариант (утверждение):
       // «Я не даю ему книгу». С «ты»/«вы» — обычный вопрос
       if (kind === 'yesno' && subj.ruSubj === 'Я') {
-        const inf = v.verb?.ruInf ?? v.ru[0] ?? v.es
+        // «Дать тебе чечевицу?» — совершенный вид (не «Давать тебе…?»)
+        const inf = OFFER_INF[v.id] ?? v.verb?.ruInf ?? v.ru[0] ?? v.es
         return `${capitalize(inf)} ${ioRu} ${np}?`
       }
       if (kind === 'neg') return `${subj.ruSubj} не ${verbRu} ${ioRu} ${np}`

@@ -46,6 +46,8 @@ import type { NounClass, Word } from '../types'
 /** Классы существительных, которые прилагательное описывает корректно.
  *  Пустой список = только существительные из ADJ_NOUN_EXCEPTIONS. */
 export const ADJ_NOUN_CLASSES: Record<string, readonly NounClass[]> = {
+  // скучный — вещи и события (книга/фильм/урок), не еда («скучный салат» нет)
+  'a-aburrido': ['thing'],
   // Состояния человека (estar): только одушевлённые
   'a-cansado': ['person', 'family'],
   'a-contento': ['person', 'family'],
@@ -340,6 +342,10 @@ const FOOD_DRINK: readonly string[] = [
 ]
 
 /** Глаголы, чьи грубые objClasses порождают абсурд — с точным списком */
+/** a-medio — количество, а не качество: «Он — половина», «половина бокал» —
+ *  не генерируем (пустой список = сочетаний нет) */
+ADJ_NOUN_CLASSES['a-medio'] = []
+
 export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
   // ---------- чтение/письмо/память/речь: «читаю жизнь», «верю историю» — нет ----------
   'v-leer': { classes: [], nouns: ['n-libro', 'n-carta', 'n-papel', 'n-palabra', 'n-historia'] },
@@ -395,6 +401,15 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
   // (жалоба пользователя), а убирают дом/кухню/комнату, не вещи.
   // Вещи — чистить-вытирать, в словаре их нет: убираем помещения
   'v-limpiar': { classes: [], nouns: ['n-casa', 'n-cocina', 'n-cuarto', 'n-bano'] },
+  // ==== Аудит фраз (ручной разбор выборки) ====
+  // выигрывать: матч/партию/футбол — «выигрывает стену» нет
+  'v-ganar': { classes: [], nouns: ['n-partido', 'n-futbol'] },
+  // примерять: одежду и обувь — «примеряешь карман/доллар» нет
+  'v-probar': { classes: [], nouns: ['n-camisa', 'n-chaqueta', 'n-abrigo', 'n-vestido', 'n-zapato', 'n-bota', 'n-sueter', 'n-pijama', 'n-falda', 'n-blusa', 'n-guante', 'n-bufanda', 'n-pantalon', 'n-camiseta', 'n-sombrero'] },
+  // рисовать: предметы и живое — «рисует таблетку» нет
+  'v-dibujar': { classes: [], nouns: ['n-casa', 'n-arbol', 'n-flor', 'n-perro', 'n-gato', 'n-pajaro', 'n-carro', 'n-sol', 'n-luna', 'n-mesa', 'n-pajaro'] },
+  // готовить: продукты — «готовит мёд/соль/перец-специю» нет
+  'v-cocinar': { classes: [], nouns: ['n-arroz', 'n-carne', 'n-pollo', 'n-pescado', 'n-huevo', 'n-papa', 'n-malanga', 'n-boniato', 'n-yuca', 'n-calabaza', 'n-repollo', 'n-cebolla', 'n-ajo', 'n-tomate', 'n-lechuga', 'n-sopa', 'n-ensalada', 'n-pastel', 'n-pan', 'n-salchicha', 'n-langosta', 'n-camaron', 'n-cangrejo', 'n-calamar', 'n-pulpo', 'n-platano', 'n-fresa'] },
 }
 
 /** Существительные, допустимые в роли дополнения глагола */

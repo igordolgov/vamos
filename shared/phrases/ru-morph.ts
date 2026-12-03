@@ -36,6 +36,13 @@ const GEN_EXCEPTIONS: Record<string, string> = {
   песо: 'песо',           // несклоняемое: двадцать песо
   пальто: 'пальто',        // несклоняемое: нет пальто (A2: abrigo)
   штаны: 'штанов',         // только мн.ч.: нет штанов (A2: pantalón)
+  метро: 'метро',          // несклоняемое: у метро (A2: metro)
+  манго: 'манго',          // несклоняемое: без манго (урок 69)
+  авокадо: 'авокадо',      // несклоняемое (урок 69)
+  Перу: 'Перу',            // страна — несклоняемое
+  Чили: 'Чили',            // страна — несклоняемое
+  ванная: 'ванной',        // субстантивированное прил.: нет ванной (baño)
+  полицейский: 'полицейского', // субстантивированное прил. на «-ий»
 }
 
 /** Исключения во мн.ч. */
@@ -82,12 +89,67 @@ const PLURAL_EXCEPTIONS: Record<string, string> = {
   // --- одежда (A2, урок 46) ---
   пальто: 'пальто',        // несклоняемое
   штаны: 'штаны',          // только мн.ч.
+  // субстантивированное прилагательное (baño): ванные, не «ваннаи»
+  ванная: 'ванные',
+  муж: 'мужья',            // г→ж + -ья
+  парень: 'парни',         // беглая «е» (не «парени»)
+  цветок: 'цветы',         // беглая (не «цветокы»)
+  полицейский: 'полицейские',
+  манго: 'манго',          // несклоняемое
+  авокадо: 'авокадо',
+  Перу: 'Перу',
+  Чили: 'Чили',
+  метро: 'метро',
 }
 
-/** Твёрдые согласные — после них мн.ч. на -ы, мягкие/шипящие — на -и */
+/** Твёрдые согласные — после них окончание на -ы (аудит форм:
+ *  «сотрудникы/урокы» нет — к/г/х/ж/ш/щ/ч требуют «-и») */
 function isHardConsonantEnd(stem: string): boolean {
   const last = stem.slice(-1)
-  return 'бвгджзклмнпрстфхц'.includes(last)
+  return 'бвдзлмнпрстфц'.includes(last)
+}
+
+/** Слова на «-ец»: беглая «е» во всех формах (кубинец → кубинца/кубинцы) */
+function flyEc(word: string): string | null {
+  if (word.length > 3 && word.endsWith('ец')) return word.slice(0, -2) + 'ц'
+  return null
+}
+
+/** Составное слово («двоюродный брат»): [определение, голова] */
+function compoundParts(raw: string): [string, string] | null {
+  const i = raw.lastIndexOf(' ')
+  return i > 0 ? [raw.slice(0, i), raw.slice(i + 1)] : null
+}
+
+/** Мн.ч. прилагательного-определения из любой родовой формы */
+function adjPlAny(mod: string): string {
+  const stem = mod.slice(0, -2)
+  if (mod.endsWith('ая') || mod.endsWith('ой') || mod.endsWith('ый')) return stem + 'ые'
+  return stem + 'ие'
+}
+
+/** Род.мн. прилагательного-определения («двоюродный» → «двоюродных») */
+function adjGenPlAny(mod: string): string {
+  const stem = mod.slice(0, -2)
+  return stem + 'ых'
+}
+
+/** Род.ед. прилагательного-определения по роду головы
+ *  («двоюродного брата», «двоюродной сестры») */
+function adjGenSg(mod: string, headGender: 'm' | 'f' | 'n'): string {
+  const stem = mod.slice(0, -2)
+  return stem + (headGender === 'f' ? 'ой' : 'ого')
+}
+
+/** Вин.ед. неодушевлённого составного: «мясную лавку», «русский язык» */
+function compoundAcc(mod: string, head: string, headGender: 'm' | 'f' | 'n'): string {
+  const stem = mod.slice(0, -2)
+  if (headGender === 'f') {
+    const modAcc = stem + 'ую'
+    const headAcc = head.endsWith('а') ? head.slice(0, -1) + 'у' : head.endsWith('я') ? head.slice(0, -1) + 'ю' : head
+    return `${modAcc} ${headAcc}`
+  }
+  return `${mod} ${head}`
 }
 
 /** Базовое слово русского перевода без пояснений в скобках */
@@ -102,7 +164,17 @@ function base(noun: Word): string {
 export function ruGenitive(noun: Word): string {
   const raw = base(noun)
   if (GEN_EXCEPTIONS[raw]) return GEN_EXCEPTIONS[raw]
-  if (noun.ruPluralOnly) return GEN_EXCEPTIONS[raw] ?? ruPlural(noun)
+  if (noun.ruPluralOnly) return ruGenitivePlural(noun)
+  // составное слово: голова склоняется, определение согласуется
+  // («двоюродный брат» → «двоюродного брата», «русский язык» → «русского языка»)
+  const cp = compoundParts(raw)
+  if (cp) {
+    const [mod, head] = cp
+    const headWord: Word = { ...noun, ru: [head] }
+    return `${adjGenSg(mod, noun.ruGender ?? 'm')} ${ruGenitive(headWord)}`
+  }
+  const ec = flyEc(raw)
+  if (ec) return ec + 'а'
   const baseWord = raw
   const g = noun.ruGender ?? 'm'
   if (g === 'n') {
@@ -147,6 +219,17 @@ function isHardConsK(stem: string): boolean {
 export function ruPlural(noun: Word): string {
   const baseWord = base(noun)
   if (PLURAL_EXCEPTIONS[baseWord]) return PLURAL_EXCEPTIONS[baseWord]
+  // plural-only (люди, наличные, деньги): форма мн.ч. — само слово
+  if (noun.ruPluralOnly) return baseWord
+  // составное слово: «двоюродный брат» → «двоюродные братья»
+  const cp = compoundParts(baseWord)
+  if (cp) {
+    const [mod, head] = cp
+    const headWord: Word = { ...noun, ru: [head] }
+    return `${adjPlAny(mod)} ${ruPlural(headWord)}`
+  }
+  const ec = flyEc(baseWord)
+  if (ec) return ec + 'ы'
   const g = noun.ruGender ?? 'm'
   if (g === 'n') {
     if (baseWord.endsWith('о')) return baseWord.slice(0, -1) + 'а'
@@ -253,13 +336,111 @@ const GEN_PLURAL: Record<string, string> = {
   штаны: 'штанов',
   игра: 'игр',
   билет: 'билетов',
+  // ==== Аудит форм (ручной разбор выборки фраз) ====
+  // ж.р. на «-ь»: род. мн. — «-ей», не род.ед.
+
+  соль: 'солей',
+  ночь: 'ночей',
+  жизнь: 'жизней',
+  площадь: 'площадей',
+  // ж.р. «-ка/-га/-ха»: беглая гласная
+  вилка: 'вилок',
+  тарелка: 'тарелок',
+  ложка: 'ложек',
+  чашка: 'чашек',
+  кошка: 'кошек',
+  утка: 'уток',
+  юбка: 'юбок',
+  блузка: 'блузок',
+  футболка: 'футболок',
+  куртка: 'курток',
+
+  девушка: 'девушек',
+  внучка: 'внучек',
+  медсестра: 'медсестёр',
+  кубинка: 'кубинок',
+  картошка: 'картошек',
+  газировка: 'газировок',
+  духовка: 'духовок',
+  заправка: 'заправок',
+  перчатка: 'перчаток',
+  вечеринка: 'вечеринок',
+  прогулка: 'прогулок',
+  игрушка: 'игрушек',
+  таблетка: 'таблеток',
+  креветка: 'креветок',
+  улитка: 'улиток',
+  бутылка: 'бутылок',
+  салфетка: 'салфеток',
+  ступка: 'ступок',
+  // м.р.: беглые «о/е» и особые
+  подарок: 'подарков',
+  цветок: 'цветов',
+  носок: 'носков',
+  рынок: 'рынков',
+  сапог: 'сапог',
+  ветер: 'ветров',
+  май: 'маёв',
+  конец: 'концов',
+  танец: 'танцев',
+  дерево: 'деревьев',
+  озеро: 'озёр',
+  небо: 'небес',
+  ухо: 'ушей',
+  // профессии-национальности на «-ец»
+  мексиканец: 'мексиканцев',
+  аргентинец: 'аргентинцев',
+  кубинец: 'кубинцев',
+  перуанец: 'перуанцев',
+  американец: 'американцев',
+  колумбиец: 'колумбийцев',
+  продавец: 'продавцев',
+  владелец: 'владельцев',
+  палец: 'пальцев',
+  тунец: 'тунцов',
+  // прочие
+  дедушка: 'дедушек',
+  дядя: 'дядей',
+  коллега: 'коллег',
+  полицейский: 'полицейских',
+  кофе: 'кофе',
+  метро: 'метро',
+  пианино: 'пианино',
+  манго: 'манго',
+  авокадо: 'авокадо',
+  Перу: 'Перу',
+  Чили: 'Чили',
+  Мексика: 'Мексик',
+  Аргентина: 'Аргентин',
+  Куба: 'Куб',
+  ванная: 'ванных',
+  // plural-only: род.мн. = род. «нет наличных»
+  люди: 'людей',
+  деньги: 'денег',
+  наличные: 'наличных',
+  // составные слова
+  'двоюродный брат': 'двоюродных братьев',
+  'двоюродная сестра': 'двоюродных сестёр',
+  'день рождения': 'дней рождения',
+  'русский язык': 'русских языков',
+  'испанский язык': 'испанских языков',
+  'английский язык': 'английских языков',
+  'мясная лавка': 'мясных лавок',
 }
 
 /** Родительный мн.ч.: человек → людей, книга → книг (запасная — регулярная) */
 export function ruGenitivePlural(noun: Word): string {
   const raw = base(noun)
   if (GEN_PLURAL[raw]) return GEN_PLURAL[raw]
-  if (noun.ruPluralOnly) return GEN_EXCEPTIONS[raw] ?? ruPlural(noun)
+  if (noun.ruPluralOnly) return raw
+  const cp = compoundParts(raw)
+  if (cp) {
+    const [mod, head] = cp
+    const headWord: Word = { ...noun, ru: [head] }
+    return `${adjGenPlAny(mod)} ${ruGenitivePlural(headWord)}`
+  }
+  const ec = flyEc(raw)
+  if (ec) return ec + 'ев'
   const g = noun.ruGender ?? 'm'
   const w = raw
   // мужской род: шипящий/ь → -ей, -й → -ев, ц → -ев, остальное → -ов
@@ -279,7 +460,7 @@ export function ruGenitivePlural(noun: Word): string {
   }
   // средний: -о → без окончания (слово → слов), -е → -ей (море → морей)
   if (w.endsWith('о')) return w.slice(0, -1)
-  if (w.endsWith('е')) return w + 'ей'
+  if (w.endsWith('е')) return w.slice(0, -1) + 'ей'
   return w
 }
 
@@ -300,15 +481,58 @@ export function ruQuantityGen(noun: Word): string {
  * Винительный падеж одушевлённые = родительный, неодушевлённые = именительный.
  * Для неодушевлённых: машина → машину (ж.р. -а→-у), остальное без изменений.
  */
+/** Винительный с исключениями: субстантивированные прилагательные
+ *  («ваннаю» нет — «ванную») */
+const ACC_EXCEPTIONS: Record<string, string> = {
+  ванная: 'ванную',
+}
+
 export function ruAccusative(noun: Word): string {
   const baseWord = base(noun)
+  if (ACC_EXCEPTIONS[baseWord]) return ACC_EXCEPTIONS[baseWord]
   const g = noun.ruGender ?? 'm'
+  // одушевлённые м.р. (и составные): вин. = род. («жду таксиста»)
+  const animate = noun.nounClass === 'person' || noun.nounClass === 'family' || noun.nounClass === 'animal'
+  const cp = compoundParts(baseWord)
   if (g === 'f') {
+    // составное ж.р.: определение тоже в вин. («двоюродную сестру»)
+    if (cp) return compoundAcc(cp[0], cp[1], g)
     if (baseWord.endsWith('а')) return baseWord.slice(0, -1) + 'у'
     if (baseWord.endsWith('я')) return baseWord.slice(0, -1) + 'ю'
     return baseWord
   }
+  if (animate) return ruGenitive(noun)
+  if (cp) return compoundAcc(cp[0], cp[1], g)
   return baseWord
+}
+
+/**
+ * Дательный падеж («звоню/помогаю КОМУ»):
+ * повару, маме, учителю, перуанцу, двоюродному брату.
+ */
+export function ruDative(noun: Word): string {
+  const raw = base(noun)
+  const cp = compoundParts(raw)
+  if (cp) {
+    const headWord: Word = { ...noun, ru: [cp[1]] }
+    const modDat = (noun.ruGender ?? 'm') === 'f' ? `${cp[0].slice(0, -2)}ой` : `${cp[0].slice(0, -2)}ому`
+    return `${modDat} ${ruDative(headWord)}`
+  }
+  const ec = flyEc(raw)
+  if (ec) return ec + 'у'
+  const g = noun.ruGender ?? 'm'
+  if (g === 'f') {
+    if (raw.endsWith('а')) return raw.slice(0, -1) + (isHardConsK(raw.slice(0, -1)) ? 'и' : 'е')
+    if (raw.endsWith('я')) return raw.slice(0, -1) + 'е'
+    if (raw.endsWith('ь')) return raw.slice(0, -1) + 'и'
+    return raw
+  }
+  // м.р. на -а/-я (мужчина): мужчина → мужчине
+  if (raw.endsWith('а')) return raw.slice(0, -1) + (isHardConsK(raw.slice(0, -1)) ? 'и' : 'е')
+  if (raw.endsWith('я')) return raw.slice(0, -1) + 'е'
+  if (raw.endsWith('й')) return raw.slice(0, -1) + 'ю'
+  if (raw.endsWith('ь')) return raw.slice(0, -1) + 'ю'
+  return raw + 'у'
 }
 
 /** Родительный падеж прилагательного по роду существительного (ед.ч.):

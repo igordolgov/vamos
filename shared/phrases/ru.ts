@@ -39,6 +39,12 @@ export function ruAdjForm(
     // вин. мн.ч. неодушевлённых = им. мн.ч.
     return ruAdjPlural(adjMasculine)
   }
+  // «третий» — особое склонение: третья/третье/третью (не «третяя»)
+  if (adjMasculine === 'третий') {
+    if (gender === 'f') return caseForm === 'acc' ? 'третью' : 'третья'
+    if (gender === 'n') return 'третье'
+    return 'третий'
+  }
   const stem = adjMasculine.slice(0, -2)
   const end = adjMasculine.slice(-2)
   if (end === 'ий') {
@@ -70,6 +76,7 @@ export function ruAdjForm(
  *  но после к/г/х/ж/ш/ч/щ — «-ие» (правило жи-ши:
  *  большие, плохие, дорогие, какие — не «большые», «какые») */
 function ruAdjPlural(adjMasculine: string): string {
+  if (adjMasculine === 'третий') return 'третьи'
   const stem = adjMasculine.slice(0, -2)
   const end = adjMasculine.slice(-2)
   if (end === 'ий') return stem + 'ие'
@@ -318,9 +325,10 @@ export function ruNounCaseWithDet(
   base: string,
   number: GramNumber = 'sg',
 ): string {
+  const effKey = base.startsWith('к ') || base.startsWith('ко ') ? 'dat' : ruKey
   const role = det?.pronoun?.role
   if (role === 'possessive' || role === 'demonstrative') {
-    const form = ruDetCaseForm(det, noun, ruKey, number)
+    const form = ruDetCaseForm(det, noun, effKey, number)
     // без падежных форм определитель в косвенном падеже не вставляем:
     // «в школе» без «моей» лучше, чем «в мою школе»
     return form ? ruInsertDet(base, form) : base
@@ -328,7 +336,7 @@ export function ruNounCaseWithDet(
   // артикль → подсказка на месте артикля: после предлога
   // («в (какой-то) школе») или перед словом без предлога
   // («вижу (какую-то) учительницу»)
-  const hint = ruArticleHint(noun, det, number, ruHintCaseFor(ruKey))
+  const hint = ruArticleHint(noun, det, number, ruHintCaseFor(effKey))
   return hint ? ruInsertDet(base, hint.trim()) : base
 }
 

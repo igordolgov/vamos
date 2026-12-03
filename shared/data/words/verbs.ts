@@ -654,6 +654,9 @@ export const VERBS: Word[] = [
   v('v-oir', 'oír', ['слышать'], 42, {
     transitive: true,
     objClasses: ['thing'],
+    // явные формы обязательны: регулярное спряжение даёт «o/oen» — мусор
+    // (aудит фраз: «Ustedes no oen nada»); y-формы в 3-м лице
+    forms: forms(['oigo', 'oyes', 'oye', 'oímos', 'oís', 'oyen']),
     // oí/oíste/oyó — гласная y в 3-м лице
     past: forms(['oí', 'oíste', 'oyó', 'oímos', 'oísteis', 'oyeron']),
     ruPast: ruPast('слышал', 'слышала', 'слышали'),
