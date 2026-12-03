@@ -522,13 +522,14 @@ export function ruDative(noun: Word): string {
   if (ec) return ec + 'у'
   const g = noun.ruGender ?? 'm'
   if (g === 'f') {
-    if (raw.endsWith('а')) return raw.slice(0, -1) + (isHardConsK(raw.slice(0, -1)) ? 'и' : 'е')
+    // датив ж.р. всегда «-е» (к/г/х сдвиг — только в род./им.мн.): маме, кошке, книге
+    if (raw.endsWith('а')) return raw.slice(0, -1) + 'е'
     if (raw.endsWith('я')) return raw.slice(0, -1) + 'е'
     if (raw.endsWith('ь')) return raw.slice(0, -1) + 'и'
     return raw
   }
   // м.р. на -а/-я (мужчина): мужчина → мужчине
-  if (raw.endsWith('а')) return raw.slice(0, -1) + (isHardConsK(raw.slice(0, -1)) ? 'и' : 'е')
+  if (raw.endsWith('а')) return raw.slice(0, -1) + 'е'
   if (raw.endsWith('я')) return raw.slice(0, -1) + 'е'
   if (raw.endsWith('й')) return raw.slice(0, -1) + 'ю'
   if (raw.endsWith('ь')) return raw.slice(0, -1) + 'ю'
