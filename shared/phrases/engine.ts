@@ -15,7 +15,7 @@ import { getWord } from '../data/words'
 import { esNounPhrase, needsPersonalA, joinPrepNP, conjugate, gerundOf } from './es'
 import { ruNounPhrase, ruAdjForm } from './ru'
 import { ruGenitive, ruPlural, ruAccusative, ruNumberWord } from './ru-morph'
-import { adjSemCompatible, verbObjAllowedNouns, verbObjCompatible } from './collocations'
+import { adjSemCompatible, verbObjAllowedNouns, verbObjCompatible, VERB_PREP_NOUN_DENY, VERB_PREP_PLACE_OK } from './collocations'
 import type { Fill, PhraseKind, Template, Unit } from './schema'
 
 // ============================================================
@@ -420,9 +420,15 @@ function prepNounWays(
 
 /** Подходит ли существительное к предлогу (класс + русская аннотация).
  *  Русский ключ падежа зависит от глагола: pensar en → «думаю о…» (sobre);
- *  проверяется именно тот ключ, по которому будет рендериться перевод. */
+ *  проверяется именно тот ключ, по которому будет рендериться перевод.
+ *  Плюс семантика: жить/работать — только свои места, точечные запреты. */
 export function nounMatchesPrep(prep: Word, noun: Word, verbId?: string): boolean {
   if (!(prep.nounClasses ?? []).includes(noun.nounClass as never)) return false
+  const deny = verbId ? VERB_PREP_NOUN_DENY[verbId]?.[prep.id] : undefined
+  if (deny?.includes(noun.id)) return false
+  // жить/работать — только естественные места («живу в ресторане» — нет)
+  const placeOk = verbId ? VERB_PREP_PLACE_OK[verbId] : undefined
+  if (placeOk && !placeOk.includes(noun.id)) return false
   // русская падежная аннотация обязательна (перевод без неё не собрать)
   const key = verbId ? verbPrepRuKey(verbId, prep.id) : prep.id.replace('prep-', '')
   return !!noun.ruCases?.[key as 'a']
@@ -431,6 +437,9 @@ export function nounMatchesPrep(prep: Word, noun: Word, verbId?: string): boolea
 /** Карта русских падежных ключей для связок глагол+предлог */
 const VERB_PREP_RU: Record<string, Record<string, string>> = {
   'v-pensar': { 'prep-en': 'sobre' },
+  // entrar en = направление ВНУТРЬ: «вхожу в школу», не «вхожу в школе»
+  // (аудит предлогов: русское «en» места — предл. падеж, у entrar — вин.)
+  'v-entrar': { 'prep-en': 'a' },
 }
 
 /** Русский ключ падежной аннотации для связки глагол+предлог */

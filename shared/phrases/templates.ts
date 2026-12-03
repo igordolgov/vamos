@@ -4171,7 +4171,7 @@ export const TEMPLATES: Template[] = [
     ru: (fill, kind) => {
       const pais = fill.pais as Word
       if (kind === 'qw') return 'Откуда ты?'
-      return `Ты из ${ruGenCountry(pais)}?`
+      return `Ты ${ruFromCountry(pais)}?`
     },
   },
   {
@@ -4189,7 +4189,7 @@ export const TEMPLATES: Template[] = [
     },
     ru: (fill) => {
       const pais = fill.pais as Word
-      return `Я из ${ruGenCountry(pais)}`
+      return `Я ${ruFromCountry(pais)}`
     },
   },
   {
@@ -4415,11 +4415,10 @@ function ruFuture(pron: Word): string {
   return 'будут'
 }
 
-/** Родительный падеж страны для «из Мексики», «из США» */
-function ruGenCountry(pais: Word): string {
-  const de = pais.ruCases?.de
-  if (de) return de.replace(/^из\s+/, '')
-  return pais.ru[0] ?? pais.es
+/** «Откуда» для страны: готовая форма из ruCases.de («из Мексики»,
+ *  «с Кубы» — остров); без неё — запасное «из + именительный» */
+function ruFromCountry(pais: Word): string {
+  return pais.ruCases?.de ?? `из ${pais.ru[0] ?? pais.es}`
 }
 
 // Экспорт для тестов и страниц
