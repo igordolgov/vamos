@@ -9,7 +9,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { speakEs, unlockSpeech } from '~/composables/useSpeech'
 import { useProgress, applyAnswer, markAlreadyKnown, likeExercise, dislikeExercise } from '~/composables/useProgress'
-import { makeExercise, hasPracticeMaterial, type Exercise, type ExerciseKind } from '#shared/practice'
+import { makeExercise, hasPracticeMaterial, entryLesson, type Exercise, type ExerciseKind } from '#shared/practice'
 import { levelMaxLesson, type LevelId } from '#shared/data/lessons'
 import { knownWordsCount, weakWords } from '#shared/stats'
 import QuizChoice from '~/components/QuizChoice.vue'
@@ -55,6 +55,9 @@ const lastCorrect = ref<boolean | null>(null)
 // плиток режимов показываем подсказку «пройдите урок»
 const hasMaterial = computed(() => hasPracticeMaterial(progress.value))
 const wordsKnown = computed(() => knownWordsCount(progress.value))
+
+/** Входной урок: с чего начнём, когда встречавшегося материала ещё нет */
+const entry = computed(() => entryLesson(progress.value))
 
 // Режим «микс» чередует типы упражнений
 function pickKind(): ExerciseKind {
@@ -130,6 +133,21 @@ const weakPool = computed(() =>
 
 function startWith(k: ExerciseKind | 'mixed') {
   kind.value = k
+  // iOS/Safari: разблокировка речи обязана случиться в жесте клика —
+  // поэтому вызываем синхронно здесь, до возможного await навигации
+  unlockSpeech()
+  // Пул общей практики ещё пуст (новичок): первый сеанс — по словам
+  // входного урока (pickPool урока принимает и не встречавшиеся слова).
+  // ?lesson добавляем в URL и ждём завершения навигации, чтобы
+  // lessonFilter (computed от route.query) уже был с уроком при генерации
+  // первого упражнения — иначе сессия мгновенно свернётся в «Итоги»
+  if (!hasMaterial.value && entry.value > 0 && !lessonFilter.value) {
+    void router
+      .push({ query: { ...route.query, lesson: String(entry.value), mode: k } })
+      .catch(() => {})
+      .then(() => startSession())
+    return
+  }
   startSession()
   // Сессия получает свой шаг истории (?mode=build): жест «назад» и
   // повторный клик по «Практике» в нижней панели возвращают в меню
@@ -138,10 +156,6 @@ function startWith(k: ExerciseKind | 'mixed') {
 }
 
 function startSession() {
-  // iOS/Safari: первый speak() обязан случиться внутри жеста —
-  // разблокируем синтез в контексте клика, дальше авто-озвучка
-  // (по таймеру) работает без ограничений
-  unlockSpeech()
   index.value = 0
   correctCount.value = 0
   wrongCount.value = 0
@@ -220,7 +234,7 @@ function nextExercise() {
   // (клик по кнопке типа / «Дальше» / свайп). Отложенный по таймеру
   // speak() десктопные браузеры блокируют (строгая политика
   // активации), синхронный вызов разрешён везде. iOS: первый speak()
-  // обязан случиться в жесте — это делает unlockSpeech() в startSession
+  // обязан случиться в жесте — это делает unlockSpeech() в startWith
   const ex = current.value
   if (ex.kind === 'audio' && ex.speak) void speakEs(ex.speak)
 }
@@ -315,23 +329,29 @@ h1.text-2xl.font-bold.text-primary(v-if="mode !== 'session'") {{ t('practice.tit
 // ширина ограничена (max-w-3xl)
 div.mb-2(v-if="mode === 'menu'")
   h2.card-title.text-lg.mb-2(class="sm:text-xl") {{ t('practice.source') }}
-  // Нет пройденного материала — направляем в уроки вместо пустой сессии
-  .alert.mb-2(v-if="!hasMaterial" class="bg-primary/10 py-2 border border-primary/40")
+  // Нет пройденного материала — практика начнётся со слов входного
+  // урока (entry), а не покажет глухую стену заблокированных плиток.
+  // Случай «совсем нечего показать» (entry === 0 при пустом пуле)
+  // на практике недостижим — оставляем прежнюю подсказку
+  .alert.mb-2(v-if="!hasMaterial && entry > 0" class="bg-primary/10 py-2 border border-primary/40")
+    span.text-sm {{ t('practice.entryLesson', { n: entry }) }}
+    NuxtLink.btn.btn-ghost.btn-xs(to="/lessons") {{ t('nav.lessons') }}
+  .alert.mb-2(v-else-if="!hasMaterial" class="bg-primary/10 py-2 border border-primary/40")
     span.text-sm {{ t('practice.needLesson') }}
   .grid.grid-cols-2.w-full.max-w-3xl(class="gap-2.5 sm:gap-3 sm:grid-cols-3 lg:grid-cols-5 mx-auto")
-    button.glass-card.glass-card--success(type="button" :disabled="!hasMaterial" :class="{ 'opacity-50': !hasMaterial }" @click="startWith('choice')")
+    button.glass-card.glass-card--success(type="button" :disabled="!hasMaterial && entry === 0" :class="{ 'opacity-50': !hasMaterial && entry === 0 }" @click="startWith('choice')")
       AppIcon(name="circle-check" class="glass-card-icon")
       span.glass-card-label {{ t('practice.choice') }}
-    button.glass-card.glass-card--accent(type="button" :disabled="!hasMaterial" :class="{ 'opacity-50': !hasMaterial }" @click="startWith('build')")
+    button.glass-card.glass-card--accent(type="button" :disabled="!hasMaterial && entry === 0" :class="{ 'opacity-50': !hasMaterial && entry === 0 }" @click="startWith('build')")
       AppIcon(name="puzzle" class="glass-card-icon")
       span.glass-card-label {{ t('practice.build') }}
-    button.glass-card.glass-card--info(type="button" :disabled="!hasMaterial" :class="{ 'opacity-50': !hasMaterial }" @click="startWith('audio')")
+    button.glass-card.glass-card--info(type="button" :disabled="!hasMaterial && entry === 0" :class="{ 'opacity-50': !hasMaterial && entry === 0 }" @click="startWith('audio')")
       AppIcon(name="volume-2" class="glass-card-icon")
       span.glass-card-label {{ t('practice.audio') }}
-    button.glass-card.glass-card--primary(type="button" :disabled="!hasMaterial" :class="{ 'opacity-50': !hasMaterial }" @click="startWith('mixed')")
+    button.glass-card.glass-card--primary(type="button" :disabled="!hasMaterial && entry === 0" :class="{ 'opacity-50': !hasMaterial && entry === 0 }" @click="startWith('mixed')")
       AppIcon(name="dices" class="glass-card-icon")
       span.glass-card-label {{ t('practice.mixed') }}
-    button.glass-card(type="button" :disabled="!hasMaterial" :class="{ 'opacity-50': !hasMaterial }" @click="startWith('active')")
+    button.glass-card(type="button" :disabled="!hasMaterial && entry === 0" :class="{ 'opacity-50': !hasMaterial && entry === 0 }" @click="startWith('active')")
       AppIcon(name="keyboard" class="glass-card-icon")
       span.glass-card-label {{ t('practice.active') }}
 
@@ -339,7 +359,7 @@ div.mb-2(v-if="mode === 'menu'")
   // Плитки показываются не все сразу, а шаг за шагом — верное слово
   // среди похожих (вопросительные с вопросительными, формы глагола
   // с формами того же глагола)
-  .flex.flex-col.items-center.gap-1.mt-3.mb-2(v-if="hasMaterial" class="mx-auto max-w-2xl")
+  .flex.flex-col.items-center.gap-1.mt-3.mb-2(v-if="hasMaterial || entry > 0" class="mx-auto max-w-2xl")
     label.flex.items-center.gap-2.cursor-pointer.select-none
       input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="stagedBuild" @change="toggleStaged($event)")
       span.text-sm.font-medium {{ t('practice.staged') }}

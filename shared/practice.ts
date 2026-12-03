@@ -14,7 +14,7 @@
 
 import type { Progress, Word } from './types'
 import { isWordKnown, KNOWN_THRESHOLD } from './types'
-import { ALL_WORDS, getWord } from './data/words'
+import { ALL_WORDS, getWord, wordsByLesson } from './data/words'
 import { LESSONS } from './data/lessons'
 import { allTemplates } from './phrases/templates'
 import { sampleFill, countTemplate } from './phrases/engine'
@@ -331,6 +331,24 @@ export function practicePool(progress: Progress, maxLesson = LESSONS.length): Wo
  */
 export function hasPracticeMaterial(progress: Progress): boolean {
   return practicePool(progress).length > 0
+}
+
+/**
+ * Входной урок обучения: первый урок, в котором есть невыученные слова.
+ * Когда встречавшегося материала ещё нет (новичок открыл практику из
+ * нижней панели), сессия стартует по словам этого урока — так практика
+ * не превращается в глухой тупик из заблокированных плиток: первые же
+ * ответы пишут прогресс и открывают общую практику.
+ * 0 — словарь пройден целиком (такого не бывает: тогда есть материал).
+ */
+export function entryLesson(progress: Progress): number {
+  const known = knownSet(progress)
+  for (const lesson of LESSONS) {
+    if (wordsByLesson(lesson.number).some((w) => !known.has(w.id))) {
+      return lesson.number
+    }
+  }
+  return 0
 }
 
 /** Направление теста-выбора для слова */

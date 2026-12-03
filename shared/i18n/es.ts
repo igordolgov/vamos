@@ -130,6 +130,7 @@ export const ES: Dict = {
   'practice.correct': '¡Correcto!',
   'practice.answerWas': 'Respuesta correcta:',
   'practice.needLesson': 'La práctica general repasa lo ya estudiado: las palabras y frases aparecen aquí después de las lecciones y las respuestas. Completa una lección y su material aparecerá en la práctica.',
+  'practice.entryLesson': 'Todavía no hay material repasado: la sesión empezará con las palabras de la lección {n}. Lo que respondas aparecerá aquí como repaso.',
   'practice.tipWhy': 'Por qué',
   'practice.tipHack': 'Truco',
   'practice.tipEx': 'Ejemplo',
