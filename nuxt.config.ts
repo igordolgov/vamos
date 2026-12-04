@@ -49,6 +49,16 @@ export default defineNuxtConfig({
     // Переопределяется переменной окружения NUXT_DB_PATH.
     dbPath: 'db/custom.db',
   },
+  // ============================================================
+  // Nitro: предварительное сжатие статических ресурсов.
+  // Для каждого файла в public/ при сборке создаются .gz и .br —
+  // сервер отдаёт их по Accept-Encoding: на медленном интернете
+  // бандл приходит в 3–4 раза меньше байт без правок Caddy
+  // ============================================================
+  nitro: {
+    compressPublicAssets: true,
+  },
+
 
   // ============================================================
   // PWA — манифест и service worker
@@ -106,12 +116,12 @@ export default defineNuxtConfig({
       // без сети при следующих визитах (Workbox: NetworkFirst с таймаутом)
       runtimeCaching: [
         {
-          // Страницы: сеть с таймаутом 3 с → последний кеш
+          // Страницы: сеть с таймаутом 2 с → последний кеш
           urlPattern: ({ request }) => request.mode === 'navigate',
           handler: 'NetworkFirst',
           options: {
             cacheName: 'vamos-pages',
-            networkTimeoutSeconds: 3,
+            networkTimeoutSeconds: 2,
             expiration: { maxEntries: 64, maxAgeSeconds: 60 * 60 * 24 * 14 },
           },
         },
@@ -121,7 +131,7 @@ export default defineNuxtConfig({
           handler: 'NetworkFirst',
           options: {
             cacheName: 'vamos-payload',
-            networkTimeoutSeconds: 3,
+            networkTimeoutSeconds: 2,
             expiration: { maxEntries: 64, maxAgeSeconds: 60 * 60 * 24 * 14 },
           },
         },
@@ -132,7 +142,7 @@ export default defineNuxtConfig({
           handler: 'NetworkFirst',
           options: {
             cacheName: 'vamos-builds',
-            networkTimeoutSeconds: 3,
+            networkTimeoutSeconds: 2,
             expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 7 },
           },
         },
@@ -146,7 +156,7 @@ export default defineNuxtConfig({
           handler: 'NetworkFirst',
           options: {
             cacheName: 'vamos-api',
-            networkTimeoutSeconds: 3,
+            networkTimeoutSeconds: 2,
             expiration: { maxEntries: 32, maxAgeSeconds: 60 * 60 * 24 },
           },
         },

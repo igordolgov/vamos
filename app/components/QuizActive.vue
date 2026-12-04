@@ -12,7 +12,7 @@
 // ============================================================
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
-import { normalizeTyped } from '#shared/practice'
+import { normalizeTyped } from '#shared/progress-core'
 import { splitRuPrompt } from '#shared/phrases/ru'
 import SpeakButton from './SpeakButton.vue'
 

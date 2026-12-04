@@ -24,12 +24,21 @@
 // держит ДВЕ строки плиток (min-h-[94px] на мобильном): фраза дорастает
 // с одной строки до двух без сдвига кнопки — карточка не меняет размер.
 // ============================================================
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
 import type { WordTip } from '#shared/data/word-tips'
-import { targetedHint } from '#shared/phrases/diff-hint'
 import { splitRuPrompt } from '#shared/phrases/ru'
 import type { PartOfSpeech } from '#shared/types'
+
+// Тяжёлые модули подсказок/словаря — ленивые динамические импорты:
+// чанк практики уже грузится движком к моменту первого упражнения,
+// а роут-чанк «Практики» остаётся лёгким (не префетчит словарь)
+const diffHintApi = ref<Awaited<typeof import('#shared/phrases/diff-hint')> | null>(null)
+const practiceApi = ref<Awaited<typeof import('#shared/practice')> | null>(null)
+onMounted(() => {
+  void import('#shared/phrases/diff-hint').then((m) => (diffHintApi.value = m))
+  void import('#shared/practice').then((m) => (practiceApi.value = m))
+})
 
 // withDefaults: Vue приводит отсутствующий boolean-проп к false —
 // а цветной режим должен быть ВКЛЮЧЁН, когда переключатель не трогали
@@ -312,7 +321,7 @@ function check() {
  *  и показывается общий tip шаблона (why/hack). */
 const focusHint = computed<string | null>(() => {
   if (!revealed.value || isCorrect.value) return null
-  return targetedHint(builtWords.value, props.answerTiles, props.altAnswers)
+  return diffHintApi.value?.targetedHint(builtWords.value, props.answerTiles, props.altAnswers) ?? null
 })
 
 // ============================================================

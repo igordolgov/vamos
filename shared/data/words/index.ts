@@ -14,6 +14,11 @@ import { NOUNS } from './nouns'
 import { VERBS } from './verbs'
 import { EXPANSION_ADJECTIVES, EXPANSION_ADVERBS, EXPANSION_CONSTRUCTIONS, EXPANSION_NOUNS, EXPANSION_VERBS } from './expansion'
 
+// Лёгкая часть переехала в ../pos — re-export для совместимости
+// (тесты и ленивые страницы импортируют как раньше)
+export { POS_LABELS } from '../../pos'
+
+
 /**
  * Все слова приложения (уровень A1: 39 уроков; A2: уроки 40–47 —
  * включаются переключателем). Порядок уроков задаёт curriculum.ts
@@ -87,17 +92,3 @@ export function wordsByLesson(lesson: number): Word[] {
   return ALL_WORDS.filter((w) => w.lesson === lesson)
 }
 
-/** Человеческое название части речи (для интерфейса) */
-export const POS_LABELS: Record<PartOfSpeech, { ru: string; es: string; icon: string }> = {
-  pronoun: { ru: 'местоимения', es: 'pronombres', icon: 'user' },
-  determiner: { ru: 'артикли', es: 'artículos', icon: 'case-upper' },
-  verb: { ru: 'глаголы', es: 'verbos', icon: 'activity' },
-  noun: { ru: 'существительные', es: 'sustantivos', icon: 'package' },
-  adjective: { ru: 'прилагательные', es: 'adjetivos', icon: 'palette' },
-  preposition: { ru: 'предлоги', es: 'preposiciones', icon: 'compass' },
-  adverb: { ru: 'наречия', es: 'adverbios', icon: 'clock' },
-  question: { ru: 'вопросы', es: 'preguntas', icon: 'circle-question-mark' },
-  conjunction: { ru: 'союзы', es: 'conjunciones', icon: 'link' },
-  number: { ru: 'числа', es: 'números', icon: 'hash' },
-  construction: { ru: 'конструкции', es: 'construcciones', icon: 'hammer' },
-}

@@ -10,15 +10,14 @@ import { useT } from '~/composables/useI18n'
 import { ensureLoaded, applyFontSize } from '~/composables/useProgress'
 import { warmUpVoices } from '~/composables/useSpeech'
 import { initInstallPrompt } from '~/composables/useInstall'
-import { WORD_COUNT } from '#shared/data/words'
-import { allTemplates } from '#shared/phrases/templates'
-import { totalPhrases } from '#shared/stats'
+import { PHRASES_MLN, TEMPLATE_TOTAL, WORD_TOTAL } from '#shared/totals'
 
-// Динамические цифры для футера (кеш внутри totalPhrases —
-// на SSR считается один раз, а не на каждый запрос)
-const wordCount = WORD_COUNT
-const templateCount = allTemplates().length
-const totalMln = (totalPhrases() / 1e6).toFixed(1).replace('.', ',')
+// Цифры футера — константы корпуса (shared/totals.ts): раньше здесь
+// импортировался весь словарь и все шаблоны — стартовый бандл каждой
+// страницы раздувался на сотни килобайт ради трёх чисел
+const wordCount = WORD_TOTAL
+const templateCount = TEMPLATE_TOTAL
+const totalMln = PHRASES_MLN
 
 onMounted(() => {
   // Загружаем прогресс, голоса синтеза и хук установки PWA.

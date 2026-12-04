@@ -2,8 +2,16 @@
 // test/components/ui.spec.ts — рендер ключевых компонентов.
 // ============================================================
 
-import { describe, it, expect, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { beforeAll, describe, it, expect, vi } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+
+// Целевая подсказка QuizBuild — ленивый импорт diff-hint:
+// прогреваем кеш до mount(), чтобы import() компонента
+// резолвился мгновенно
+beforeAll(async () => {
+  await import('../../shared/phrases/diff-hint')
+  await import('../../shared/practice')
+})
 import WordCard from '../../app/components/WordCard.vue'
 import StatRing from '../../app/components/StatRing.vue'
 import BadgeCard from '../../app/components/BadgeCard.vue'
@@ -511,6 +519,9 @@ describe('QuizBuild — сборка фразы из плиток', () => {
         tip: { why: 'ОБЩИЙ РАЗБОР ШАБЛОНА', hack: 'общий лайфхак' },
       },
     })
+    // Целевая подсказка (diff-hint) грузится ленивым импортом — даём
+    // динамическому чанку зарезолвиться до interactions
+    await flushPromises()
     await tileBtn(wrapper, 'mujer').trigger('click')
     await tileBtn(wrapper, 'come').trigger('click')
     await tileBtn(wrapper, 'pan').trigger('click')

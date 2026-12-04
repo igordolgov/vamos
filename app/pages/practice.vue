@@ -9,9 +9,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { speakEs, unlockSpeech } from '~/composables/useSpeech'
 import { useProgress, applyAnswer, markAlreadyKnown, likeExercise, dislikeExercise } from '~/composables/useProgress'
-import { makeExercise, hasPracticeMaterial, entryLesson, type Exercise, type ExerciseKind } from '#shared/practice'
 import { levelMaxLesson, type LevelId } from '#shared/data/lessons'
-import { knownWordsCount, weakWords } from '#shared/stats'
+import type { Exercise, ExerciseKind } from '#shared/practice'
 import QuizChoice from '~/components/QuizChoice.vue'
 import QuizBuild from '~/components/QuizBuild.vue'
 import QuizActive from '~/components/QuizActive.vue'
@@ -29,12 +28,28 @@ onMounted(() => {
   // потеряно — возвращаемся в меню и чистим URL (иначе меню не увидеть:
   // watcher не сработает, а mode-состояние пустое)
   if (route.query.mode) void router.replace({ query: { ...route.query, mode: undefined } })
+  // Тяжёлый движок практики (словарь + шаблоны фраз) и слабые слова —
+  // отдельным чанком, после первого рендера страницы: меню появляется
+  // мгновенно даже на медленной сети, а к повторному визиту чанк
+  // уже в прекеше service worker. Плитки включаются, когда движок готов
+  void Promise.all([import('#shared/practice'), import('#shared/stats')]).then(
+    ([practice, stats]) => {
+      engine.value = practice
+      statsApi.value = stats
+    },
+  )
 })
 
 // ============================================================
 // Состояние сессии
 // ============================================================
 const SESSION_LENGTH = 10
+
+// Тяжёлые модули грузятся лениво (см. onMounted): до готовности
+// плитки практики неактивны, меню без вводящей в заблуждение подсказки
+const engine = ref<Awaited<typeof import('#shared/practice')> | null>(null)
+const statsApi = ref<Awaited<typeof import('#shared/stats')> | null>(null)
+const engineReady = computed(() => engine.value !== null)
 
 const mode = ref<'menu' | 'session' | 'result'>('menu')
 const kind = ref<ExerciseKind | 'mixed'>('choice')
@@ -53,11 +68,10 @@ const lastCorrect = ref<boolean | null>(null)
 // предыдущих сессий). Если пользователь ещё не проходил ни одного урока
 // и не отвечал на слова — в общей практике нечего спрашивать: вместо
 // плиток режимов показываем подсказку «пройдите урок»
-const hasMaterial = computed(() => hasPracticeMaterial(progress.value))
-const wordsKnown = computed(() => knownWordsCount(progress.value))
+const hasMaterial = computed(() => engine.value?.hasPracticeMaterial(progress.value) ?? false)
 
 /** Входной урок: с чего начнём, когда встречавшегося материала ещё нет */
-const entry = computed(() => entryLesson(progress.value))
+const entry = computed(() => engine.value?.entryLesson(progress.value) ?? 0)
 
 // Режим «микс» чередует типы упражнений
 function pickKind(): ExerciseKind {
@@ -128,10 +142,15 @@ const maxLesson = computed(() => levelMaxLesson(userLevel.value))
 // (кнопка «Потренировать слабые» на странице «Повторение»)
 const weakFilter = computed(() => route.query.pool === 'weak')
 const weakPool = computed(() =>
-  weakFilter.value ? weakWords(progress.value, 30).map((w) => w.word) : undefined,
+  statsApi.value && weakFilter.value
+    ? statsApi.value.weakWords(progress.value, 30).map((w) => w.word)
+    : undefined,
 )
 
 function startWith(k: ExerciseKind | 'mixed') {
+  // Движок ещё не догрузился (медленная сеть) — плитка кликабельна
+  // только после готовности; на всякий случай тихо игнорируем клик
+  if (!engineReady.value) return
   kind.value = k
   // iOS/Safari: разблокировка речи обязана случиться в жесте клика —
   // поэтому вызываем синхронно здесь, до возможного await навигации
@@ -201,15 +220,16 @@ function exerciseSignature(ex: Exercise): string {
 }
 
 function generateUnique(chosen: ExerciseKind): Exercise | null {
+  if (!engine.value) return null
   const opts = {
     lesson: lessonFilter.value || undefined,
     staged: stagedBuild.value,
     pool: weakPool.value,
     maxLesson: maxLesson.value,
   }
-  let ex = makeExercise(chosen, progress.value, Math.random, opts)
+  let ex = engine.value.makeExercise(chosen, progress.value, Math.random, opts)
   for (let i = 0; i < 8 && ex && lastSignature && exerciseSignature(ex) === lastSignature; i++) {
-    ex = makeExercise(chosen, progress.value, Math.random, opts)
+    ex = engine.value.makeExercise(chosen, progress.value, Math.random, opts)
   }
   if (ex) lastSignature = exerciseSignature(ex)
   return ex
@@ -239,10 +259,12 @@ function nextExercise() {
   if (ex.kind === 'audio' && ex.speak) void speakEs(ex.speak)
 }
 
-function onAnswered(correct: boolean) {
+async function onAnswered(correct: boolean) {
   if (!current.value || lastCorrect.value !== null) return
   lastCorrect.value = correct
-  const newly = applyAnswer(current.value, correct)
+  // applyAnswer лениво подтягивает движок и достижения (динамический
+  // импорт): отклик интерфейса не ждёт сеть — «Дальше» доступно сразу
+  const newly = await applyAnswer(current.value, correct)
   if (correct) correctCount.value++
   else wrongCount.value++
   if (newly.length) newWords.value = [...newWords.value, ...newly.map((w) => ({ es: w.es, ru: w.ru }))]
@@ -336,22 +358,22 @@ div.mb-2(v-if="mode === 'menu'")
   .alert.mb-2(v-if="!hasMaterial && entry > 0" class="bg-primary/10 py-2 border border-primary/40")
     span.text-sm {{ t('practice.entryLesson', { n: entry }) }}
     NuxtLink.btn.btn-ghost.btn-xs(to="/lessons") {{ t('nav.lessons') }}
-  .alert.mb-2(v-else-if="!hasMaterial" class="bg-primary/10 py-2 border border-primary/40")
+  .alert.mb-2(v-else-if="engineReady && !hasMaterial" class="bg-primary/10 py-2 border border-primary/40")
     span.text-sm {{ t('practice.needLesson') }}
   .grid.grid-cols-2.w-full.max-w-3xl(class="gap-2.5 sm:gap-3 sm:grid-cols-3 lg:grid-cols-5 mx-auto")
-    button.glass-card.glass-card--success(type="button" :disabled="!hasMaterial && entry === 0" :class="{ 'opacity-50': !hasMaterial && entry === 0 }" @click="startWith('choice')")
+    button.glass-card.glass-card--success(type="button" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('choice')")
       AppIcon(name="circle-check" class="glass-card-icon")
       span.glass-card-label {{ t('practice.choice') }}
-    button.glass-card.glass-card--accent(type="button" :disabled="!hasMaterial && entry === 0" :class="{ 'opacity-50': !hasMaterial && entry === 0 }" @click="startWith('build')")
+    button.glass-card.glass-card--accent(type="button" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('build')")
       AppIcon(name="puzzle" class="glass-card-icon")
       span.glass-card-label {{ t('practice.build') }}
-    button.glass-card.glass-card--info(type="button" :disabled="!hasMaterial && entry === 0" :class="{ 'opacity-50': !hasMaterial && entry === 0 }" @click="startWith('audio')")
+    button.glass-card.glass-card--info(type="button" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('audio')")
       AppIcon(name="volume-2" class="glass-card-icon")
       span.glass-card-label {{ t('practice.audio') }}
-    button.glass-card.glass-card--primary(type="button" :disabled="!hasMaterial && entry === 0" :class="{ 'opacity-50': !hasMaterial && entry === 0 }" @click="startWith('mixed')")
+    button.glass-card.glass-card--primary(type="button" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('mixed')")
       AppIcon(name="dices" class="glass-card-icon")
       span.glass-card-label {{ t('practice.mixed') }}
-    button.glass-card(type="button" :disabled="!hasMaterial && entry === 0" :class="{ 'opacity-50': !hasMaterial && entry === 0 }" @click="startWith('active')")
+    button.glass-card(type="button" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('active')")
       AppIcon(name="keyboard" class="glass-card-icon")
       span.glass-card-label {{ t('practice.active') }}
 
@@ -359,7 +381,7 @@ div.mb-2(v-if="mode === 'menu'")
   // Плитки показываются не все сразу, а шаг за шагом — верное слово
   // среди похожих (вопросительные с вопросительными, формы глагола
   // с формами того же глагола)
-  .flex.flex-col.items-center.gap-1.mt-3.mb-2(v-if="hasMaterial || entry > 0" class="mx-auto max-w-2xl")
+  .flex.flex-col.items-center.gap-1.mt-3.mb-2(v-if="engineReady && (hasMaterial || entry > 0)" class="mx-auto max-w-2xl")
     label.flex.items-center.gap-2.cursor-pointer.select-none
       input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="stagedBuild" @change="toggleStaged($event)")
       span.text-sm.font-medium {{ t('practice.staged') }}

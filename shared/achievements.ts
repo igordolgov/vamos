@@ -8,7 +8,8 @@
 import type { Progress } from './types'
 import { ALL_WORDS } from './data/words'
 import { LESSONS } from './data/lessons'
-import { knownSet, phraseStats, progressByLessons } from './stats'
+import { knownSet } from './progress-core'
+import { phraseStats, progressByLessons } from './stats'
 import { currentStreak } from './streak'
 
 /** Описание достижения */

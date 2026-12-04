@@ -4,7 +4,7 @@
 // Карточка — ссылка на урок, где слово изучается: клик ведёт
 // прямо к материалу, который откроет эти фразы.
 // ============================================================
-import { POS_LABELS } from '#shared/data/words'
+import { POS_LABELS } from '#shared/pos'
 import type { Word } from '#shared/types'
 import { useT, useLocale } from '~/composables/useI18n'
 import { phrasesWord } from '#shared/i18n/plural'

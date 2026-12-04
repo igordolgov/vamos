@@ -8,7 +8,7 @@
 // ============================================================
 import { computed } from 'vue'
 import type { PartOfSpeech, Word } from '#shared/types'
-import { POS_LABELS } from '#shared/data/words'
+import { POS_LABELS } from '#shared/pos'
 import { useT, useLocale } from '~/composables/useI18n'
 import { phrasesWord } from '#shared/i18n/plural'
 import SpeakButton from './SpeakButton.vue'

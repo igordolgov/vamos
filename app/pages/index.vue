@@ -7,14 +7,11 @@ import { computed, onMounted } from 'vue'
 import { useT, useLocale } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
 import { useInstall } from '~/composables/useInstall'
-import { knownWordsCount, phraseStats, progressByPos, progressByLessons, opportunities, inProgressWords, wordsCountOfLevel } from '#shared/stats'
+import { inProgressWords, srsDueCount } from '#shared/progress-core'
 import { currentStreak } from '#shared/streak'
 import { dailyAnswers, dailyGoal } from '#shared/daily'
-import { srsDueCount } from '#shared/srs'
-import { WORD_COUNT } from '#shared/data/words'
 import { LESSONS, lessonsOfLevel, type LevelId } from '#shared/data/lessons'
 import { phrasesWord, pluralRu } from '#shared/i18n/plural'
-import { ACHIEVEMENTS } from '#shared/achievements'
 import StatRing from '~/components/StatRing.vue'
 import GoalRing from '~/components/GoalRing.vue'
 import StreakWidget from '~/components/StreakWidget.vue'
@@ -27,19 +24,40 @@ const {progress, ensureLoaded} = useProgress()
 const {canInstall, isIOS, isStandalone, install} = useInstall()
 onMounted(() => {
   void ensureLoaded()
+  // Тяжёлая статистика (словарь + шаблоны фраз + достижения) —
+  // отдельным чанком после первого рендера: дашборд появляется
+  // мгновенно даже на медленной сети, цифры дорисовываются, как
+  // только чанк готов (к повторному визиту он уже в прекеше)
+  void Promise.all([
+    import('#shared/stats'),
+    import('#shared/achievements'),
+  ]).then(([stats, achievements]) => {
+    heavy.value = { stats, achievements }
+  })
 })
+
+// Ленивые API тяжёлых модулей; до готовности дашборд показывает нули —
+// они совпадают с SSR (прогресс всегда читается на клиенте)
+const heavy = ref<Awaited<
+  Promise.all<[
+    typeof import('#shared/stats'),
+    typeof import('#shared/achievements'),
+  ]>
+> | null>(null)
 
 // Числа дашборда (пересчитываются от реактивного прогресса).
 // Уровень A1 по умолчанию: слова A2 не считаются, пока уровень
 // A2 не включён на странице уроков (settings.level)
 const userLevel = computed<LevelId>(() => progress.value.settings.level ?? 'a1')
-const levelWordCount = computed(() => wordsCountOfLevel(userLevel.value))
-const wordsKnown = computed(() => knownWordsCount(progress.value, userLevel.value))
-const phrases = computed(() => phraseStats(progress.value))
+const levelWordCount = computed(() => (heavy.value ? heavy.value.stats.wordsCountOfLevel(userLevel.value) : 0))
+const wordsKnown = computed(() => (heavy.value ? heavy.value.stats.knownWordsCount(progress.value, userLevel.value) : 0))
+const phrases = computed(() =>
+  heavy.value ? heavy.value.stats.phraseStats(progress.value) : { known: 0, total: 0 },
+)
 const streak = computed(() => currentStreak(progress.value))
 const answers = computed(() => progress.value.answers.correct)
-const posProgress = computed(() => progressByPos(progress.value))
-const opps = computed(() => opportunities(progress.value, 3))
+const posProgress = computed(() => (heavy.value ? heavy.value.stats.progressByPos(progress.value) : []))
+const opps = computed(() => (heavy.value ? heavy.value.stats.opportunities(progress.value, 3) : []))
 
 // «Ты уже можешь сказать N фраз» — динамически от выученных слов
 const phrasesYou = computed(() => phrases.value.known.toLocaleString('ru-RU'))
@@ -62,14 +80,19 @@ const goalDone = computed(() => todayAnswers.value >= goal.value)
 
 // Первый непройденный урок (кнопка «Продолжить учёбу»): первый урок
 // ТЕКУЩЕГО уровня, где есть невыученные слова; если уровень выучен
-// целиком — ведём на последний урок уровня (повторение)
+// целиком — ведём на последний урок уровня (повторение).
+// Пока тяжёлая статистика не готова — первое урок уровня (легковесно)
 const nextLesson = computed(() => {
-  const lessons = progressByLessons(progress.value, userLevel.value)
-  return lessons.find((l) => l.known < l.total) ?? lessons[lessons.length - 1] ?? lessonsOfLevel(userLevel.value)[0] ?? LESSONS[0]
+  const fallback = lessonsOfLevel(userLevel.value)[0] ?? LESSONS[0]
+  if (!heavy.value) return fallback
+  const lessons = heavy.value.stats.progressByLessons(progress.value, userLevel.value)
+  return lessons.find((l) => l.known < l.total) ?? lessons[lessons.length - 1] ?? fallback
 })
 
 // Последние полученные достижения
 const recentBadges = computed(() => {
+  if (!heavy.value) return []
+  const ACHIEVEMENTS = heavy.value.achievements.ACHIEVEMENTS
   return ACHIEVEMENTS.filter((a) => progress.value.achievements[a.id])
     .sort((a, b) => (progress.value.achievements[b.id] ?? 0) - (progress.value.achievements[a.id] ?? 0))
     .slice(0, 4)

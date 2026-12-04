@@ -6,11 +6,11 @@
 import { describe, expect, it } from 'vitest'
 import { emptyProgress, type Progress, type SrsCard } from '../../shared/types'
 import { mergeProgress } from '../../app/composables/useProgress'
+import { srsQueue } from '../../shared/srs-queue'
 import {
   srsIntervalDays,
   srsNext,
   srsReviewWord,
-  srsQueue,
   srsDueCount,
   SRS_MAX_BOX,
   SRS_SESSION_LIMIT,

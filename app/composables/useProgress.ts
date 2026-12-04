@@ -12,12 +12,11 @@
 
 import { computed, ref } from 'vue'
 import { emptyProgress, type Progress, type SrsCard, type Word } from '#shared/types'
-import { evaluateAchievements, type Achievement } from '#shared/achievements'
-import { recordAnswer, starExercise, starWord, unstarWord, likePhrase, hidePhrase } from '#shared/practice'
+import { starExercise, starWord, unstarWord, likePhrase, hidePhrase } from '#shared/progress-core'
 import type { Exercise } from '#shared/practice'
 import { touchStreak } from '#shared/streak'
 import { bumpDaily, dailyGoal } from '#shared/daily'
-import { srsReviewWord } from '#shared/srs'
+import { srsReviewWord } from '#shared/progress-core'
 import { authHeaders } from './useAuth'
 
 const LS_KEY = 'vamos.progress'
@@ -201,8 +200,15 @@ export async function flushSync(): Promise<void> {
 }
 
 /** Записать ответ на упражнение + streak + дневная цель; возвращает слова, ставшие выученными */
-export function applyAnswer(ex: Exercise, correct: boolean): Word[] {
+export async function applyAnswer(ex: Exercise, correct: boolean): Promise<Word[]> {
   const now = Date.now()
+  // Тяжёлые модули (генератор упражнений со словарём и достижениями)
+  // грузятся динамическим импортом — отдельным чанком после первого
+  // ответа; модульный кеш делает повторные обращения мгновенными
+  const [{ recordAnswer }, { evaluateAchievements }] = await Promise.all([
+    import('#shared/practice'),
+    import('#shared/achievements'),
+  ])
   // recordAnswer мутирует прогресс — работаем на копии для реактивности
   const next: Progress = JSON.parse(JSON.stringify(progressState.value))
   const newly = recordAnswer(next, ex, correct, now)

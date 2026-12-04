@@ -6,25 +6,18 @@
 // ============================================================
 
 import type { PartOfSpeech, Progress, Word } from './types'
-import { isWordKnown, KNOWN_THRESHOLD } from './types'
+import { KNOWN_THRESHOLD } from './types'
 import { ALL_WORDS, WORD_COUNT, POS_LABELS, wordsByLesson, getWord, findWord } from './data/words'
 import { LESSONS, lessonLevel } from './data/lessons'
 import { allTemplates } from './phrases/templates'
 import { countTemplate, gainsTemplate, templateReady } from './phrases/engine'
+import { knownSet } from './progress-core'
 
-/**
- * Множество известных слов из прогресса. Слово считается известным,
- * когда набран порог верных ответов — или когда пользователь отметил
- * «Уже знал» (слово считается выученным: идёт в процент уроков,
- * статистику и включается во фразы, как пройденное в уроках).
- */
-export function knownSet(progress: Progress): Set<string> {
-  const set = new Set<string>()
-  for (const [id, wp] of Object.entries(progress.words)) {
-    if (isWordKnown(wp)) set.add(id)
-  }
-  return set
-}
+// Лёгкая часть переехала в ./progress-core — re-export для совместимости
+// (тесты и ленивые страницы импортируют как раньше)
+export { knownSet, inProgressWords } from './progress-core'
+
+
 
 /** Количество известных слов (level — только слова этого уровня:
  *  a1 не считает слова A2, они скрыты переключателем) */
@@ -40,12 +33,6 @@ export function wordsCountOfLevel(level: 'a1' | 'a2'): number {
   return ALL_WORDS.filter((w) => lessonLevel(w.lesson) === 'a1').length
 }
 
-/** Слова в процессе изучения (есть верные ответы, но ещё не выучено) */
-export function inProgressWords(progress: Progress): string[] {
-  return Object.entries(progress.words)
-    .filter(([id, wp]) => !isWordKnown(wp) && wp.correct > 0)
-    .map(([id]) => id)
-}
 
 // ============================================================
 // Слабые слова — работа над ошибками
