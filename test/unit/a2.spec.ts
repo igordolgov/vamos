@@ -377,7 +377,8 @@ describe('A2: большие числа и цены (урок 47)', () => {
     const f = {} as Fill
     npFill(f, 's', 'n-boleto', 'd-los', 'pl')
     expect(t.render(f, 'qw')).toBe('¿Cuánto costaron los boletos?')
-    expect(t.ru(f, 'qw')).toBe('Сколько стоили (те самые) билеты?')
+    // los/las в вопросе цены — «вообще» (пожелание пользователя)
+    expect(t.ru(f, 'qw')).toBe('Сколько стоили билеты (вообще)?')
   })
   it('«Costó quinientos pesos» → «Стоил пятьсот песо»', () => {
     const t = T('t-costo-num')

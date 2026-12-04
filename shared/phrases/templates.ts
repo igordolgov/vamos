@@ -2615,6 +2615,10 @@ export const TEMPLATES: Template[] = [
         detSet: 'subject',
         bareAuto: false,
         withAdj: false,
+        // «¿Cuánto cuestan unos carros?» — не спрашивают цену «каких-то
+        // машин» (жалоба пользователя); un/una в ед.ч. остаются
+        // («¿Cuánto cuesta un carro?» — да)
+        detFilter: (d) => d.id !== 'd-unos' && d.id !== 'd-unas',
       },
     ],
     variants: ['qw'],
@@ -2624,8 +2628,14 @@ export const TEMPLATES: Template[] = [
     },
     ru: (fill) => {
       const noun = fill['s#noun'] as Word
+      const det = fill['s#det'] as Word | null
       const pl = npNumber(fill, 's') === 'pl' || noun.ruPluralOnly === true
-      const np = npRu(fill, 's', { articleHint: true })
+      // «¿Cuánto cuestan los carros?» — вопрос цены вообще: пометка
+      // «(вообще)» после слова («Сколько стоят машины (вообще)?» —
+      // формулировка пользователя), а не «(те самые)» — иначе звучит
+      // как про конкретные машины
+      const generic = !!det?.det?.definite && pl
+      const np = generic ? `${npRu(fill, 's')} (вообще)` : npRu(fill, 's', { articleHint: true })
       return pl ? `Сколько стоят ${np}?` : `Сколько стоит ${np}?`
     },
   },
@@ -3539,6 +3549,9 @@ export const TEMPLATES: Template[] = [
         detSet: 'subject',
         bareAuto: false,
         withAdj: false,
+        // «¿Cuánto costaron unos boletos?» — не спрашивают (зеркало
+        // t-qw-cuanto-cuesta)
+        detFilter: (d) => d.id !== 'd-unos' && d.id !== 'd-unas',
       },
     ],
     variants: ['qw'],
@@ -3548,8 +3561,11 @@ export const TEMPLATES: Template[] = [
     },
     ru: (fill) => {
       const noun = fill['s#noun'] as Word
+      const det = fill['s#det'] as Word | null
       const pl = npNumber(fill, 's') === 'pl' || noun.ruPluralOnly === true
-      const np = npRu(fill, 's', { articleHint: true })
+      // los/las мн.ч. — пометка «(вообще)» (как в t-qw-cuanto-cuesta)
+      const generic = !!det?.det?.definite && pl
+      const np = generic ? `${npRu(fill, 's')} (вообще)` : npRu(fill, 's', { articleHint: true })
       if (pl) return `Сколько стоили ${np}?`
       const g = noun.ruGender ?? 'm'
       const was = g === 'f' ? 'стоила' : g === 'n' ? 'стоило' : 'стоил'

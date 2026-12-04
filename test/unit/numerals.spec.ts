@@ -6,10 +6,12 @@
 
 import { describe, it, expect } from 'vitest'
 import { allTemplates, NUMBERS_ALL, NUMBERS_2_4 } from '../../shared/phrases/templates'
-import { countTemplate } from '../../shared/phrases/engine'
+import { countTemplate, walkFills } from '../../shared/phrases/engine'
 import { getWord } from '../../shared/data/words'
 import { ALL_WORDS } from '../../shared/data/words'
 import type { Fill, PhraseKind } from '../../shared/phrases/schema'
+
+const KNOWN = new Set(ALL_WORDS.map((w) => w.id))
 
 const T = (id: string) => {
   const t = allTemplates().find((x) => x.id === id)
@@ -200,11 +202,25 @@ describe('Цены (урок 37)', () => {
     expect(t.ru(fill, 'qw')).toBe('Сколько стоит (тот самый) хлеб?')
   })
 
-  it('мн.ч.: ¿Cuánto cuestan los libros? → «Сколько стоят (те самые) книги?»', () => {
+  it('мн.ч.: ¿Cuánto cuestan los libros? → «Сколько стоят книги (вообще)?»', () => {
     const t = T('t-qw-cuanto-cuesta')
     const fill = { 's#noun': getWord('n-libro'), 's#det': getWord('d-los'), 's#num': 'pl', 's#adj': null } as unknown as Fill
     expect(t.render(fill, 'qw')).toBe('¿Cuánto cuestan los libros?')
-    expect(t.ru(fill, 'qw')).toBe('Сколько стоят (те самые) книги?')
+    // los/las в вопросе цены — «вообще»: пометка после слова (пожелание
+    // пользователя) вместо «(те самые) книги»
+    expect(t.ru(fill, 'qw')).toBe('Сколько стоят книги (вообще)?')
+  })
+
+  it('жалоба «¿Cuánto cuestan unos carros?»: unos/unas в вопросе цены не генерируются', () => {
+    const t = T('t-qw-cuanto-cuesta')
+    const es = new Set<string>()
+    walkFills(t, KNOWN, (fill, kind) => {
+      es.add(t.render(fill, kind))
+    }, { maxLeaves: 60_000 })
+    const bad = [...es].filter((x) => /\b(unos|unas)\b/.test(x))
+    expect(bad, bad.slice(0, 5).join('\n')).toEqual([])
+    const good = [...es].filter((x) => /cuesta un |cuesta una /.test(x))
+    expect(good.length, good.slice(0, 3).join('\n')).toBeGreaterThan(0)
   })
 
   it('Cuesta veinte pesos → «Стоит двадцать песо» (песо не склоняется)', () => {
