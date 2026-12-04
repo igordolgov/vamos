@@ -38,12 +38,10 @@ onMounted(() => {
 
 // Ленивые API тяжёлых модулей; до готовности дашборд показывает нули —
 // они совпадают с SSR (прогресс всегда читается на клиенте)
-const heavy = ref<Awaited<
-  Promise.all<[
-    typeof import('#shared/stats'),
-    typeof import('#shared/achievements'),
-  ]>
-> | null>(null)
+const heavy = ref<{
+  stats: typeof import('#shared/stats')
+  achievements: typeof import('#shared/achievements')
+} | null>(null)
 
 // Числа дашборда (пересчитываются от реактивного прогресса).
 // Уровень A1 по умолчанию: слова A2 не считаются, пока уровень

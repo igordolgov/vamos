@@ -13,6 +13,7 @@
 import { computed, ref } from 'vue'
 import { emptyProgress, type Progress, type SrsCard, type Word } from '#shared/types'
 import { starExercise, starWord, unstarWord, likePhrase, hidePhrase } from '#shared/progress-core'
+import type { Achievement } from '#shared/achievements'
 import type { Exercise } from '#shared/practice'
 import { touchStreak } from '#shared/streak'
 import { bumpDaily, dailyGoal } from '#shared/daily'
