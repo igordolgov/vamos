@@ -342,14 +342,14 @@ describe('tener с подлежащим-существительным (t-noun-v
       'o#adj': null,
     }) as unknown as Fill
 
-  it('мн.ч. подлежащего: «У (известных) отцов есть стол» (не «У отца»)', () => {
+  it('мн.ч. подлежащего: «У (тех самых) отцов есть стол» (не «У отца»)', () => {
     // Раньше «Los padres tienen una mesa» → «У отца есть стол» —
     // мн.ч. терялся
     const t = TEMPLATES.find((x) => x.id === 't-noun-v-do')!
     const fill = tenerFill('d-los', 'n-padre', 'pl')
     expect(t.render(fill, 'aff')).toBe('Los padres tienen una mesa')
-    expect(t.ru(fill, 'aff')).toBe('У (известных) отцов есть стол')
-    expect(t.ru(fill, 'neg')).toBe('У (известных) отцов нет стола')
+    expect(t.ru(fill, 'aff')).toBe('У (тех самых) отцов есть стол')
+    expect(t.ru(fill, 'neg')).toBe('У (тех самых) отцов нет стола')
   })
 
   it('определитель подлежащего виден в промпте: «У той девочки есть стол»', () => {

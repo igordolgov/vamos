@@ -114,46 +114,46 @@ describe('A2: t-past-estar-place («Anoche estuve en casa»)', () => {
     expect(t.render(f, 'aff')).toBe('Anoche yo estuve en casa')
     expect(t.ru(f, 'aff')).toBe('Вчера ночью я был дома')
   })
-  it('en la escuela → «в (известной) школе», женский род: «была»', () => {
+  it('en la escuela → «в (той самой) школе», женский род: «была»', () => {
     const t = T('t-past-estar-place')
     const f = { m: w('adv-ayer'), s: w('p-ella') } as Fill
     npFill(f, 'o', 'n-escuela', 'd-la')
     expect(t.render(f, 'aff')).toBe('Ayer ella estuvo en la escuela')
-    expect(t.ru(f, 'aff')).toBe('Вчера она была в (известной) школе')
+    expect(t.ru(f, 'aff')).toBe('Вчера она была в (той самой) школе')
   })
 })
 
 describe('A2: t-past-obj («Comí pan», pagar с por)', () => {
-  it('«Comí el pan» → «Я съел (известный) хлеб» (подсказка артикля)', () => {
+  it('«Comí el pan» → «Я съел (тот самый) хлеб» (подсказка артикля)', () => {
     const t = T('t-past-obj')
     const f = { s: w('p-yo'), v: w('v-comer') } as Fill
     npFill(f, 'o', 'n-pan', 'd-el')
     expect(t.render(f, 'aff')).toBe('Yo comí el pan')
-    expect(t.ru(f, 'aff')).toBe('Я съел (известный) хлеб')
+    expect(t.ru(f, 'aff')).toBe('Я съел (тот самый) хлеб')
   })
-  it('«Leí el libro» → «Я прочитал (известную) книгу»; ella → «прочитала»', () => {
+  it('«Leí el libro» → «Я прочитал (ту самую) книгу»; ella → «прочитала»', () => {
     const t = T('t-past-obj')
     const f = { s: w('p-yo'), v: w('v-leer') } as Fill
     npFill(f, 'o', 'n-libro', 'd-el')
     expect(t.render(f, 'aff')).toBe('Yo leí el libro')
-    expect(t.ru(f, 'aff')).toBe('Я прочитал (известную) книгу')
+    expect(t.ru(f, 'aff')).toBe('Я прочитал (ту самую) книгу')
     const f2 = { s: w('p-ella'), v: w('v-leer') } as Fill
     npFill(f2, 'o', 'n-libro', 'd-el')
-    expect(t.ru(f2, 'aff')).toBe('Она прочитала (известную) книгу')
+    expect(t.ru(f2, 'aff')).toBe('Она прочитала (ту самую) книгу')
   })
-  it('pagar не теряет предлог: «Pagó por la comida» → «Она заплатила за (известную) еду»', () => {
+  it('pagar не теряет предлог: «Pagó por la comida» → «Она заплатила за (ту самую) еду»', () => {
     const t = T('t-past-obj')
     const f = { s: w('p-ella'), v: w('v-pagar') } as Fill
     npFill(f, 'o', 'n-comida', 'd-la')
     expect(t.render(f, 'aff')).toBe('Ella pagó por la comida')
-    expect(t.ru(f, 'aff')).toBe('Она заплатила за (известную) еду')
+    expect(t.ru(f, 'aff')).toBe('Она заплатила за (ту самую) еду')
   })
-  it('«Compré medicina» → «Я купил (известное) лекарство»', () => {
+  it('«Compré medicina» → «Я купил (то самое) лекарство»', () => {
     const t = T('t-past-obj')
     const f = { s: w('p-yo'), v: w('v-comprar') } as Fill
     npFill(f, 'o', 'n-medicina', 'd-la')
     expect(t.render(f, 'aff')).toBe('Yo compré la medicina')
-    expect(t.ru(f, 'aff')).toBe('Я купил (известное) лекарство')
+    expect(t.ru(f, 'aff')).toBe('Я купил (то самое) лекарство')
   })
 })
 
@@ -217,7 +217,7 @@ describe('A2: t-past-weather и t-past-ser-adj', () => {
     npFill(f, 's', 'n-pelicula', 'd-la') // npDep: прилагательное — ТОЛЬКО fill.adj
     f.adj = w('a-interesante')
     expect(t.render(f, 'aff')).toBe('La película fue interesante')
-    expect(t.ru(f, 'aff')).toBe('(Известный) фильм был интересный')
+    expect(t.ru(f, 'aff')).toBe('(Тот самый) фильм был интересный')
   })
 })
 
@@ -248,7 +248,7 @@ describe('A2: сравнения (урок 43)', () => {
     expect(t.render(f, 'aff')).toBe('El café es más caro que el teléfono')
     // второй член сравнения — родительный с подсказкой (жалоба: промпт
     // не отличал «que el teléfono» от «que un teléfono» и терял «mi»)
-    expect(t.ru(f, 'aff')).toBe('(Известный) кофе дороже (известного) телефона')
+    expect(t.ru(f, 'aff')).toBe('(Тот самый) кофе дороже (того самого) телефона')
   })
   it('«menos caro» → «менее дорогой, чем вода»', () => {
     const t = T('t-compar-adj')
@@ -258,7 +258,7 @@ describe('A2: сравнения (урок 43)', () => {
     f.deg = w('adv-menos')
     npFill(f, 'o', 'n-telefono', 'd-el')
     expect(t.render(f, 'aff')).toBe('El café es menos caro que el teléfono')
-    expect(t.ru(f, 'aff')).toBe('(Известный) кофе менее дорогой, чем (известный) телефон')
+    expect(t.ru(f, 'aff')).toBe('(Тот самый) кофе менее дорогой, чем (тот самый) телефон')
   })
   it('«El libro es mejor que la película» → «Книга лучше фильма»', () => {
     const t = T('t-compar-mejor')
@@ -267,7 +267,7 @@ describe('A2: сравнения (урок 43)', () => {
     f.adj = w('a-mejor')
     npFill(f, 'o', 'n-pelicula', 'd-la')
     expect(t.render(f, 'aff')).toBe('El libro es mejor que la película')
-    expect(t.ru(f, 'aff')).toBe('(Известная) книга лучше (известного) фильма')
+    expect(t.ru(f, 'aff')).toBe('(Та самая) книга лучше (того самого) фильма')
   })
   it('«peor» → «хуже»', () => {
     const t = T('t-compar-mejor')
@@ -276,7 +276,7 @@ describe('A2: сравнения (урок 43)', () => {
     f.adj = w('a-peor')
     npFill(f, 'o', 'n-pelicula', 'd-la')
     expect(t.render(f, 'aff')).toBe('El libro es peor que la película')
-    expect(t.ru(f, 'aff')).toBe('(Известная) книга хуже (известного) фильма')
+    expect(t.ru(f, 'aff')).toBe('(Та самая) книга хуже (того самого) фильма')
   })
   it('второй член умеет то же качество: «машина не менее быстрая, чем рубашка» не собирается', () => {
     const known = new Set(ALL_WORDS.map((x) => x.id))
@@ -364,20 +364,20 @@ describe('A2: большие числа и цены (урок 47)', () => {
     const f = {} as Fill
     npFill(f, 's', 'n-boleto', 'd-el')
     expect(t.render(f, 'qw')).toBe('¿Cuánto costó el boleto?')
-    expect(t.ru(f, 'qw')).toBe('Сколько стоил (известный) билет?')
+    expect(t.ru(f, 'qw')).toBe('Сколько стоил (тот самый) билет?')
   })
   it('ж.р.: «¿Cuánto costó la camisa?» → «Сколько стоила рубашка?»', () => {
     const t = T('t-qw-cuanto-costo')
     const f = {} as Fill
     npFill(f, 's', 'n-camisa', 'd-la')
-    expect(t.ru(f, 'qw')).toBe('Сколько стоила (известная) рубашка?')
+    expect(t.ru(f, 'qw')).toBe('Сколько стоила (та самая) рубашка?')
   })
   it('мн.ч.: «¿Cuánto costaron los boletos?» → «Сколько стоили билеты?»', () => {
     const t = T('t-qw-cuanto-costo')
     const f = {} as Fill
     npFill(f, 's', 'n-boleto', 'd-los', 'pl')
     expect(t.render(f, 'qw')).toBe('¿Cuánto costaron los boletos?')
-    expect(t.ru(f, 'qw')).toBe('Сколько стоили (известные) билеты?')
+    expect(t.ru(f, 'qw')).toBe('Сколько стоили (те самые) билеты?')
   })
   it('«Costó quinientos pesos» → «Стоил пятьсот песо»', () => {
     const t = T('t-costo-num')
@@ -548,7 +548,7 @@ describe('A2 волна 2: imperfecto (урок 49)', () => {
     const f = { m: w('adv-normalmente'), s: w('p-yo'), v: w('v-leer') } as unknown as Fill
     npFill(f, 'o', 'n-libro', 'd-el')
     expect(t.render(f, 'aff')).toBe('Normalmente yo leía el libro')
-    expect(t.ru(f, 'aff')).toBe('Обычно я читал (известную) книгу')
+    expect(t.ru(f, 'aff')).toBe('Обычно я читал (ту самую) книгу')
   })
 
   it('женский род: «Antes ella vivía en casa» → «Раньше она жила дома»', () => {
@@ -653,12 +653,12 @@ describe('A2: вежливое «Вы (вежл.)» — согласование
     expect(t.ru(f, 'aff')).toBe('Вчера ночью Вы (вежл.) были дома')
   })
 
-  it('t-past-obj: «¿Comió usted el pan?» → «Вы (вежл.) съели (известный) хлеб?»', () => {
+  it('t-past-obj: «¿Comió usted el pan?» → «Вы (вежл.) съели (тот самый) хлеб?»', () => {
     const t = T('t-past-obj')
     const f = fU({ v: w('v-comer') })
     npFill(f, 'o', 'n-pan', 'd-el')
     expect(t.render(f, 'yesno')).toBe('¿Usted comió el pan?')
-    expect(t.ru(f, 'yesno')).toBe('Вы (вежл.) съели (известный) хлеб?')
+    expect(t.ru(f, 'yesno')).toBe('Вы (вежл.) съели (тот самый) хлеб?')
   })
 
   it('t-past-modal-inf: «¿Pudo usted dormir?» → «Вы (вежл.) смогли спать?»', () => {

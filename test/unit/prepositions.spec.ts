@@ -15,14 +15,14 @@ import { getWord, ALL_WORDS } from '../../shared/data/words'
 const KNOWN = new Set(ALL_WORDS.map((w) => w.id))
 
 /** Все фразы шаблона (движок детерминирован — перечисление полное);
- *  подсказки артиклей «(известном)/(какой-то)» вырезаны */
+ *  подсказки артиклей «(той самой)/(какой-то)» вырезаны */
 function allPhrases(templateId: string): { es: string; ru: string }[] {
   const t = allTemplates().find((x) => x.id === templateId)
   if (!t) throw new Error(`нет шаблона ${templateId}`)
   const total = countTemplate(t, KNOWN)
   return enumerateTemplate(t, KNOWN, 0, total).phrases.map((p) => ({
     es: p.es,
-    ru: p.ru.replace(/\s*\((?:известн|как)[^)]*\)/g, ''),
+    ru: p.ru.replace(/\s*\((?:известн|[а-яё ]*сам[а-яё]*|как)[^)]*\)/g, ''),
   }))
 }
 

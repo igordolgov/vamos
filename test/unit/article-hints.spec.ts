@@ -3,9 +3,9 @@
 // «странных выражений» из жалоб пользователя.
 //
 // 1. «El maestro quiere un pan pequeño» и «Un maestro quiere el pan pequeño»
-//    отвечали одному и тому же промпту — теперь el/la → «(известный)»,
+//    отвечали одному и тому же промпту — теперь el/la → «(тот самый)»,
 //    un/una → «(какой-то)» на месте артикля (форма согласуется с
-//    существительным: известный/известное/известная/известные).
+//    существительным: тот самый/то самое/та самая/те самые).
 // 2. «мой/этот/много» сами заменяют артикль — подсказки НЕТ.
 // 3. «Я нуждаюсь стол» → «Мне нужна машина» (necesitar + NP).
 // 4. «Они не учатся русский язык» → «Они не изучают русский язык» (estudiar).
@@ -35,7 +35,7 @@ const T = (id: string) => {
 }
 
 describe('Подсказки артиклей в русском промпте', () => {
-  it('«El maestro quiere un pan pequeño» → «(Известный) учитель хочет (какой-то) маленький хлеб»', () => {
+  it('«El maestro quiere un pan pequeño» → «(Тот самый) учитель хочет (какой-то) маленький хлеб»', () => {
     const t = T('t-noun-v-do-adj')
     const fill = {
       v: w('v-querer'),
@@ -43,10 +43,10 @@ describe('Подсказки артиклей в русском промпте',
       'o#noun': w('n-pan'), 'o#num': 'sg', 'o#det': w('d-un'), 'o#adj': w('a-pequeno'),
     } as unknown as Fill
     expect(t.render(fill, 'aff')).toBe('El maestro quiere un pan pequeño')
-    expect(t.ru(fill, 'aff')).toBe('(Известный) учитель хочет (какой-то) маленький хлеб')
+    expect(t.ru(fill, 'aff')).toBe('(Тот самый) учитель хочет (какой-то) маленький хлеб')
   })
 
-  it('«Un maestro quiere el pan pequeño» → «(Какой-то) учитель хочет (известный) маленький хлеб»', () => {
+  it('«Un maestro quiere el pan pequeño» → «(Какой-то) учитель хочет (тот самый) маленький хлеб»', () => {
     const t = T('t-noun-v-do-adj')
     const fill = {
       v: w('v-querer'),
@@ -54,7 +54,7 @@ describe('Подсказки артиклей в русском промпте',
       'o#noun': w('n-pan'), 'o#num': 'sg', 'o#det': w('d-el'), 'o#adj': w('a-pequeno'),
     } as unknown as Fill
     expect(t.render(fill, 'aff')).toBe('Un maestro quiere el pan pequeño')
-    expect(t.ru(fill, 'aff')).toBe('(Какой-то) учитель хочет (известный) маленький хлеб')
+    expect(t.ru(fill, 'aff')).toBe('(Какой-то) учитель хочет (тот самый) маленький хлеб')
   })
 
   it('падеж подсказки: «Veo a una maestra» → «вижу (какую-то) учительницу»', () => {
@@ -78,7 +78,7 @@ describe('Подсказки артиклей в русском промпте',
     expect(t.ru(fill, 'aff')).toBe('(Какие-то) отцы едят еду')
   })
 
-  it('мн.ч. у «las»: «Las madres comen comida» → «(Известные) матери едят еду»', () => {
+  it('мн.ч. у «las»: «Las madres comen comida» → «(Те самые) матери едят еду»', () => {
     const t = T('t-noun-v-do')
     const fill = {
       v: w('v-comer'),
@@ -86,17 +86,17 @@ describe('Подсказки артиклей в русском промпте',
       'o#noun': w('n-comida'), 'o#num': 'sg', 'o#det': null, 'o#adj': null,
     } as unknown as Fill
     expect(t.render(fill, 'aff')).toBe('Las madres comen comida')
-    expect(t.ru(fill, 'aff')).toBe('(Известные) матери едят еду')
+    expect(t.ru(fill, 'aff')).toBe('(Те самые) матери едят еду')
   })
 
-  it('падеж «известная»: «Veo a la maestra» → «вижу (известную) учительницу»', () => {
+  it('падеж «та самая»: «Veo a la maestra» → «вижу (ту самую) учительницу»', () => {
     const t = T('t-pron-v-person')
     const fill = {
       s: w('p-yo'), v: w('v-ver'),
       'o#noun': w('n-maestra'), 'o#num': 'sg', 'o#det': w('d-la'), 'o#adj': null,
     } as unknown as Fill
     expect(t.render(fill, 'aff')).toBe('Yo veo a la maestra')
-    expect(t.ru(fill, 'aff')).toBe('Я вижу (известную) учительницу')
+    expect(t.ru(fill, 'aff')).toBe('Я вижу (ту самую) учительницу')
   })
 
   it('предлог: «Trabajo en una escuela» → «работаю в (какой-то) школе»', () => {
@@ -115,11 +115,11 @@ describe('Подсказки артиклей в русском промпте',
     expect(phrases.length).toBe(total)
     expect(phrases.some((p) => p.ru.startsWith('У меня есть семья'))).toBe(true)
     for (const p of phrases) {
-      expect(p.ru, p.ru).not.toMatch(/\((известн|как[а-яё]*-то)/)
+      expect(p.ru, p.ru).not.toMatch(/\([а-яё ]*(?:сам|известн|как)/)
     }
   })
 
-  it('casa — голая форма без подсказки («Я дома», не «Я дома (известном)»)', () => {
+  it('casa — голая форма без подсказки («Я дома», не «Я дома (том самом)»)', () => {
     const t = T('t-pron-estar-place')
     const fill = {
       s: w('p-yo'),
@@ -143,8 +143,8 @@ describe('Подсказки артиклей в русском промпте',
 describe('мой/этот сами делают предмет известным — подсказки НЕТ', () => {
   it('ruArticleHint: притяжательные/указательные/количество — пусто', () => {
     // подсказка ставится только на месте настоящего артикля
-    expect(ruArticleHint(w('n-telefono'), w('d-el'), 'sg')).toBe(' (известный)')
-    expect(ruArticleHint(w('n-libro'), w('d-el'), 'sg')).toBe(' (известная)')
+    expect(ruArticleHint(w('n-telefono'), w('d-el'), 'sg')).toBe(' (тот самый)')
+    expect(ruArticleHint(w('n-libro'), w('d-el'), 'sg')).toBe(' (та самая)')
     expect(ruArticleHint(w('n-libro'), w('d-un'), 'sg')).toBe(' (какая-то)')
     expect(ruArticleHint(w('n-telefono'), w('p-mi'), 'sg')).toBe('')
     expect(ruArticleHint(w('n-mujer'), w('p-este'), 'sg')).toBe('')
@@ -177,14 +177,14 @@ describe('мой/этот сами делают предмет известны�
   })
 
   it('splitRuPrompt: подсказка в скобках — отдельная приглушённая часть', () => {
-    expect(splitRuPrompt('Она ждёт (известный) автобус')).toEqual([
+    expect(splitRuPrompt('Она ждёт (тот самый) автобус')).toEqual([
       { text: 'Она ждёт ', hint: false },
-      { text: '(известный)', hint: true },
+      { text: '(тот самый)', hint: true },
       { text: ' автобус', hint: false },
     ])
-    expect(splitRuPrompt('Я вижу (известную) учительницу и (какой-то) дом')).toEqual([
+    expect(splitRuPrompt('Я вижу (ту самую) учительницу и (какой-то) дом')).toEqual([
       { text: 'Я вижу ', hint: false },
-      { text: '(известную)', hint: true },
+      { text: '(ту самую)', hint: true },
       { text: ' учительницу и ', hint: false },
       { text: '(какой-то)', hint: true },
       { text: ' дом', hint: false },
@@ -206,7 +206,7 @@ describe('necesitar — «Мне нужна машина» (не «Я нужда
     expect(t.ru(need('n-cama', 'd-una'), 'aff')).toBe('Мне нужна (какая-то) кровать')
     expect(t.ru(need('n-tiempo', null), 'aff')).toBe('Мне нужно время')
     expect(t.ru(need('n-pan', 'd-mucho'), 'aff')).toBe('Мне нужно много хлеба')
-    expect(t.ru(need('n-mesa', 'd-la'), 'neg')).toBe('Мне не нужен (известный) стол')
+    expect(t.ru(need('n-mesa', 'd-la'), 'neg')).toBe('Мне не нужен (тот самый) стол')
   })
 
   it('«¿Qué necesitas?» → «Что тебе нужно?»', () => {
@@ -277,7 +277,7 @@ describe('pagar — «платить за …»', () => {
       's#noun': w('n-hombre'), 's#num': 'pl', 's#det': w('d-los'), 's#adj': null,
       'o#noun': w('n-pan'), 'o#num': 'sg', 'o#det': null, 'o#adj': null,
     } as unknown as Fill
-    expect(t.ru(fill, 'aff')).toBe('(Известные) мужчины платят за хлеб')
+    expect(t.ru(fill, 'aff')).toBe('(Те самые) мужчины платят за хлеб')
   })
 
   it('«Она платит за еду» → «Ella paga por la comida» — предлог por не теряется', () => {
@@ -289,7 +289,7 @@ describe('pagar — «платить за …»', () => {
     } as unknown as Fill
     expect(t.render(fill, 'aff')).toBe('Ella paga por la comida')
     // pagar учится в обоих временах — маркер времени в промпте
-    expect(t.ru(fill, 'aff')).toBe('Она платит (вообще, не сейчас) за (известную) еду')
+    expect(t.ru(fill, 'aff')).toBe('Она платит (вообще, не сейчас) за (ту самую) еду')
     // и с герундием: «Está pagando por la comida»
     const t2 = T('t-pron-estar-gerund')
     expect(t2.render(fill, 'aff')).toBe('Ella está pagando por la comida')
@@ -333,7 +333,7 @@ describe('ser-профессии — собирательные исключен
       's#noun': w('n-hermana'), 's#num': 'sg', 's#det': w('d-la'), 's#adj': null,
     } as unknown as Fill
     expect(t.render(fill, 'aff')).toBe('La hermana es maestra')
-    expect(t.ru(fill, 'aff')).toBe('(Известная) сестра — учительница')
+    expect(t.ru(fill, 'aff')).toBe('(Та самая) сестра — учительница')
   })
 })
 
@@ -395,8 +395,8 @@ describe('коллокации — абсурдные пары исключен�
 })
 
 describe('Одушевлённые в винительном — подсказка как родительный (жалоба)', () => {
-  // «Veo al hermano» → «вижу (известный) брата» было неверно:
-  // у одушевлённых м.р. винительный = родительный: «вижу (известного) брата»
+  // «Veo al hermano» → «вижу (тот самый) брата» было неверно:
+  // у одушевлённых м.р. винительный = родительный: «вижу (того самого) брата»
   const see = (nounId: string, detId: string) => {
     const t = T('t-pron-v-person')
     const fill = {
@@ -406,11 +406,11 @@ describe('Одушевлённые в винительном — подсказ�
     return t.ru(fill, 'aff')
   }
 
-  it('el → «(известного)»: брат, врач, друг, ребёнок', () => {
-    expect(see('n-hermano', 'd-el')).toBe('Я вижу (известного) брата')
-    expect(see('n-medico', 'd-el')).toBe('Я вижу (известного) врача')
-    expect(see('n-amigo', 'd-el')).toBe('Я вижу (известного) друга')
-    expect(see('n-nino', 'd-el')).toBe('Я вижу (известного) ребёнка')
+  it('el → «(того самого)»: брат, врач, друг, ребёнок', () => {
+    expect(see('n-hermano', 'd-el')).toBe('Я вижу (того самого) брата')
+    expect(see('n-medico', 'd-el')).toBe('Я вижу (того самого) врача')
+    expect(see('n-amigo', 'd-el')).toBe('Я вижу (того самого) друга')
+    expect(see('n-nino', 'd-el')).toBe('Я вижу (того самого) ребёнка')
   })
 
   it('un → «(какого-то)»: студент, учитель', () => {
@@ -418,23 +418,23 @@ describe('Одушевлённые в винительном — подсказ�
     expect(see('n-maestro', 'd-un')).toBe('Я вижу (какого-то) учителя')
   })
 
-  it('неодушевлённые без изменений: «вижу (известный) телефон»', () => {
+  it('неодушевлённые без изменений: «вижу (тот самый) телефон»', () => {
     const t = T('t-pron-v-do')
     const fill = {
       s: w('p-yo'), v: w('v-buscar'),
       'o#noun': w('n-telefono'), 'o#num': 'sg', 'o#det': w('d-el'), 'o#adj': null,
     } as unknown as Fill
-    expect(t.ru(fill, 'aff')).toBe('Я ищу (вообще, не сейчас) (известный) телефон')
+    expect(t.ru(fill, 'aff')).toBe('Я ищу (вообще, не сейчас) (тот самый) телефон')
   })
 
-  it('дательный не меняется: «помогаю (известному) брату»', () => {
+  it('дательный не меняется: «помогаю (тому самому) брату»', () => {
     // у ayudar дополнение-лицо идёт с дат. падежом (PERSON_VERB_RU_CASE)
     const t = T('t-pron-v-person')
     const fill = {
       s: w('p-yo'), v: w('v-ayudar'),
       'o#noun': w('n-hermano'), 'o#num': 'sg', 'o#det': w('d-el'), 'o#adj': null,
     } as unknown as Fill
-    expect(t.ru(fill, 'aff')).toBe('Я помогаю (известному) брату')
+    expect(t.ru(fill, 'aff')).toBe('Я помогаю (тому самому) брату')
   })
 })
 
@@ -472,7 +472,7 @@ describe('Вопрос о возрасте — вежливое «Вы» (жал
 
 describe('сравнения — второй член в родительном с подсказкой (жалоба)', () => {
   // «El pan es más grande que el café» раньше отвечало промпту
-  // «(Известный) хлеб больше кофе» — без подсказки у «кофе» и без «mi»:
+  // «(Тот самый) хлеб больше кофе» — без подсказки у «кофе» и без «mi»:
   // промпт не отличал «que el café» / «que un café» / «que mi café»
   const cmp = (detId: string) => {
     const t = T('t-compar-adj')
@@ -484,19 +484,19 @@ describe('сравнения — второй член в родительном
     return t.ru(fill, 'aff')
   }
 
-  it('«que el café» → «дороже (известного) кофе»', () => {
-    expect(cmp('d-el')).toBe('(Известный) хлеб дороже (известного) кофе')
+  it('«que el café» → «дороже (того самого) кофе»', () => {
+    expect(cmp('d-el')).toBe('(Тот самый) хлеб дороже (того самого) кофе')
   })
 
   it('«que un café» → «дороже (какого-то) кофе»', () => {
-    expect(cmp('d-un')).toBe('(Известный) хлеб дороже (какого-то) кофе')
+    expect(cmp('d-un')).toBe('(Тот самый) хлеб дороже (какого-то) кофе')
   })
 
   it('«que mi café» → «дороже моего кофе» (определитель виден в родительном)', () => {
-    expect(cmp('p-mi')).toBe('(Известный) хлеб дороже моего кофе')
+    expect(cmp('p-mi')).toBe('(Тот самый) хлеб дороже моего кофе')
   })
 
-  it('mejor/peor — так же: «лучше (известного) кафе»', () => {
+  it('mejor/peor — так же: «лучше (того самого) кафе»', () => {
     const t = T('t-compar-mejor')
     const fill = {
       adj: w('a-mejor'),
@@ -504,7 +504,7 @@ describe('сравнения — второй член в родительном
       'o#noun': w('n-pelicula'), 'o#num': 'sg', 'o#det': w('d-la'), 'o#adj': null,
     } as unknown as Fill
     expect(t.render(fill, 'aff')).toBe('El libro es mejor que la película')
-    expect(t.ru(fill, 'aff')).toBe('(Известная) книга лучше (известного) фильма')
+    expect(t.ru(fill, 'aff')).toBe('(Та самая) книга лучше (того самого) фильма')
   })
 })
 
@@ -570,10 +570,10 @@ describe('Отрицание — без неопределённого арти�
     } as unknown as Fill
     expect(t.render(fill, 'neg')).toBe('No hay teléfono en el cuarto')
     expect(t.render(fill, 'aff')).toBe('Hay un teléfono en el cuarto')
-    // место с артиклем помечается подсказкой «(известной)» — жалоба:
+    // место с артиклем помечается подсказкой «(той самой)» — жалоба:
     // «На (какой-то) кухне нет кровати» звучало как про случайную кухню,
     // а речь про определённую → место больше не бывает с un/una
-    expect(t.ru(fill, 'neg')).toBe('В (известной) комнате нет телефона')
+    expect(t.ru(fill, 'neg')).toBe('В (той самой) комнате нет телефона')
   })
 
   it('место у hay никогда не с un/una (сквозная)', () => {

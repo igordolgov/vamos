@@ -15,7 +15,7 @@ import { ruAdjForNoun, ruAdjForm, ruArticleHint, ruDetCaseForm, ruDetForm, ruGus
 import { ruAccusative, ruAdjGenitive, ruDetGenitive, ruDative, ruGenitive, ruGenitivePlural, ruNominative, ruPlural, ruQuantityGen } from './ru-morph'
 import { initEngine, npEs, npEsBare, npNumber, npRu, ruPossSwap, esPossSwap, verbPrepRuKey, adjCompatible } from './engine'
 import type { PossCtx } from './engine'
-import { NEG_BEFORE_ADVERB_RU, TENER_NOUN_IDS, TENER_PLURAL_IDS, adjPersonCompatible, adjSemCompatible, verbObjAllowedNouns } from './collocations'
+import { LLEVAR_CARRY_NOUNS, NEG_BEFORE_ADVERB_RU, TENER_NOUN_IDS, TENER_PLURAL_IDS, adjPersonCompatible, adjSemCompatible, verbObjAllowedNouns } from './collocations'
 import type { Fill, PhraseKind, Template } from './schema'
 
 // ============================================================
@@ -598,6 +598,34 @@ function ruVerbObjP(verb: Word, pron: Word): string {
   return ruVerbObjI(verb, ruIndexFor(pron))
 }
 
+/** «нести» — форма llevar с переносимым предметом: «Он несёт (сейчас)
+ *  деньги» («¿Está llevando dinero?»). Привычное «носить (сейчас)»
+ *  противоречиво — «сейчас» несут, а не носят */
+const RU_CARRY_FORMS: Record<string, string[]> = {
+  'v-llevar': ['несу', 'несёшь', 'несёт', 'несём', 'несёте', 'несут'],
+}
+
+/** Переносимое ли дополнение у llevar (телефон, деньги, ключ…)? */
+function llevarCarriesNoun(verb: Word, noun: Word | null | undefined): boolean {
+  return verb.id === 'v-llevar' && !!noun && LLEVAR_CARRY_NOUNS.has(noun.id)
+}
+
+/** Форма русского глагола с дополнением, зависящая от ДОПОЛНЕНИЯ:
+ *  llevar + переносимое — «нести» («Он несёт (сейчас) телефон»),
+ *  одежда/аксессуары — «носить» */
+function ruVerbObjForNoun(verb: Word, pron: Word, noun: Word | null | undefined): string {
+  if (llevarCarriesNoun(verb, noun)) {
+    return RU_CARRY_FORMS[verb.id]?.[ruIndexFor(pron)] ?? ruVerbObjP(verb, pron)
+  }
+  return ruVerbObjP(verb, pron)
+}
+
+/** «с собой» после «носить» при переносимом дополнении: «носит телефон»
+ *  без «с собой» звучит неполно (жалоба пользователя) */
+function ruLlevarSoboy(verb: Word, noun: Word | null | undefined): string {
+  return llevarCarriesNoun(verb, noun) ? ' с собой' : ''
+}
+
 /** Русский предлог при прямом дополнении: «платить ЗА хлеб» —
  *  по-русски pagar требует «за» */
 const RU_OBJ_PREP: Record<string, string> = { 'v-pagar': 'за' }
@@ -702,7 +730,7 @@ export function npRuAcc(fill: Fill, role: string, articleHint = false, possCtx: 
 
 /**
  * Русская именная группа в РОДИТЕЛЬНОМ падеже с подсказкой артикля —
- * для сравнений: «дороже (известного) кофе», «лучше моего стола».
+ * для сравнений: «дороже (того самого) кофе», «лучше моего стола».
  * Раньше второй член сравнения терял определитель и подсказку целиком
  * («El pan es más grande que el café» → «хлеб больше кофе» — промпт
  * не отличал «que el café» от «que un café» и терял «mi»).
@@ -1627,13 +1655,16 @@ export const TEMPLATES: Template[] = [
         return kind === 'yesno' ? `${dat} ${need} ${np}?` : `${dat} ${need} ${np}`
       }
       const np = ruObjNP(v, npRuAcc(fill, 'o', true))
-      // «(вообще)» — маркер простого времени у глаголов, которые есть и
+      // «(вообще, не сейчас)» — маркер простого времени у глаголов, которые есть и
       // в estar+герундии: промпт «Он ищет (вообще) телефон» → «Busca…»,
       // а «Он ищет (сейчас) телефон» → «Está buscando…»
+      // llevar + переносимое — «носит с собой»: «Он носит с собой (вообще,
+      // не сейчас) телефон» (без «с собой» фраза звучит неполно)
       const hint = timeHint(v)
-      const core = `${capitalize(ruPron(p))} ${ruVerbObjP(v, p)}${hint} ${np}`
-      if (kind === 'neg') return `${capitalize(ruPron(p))} не ${ruVerbObjP(v, p)}${hint} ${np}`
-      return kind === 'yesno' ? `${capitalize(ruPron(p))} ${ruVerbObjP(v, p)}${hint} ${np}?` : core
+      const soboy = ruLlevarSoboy(v, fill['o#noun'] as Word)
+      const core = `${capitalize(ruPron(p))} ${ruVerbObjP(v, p)}${soboy}${hint} ${np}`
+      if (kind === 'neg') return `${capitalize(ruPron(p))} не ${ruVerbObjP(v, p)}${soboy}${hint} ${np}`
+      return kind === 'yesno' ? `${capitalize(ruPron(p))} ${ruVerbObjP(v, p)}${soboy}${hint} ${np}?` : core
     },
   },
   {
@@ -1683,9 +1714,10 @@ export const TEMPLATES: Template[] = [
       }
       const np = ruObjNP(v, npRuAcc(fill, 'o', true))
       const hint = timeHint(v)
-      if (kind === 'neg') return `${capitalize(ruPron(p))} не ${ruVerbObjP(v, p)}${hint} ${np}`
-      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruVerbObjP(v, p)}${hint} ${np}?`
-      return `${capitalize(ruPron(p))} ${ruVerbObjP(v, p)}${hint} ${np}`
+      const soboy = ruLlevarSoboy(v, fill['o#noun'] as Word)
+      if (kind === 'neg') return `${capitalize(ruPron(p))} не ${ruVerbObjP(v, p)}${soboy}${hint} ${np}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruVerbObjP(v, p)}${soboy}${hint} ${np}?`
+      return `${capitalize(ruPron(p))} ${ruVerbObjP(v, p)}${soboy}${hint} ${np}`
     },
   },
   {
@@ -1876,7 +1908,7 @@ export const TEMPLATES: Template[] = [
         const det = fill['o#det'] as Word | null
         const noun = fill['o#noun'] as Word
         // Подлежащее-существительное: род мн.ч. («у родителей») и его
-        // определитель («той девочки», «(известных) родителей») —
+        // определитель («той девочки», «(тех самых) родителей») —
         // раньше мн.ч. и det терялись («Los padres tienen…» → «У отца есть…»).
         // Объект при tener — только un/una (objDetsForVerb) — без подсказки
         const sDet = fill['s#det'] as Word | null
@@ -2461,8 +2493,9 @@ export const TEMPLATES: Template[] = [
       const np = ruObjNP(v, npRuAcc(fill, 'o', true))
       // estar + герундий ≈ русское настоящее: «Я ем (сейчас) хлеб» —
       // маркер отделяет от простого «Я ем (вообще) хлеб» (Busco…);
-      // estudiar — «изучаю»: «Я изучаю (сейчас) слово» (не «учусь слово»)
-      const form = ruVerbObjP(v, p)
+      // estudiar — «изучаю»: «Я изучаю (сейчас) слово» (не «учусь слово»);
+      // llevar + переносимое — «нести»: «Он несёт (сейчас) телефон»
+      const form = ruVerbObjForNoun(v, p, fill['o#noun'] as Word)
       const hint = timeHint(v, true)
       if (kind === 'neg') return `${capitalize(ruPron(p))} не ${form}${hint} ${np}`
       if (kind === 'yesno') return `${capitalize(ruPron(p))} ${form}${hint} ${np}?`
@@ -3328,7 +3361,7 @@ export const TEMPLATES: Template[] = [
         return kind === 'yesno' ? `${capitalize(npS)} менее ${full}, чем ${npO}?` : capitalize(core)
       }
       // второй член сравнения — в родительном с подсказкой артикля:
-      // «дороже (известного) кофе», «дешевле (какого-то) стола»,
+      // «дороже (того самого) кофе», «дешевле (какого-то) стола»,
       // «меньше моего стула» (раньше определитель и подсказка терялись)
       const gen = npRuGen(fill, 'o')
       if (kind === 'neg') return capitalize(`${npS} не ${comp} ${gen}`)

@@ -82,12 +82,12 @@ describe('императив: спасательные фразы', () => {
     }
   })
 
-  it('t-dime-np: «Dime la verdad» / «Скажи мне (известную) правду»', () => {
+  it('t-dime-np: «Dime la verdad» / «Скажи мне (ту самую) правду»', () => {
     const ps = pairs('t-dime-np')
     const verdad = ps.find((p) => p.es === 'Dime la verdad')
     expect(verdad).toBeDefined()
-    // hint «(известная)» — подсказка определённого артикля (как в сравнениях: «дороже (известного) кофе»)
-    expect(verdad!.ru).toBe('Скажи мне (известную) правду')
+    // hint «(ту самую)» — подсказка определённого артикля (как в сравнениях: «дороже (того самого) кофе»)
+    expect(verdad!.ru).toBe('Скажи мне (ту самую) правду')
     // только определённый артикль: «Dime una verdad» не генерируется
     for (const p of ps) {
       expect(/^Dime (el|la) /.test(p.es), p.es).toBe(true)

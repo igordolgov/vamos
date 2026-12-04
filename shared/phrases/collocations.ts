@@ -368,7 +368,11 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
 
   // ---------- пользоваться/носить/оставлять/открывать: «использую кровать» — нет ----------
   'v-usar': { classes: [], nouns: ['n-telefono', 'n-computadora', 'n-lapiz', 'n-pluma', 'n-papel', 'n-llave', 'n-carro', 'n-mesa', 'n-silla', 'n-bolsa', 'n-ropa', 'n-camisa', 'n-zapato', 'n-reloj', 'n-libro'] },
-  'v-llevar': { classes: [], nouns: ['n-ropa', 'n-camisa', 'n-zapato', 'n-bolsa', 'n-llave', 'n-telefono', 'n-dinero', 'n-reloj', 'n-libro', 'n-pluma', 'n-lapiz', 'n-computadora', 'n-regalo', 'n-carta'] },
+  // llevar = «носить» — только одежда и аксессуары. Подарок убран:
+  // «носить подарок» (привычно) не говорят — «нести/везти» (жалоба пользователя).
+  // Переносимое (телефон, деньги…) остаётся — но в русской фразе
+  // «носит С СОБОЙ» (LLEVAR_CARRY_NOUNS ниже)
+  'v-llevar': { classes: [], nouns: ['n-ropa', 'n-camisa', 'n-zapato', 'n-bolsa', 'n-llave', 'n-telefono', 'n-dinero', 'n-reloj', 'n-libro', 'n-pluma', 'n-lapiz', 'n-computadora', 'n-carta'] },
   'v-dejar': { classes: [], nouns: ['n-libro', 'n-llave', 'n-bolsa', 'n-carta', 'n-regalo', 'n-papel', 'n-dinero', 'n-telefono', 'n-lapiz', 'n-pluma', 'n-comida'] },
   'v-abrir': { classes: [], nouns: ['n-puerta', 'n-ventana', 'n-libro', 'n-bolsa', 'n-carta'] },
   'v-cerrar': { classes: [], nouns: ['n-puerta', 'n-ventana', 'n-libro', 'n-bolsa', 'n-carta'] },
@@ -429,6 +433,19 @@ export function verbObjAllowedNouns(verb: Word, nouns: Word[]): Word[] {
 export function verbObjCompatible(verb: Word, noun: Word): boolean {
   return verbObjAllowedNouns(verb, [noun]).length > 0
 }
+
+// ============================================================
+// 2a-2. llevar: «носить» и «носить с собой»
+// ============================================================
+// носить в русском сочетается с одеждой и аксессуарами («носит очки»,
+// «носит часы», «носит сумку»). Про переносимое говорят «носит С СОБОЙ
+// телефон/деньги» — без «с собой» фраза звучит неполно (жалоба
+// пользователя: «Он носит … телефон?»). С этими существительными
+// в русской фразе после «носит» ставим «с собой», а в «estar +
+// герундии» берём глагол «нести» («Он несёт (сейчас) деньги»).
+export const LLEVAR_CARRY_NOUNS: ReadonlySet<string> = new Set([
+  'n-llave', 'n-telefono', 'n-dinero', 'n-libro', 'n-pluma', 'n-lapiz', 'n-computadora', 'n-carta',
+])
 
 // ============================================================
 // 2b. Глагол + предлог места: естественность сочетания

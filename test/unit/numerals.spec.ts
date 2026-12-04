@@ -193,18 +193,18 @@ describe('Месяцы и день рождения (урок 36)', () => {
 })
 
 describe('Цены (урок 37)', () => {
-  it('¿Cuánto cuesta el pan? → «Сколько стоит (известный) хлеб?»', () => {
+  it('¿Cuánto cuesta el pan? → «Сколько стоит (тот самый) хлеб?»', () => {
     const t = T('t-qw-cuanto-cuesta')
     const fill = { 's#noun': getWord('n-pan'), 's#det': getWord('d-el'), 's#num': 'sg', 's#adj': null } as unknown as Fill
     expect(t.render(fill, 'qw')).toBe('¿Cuánto cuesta el pan?')
-    expect(t.ru(fill, 'qw')).toBe('Сколько стоит (известный) хлеб?')
+    expect(t.ru(fill, 'qw')).toBe('Сколько стоит (тот самый) хлеб?')
   })
 
-  it('мн.ч.: ¿Cuánto cuestan los libros? → «Сколько стоят (известные) книги?»', () => {
+  it('мн.ч.: ¿Cuánto cuestan los libros? → «Сколько стоят (те самые) книги?»', () => {
     const t = T('t-qw-cuanto-cuesta')
     const fill = { 's#noun': getWord('n-libro'), 's#det': getWord('d-los'), 's#num': 'pl', 's#adj': null } as unknown as Fill
     expect(t.render(fill, 'qw')).toBe('¿Cuánto cuestan los libros?')
-    expect(t.ru(fill, 'qw')).toBe('Сколько стоят (известные) книги?')
+    expect(t.ru(fill, 'qw')).toBe('Сколько стоят (те самые) книги?')
   })
 
   it('Cuesta veinte pesos → «Стоит двадцать песо» (песо не склоняется)', () => {
