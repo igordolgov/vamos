@@ -15,7 +15,7 @@ import EmptyState from '~/components/EmptyState.vue'
 
 const route = useRoute()
 const t = useT()
-const {progress, ensureLoaded, setWordStar} = useProgress()
+const {progress, progressReady, ensureLoaded, setWordStar} = useProgress()
 onMounted(() => {
   void ensureLoaded()
 })
@@ -63,9 +63,11 @@ function toggleStar(id: string, starred: boolean) {
 .flex.items-center.justify-between.gap-2.mb-2
   NuxtLink.btn.btn-ghost.btn-sm.px-2(to="/lessons") ← {{ t('lessons.back') }}
   // Закрепление урока: практика только по словам этого урока
-  NuxtLink.btn.btn-primary.btn-sm(v-if="lesson && !lockedByLevel" :to="`/practice?lesson=${lesson.number}`")
+  // (lockedByLevel зависит от прогресса — до загрузки скелетон кнопки)
+  NuxtLink.btn.btn-primary.btn-sm(v-if="lesson && !lockedByLevel && progressReady" :to="`/practice?lesson=${lesson.number}`")
     AppIcon(name="target" class="inline-block mr-1.5 align-[-0.15em]")
     | {{ t('lessons.practice') }}
+  .skeleton.h-9.w-32(v-else='')
 
 template(v-if="lesson && lockedByLevel")
   h1.text-2xl.font-bold.text-primary № {{ lesson.number }} — {{ lesson.titleRu }}
@@ -96,7 +98,9 @@ template(v-else-if="lesson")
       ul.list-disc.list-inside.text-sm.flex.flex-col.gap-1
         li(v-for="(point, i) in theory.points" :key="i") {{ point }}
 
-  .grid.grid-cols-1(class="gap-2 lg:gap-3 md:grid-cols-2 lg:grid-cols-3")
+  // Карточки слов — после чтения прогресса: статусы «новое / в процессе /
+  // выучено» иначе меняются после загрузки и разметка прыгает
+  .grid.grid-cols-1(v-if="progressReady" class="gap-2 lg:gap-3 md:grid-cols-2 lg:grid-cols-3")
     WordCard(
       v-for="card in cards"
       :key="card.word.id"
@@ -106,6 +110,17 @@ template(v-else-if="lesson")
       :starred="card.starred"
       @toggle-star="toggleStar(card.word.id, !card.starred)"
     )
+
+  // Скелетон сетки слов
+  .grid.grid-cols-1(v-else='' aria-busy="true" class="gap-2 lg:gap-3 md:grid-cols-2 lg:grid-cols-3")
+    .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 6" :key="i")
+      .card-body.p-3(class="gap-1.5")
+        .flex.items-center.gap-2
+          .skeleton.h-6.w-28
+          .skeleton.rounded-full.size-8.ml-auto
+        .skeleton.h-4(class="w-2/3")
+        .skeleton.h-3(class="w-1/2")
+        .skeleton.h-5.w-20.rounded-full
 
 EmptyState(v-else='' :text="t('words.empty')" icon="library")
 </template>

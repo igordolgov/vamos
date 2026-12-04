@@ -16,7 +16,7 @@ import EmptyState from '~/components/EmptyState.vue'
 
 const t = useT()
 const locale = useLocale()
-const {progress, ensureLoaded, setWordStar} = useProgress()
+const {progress, progressReady, ensureLoaded, setWordStar} = useProgress()
 onMounted(() => {
   void ensureLoaded()
 })
@@ -95,8 +95,9 @@ p(class="text-base-content/60 mb-2") {{ t('words.subtitle', { n: ALL_WORDS.lengt
     option(value="all") {{ t('words.filterAll') }}
     option(v-for="o in posOptions" :key="o.pos" :value="o.pos") {{ o.label }}
 
-// Карточки
-.grid.grid-cols-1(class="md:grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3")
+// Карточки: статусы зависят от прогресса — рисуем после загрузки,
+// до того — скелетон той же сетки
+.grid.grid-cols-1(v-if="progressReady" class="md:grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3")
   WordCard(
     v-for="card in cards"
     :key="card.word.id"
@@ -107,12 +108,22 @@ p(class="text-base-content/60 mb-2") {{ t('words.subtitle', { n: ALL_WORDS.lengt
     @toggle-star="toggleStar(card.word.id, !card.starred)"
   )
 
+.grid.grid-cols-1(v-else='' aria-busy="true" class="md:grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3")
+  .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 6" :key="i")
+    .card-body.p-3(class="gap-1.5")
+      .flex.items-center.gap-2
+        .skeleton.h-6.w-28
+        .skeleton.rounded-full.size-8.ml-auto
+      .skeleton.h-4(class="w-2/3")
+      .skeleton.h-3(class="w-1/2")
+      .skeleton.h-5.w-20.rounded-full
+
 // «Показать ещё» — когда фильтр находит больше карточек, чем показано
-.w-full.mt-2(v-if="filtered.length > limit")
+.w-full.mt-2(v-if="progressReady && filtered.length > limit")
   p(class="text-xs text-base-content/50 mb-1")
     | {{ t('words.shownOf', { shown: cards.length, total: filtered.length }) }}
   button.btn.btn-outline.btn-sm.w-full(@click="limit += WORDS_PAGE")
     | {{ t('words.showMore') }}
 
-EmptyState(v-if="cards.length === 0" :text="t('words.empty')" icon="search")
+EmptyState(v-if="progressReady && cards.length === 0" :text="t('words.empty')" icon="search")
 </template>

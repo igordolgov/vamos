@@ -13,7 +13,7 @@ import UnlockKeyCard from '~/components/UnlockKeyCard.vue'
 import EmptyState from '~/components/EmptyState.vue'
 
 const t = useT()
-const {progress, ensureLoaded} = useProgress()
+const {progress, progressReady, ensureLoaded} = useProgress()
 onMounted(() => {
   void ensureLoaded()
 })
@@ -49,7 +49,8 @@ p(class="text-base-content/60 mb-2")
 
 // Ключи к запертым шаблонам — главный ответ на вопрос
 // «какие слова открывают фразы», поэтому идут первыми
-div(v-if="keys.length" class="mb-4")
+// (списки зависят от прогресса — до загрузки заменены скелетоном)
+div(v-if="progressReady && keys.length" class="mb-4")
   h2.text-lg.font-bold(class="mb-1") {{ t('opps.keys') }}
   p(class="text-sm text-base-content/60 mb-2") {{ t('opps.keysHint') }}
   .grid.grid-cols-1(class="md:grid-cols-2 xl:grid-cols-3 gap-2 lg:gap-3")
@@ -60,7 +61,7 @@ div(v-if="keys.length" class="mb-4")
     )
 
 // Топ-слова по открытым фразам
-.grid.grid-cols-1(class="md:grid-cols-2 xl:grid-cols-3 gap-2 lg:gap-3 mb-4")
+.grid.grid-cols-1(v-if="progressReady" class="md:grid-cols-2 xl:grid-cols-3 gap-2 lg:gap-3 mb-4")
   OpportunityCard(
     v-for="opp in list"
     :key="opp.word.id"
@@ -68,10 +69,19 @@ div(v-if="keys.length" class="mb-4")
     :new-phrases="opp.newPhrases"
     :total-after="opp.totalAfter"
   )
-EmptyState(v-if="list.length === 0" text="¡Felicidades! Все слова выучены" icon="crown")
+
+// Скелетон списка возможностей
+.grid.grid-cols-1(v-else='' aria-busy="true" class="md:grid-cols-2 xl:grid-cols-3 gap-2 lg:gap-3 mb-4")
+  .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 6" :key="i")
+    .card-body.p-3.gap-2
+      .skeleton.h-5(class="w-3/4")
+      .skeleton.h-4.w-full
+      .skeleton.h-3(class="w-1/2")
+
+EmptyState(v-if="progressReady && list.length === 0" text="¡Felicidades! Все слова выучены" icon="crown")
 
 // Групповые проекции
-.card.bg-base-100.shadow-sm.border.border-base-300
+.card.bg-base-100.shadow-sm.border.border-base-300(v-if="progressReady")
   .card-body.p-4
     h2.card-title.text-lg {{ t('opps.group') }}
     p(class="text-sm text-base-content/60") {{ t('opps.groupHint') }}

@@ -24,6 +24,11 @@ const LS_KEY = 'vamos.progress'
 
 let loaded = false
 const progressState = ref<Progress>(emptyProgress())
+/** Прогресс прочитан (localStorage, синхронно в onMounted). Страницы
+ *  показывают скелетоны, пока false — иначе SSR рисует пустой прогресс,
+ *  и разметка «прыгает», когда настоящие данные подгружаются после
+ *  гидратации */
+const progressReady = ref(false)
 /** Показать уведомления о новых достижениях */
 const pendingToasts = ref<Achievement[]>([])
 /** Ошибка последней синхронизации */
@@ -151,6 +156,9 @@ export async function ensureLoaded(): Promise<void> {
   const local = lsGet()
   if (local) progressState.value = local
   loaded = true
+  // Синхронная часть готова — страницы могут заменить скелетоны контентом
+  // (дальнейшее слияние с серверным прогрессом чисел почти не меняет)
+  progressReady.value = true
 
   // Пытаемся подтянуть серверный прогресс (если вошли)
   try {
@@ -420,6 +428,7 @@ export function consumeToasts(): Achievement[] {
 export function useProgress() {
   return {
     progress: computed(() => progressState.value),
+    progressReady,
     syncError,
     syncing,
     ensureLoaded,

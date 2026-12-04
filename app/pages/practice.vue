@@ -21,7 +21,7 @@ import SpeakButton from '~/components/SpeakButton.vue'
 const route = useRoute()
 const router = useRouter()
 const t = useT()
-const {progress, ensureLoaded, setProgressSetting} = useProgress()
+const {progress, progressReady, ensureLoaded, setProgressSetting} = useProgress()
 onMounted(() => {
   void ensureLoaded()
   // Перезагрузка внутри сессии: ?mode=… в URL остался, а состояние сессии
@@ -349,7 +349,7 @@ h1.text-2xl.font-bold.text-primary(v-if="mode !== 'session'") {{ t('practice.tit
 // на мобильном 2 колонки, пропорция 5:3 (ниже квадрата — меню
 // помещается на экран), от sm — 3, от lg — 5,
 // ширина ограничена (max-w-3xl)
-div.mb-2(v-if="mode === 'menu'")
+div.mb-2(v-if="mode === 'menu' && progressReady")
   h2.card-title.text-lg.mb-2(class="sm:text-xl") {{ t('practice.source') }}
   // Нет пройденного материала — практика начнётся со слов входного
   // урока (entry), а не покажет глухую стену заблокированных плиток.
@@ -386,6 +386,17 @@ div.mb-2(v-if="mode === 'menu'")
       input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="stagedBuild" @change="toggleStaged($event)")
       span.text-sm.font-medium {{ t('practice.staged') }}
     p.text-xs.text-center(class="max-w-md text-base-content/50") {{ t('practice.stagedHint') }}
+
+// Скелетон меню практики: пока прогресс не прочитан, hasMaterial неизвестен
+// (SSR рисует баннер «пройдите урок» и запертые плитки, которые потом
+// прыгают в рабочее состояние) — вместо этого та же сетка из плиток
+div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
+  .skeleton.h-6.w-40.mb-2(class="sm:w-52")
+  .grid.grid-cols-2.w-full.max-w-3xl(class="gap-2.5 sm:gap-3 sm:grid-cols-3 lg:grid-cols-5 mx-auto")
+    .skeleton.w-full(v-for="i in 5" :key="i" class="aspect-[5/3] sm:aspect-square")
+  .flex.flex-col.items-center.gap-1.mt-3.mb-2(class="mx-auto max-w-2xl")
+    .skeleton.h-5.w-36
+    .skeleton.h-3.w-72
 
 // Сессия: свайп после ответа листает к следующему упражнению
 .max-w-xl.mx-auto(

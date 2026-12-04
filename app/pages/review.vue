@@ -28,7 +28,7 @@ import EmptyState from '~/components/EmptyState.vue'
 
 const router = useRouter()
 const t = useT()
-const { progress, ensureLoaded } = useProgress()
+const { progress, progressReady, ensureLoaded } = useProgress()
 onMounted(() => {
   void ensureLoaded()
 })
@@ -109,8 +109,10 @@ function trainWeak() {
 h1.text-2xl.font-bold.text-primary {{ t('review.title') }}
 p(class="text-base-content/60 mb-2") {{ t('review.subtitle') }}
 
-// Карточки: меню сессии
-section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-if="mode === 'menu'")
+// Карточки: меню сессии. Пока прогресс не прочитан — скелетон той же
+// высоты: из-за SSR с пустым прогрессом карточка «схлопывается» в
+// EmptyState, а после загрузки прыгает до настоящей
+section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-if="mode === 'menu' && progressReady")
   .card-body(class="p-3 sm:p-4 gap-2")
     .flex.items-center.justify-between(class="gap-2")
       h2.card-title.text-base
@@ -122,6 +124,14 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-if="mode === 'm
       | {{ t('review.start') }} · {{ due }}
     p(class="text-sm text-base-content/60" v-else-if="hasKnown") {{ t('review.allDone') }}
     EmptyState(v-else :text="t('review.empty')" icon="repeat")
+
+section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
+  .card-body(class="p-3 sm:p-4 gap-2")
+    .flex.items-center.justify-between(class="gap-2")
+      .skeleton.h-6.w-44
+      .skeleton.h-6.w-24.rounded-full
+    .skeleton.h-3(class="w-2/3")
+    .skeleton.h-10.w-full.rounded-full
 
 // Сессия: карточка + самооценка
 .max-w-xl.mx-auto.w-full(v-else-if="mode === 'session'")
@@ -141,8 +151,15 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-if="mode === 'm
     button.btn.btn-primary.mt-1(v-if="due > 0" @click="start()") {{ t('review.again') }}
     button.btn.btn-ghost(@click="mode = 'menu'") {{ t('review.toMenu') }}
 
-// Слабые слова: слова с ошибками + практика по ним
-section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-if="mode === 'menu' && hasKnown")
+// Слабые слова: слова с ошибками + практика по ним (скелетон —
+// до загрузки прогресса hasKnown неизвестен и раздел «прыгал»)
+section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-if="mode === 'menu' && !progressReady" aria-busy="true")
+  .card-body(class="p-3 sm:p-4 gap-2")
+    .skeleton.h-6.w-40
+    .skeleton.h-3(class="w-2/3")
+    .skeleton.h-5(class="w-1/2")
+    .skeleton.h-10.w-40.rounded-full
+section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-else-if="mode === 'menu' && hasKnown")
   .card-body(class="p-3 sm:p-4 gap-2")
     h2.card-title.text-base
       AppIcon(name="dumbbell" class="mr-1.5 inline-block align-[-0.15em]")
