@@ -35,17 +35,17 @@ for (const t of T) {
 }
 console.log('neg-tener: с quantity/definite после глагола:', bad, '| «La hija no tiene tiempo»:', laHijaTiempo, '| «no tiene poco/mucho»:', laHijaPoco)
 
-// 2) gustar: «(вообще)» у el/la; «gusta un/una» нет
+// 2) gustar: «(вообще, с артиклем)» у el/la; «gusta un/una» нет
 const gt = allTemplates().find((t) => t.id === 't-pron-gustar-np')
 let marked = 0, unmarkedDef = 0, indef = 0, total = 0
 walkFills(gt, ALL, (fill, kind) => {
   const es = gt.render(fill, kind)
   const ru = gt.ru(fill, kind)
   total++
-  if (/\b(el|la|los|las) /.test(es)) { if (ru.includes('(вообще)')) marked++; else { unmarkedDef++; if (unmarkedDef < 5) console.log('NO-MARK:', es, '—', ru) } }
+  if (/\b(el|la|los|las) /.test(es)) { if (ru.includes('(вообще, с артиклем)')) marked++; else { unmarkedDef++; if (unmarkedDef < 5) console.log('NO-MARK:', es, '—', ru) } }
   if (/\b(un|una|unos|unas) /.test(es)) { indef++; if (indef < 5) console.log('INDEF-BAD:', es, '—', ru) }
 }, { maxLeaves: 100_000 })
-console.log(`gustar: всего ${total}, el/la помечено «(вообще)»: ${marked}, не помечено: ${unmarkedDef}, с un/una: ${indef}`)
+console.log(`gustar: всего ${total}, el/la помечено «(вообще, с артиклем)»: ${marked}, не помечено: ${unmarkedDef}, с un/una: ${indef}`)
 
 // 3) формы gustar в данных
 const vg = (await import('../shared/data/words/index.ts')).getWord('v-gustar')

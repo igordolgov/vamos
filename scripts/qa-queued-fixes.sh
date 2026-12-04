@@ -59,9 +59,9 @@ for f in glob.glob('.qa-tmp/qa-queued-*.txt'):
     except Exception: pass
 T = '\n'.join(texts)
 
-print('=== 4. Позитив: маркер «(вообще)» и gustan-пары ===')
-marked = re.findall(r'[^\n]*\(вообще\)[^\n]*', T)
-print('строк с «(вообще)»:', len(marked))
+print('=== 4. Позитив: маркеры времени/артикля и gustan-пары ===')
+marked = re.findall(r'[^\n]*\(вообще, (?:не сейчас|с артиклем)\)[^\n]*', T)
+print('строк с «(вообще, …)»:', len(marked))
 for s in marked[:4]: print('  ', s.strip())
 es_marked = [s for s in marked if re.search(r'\b(el|la|los|las)\b', s)]
 print('из них с el/la рядом:', len(es_marked))

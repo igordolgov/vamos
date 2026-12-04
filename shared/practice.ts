@@ -758,7 +758,12 @@ export function buildExercise(
   const wordIds = Object.values(fill)
     .filter((v): v is Word => !!v && typeof v === 'object' && 'id' in v)
     .map((w) => w.id)
-  const altAnswers = pronounDroppedVariants(fill, answerTiles)
+  // Альтернативы шаблона («Которая сумка?» → «¿Cuál bolsa?»): та же
+  // нормализация, что у плиток — без пунктуации, в нижний регистр.
+  // Альтернатива обязана собираться из плиток каноничного ответа
+  // (подмножество слов), иначе она недостижима в упражнении
+  const templateAlts = (t.altEs?.(fill, kind) ?? []).map((a) => stripPunct(a).join(' ').toLowerCase())
+  const altAnswers = [...pronounDroppedVariants(fill, answerTiles), ...templateAlts]
   const stages = staged ? buildStages(answerTiles, fill, maxLesson, rand, known) : undefined
   const tileWords = tilePosMap(answerTiles, distractors, fill)
   return {

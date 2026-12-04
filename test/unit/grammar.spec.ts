@@ -246,14 +246,14 @@ describe('Русская морфология', () => {
     expect(ruDetForm(getWord('p-ese'), 'f', 'sg')).toBe('та')
   })
 
-  it('«Ellos hacen música barata» → «Они делают (вообще) дешёвую музыку»', () => {
+  it('«Ellos hacen música barata» → «Они делают (вообще, не сейчас) дешёвую музыку»', () => {
     const t = TEMPLATES.find((x) => x.id === 't-pron-v-do-adj')!
     const known = new Set(['p-ellos', 'v-hacer', 'n-musica', 'a-barato'])
     const { phrases } = enumerateTemplate(t, known, 0, 100)
     const rus = phrases.map((p) => p.ru)
-    // hacer есть и в estar+герундии → маркер «(вообще)» отличает
+    // hacer есть и в estar+герундии → маркер «(вообще, не сейчас)» отличает
     // «hacen» от «están haciendo»
-    expect(rus).toContain('Они (муж.) делают (вообще) дешёвую музыку')
+    expect(rus).toContain('Они (муж.) делают (вообще, не сейчас) дешёвую музыку')
     expect(rus.some((r) => /дешёвая музык/.test(r))).toBe(false)
   })
 

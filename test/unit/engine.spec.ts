@@ -116,16 +116,16 @@ describe('Испанский рендеринг', () => {
     expect(phrases.some((p) => p.es.includes(' gustan '))).toBe(true)
   })
 
-  it('gustar: «Me gusta el arroz» помечен «(вообще)», неопределённый артикль не генерируется', () => {
+  it('gustar: «Me gusta el arroz» помечен «(вообще, с артиклем)», неопределённый артикль не генерируется', () => {
     const seen = new Map<string, string>()
     walkFills(t('t-pron-gustar-np'), ALL, (fill, kind) => {
       seen.set(t('t-pron-gustar-np').render(fill, kind), t('t-pron-gustar-np').ru(fill, kind))
     }, { maxLeaves: 50_000 })
-    // «Мне нравится рис (вообще)» ↔ «Me gusta el arroz» (жалоба пользователя)
-    expect(seen.get('Me gusta el arroz')).toBe('Мне нравится рис (вообще)')
+    // «Мне нравится рис (вообще, с артиклем)» ↔ «Me gusta el arroz» (жалоба пользователя)
+    expect(seen.get('Me gusta el arroz')).toBe('Мне нравится рис (вообще, с артиклем)')
     const def = [...seen.entries()].filter(([es]) => /\b(el|la|los|las) /.test(es))
     expect(def.length).toBeGreaterThan(50)
-    for (const [es, ru] of def) expect(ru, es).toContain('(вообще)')
+    for (const [es, ru] of def) expect(ru, es).toContain('(вообще, с артиклем)')
     // «Me gusta una cama» — странный испанский и «una» не видно в переводе
     for (const es of seen.keys()) expect(es.toLowerCase(), es).not.toMatch(/\b(un|una|unos|unas) /)
   })

@@ -20,6 +20,7 @@
 import { describe, expect, it } from 'vitest'
 import { TEMPLATES } from '../../shared/phrases/templates'
 import { enumerateTemplate, walkFills } from '../../shared/phrases/engine'
+import { buildExercise } from '../../shared/practice'
 import { ruArticleHint, splitRuPrompt } from '../../shared/phrases/ru'
 import { getWord, ALL_WORDS } from '../../shared/data/words'
 import { ruPlural } from '../../shared/phrases/ru-morph'
@@ -128,14 +129,14 @@ describe('Подсказки артиклей в русском промпте',
     expect(t.ru(fill, 'aff')).toBe('Я дома')
   })
 
-  it('gustar: «(вообще)» у el/la остаётся', () => {
+  it('gustar: «(вообще, с артиклем)» у el/la остаётся', () => {
     const t = T('t-pron-gustar-np')
     const fill = {
       io: w('p-me'),
       'o#noun': w('n-arroz'), 'o#num': 'sg', 'o#det': w('d-el'), 'o#adj': null,
     } as unknown as Fill
     expect(t.render(fill, 'aff')).toBe('Me gusta el arroz')
-    expect(t.ru(fill, 'aff')).toBe('Мне нравится рис (вообще)')
+    expect(t.ru(fill, 'aff')).toBe('Мне нравится рис (вообще, с артиклем)')
   })
 })
 
@@ -151,16 +152,16 @@ describe('мой/этот сами делают предмет известны�
     expect(ruArticleHint(w('n-libro'), null, 'sg')).toBe('')
   })
 
-  it('«Yo busco mi teléfono» → «Я ищу (вообще) мой телефон» — без подсказки артикля', () => {
+  it('«Yo busco mi teléfono» → «Я ищу (вообще, не сейчас) мой телефон» — без подсказки артикля', () => {
     const t = T('t-pron-v-do')
     const fill = {
       s: w('p-yo'), v: w('v-buscar'),
       'o#noun': w('n-telefono'), 'o#num': 'sg', 'o#det': w('p-mi'), 'o#adj': null,
     } as unknown as Fill
     expect(t.render(fill, 'aff')).toBe('Yo busco mi teléfono')
-    // «(вообще)» — маркер простого времени (у buscar есть и форма
+    // «(вообще, не сейчас)» — маркер простого времени (у buscar есть и форма
     // «estar buscando»); ПОДСКАЗКИ артикля нет — «мой» виден в переводе
-    expect(t.ru(fill, 'aff')).toBe('Я ищу (вообще) мой телефон')
+    expect(t.ru(fill, 'aff')).toBe('Я ищу (вообще, не сейчас) мой телефон')
   })
 
   it('«Yo conozco a esta mujer» → «Я знаю эту женщину» без «(…)»', () => {
@@ -288,7 +289,7 @@ describe('pagar — «платить за …»', () => {
     } as unknown as Fill
     expect(t.render(fill, 'aff')).toBe('Ella paga por la comida')
     // pagar учится в обоих временах — маркер времени в промпте
-    expect(t.ru(fill, 'aff')).toBe('Она платит (вообще) за (известную) еду')
+    expect(t.ru(fill, 'aff')).toBe('Она платит (вообще, не сейчас) за (известную) еду')
     // и с герундием: «Está pagando por la comida»
     const t2 = T('t-pron-estar-gerund')
     expect(t2.render(fill, 'aff')).toBe('Ella está pagando por la comida')
@@ -362,6 +363,23 @@ describe('cuál es — «Которая машина?» для конкретн�
       expect(p.ru, p.ru).not.toBe('Какая машина?')
     }
   })
+
+  it('«Которая сумка?» — в Сборке засчитывается и короткая «¿Cuál bolsa?» (жалоба пользователя)', () => {
+    const t = T('t-qw-cual-es')
+    const fill = {
+      'o#noun': w('n-bolsa'), 'o#num': 'sg', 'o#det': w('d-la'), 'o#adj': null,
+    } as unknown as Fill
+    expect(t.render(fill, 'qw')).toBe('¿Cuál es la bolsa?')
+    expect(t.ru(fill, 'qw')).toBe('Которая сумка?')
+    const ex = buildExercise(fill, 't-qw-cual-es', 'qw', Math.random, 99, ALL)
+    // каноничный ответ остаётся (учит ser, строится из тех же плиток)
+    expect(ex.answerTiles.map((x) => x.toLowerCase()).join(' ')).toBe('cuál es la bolsa')
+    // альтернатива — подмножество тех же плиток
+    expect(ex.altAnswers).toContain('cuál bolsa')
+    // с mi/este короткой формы нет («¿Cuál mi bolsa?» теряет «моя»)
+    const exMi = buildExercise({ ...fill, 'o#det': w('p-mi') } as unknown as Fill, 't-qw-cual-es', 'qw', Math.random, 99, ALL)
+    expect(exMi.altAnswers?.some((a) => a.startsWith('cuál ')) ?? false).toBe(false)
+  })
 })
 
 describe('коллокации — абсурдные пары исключены', () => {
@@ -406,7 +424,7 @@ describe('Одушевлённые в винительном — подсказ�
       s: w('p-yo'), v: w('v-buscar'),
       'o#noun': w('n-telefono'), 'o#num': 'sg', 'o#det': w('d-el'), 'o#adj': null,
     } as unknown as Fill
-    expect(t.ru(fill, 'aff')).toBe('Я ищу (вообще) (известный) телефон')
+    expect(t.ru(fill, 'aff')).toBe('Я ищу (вообще, не сейчас) (известный) телефон')
   })
 
   it('дательный не меняется: «помогаю (известному) брату»', () => {
@@ -544,14 +562,26 @@ describe('Отрицание — без неопределённого арти�
     expect(t.ru(withMucho, 'neg')).toBe('Нет хлеба')
   })
 
-  it('«В комнате нет телефона» → «No hay teléfono en un cuarto»', () => {
+  it('«В комнате нет телефона» → «No hay teléfono en el cuarto» (место — определённое)', () => {
     const t = T('t-hay-place')
     const fill = {
       's#noun': w('n-telefono'), 's#num': 'sg', 's#det': w('d-un'), 's#adj': null,
-      'o#noun': w('n-cuarto'), 'o#num': 'sg', 'o#det': w('d-un'), 'o#adj': null,
+      'o#noun': w('n-cuarto'), 'o#num': 'sg', 'o#det': w('d-el'), 'o#adj': null,
     } as unknown as Fill
-    expect(t.render(fill, 'neg')).toBe('No hay teléfono en un cuarto')
-    expect(t.render(fill, 'aff')).toBe('Hay un teléfono en un cuarto')
+    expect(t.render(fill, 'neg')).toBe('No hay teléfono en el cuarto')
+    expect(t.render(fill, 'aff')).toBe('Hay un teléfono en el cuarto')
+    // место с артиклем помечается подсказкой «(известной)» — жалоба:
+    // «На (какой-то) кухне нет кровати» звучало как про случайную кухню,
+    // а речь про определённую → место больше не бывает с un/una
+    expect(t.ru(fill, 'neg')).toBe('В (известной) комнате нет телефона')
+  })
+
+  it('место у hay никогда не с un/una (сквозная)', () => {
+    const t = T('t-hay-place')
+    walkFills(t, ALL, (fill, kind) => {
+      const es = t.render(fill, kind)
+      expect(es, es).not.toMatch(/\ben (un|una|unos|unas)\b/)
+    }, { maxLeaves: 60_000 })
   })
 
   it('«У меня нет машины» → «No tengo coche» (не «No tengo un coche»)', () => {

@@ -454,7 +454,10 @@ export const ESTAR_GERUND_VERBS: Word[] = [
 /**
  * Глаголы с ОБОИМИ формами (простой + estar+герундий): в русской фразе
  * после глагола ставим маркер времени, какую форму собрать:
- * простое время → «(вообще)», estar + герундий → «(сейчас)».
+ * простое время → «(вообще, не сейчас)», estar + герундий → «(сейчас)».
+ * «(вообще, не сейчас)» вместо короткого «(вообще)» (жалоба пользователя:
+ * «что значит „вообще“?») — формулировка сама объясняет себя: собираем
+ * простую форму (Vemos), а не «происходит прямо сейчас» (Estamos viendo).
  * У глаголов без герундия маркеров нет — путаться не с чем.
  * Подсказки в скобках интерфейс показывает серым (splitRuPrompt).
  */
@@ -465,7 +468,7 @@ export const BOTH_FORM_VERB_IDS: Set<string> = new Set(
 )
 
 function timeHint(v: Word, now = false): string {
-  return BOTH_FORM_VERB_IDS.has(v.id) ? (now ? ' (сейчас)' : ' (вообще)') : ''
+  return BOTH_FORM_VERB_IDS.has(v.id) ? (now ? ' (сейчас)' : ' (вообще, не сейчас)') : ''
 }
 
 /** Немонодальные глаголы с русскими формами: инфинитив после модального —
@@ -1510,7 +1513,14 @@ export const TEMPLATES: Template[] = [
         // да, «Hay poca vida …» ↔ «мало жизни» — нет
         detFilter: (d, n) => n?.id !== 'n-vida' && HAY_DET_OK(d),
       },
-      { kind: 'np', role: 'o', nouns: HUMAN_PLACE_NOUNS, number: 'sg', detSet: 'subject', bareAuto: true, withAdj: false },
+      { kind: 'np', role: 'o', nouns: HUMAN_PLACE_NOUNS, number: 'sg', detSet: 'subject', bareAuto: true, withAdj: false,
+        // Место у hay — определённое: «en la cocina», «en mi cocina», но не
+        // «en una cocina» (жалоба пользователя: «речь про определённую кухню»,
+        // а промпт с «(какой-то) кухней» звучал как про случайную): в русском
+        // «На кухне нет кровати» — про известную кухню, артикль — la/el.
+        // У estar-шаблонов неопределённое место звучит («Estoy en una escuela»)
+        // и остаётся
+        detFilter: (d) => !d.det?.indefinite },
     ],
     variants: ['aff', 'neg'],
     render: (fill, kind) => {
@@ -2183,9 +2193,11 @@ export const TEMPLATES: Template[] = [
       const num = det?.det?.quantity ? 'sg' : npNumber(fill, 'o')
       const np = npRu(fill, 'o')
       const g = ruGustarForm(fill['o#noun'] as Word, num)
-      // el/la = «вообще» (еда/вещь в принципе): пометка в промпте — иначе
-      // «Me gusta el arroz» не отличить от «Me gusta arroz» (жалоба)
-      const general = det?.det?.definite ? ' (вообще)' : ''
+      // el/la = «вообще, с артиклем» (еда/вещь в принципе): пометка в промпте —
+      // иначе «Me gusta el arroz» не отличить от «Me gusta arroz» (жалоба);
+      // формулировка отличается от маркера времени «(вообще, не сейчас)»,
+      // чтобы одинаковые слова не значили разное
+      const general = det?.det?.definite ? ' (вообще, с артиклем)' : ''
       if (kind === 'neg') return `${capitalize(io.ru[0] ?? '')} не ${g} ${np}${general}`
       if (kind === 'yesno') return `${capitalize(io.ru[0] ?? '')} ${g} ${np}${general}?`
       return `${capitalize(io.ru[0] ?? '')} ${g} ${np}${general}`
@@ -2931,6 +2943,15 @@ export const TEMPLATES: Template[] = [
       // для абстрактного («¿Cuál es la respuesta?») — «Какой ответ?»
       const q = ruAdjForm(noun.nounClass === 'abstract' ? 'какой' : 'который', g, num)
       return capitalize(`${q} ${npRu(fill, 'o')}?`)
+    },
+    // Короткая форма в «Сборке»: «Которая сумка?» → и «¿Cuál es la bolsa?»
+    // (каноничная — она учит ser и строится из тех же плиток), и «¿Cuál bolsa?»
+    // — RAE допускает cuál перед существительным, просьба пользователя.
+    // С mi/este короткой формы нет: «¿Cuál mi bolsa?» теряет «моя»
+    altEs: (fill) => {
+      const det = fill['o#det'] as Word | null
+      if (!det || !det.det?.definite) return []
+      return [`¿Cuál ${npEsBare(fill, 'o')}?`]
     },
   },
 

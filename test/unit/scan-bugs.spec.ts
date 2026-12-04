@@ -80,7 +80,7 @@ describe('жалоба «так не говорят по-русски»: Вы + 
       'o#adj': null,
     } as unknown as Fill
     expect(t.render(f, 'aff')).toBe('Ustedes escriben su libro')
-    expect(t.ru(f, 'aff')).toBe('Вы (мн. ч.) пишете (вообще) свою книгу')
+    expect(t.ru(f, 'aff')).toBe('Вы (мн. ч.) пишете (вообще, не сейчас) свою книгу')
   })
 
   it('su с подлежащим usted/ustedes — тоже «свой» (консистентный рендер su)', () => {
@@ -94,7 +94,7 @@ describe('жалоба «так не говорят по-русски»: Вы + 
       'o#adj': null,
     } as unknown as Fill
     expect(t.render(f, 'aff')).toBe('Usted escribe su libro')
-    expect(t.ru(f, 'aff')).toBe('Вы (вежл.) пишете (вообще) свою книгу')
+    expect(t.ru(f, 'aff')).toBe('Вы (вежл.) пишете (вообще, не сейчас) свою книгу')
   })
 
   it('чужое при «Вы» остаётся чужим: «Вы (вежл.) пишете мою книгу»', () => {
@@ -108,7 +108,7 @@ describe('жалоба «так не говорят по-русски»: Вы + 
       'o#adj': null,
     } as unknown as Fill
     expect(t.render(f, 'aff')).toBe('Usted escribe mi libro')
-    expect(t.ru(f, 'aff')).toBe('Вы (вежл.) пишете (вообще) мою книгу')
+    expect(t.ru(f, 'aff')).toBe('Вы (вежл.) пишете (вообще, не сейчас) мою книгу')
   })
 
   it('в осях с подлежащим нет связки «Вы/Вы (мн. ч.)» + «тво(й/ё/ю)»', () => {

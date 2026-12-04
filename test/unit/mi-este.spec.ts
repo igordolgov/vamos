@@ -1,7 +1,7 @@
 // ============================================================
 // test/unit/mi-este.spec.ts — генерация фраз с «мой/этот»
 // (просьба пользователя: включить mi/este в движок) и маркеры
-// времени «(вообще)»/«(сейчас)» у глаголов с обеими формами.
+// времени «(вообще, не сейчас)»/«(сейчас)» у глаголов с обеими формами.
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
@@ -62,7 +62,7 @@ describe('Генерация фраз с mi/este', () => {
     } as unknown as Fill
     const t = T('t-pron-v-do')
     expect(t.render(fill, 'aff')).toBe('Yo busco mi teléfono')
-    expect(t.ru(fill, 'aff')).toBe('Я ищу (вообще) мой телефон')
+    expect(t.ru(fill, 'aff')).toBe('Я ищу (вообще, не сейчас) мой телефон')
   })
 
   it('мн.ч.: «Me gustan mis libros» → «Мне нравятся мои книги»', () => {
@@ -113,15 +113,15 @@ describe('Косвенные падежи определителей-место�
   })
 })
 
-describe('Маркеры времени «(вообще)» / «(сейчас)»', () => {
-  it('простое время у глагола с обеими формами: «Я ищу (вообще) телефон»', () => {
+describe('Маркеры времени «(вообще, не сейчас)» / «(сейчас)»', () => {
+  it('простое время у глагола с обеими формами: «Я ищу (вообще, не сейчас) телефон»', () => {
     const fill = {
       s: w('p-yo'), v: w('v-buscar'),
       'o#noun': w('n-telefono'), 'o#num': 'sg', 'o#det': null, 'o#adj': null,
     } as unknown as Fill
     const t = T('t-pron-v-do')
-    expect(t.ru(fill, 'aff')).toBe('Я ищу (вообще) телефон')
-    expect(t.ru(fill, 'neg')).toBe('Я не ищу (вообще) телефон')
+    expect(t.ru(fill, 'aff')).toBe('Я ищу (вообще, не сейчас) телефон')
+    expect(t.ru(fill, 'neg')).toBe('Я не ищу (вообще, не сейчас) телефон')
   })
 
   it('estar + герундий: «Я ищу (сейчас) телефон»', () => {
@@ -146,7 +146,7 @@ describe('Маркеры времени «(вообще)» / «(сейчас)»'
       s: w('p-yo'), v: w('v-leer'),
       'o#noun': w('n-libro'), 'o#num': 'sg', 'o#det': null, 'o#adj': null,
     } as unknown as Fill
-    expect(T('t-pron-v-do').ru(fill2, 'aff')).toBe('Я читаю (вообще) книгу')
+    expect(T('t-pron-v-do').ru(fill2, 'aff')).toBe('Я читаю (вообще, не сейчас) книгу')
     expect(T('t-pron-v-do').ru(fill, 'aff')).toBe('Я знаю женщину')
   })
 })
