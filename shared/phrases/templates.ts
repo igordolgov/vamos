@@ -361,6 +361,26 @@ export const NEG_ADV_ADVERBS: Word[] = ['adv-ya', 'adv-todavia'].map(getWord)
 export const PLACE_ADVERBS: Word[] = ['adv-aqui', 'adv-alli', 'adv-arriba', 'adv-abajo'].map(getWord)
 export const MANNER_ADVERBS: Word[] = ['adv-despacio', 'adv-rapido', 'adv-bien', 'adv-mal', 'adv-juntos'].map(getWord)
 
+/** Несочетаемые пары «глагол × наречие образа действия» (жалобы:
+ *  «No entienden juntos» ↔ «Они не понимают вместе» — понимать
+ *  «вместе» не говорят; «duerme despacio/rápido» — спать с разной
+ *  скоростью нельзя; «entiende despacio» — не идиоматично, говорят
+ *  «escucha despacio» / «entiende rápido»).
+ *  Ключ: `${verbId}|${advId}` */
+const MANNER_BANNED = new Set([
+  'v-entender|adv-juntos',
+  'v-entender|adv-despacio',
+  'v-dormir|adv-despacio',
+  'v-dormir|adv-rapido',
+])
+
+/** Наречия образа действия, совместимые с выбранным глаголом.
+ *  Без выбранного глагола (подсчёт способов) — весь пул */
+function mannerAdverbsFor(v: Word | undefined): Word[] {
+  if (!v) return MANNER_ADVERBS
+  return MANNER_ADVERBS.filter((a) => !MANNER_BANNED.has(`${v.id}|${a.id}`))
+}
+
 // ============================================================
 // ИМПЕРАТИВ (уроки 33+): формы impT/impNeg/ruImp — в данных глаголов.
 // Пулы собраны только из глаголов с заполненными императивами
@@ -485,6 +505,22 @@ export const BARE_OK_VERBS: Word[] = [...BARE_OK_IDS].map(getWord)
  * глаголы, полные без дополнения
  */
 export const PRONOUN_CONJ_VERBS: Word[] = CONJUGATED_VERBS.filter((v) => BARE_OK_IDS.has(v.id))
+
+/**
+ * Глаголы, не звучащие в осях «всегда / когда / почему» без обстоятельств:
+ * — ir/venir — направленные: «Siempre voy», «¿Cuándo vienes?» требуют
+ *   куда/откуда («всегда иду» — и вид: habitual — «хожу»);
+ * — entender — «Почему ты понимаешь?», «Когда ты понимаешь?»,
+ *   «Всегда понимаешь» — бессмыслица: спрашивают «почему НЕ понимаешь»
+ *   (жалоба «¿Por qué entiendes?»);
+ * — vivir — стативный: «¿Cuándo vives?», «¿Siempre vives?» без места не говорят.
+ * В остальных «голых» осях (ya/también, «Ya entiendo») эти глаголы остаются.
+ */
+const SIEMPRE_QW_BANNED = new Set(['v-ir', 'v-venir', 'v-entender', 'v-vivir'])
+
+/** Глаголы осей «всегда / когда / почему»: полный без дополнения
+ *  И осмысленный без обстоятельства */
+export const SIEMPRE_QW_VERBS: Word[] = PRONOUN_CONJ_VERBS.filter((v) => !SIEMPRE_QW_BANNED.has(v.id))
 
 /** Глаголы обстоятельств образа действия: «работаю быстро», «сплю плохо».
  *  Только полные без дополнения: conocer/ver/decir/hacer/recordar
@@ -1428,7 +1464,10 @@ export const TEMPLATES: Template[] = [
         detSet: 'object',
         bareAuto: true,
         withAdj: false,
-        detFilter: HAY_DET_OK,
+        // vida — только «голая»: «Hay vida» («есть жизнь»), но
+        // «Hay poca vida» ↔ «Есть мало жизни» и «Hay una vida» —
+        // не говорят (жалоба). Остальным — как раньше
+        detFilter: (d, n) => n?.id !== 'n-vida' && HAY_DET_OK(d),
       },
     ],
     variants: ['aff', 'neg'],
@@ -1467,7 +1506,9 @@ export const TEMPLATES: Template[] = [
         detSet: 'object',
         bareAuto: true,
         withAdj: false,
-        detFilter: HAY_DET_OK,
+        // vida — только «голая» (как в t-hay-noun): «Hay vida en el parque» —
+        // да, «Hay poca vida …» ↔ «мало жизни» — нет
+        detFilter: (d, n) => n?.id !== 'n-vida' && HAY_DET_OK(d),
       },
       { kind: 'np', role: 'o', nouns: HUMAN_PLACE_NOUNS, number: 'sg', detSet: 'subject', bareAuto: true, withAdj: false },
     ],
@@ -2177,7 +2218,10 @@ export const TEMPLATES: Template[] = [
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
       { kind: 'free', role: 'adv', words: PREVERB_ADVERBS_NEG_OK },
-      { kind: 'free', role: 'v', words: PRONOUN_CONJ_VERBS },
+      // «Всегда иду/прихожу/понимаю» без обстоятельства не говорят
+      // (жалоба «¿Ustedes siempre van?»): ir/venir требуют куда,
+      // entender/vivir — стативные/направленные без места не звучат
+      { kind: 'free', role: 'v', words: SIEMPRE_QW_VERBS },
     ],
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
@@ -2351,7 +2395,9 @@ export const TEMPLATES: Template[] = [
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
       { kind: 'free', role: 'v', words: MANNER_VERBS },
-      { kind: 'free', role: 'adv', words: MANNER_ADVERBS },
+      // Наречие зависит от глагола: «понимают вместе», «спит медленно»
+      // не генерируем (жалоба «Ustedes no entienden juntos»)
+      { kind: 'free', role: 'adv', words: (chosen) => mannerAdverbsFor(chosen.v as Word | undefined) },
     ],
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
@@ -2802,8 +2848,11 @@ export const TEMPLATES: Template[] = [
   // pagar исключён: «¿Qué pagas?» без дополнения не звучит
   qwTemplate('t-qw-que', 'qw-que', 'что', TRANSITIVE_VERBS.filter((v) => v.id !== 'v-pagar')),
   qwTemplate('t-qw-donde', 'qw-donde', 'где', PLACE_ADV_VERBS),
-  qwTemplate('t-qw-cuando', 'qw-cuando', 'когда', PRONOUN_CONJ_VERBS),
-  qwTemplate('t-qw-porque', 'qw-por-que', 'почему', PRONOUN_CONJ_VERBS),
+  // «Когда/почему ты понимаешь/живёшь/идёшь?» — бессмыслица без
+  // обстоятельства (жалоба «¿Por qué entiendes?»): ir/venir требуют
+  // куда, entender спрашивают только с «не», vivir — где
+  qwTemplate('t-qw-cuando', 'qw-cuando', 'когда', SIEMPRE_QW_VERBS),
+  qwTemplate('t-qw-porque', 'qw-por-que', 'почему', SIEMPRE_QW_VERBS),
   {
     id: 't-qw-quien',
     lesson: 21,

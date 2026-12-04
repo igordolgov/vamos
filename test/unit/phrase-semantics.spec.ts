@@ -195,3 +195,101 @@ describe('семантика фраз: estar-place и hay', () => {
     expect(t.render(fill, 'aff')).toBe('Hay mucho huevo')
   })
 })
+
+describe('семантика фраз: жалобы «странное сочетание» (шесть фраз)', () => {
+  const BAD = [
+    /хочет мало/, // «Su familia no quiere poco tiempo»
+    /хочу мало/,
+    /мало жизни/, // «Hay poca vida»
+    /Почему (ты )?понимае/, // «¿Por qué entiendes?»
+    /Когда (ты )?понимае/,
+    /(Всегда|всегда) (идёшь|приходишь|понимаешь|живёшь)/, // «¿Ustedes siempre van?»
+    /понимае(т|шь|м|те) вместе/, // «Ustedes no entienden juntos»
+    /спит(е)? (медленно|быстро)/,
+    /понимае(т|шь|м|те) медленно/,
+    /(Почему|Когда) (ты )?(живёшь|идёшь)/,
+  ]
+
+  it('ни в одном шаблоне не генерируются эти сочетания', () => {
+    const bad: string[] = []
+    for (const t of allTemplates()) {
+      if (!templateReady(t, KNOWN)) continue
+      walkFills(t, KNOWN, (fill, kind) => {
+        const ru = t.ru(fill, kind)
+        if (BAD.some((re) => re.test(ru))) bad.push(`${t.id} [${kind}] ${ru} ⇄ ${t.render(fill, kind)}`)
+      }, { maxLeaves: 100_000 })
+    }
+    expect(bad, bad.slice(0, 10).join('\n')).toEqual([])
+  })
+
+  it('querer: «poco» запрещён, «mucho» остался («Quiero mucho café»)', () => {
+    // «¿Tu niña quiere poco tiempo?» — не генерируем; «quiero mucho café» — да
+    const t = allTemplates().find((x) => x.id === 't-noun-v-do')!
+    const bad: string[] = []
+    let muchoOk = false
+    walkFills(t, KNOWN, (fill, kind) => {
+      const v = fill.v as { id: string }
+      const det = fill['o#det'] as { id?: string } | null
+      if (v.id !== 'v-querer' || det?.id !== 'd-poco') return
+      bad.push(`${kind}: ${t.render(fill, kind)}`)
+      return
+    }, { maxLeaves: 100_000 })
+    walkFills(t, KNOWN, (fill, kind) => {
+      const v = fill.v as { id: string }
+      const noun = fill['o#noun'] as { id: string }
+      const det = fill['o#det'] as { id?: string } | null
+      if (v.id === 'v-querer' && det?.id === 'd-mucho' && noun.id === 'n-cafe' && kind === 'aff') {
+        muchoOk = t.render(fill, kind) === 'La/el кафе хочет много кофе' || t.render(fill, kind).includes('mucho café')
+      }
+    }, { maxLeaves: 100_000 })
+    expect(bad, bad.slice(0, 5).join('\n')).toEqual([])
+    expect(muchoOk).toBe(true)
+  })
+
+  it('hay: «Hay vida» остаётся, «Hay poca/una vida» — нет', () => {
+    const t = allTemplates().find((x) => x.id === 't-hay-noun')!
+    const fills: string[] = []
+    walkFills(t, KNOWN, (fill, kind) => {
+      const noun = fill['o#noun'] as { id: string }
+      if (noun.id === 'n-vida') fills.push(`${kind}: ${t.ru(fill, kind)} ⇄ ${t.render(fill, kind)}`)
+    }, { maxLeaves: 30_000 })
+    expect(fills.length).toBeGreaterThan(0)
+    for (const f of fills) {
+      expect(f, f).not.toMatch(/poca vida|una vida|мало жизни/)
+      expect(f, f).toMatch(/hay vida|no hay vida|есть жизнь|нет жизни/i)
+    }
+  })
+
+  it('manner: «juntos» без entender; «bien/mal» со всеми глаголами', () => {
+    const t = allTemplates().find((x) => x.id === 't-pron-v-manner')!
+    const bad: string[] = []
+    let entenderBien = false
+    walkFills(t, KNOWN, (fill, kind) => {
+      const v = fill.v as { id: string }
+      const adv = fill.adv as { id: string }
+      const ru = t.ru(fill, kind)
+      if (v.id === 'v-entender' && adv.id === 'adv-juntos') bad.push(`${kind}: ${ru}`)
+      if (v.id === 'v-entender' && adv.id === 'adv-bien' && kind === 'aff') entenderBien = true
+    }, { maxLeaves: 30_000 })
+    expect(bad, bad.slice(0, 5).join('\n')).toEqual([])
+    expect(entenderBien).toBe(true)
+  })
+
+  it('qw cuando/porque: entender/ir/vivir/venir исключены, trabajas/comes — остались', () => {
+    for (const id of ['t-qw-porque', 't-qw-cuando']) {
+      const t = allTemplates().find((x) => x.id === id)!
+      const verbs = (t.units[0] as { words: Array<{ id: string }> }).words
+      const ids = new Set(verbs.map((v) => v.id))
+      for (const banned of ['v-entender', 'v-ir', 'v-vivir', 'v-venir']) expect(ids.has(banned), id + ': ' + banned).toBe(false)
+      expect(ids.has('v-trabajar')).toBe(true)
+    }
+    // siempre-ось тоже без этих глаголов, «Ya entiendo» — ось adverb2 — цел
+    const adverb = allTemplates().find((x) => x.id === 't-pron-v-adverb')!
+    const ids = new Set(((adverb.units[2] as unknown as { words: Array<{ id: string }> }).words).map((v) => v.id))
+    expect(ids.has('v-ir')).toBe(false)
+    expect(ids.has('v-entender')).toBe(false)
+    const adverb2 = allTemplates().find((x) => x.id === 't-pron-v-adverb2')!
+    const ids2 = new Set(((adverb2.units[2] as unknown as { words: Array<{ id: string }> }).words).map((v) => v.id))
+    expect(ids2.has('v-entender')).toBe(true) // «Ya entiendo» сохранён
+  })
+})

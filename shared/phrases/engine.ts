@@ -222,9 +222,11 @@ export function initEngine(adjectives: Word[], nouns: Word[]): void {
 }
 
 /** Глаголы, с которыми дополнение естественно звучит с «много/мало»:
- *  «como mucho arroz», «quiero poco tiempo», «llevo mucha ropa».
- *  С остальными количество ломает фразу: «hacen poco pollo» — нет */
-const QUANTITY_OBJ_VERBS = new Set(['v-comer', 'v-beber', 'v-querer', 'v-necesitar', 'v-tener', 'v-llevar'])
+ *  «como mucho arroz», «quiero mucho café», «llevo mucha ropa».
+ *  С остальными количество ломает фразу: «hacen poco pollo» — нет.
+ *  querer — только «mucho»: желание «мало» не меряют —
+ *  «quiero poco tiempo» ↔ «хочу мало времени» так не говорят (жалоба) */
+const QUANTITY_OBJ_VERBS = new Set(['v-comer', 'v-beber', 'v-necesitar', 'v-tener', 'v-llevar'])
 
 /** Глаголы, чьё дополнение никогда не бывает «голым»: pagar учится как
  *  «pagar POR + артикль» («paga por el pan»), «paga por pan» не звучит —
@@ -245,6 +247,12 @@ function objDetsForVerb(verb: Word, detSet: 'subject' | 'object' | 'none'): Word
   // сочетаем («no tengo mi tiempo» ↔ «нет моего времени» — угадайка)
   if (verb.id === 'v-tener') {
     return dets.filter((d) => !d.det?.quantity && !d.det?.definite && !d.pronoun?.role)
+  }
+  // querer — «много» можно («quiero mucho café»), «мало» — нет:
+  // «quiero poco tiempo» ↔ «хочу мало времени» — бессмыслица (жалоба
+  // «Su familia no quiere poco tiempo», «¿Tu niña quiere poco tiempo?»)
+  if (verb.id === 'v-querer') {
+    return dets.filter((d) => d.id !== 'd-poco')
   }
   if (QUANTITY_OBJ_VERBS.has(verb.id)) return dets
   return dets.filter((d) => !d.det?.quantity)

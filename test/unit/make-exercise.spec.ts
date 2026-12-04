@@ -7,7 +7,7 @@
 import { describe, it, expect } from 'vitest'
 import { emptyProgress } from '../../shared/types'
 import { ALL_WORDS, getWord } from '../../shared/data/words'
-import { makeExercise, hasPracticeMaterial, type Exercise } from '../../shared/practice'
+import { makeExercise, hasPracticeMaterial, normalizePhraseKey, type Exercise } from '../../shared/practice'
 
 /** Прогресс со словами первых 13 уроков (correct = 2 — «выучено») */
 function richProgress() {
@@ -147,11 +147,15 @@ describe('makeExercise', () => {
 
   it('помеченная «уже выучил» фраза не возвращается генератором, пока есть другие', () => {
     const p = richProgress()
-    // Помечаем все фразы одного шаблона через конкретное предложение
+    // Помечаем все фразы одного шаблона через конкретное предложение.
+    // Ключ — НОРМАЛИЗОВАННЫЙ (как его хранит приложение: phraseStarKey →
+    // normalizePhraseKey убирает знаки: «hola, qué tal» → «hola qué tal»);
+    // раньше тест помечал сырым ключом с запятой — пометка не находилась
+    // и фраза-приветствие возвращалась (флейк ~4% прогонов)
     let seen: string[] = []
     for (let i = 0; i < 40; i++) {
       const ex = makeExercise('build', p)
-      if (ex) seen.push((ex.answerTiles ?? []).join(' ').toLowerCase())
+      if (ex) seen.push(normalizePhraseKey((ex.answerTiles ?? []).join(' ')))
     }
     expect(seen.length).toBeGreaterThan(0)
     const target = seen[0]!
@@ -161,7 +165,7 @@ describe('makeExercise', () => {
     for (let i = 0; i < 30; i++) {
       const ex = makeExercise('build', p)
       if (!ex) continue
-      const s = (ex.answerTiles ?? []).join(' ').toLowerCase()
+      const s = normalizePhraseKey((ex.answerTiles ?? []).join(' '))
       expect(s, `${s} — помеченная фраза вернулась`).not.toBe(target)
     }
   })

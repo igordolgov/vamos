@@ -1237,8 +1237,14 @@ export function makeExercise(
       if (!likedFallback) likedFallback = { fill, templateId: t.id, variant: kind2 }
       continue
     }
-    if (!fallback && starredPhrases[key]) {
-      fallback = { fill, templateId: t.id, variant: kind2 }
+    if (starredPhrases[key]) {
+      // ⭐ «уже выучил»: держим первую как запасную (если другого материала
+      // нет — вернём её), повторные звёздные сэмплы тоже пропускаем.
+      // Раньше проверка `!fallback && starredPhrases[key]` при уже
+      // установленной запасной проваливалась дальше, и повторно
+      // выпавшая помеченная фраза возвращалась как «нейтральная»
+      // (флейк теста + помеченные фразы приходили снова)
+      if (!fallback) fallback = { fill, templateId: t.id, variant: kind2 }
       continue
     }
     // нейтральная фраза — обычный путь (лучше запасной «уже выучил»)
