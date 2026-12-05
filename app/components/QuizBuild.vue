@@ -272,13 +272,16 @@ const built = computed(() => builtWords.value.join(' '))
  *  цвет по роли слова (глагол красный, сущ. синее…); слова без
  *  роли (прилагательные, числительные, вопросительные) — нейтрально
  *  серые (.word-tile--plain), а не терракотовый btn-primary;
- *  после НЕверной проверки — подсветка позиций:
- *  зелёная плитка стоит на своём месте, красная — не на своём */
+ *  после проверки — подсветка позиций: зелёная плитка стоит на своём
+ *  месте, красная — не на своём. Сверка — с ЭТАЛОНОМ, КОТОРЫЙ
+ *  СОВПАЛ (matchedTiles): принятый без местоимения «Busco teléfono»
+ *  не красит плитки красным при «Correcto» (жалоба пользователя) */
 function builtClass(pos: number): string {
   const word = builtWords.value[pos] ?? ''
   const base = `${TILE} word-tile`
   if (!revealed.value) return `${base} ${posClass(word) || 'word-tile--plain'}`
-  const expected = props.answerTiles[pos]?.toLowerCase()
+  const ref = matchedTiles.value ?? props.answerTiles
+  const expected = ref[pos]?.toLowerCase()
   return `${base} ${word.toLowerCase() === expected ? 'btn-success' : 'btn-error'}`
 }
 
@@ -305,6 +308,18 @@ const LEGEND: Array<{ cls: string; key: string }> = [
 const isCorrect = computed(() => {
   const candidates = [props.answerTiles.join(' '), ...(props.altAnswers ?? [])]
   return candidates.some((c) => built.value.toLowerCase() === c.toLowerCase())
+})
+
+/** Эталон, совпавший с собранной фразой: основной или alt-вариант
+ *  (без подлежащего-местоимения: «Eres alto», или короткая форма
+ *  «¿Cuál bolsa?»). Подсветка позиций после проверки сверяется с НИМ —
+ *  фраза, принятая как Correcto, не красит свои плитки красным */
+const matchedTiles = computed<string[] | null>(() => {
+  const candidates = [props.answerTiles, ...(props.altAnswers ?? []).map((a) => a.split(' '))]
+  for (const c of candidates) {
+    if (c.join(' ').toLowerCase() === built.value.toLowerCase()) return c
+  }
+  return null
 })
 
 function check() {

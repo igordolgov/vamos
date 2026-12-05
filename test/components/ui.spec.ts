@@ -436,6 +436,45 @@ describe('QuizBuild — сборка фразы из плиток', () => {
     expect(wrapper.emitted('answered')![0]).toEqual([true])
   })
 
+  it('принятый без местоимения ответ — плитки зелёные, без красной подсветки', async () => {
+    // Жалоба пользователя: программа пишет «¡Correcto!», а плитки красные —
+    // подсветка позиций сверялась с ПОЛНЫМ эталоном («Tú eres alto»),
+    // а не с совпавшим alt-вариантом («eres alto»)
+    const wrapper = mount(QuizBuild, {
+      props: {
+        tiles: ['tú', 'eres', 'alto', 'en'],
+        answerTiles: ['Tú', 'eres', 'alto'],
+        altAnswers: ['eres alto'],
+        hint: 'Ты высокий',
+      },
+    })
+    await tileBtn(wrapper, 'eres').trigger('click')
+    await tileBtn(wrapper, 'alto').trigger('click')
+    await checkBtn(wrapper).trigger('click')
+    expect(wrapper.emitted('answered')![0]).toEqual([true])
+    const builtBtns = wrapper.findAll('[aria-label="Собранная фраза"] button')
+    expect(builtBtns.length).toBe(2)
+    expect(builtBtns.every((b) => b.classes().includes('btn-success'))).toBe(true)
+    expect(builtBtns.some((b) => b.classes().includes('btn-error'))).toBe(false)
+    // Неверный ответ по-прежнему красит промахи: «alto eres» — «alto»
+    // не на своём месте (красная), «eres» совпал по позиции (зелёная)
+    const wrong = mount(QuizBuild, {
+      props: {
+        tiles: ['tú', 'eres', 'alto', 'en'],
+        answerTiles: ['Tú', 'eres', 'alto'],
+        altAnswers: ['eres alto'],
+        hint: 'Ты высокий',
+      },
+    })
+    await tileBtn(wrong, 'alto').trigger('click')
+    await tileBtn(wrong, 'eres').trigger('click')
+    await checkBtn(wrong).trigger('click')
+    expect(wrong.emitted('answered')![0]).toEqual([false])
+    const wrongBtns = wrong.findAll('[aria-label="Собранная фраза"] button')
+    expect(wrongBtns.some((b) => b.classes().includes('btn-error'))).toBe(true)
+    expect(wrongBtns.some((b) => b.classes().includes('btn-success'))).toBe(true)
+  })
+
   it('после проверки кнопка становится «Дальше» и emits next', async () => {
     const wrapper = mount(QuizBuild, {
       props: { tiles: TILES, answerTiles: ANSWER, hint: 'x' },
