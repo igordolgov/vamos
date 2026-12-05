@@ -7,7 +7,7 @@
 import { describe, it, expect } from 'vitest'
 import { emptyProgress } from '../../shared/types'
 import { ALL_WORDS, getWord } from '../../shared/data/words'
-import { makeExercise, hasPracticeMaterial, normalizePhraseKey, type Exercise } from '../../shared/practice'
+import { makeExercise, hasPracticeMaterial, normalizePhraseKey, lessonPool, type Exercise } from '../../shared/practice'
 
 /** Прогресс со словами первых 13 уроков (correct = 2 — «выучено») */
 function richProgress() {
@@ -93,16 +93,20 @@ describe('makeExercise', () => {
     }
   })
 
-  it('практика по уроку: без изученных слов сборки нет', () => {
-    // Во фразах — только изученные слова. В первых уроках местоимения и
-    // артикли шаблоны не заполняют — сборка недоступна (practice.vue
-    // откатывается на тест-выбор по словам урока).
+  it('практика по уроку: даже без выученных слов сборка берёт слова урока', () => {
+    // Слова урока 1 (приветствия/вежливость — конструкции) участвуют в
+    // сборке, даже если пользователь ещё не отвечал на них: новичок,
+    // открывший урок, сразу закрепляет его материал. Сборка доступна и
+    // без выученных слов — practice.vue уже не откатывает на тест-выбор
+    const lesson1 = new Set(lessonPool(1).map((w) => w.id))
     let ex: Exercise | null = makeExercise('build', emptyProgress(), Math.random, { lesson: 1 })
     for (let i = 0; i < 20 && !ex; i++) {
       ex = makeExercise('build', emptyProgress(), Math.random, { lesson: 1 })
     }
-    expect(ex).toBeNull()
-    // то же для урока 2 (артикли одни не собирают фраз)
+    expect(ex).not.toBeNull()
+    for (const id of ex!.wordIds) expect(lesson1.has(id), id).toBe(true)
+    // урок 2 (артикли одни не собирают фраз) — сборки нет: practice.vue
+    // откатывается на тест-выбор по словам урока
     let ex2: Exercise | null = makeExercise('build', emptyProgress(), Math.random, { lesson: 2 })
     for (let i = 0; i < 20 && !ex2; i++) {
       ex2 = makeExercise('build', emptyProgress(), Math.random, { lesson: 2 })
@@ -123,6 +127,60 @@ describe('makeExercise', () => {
       // каждое слово фразы — изученное, а не «материал до уровня»
       for (const id of ex!.wordIds) expect(known.has(id), id).toBe(true)
     }
+  })
+
+  it('практика по уроку 21: слова урока попадают во фразы, даже если ещё не выучены', () => {
+    // Жалоба: «в Практике по уроку только Тест-выбор использует слова и
+    // тему из урока». Раньше заливка шаблонов сэмплировалась только из
+    // выученных слов (knownSet), и урок 21 «Еда и напитки I» собирал
+    // фразы без единого слова урока («¿Qué haces?», «¿Cuál es la cama?»).
+    // Теперь слова урока участвуют в заливке: «урочная» доля сборок
+    // (LESSON_BUILD_SHARE ~75%) — фразы СО СЛОВАМИ урока, остальные —
+    // обзор изученного. Слова будущих уроков по-прежнему не просачиваются
+    const p = emptyProgress()
+    // Выучены уроки 1–20; слова урока 21 (Еда и напитки I) — НОВЫЕ
+    for (const w of ALL_WORDS.filter((w) => w.lesson <= 20)) {
+      p.words[w.id] = { correct: 2, wrong: 0 }
+    }
+    const lesson21 = new Set(lessonPool(21).map((w) => w.id))
+    let withLessonWord = 0
+    for (let i = 0; i < 60; i++) {
+      const ex = makeExercise('build', p, Math.random, { lesson: 21 })
+      expect(ex).not.toBeNull()
+      // каждое слово фразы — изученное ИЛИ слово урока 21; ничего из уроков дальше 21
+      for (const id of ex!.wordIds) {
+        expect(!!p.words[id] || lesson21.has(id), id).toBe(true)
+        expect(getWord(id).lesson).toBeLessThanOrEqual(21)
+      }
+      if (ex!.wordIds.some((id) => lesson21.has(id))) withLessonWord++
+    }
+    // «урочность» в коридоре LESSON_BUILD_SHARE: не меньше половины сборок —
+    // со словами урока (раньше было 0 из 60)
+    expect(withLessonWord).toBeGreaterThanOrEqual(30)
+  })
+
+  it('практика по уроку 21: аудио-фразы тоже используют слова урока', () => {
+    // Аудио-фразы собираются той же pickLessonFill — слова урока и там
+    const p = emptyProgress()
+    for (const w of ALL_WORDS.filter((w) => w.lesson <= 20)) {
+      p.words[w.id] = { correct: 2, wrong: 0 }
+    }
+    const lesson21 = new Set(lessonPool(21).map((w) => w.id))
+    let phraseWithLesson = 0
+    let phraseTotal = 0
+    for (let i = 0; i < 80; i++) {
+      const ex = makeExercise('audio', p, Math.random, { lesson: 21 })
+      expect(ex).not.toBeNull()
+      for (const id of ex!.wordIds) expect(getWord(id).lesson).toBeLessThanOrEqual(21)
+      // фраза (не слово): в speak есть пробел
+      if (ex!.speak && ex!.speak.includes(' ')) {
+        phraseTotal++
+        if (ex!.wordIds.some((id) => lesson21.has(id))) phraseWithLesson++
+      }
+    }
+    // среди аудио-фраз есть «урочные» со словами урока (раньше — ни одной)
+    expect(phraseTotal).toBeGreaterThan(0)
+    expect(phraseWithLesson).toBeGreaterThan(0)
   })
 
   it('вопросительные слова не появляются раньше, чем изучены', () => {

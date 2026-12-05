@@ -891,19 +891,31 @@ export interface MakeExerciseOpts {
 
 /**
  * Выбор заливки в ПРАКТИКЕ ПО УРОКУ: ~LESSON_BUILD_SHARE упражнений —
- * «урочные» (фраза содержит слово урока или шаблон принадлежит уроку —
- * грамматическая тема), остальные — обзор пройденного материала.
+ * «урочные», остальные — обзор пройденного материала.
  *
  * Раньше шаблон выбирался равномерно из всех доступных, и тема урока
  * выпадала в ~17% сборок («практика включает остальные фразы, но не
  * урока»). Кроме того, приоритет 👍 «нравится» перебивал «урочность»:
  * залюбленная фраза старого материала показывалась вместо урочной.
  *
- * Теперь кандидаты собираются в две группы (урок / обзор), внутри
- * группы приоритет: 👍 «нравится» → нейтральная → ⭐ «уже выучил»,
- * 👎 «не нравится» не показывается вовсе. Какая группа пойдёт в
- * упражнение — решает жребий LESSON_BUILD_SHARE: при наличии обеих
- * групп доля «урочных» держится в коридоре 70–80%.
+ * Теперь кандидаты собираются в три группы (внутри группы приоритет:
+ * 👍 «нравится» → нейтральная → ⭐ «уже выучил», 👎 «не нравится» не
+ * показывается вовсе):
+ * — «фраза со словом урока» — СЛОВО УРОКА в заливке (тема урока
+ *   словами: «No hay pan», «Yo quiero el queso»). Верхний приоритет:
+ *   практика по уроку закрепляет именно его слова;
+ * — «шаблон урока» — грамматическая тема урока (t.lesson), но в
+ *   заливке слов урока нет (например, вопросительные шаблоны
+ *   «¿Qué escribes?». Запас, когда слова урока в заливки не ложатся);
+ * — «обзор» — остальной пройденный материал.
+ *
+ * Какая группа пойдёт в упражнение — решает жребий LESSON_BUILD_SHARE:
+ * при наличии обеих групп доля «урочных» держится в коридоре 70–80%,
+ * а внутри «урочных» почти всегда побеждает фраза СО СЛОВОМ урока.
+ *
+ * Заливка сэмплируется из allowed (изученные слова + слова урока,
+ * даже ещё не выученные — их и закрепляем; раньше были только
+ * выученные, и «Сборка фразы» показывала один старый материал).
  */
 function pickLessonFill(
   templates: Template[],
@@ -913,38 +925,44 @@ function pickLessonFill(
   hiddenPhrases: Record<string, number>,
   likedPhrases: Record<string, number>,
   starredPhrases: Record<string, number>,
-  known: Set<string>,
+  allowed: Set<string>,
   rand: () => number,
 ): FillPick | null {
-  const onTopic = (t: Template, fill: Fill): boolean =>
-    t.lesson === lesson ||
+  const usesLessonWord = (fill: Fill): boolean =>
     Object.values(fill).some(
       (v) => !!v && typeof v === 'object' && lessonIds.has((v as Word).id),
     )
   // Ранг кандидата в группе: 👍 — 0, нейтральная — 1, ⭐ «уже выучил» — 2
   const rank = (key: string): number => (likedPhrases[key] ? 0 : starredPhrases[key] ? 2 : 1)
-  // ФАЗА 1 — «урочные» шаблоны: ищем «урочную» заливку (перестаём,
-  // когда в группе урок уже есть кандидат лучше нейтральной, а в обзоре
-  // есть любой). ФАЗА 2 — добор недостающих групп на любых шаблонах.
-  // Посвящённые попытки надёжнее собирают «урочный» кандидат: тема
-  // урока не выпадает только из-за неудачного сэмплирования
+  // ФАЗА 1 — «урочные» шаблоны: ищем заливку СО СЛОВОМ УРОКА (перестаём,
+  // когда найден кандидат лучше нейтральной). ФАЗА 2 — добор недостающих
+  // групп на любых шаблонах. Посвящённые попытки надёжнее собирают
+  // «урочный» кандидат: тема урока не выпадает только из-за неудачного
+  // сэмплирования
   const TOPIC_ATTEMPTS = 14
   const EXTRA_ATTEMPTS = 8
-  let topic: FillPick | null = null
-  let topicRank = 3
+  let fillWord: FillPick | null = null
+  let fillWordRank = 3
+  let lessonTpl: FillPick | null = null
+  let lessonTplRank = 3
   let review: FillPick | null = null
   let reviewRank = 3
   const tryFill = (t: Template): void => {
-    const fill = sampleFill(t, known, rand)
+    const fill = sampleFill(t, allowed, rand)
     if (!fill) return
     const variant = t.variants[Math.floor(rand() * t.variants.length)]
     const key = normalizePhraseKey(t.render(fill, variant))
     if (hiddenPhrases[key]) return // 👎 — даже в запас не берём
     const r = rank(key)
-    if (onTopic(t, fill)) {
-      if (r < topicRank) {
-        topicRank = r
-        topic = { fill, templateId: t.id, variant }
+    if (usesLessonWord(fill)) {
+      if (r < fillWordRank) {
+        fillWordRank = r
+        fillWord = { fill, templateId: t.id, variant }
+      }
+    } else if (t.lesson === lesson) {
+      if (r < lessonTplRank) {
+        lessonTplRank = r
+        lessonTpl = { fill, templateId: t.id, variant }
       }
     } else if (r < reviewRank) {
       reviewRank = r
@@ -952,22 +970,24 @@ function pickLessonFill(
     }
   }
   const src1 = lessonTemplates.length ? lessonTemplates : templates
-  for (let i = 0; i < TOPIC_ATTEMPTS && topicRank > 1; i++) {
+  for (let i = 0; i < TOPIC_ATTEMPTS && fillWordRank > 1; i++) {
     const t = src1[Math.floor(rand() * src1.length)]!
     // Если шаблон вообще может собрать «урочную» фразу — ищем внутри
     // него до трёх заливок: у шаблонов с редкими словами урока
     // «урочная» заливка выпадает лишь в ~15% сэмплов, и без добора
     // внутри шаблона тема урока терялась из-за неудачного сэмплинга
-    for (let k = 0; k < 3 && topicRank > 1; k++) {
+    for (let k = 0; k < 3 && fillWordRank > 1; k++) {
       tryFill(t)
     }
   }
   const src2 = templates
-  for (let i = 0; i < EXTRA_ATTEMPTS && (!topic || !review); i++) {
+  for (let i = 0; i < EXTRA_ATTEMPTS && (!fillWord || !review); i++) {
     tryFill(src2[Math.floor(rand() * src2.length)]!)
   }
-  // Жребий: ~LESSON_BUILD_SHARE упражнений — урок, остальные — обзор;
-  // когда одна из групп не собралась — берём что есть
+  // Жребий: ~LESSON_BUILD_SHARE упражнений — урок (приоритет фразе со
+  // словом урока; шаблон урока без слов урока — запас), остальные —
+  // обзор; когда одна из групп не собралась — берём что есть
+  const topic = fillWord ?? lessonTpl
   return rand() < LESSON_BUILD_SHARE ? (topic ?? review) : (review ?? topic)
 }
 
@@ -1008,16 +1028,20 @@ function makePhraseAudio(
   const likedPhrases = progress.likedPhrases ?? {}
   const starredPhrases = progress.starredPhrases ?? {}
   if (opts.lesson && opts.lesson > 0) {
-    if (known.size === 0) return null
-    const templates = allTemplates().filter((t) => countTemplate(t, known) > 0)
-    if (templates.length === 0) return null
+    // Слова урока участвуют в заливке, даже если ещё не набрали порог
+    // «выучено»: практика по уроку закрепляет именно их (жалоба:
+    // аудио-фразы собирали только старый материал, без слов урока).
+    // Слова ДРУГИХ непройденных уроков по-прежнему не просачиваются
     const lessonIds = new Set(lessonPool(opts.lesson).map((w) => w.id))
+    const allowed = new Set([...known, ...lessonIds])
+    const templates = allTemplates().filter((t) => countTemplate(t, allowed) > 0)
+    if (templates.length === 0) return null
     const lessonTemplates = lessonFocusedTemplates(templates, opts.lesson, lessonIds)
     const pick = pickLessonFill(
       templates, lessonTemplates, lessonIds, opts.lesson,
-      hiddenPhrases, likedPhrases, starredPhrases, known, rand,
+      hiddenPhrases, likedPhrases, starredPhrases, allowed, rand,
     )
-    return pick ? phraseAudioExercise(pick.fill, pick.templateId, pick.variant, known, rand) : null
+    return pick ? phraseAudioExercise(pick.fill, pick.templateId, pick.variant, allowed, rand) : null
   }
   // Общая практика: встречавшийся материал — слова с попытками (уроки,
   // предыдущие сессии) + изученное (knownSet, «Уже знал»)
@@ -1106,30 +1130,38 @@ export function makeExercise(
   // Приоритет: 👍 «нравится» (личная коллекция — показывать чаще) →
   // нейтральная → «уже выучил» (запас). 👎 «не нравится» — НЕ показываем
   // вовсе: заполнение с такой фразой пропускаем без запасной.
-  // ПРАКТИКА ПО УРОКУ — во фразах только изученные слова (knownSet).
-  // Иначе в закрепление урока 1 попадают неизученные слова из других
-  // уроков. Если изученных слов мало (первые уроки) — сборки нет
-  // совсем: practice.vue откатывается на тест-выбор по словам.
-  // Долю «урочных» сборок ведёт pickLessonFill (LESSON_BUILD_SHARE).
+  // ПРАКТИКА ПО УРОКУ — во фразах изученные слова + слова самого урока
+  // (их и закрепляем; неизученные слова ДРУГИХ уроков не просачиваются).
+  // Если даже с словами урока фразы не собираются (первые два урока —
+  // местоимения и артикли) — сборки нет: practice.vue откатывается на
+  // тест-выбор по словам.
   const hiddenPhrases = progress.hiddenPhrases ?? {}
   const likedPhrases = progress.likedPhrases ?? {}
   const starredPhrases = progress.starredPhrases ?? {}
   if (opts.lesson && opts.lesson > 0) {
-    if (known.size === 0) return null
-    const templates = allTemplates().filter((t) => countTemplate(t, known) > 0)
+    // Слова урока участвуют в сборке, даже если ещё не набрали порог
+    // «выучено»: практика по уроку закрепляет именно их. Жалоба:
+    // «в Практике по уроку только Тест-выбор использует слова и тему
+    // из урока» — заливка сэмплировалась только из выученных слов, и
+    // урок 21 «Еда и напитки I» собирал фразы без единого слова урока.
+    // Остальные слова — только изученные: слова будущих уроков
+    // по-прежнему не просачиваются (гарантия «закрепление, не вперед»).
+    // Долю «урочных» сборок ведёт pickLessonFill (LESSON_BUILD_SHARE)
+    const lessonIds = new Set(lessonPool(opts.lesson).map((w) => w.id))
+    const allowed = new Set([...known, ...lessonIds])
+    const templates = allTemplates().filter((t) => countTemplate(t, allowed) > 0)
     if (templates.length === 0) return null
     const knownMaxLesson = ALL_WORDS.filter((w) => known.has(w.id)).reduce(
       (m, w) => Math.max(m, w.lesson), 0,
     )
-    const lessonIds = new Set(lessonPool(opts.lesson).map((w) => w.id))
     const lessonTemplates = lessonFocusedTemplates(templates, opts.lesson, lessonIds)
     const picked = pickLessonFill(
       templates, lessonTemplates, lessonIds, opts.lesson,
       progress.hiddenPhrases ?? {}, progress.likedPhrases ?? {}, progress.starredPhrases ?? {},
-      known, rand,
+      allowed, rand,
     )
     return picked
-      ? buildExercise(picked.fill, picked.templateId, picked.variant, rand, Math.max(knownMaxLesson, opts.lesson), known, opts.staged === true)
+      ? buildExercise(picked.fill, picked.templateId, picked.variant, rand, Math.max(knownMaxLesson, opts.lesson), allowed, opts.staged === true)
       : null
   }
   let fallback: FillPick | null = null
