@@ -226,6 +226,13 @@ export interface Word {
   /** Форма множественного числа (mesa → mesas, mes → meses) */
   nounPlural?: string
   nounClass?: NounClass
+  /**
+   * Одушевлённость для русской винительной формы («вижу краба»).
+   * По умолчанию выводится из nounClass (person/family/animal);
+   * флаг нужен морепродуктам класса food («принесли краба» —
+   * по-русски одушевлённое, хотя в данных это еда) и исключениям.
+   */
+  animate?: boolean
   /** Род артикля, если отличается от рода слова (el agua — ж.р., но «el») */
   articleGender?: Gender
   /** Род русского перевода (проблема — ж.р., aunque problema — м.р.) */

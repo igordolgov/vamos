@@ -203,6 +203,9 @@ export const VERBS: Word[] = [
   v('v-ver', 'ver', ['видеть'], 5, {
     forms: forms(['veo', 'ves', 've', 'vemos', 'veéis', 'ven']),
     past: forms(['vi', 'viste', 'vio', 'vimos', 'visteis', 'vieron']),
+    // imperfecto ver — неправильный: veía (не «vía» — это «дорога»),
+    // veías/veía/veíamos/veíais/veían (аудит фраз)
+    imp: forms(['veía', 'veías', 'veía', 'veíamos', 'veíais', 'veían']),
     ruPast: ruPast('посмотрел', 'посмотрела', 'посмотрели'),
     ruFut: ['посмотрю', 'посмотришь', 'посмотрит', 'посмотрим', 'посмотрите', 'посмотрят'],
     transitive: true,

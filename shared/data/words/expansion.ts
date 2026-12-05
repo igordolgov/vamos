@@ -35,7 +35,11 @@ const RU_GENDER: Record<string, 'm' | 'f' | 'n'> = {
   'n-oficina': 'm',   // офис — м.р.
   'n-fabrica': 'm',   // завод — м.р.
   'n-correo': 'f',    // почта — ж.р.
-  'n-clase': 'm',     // урок — м.р. (clase — ж.р.)
+  'n-clase': 'm',     // класс — м.р. (clase — ж.р.)
+  // животные на «-ь» — м.р. (эвристика «-ь → ж.р.» ошибалась)
+  'n-oso': 'm',       // медведь — м.р.
+  'n-conductor': 'm', // водитель — м.р.
+  'n-cinturon': 'm',  // ремень — м.р.
   // тело II
   'n-boca': 'm',    // рот — м.р.
   'n-nariz': 'm',   // нос — м.р.
@@ -82,11 +86,11 @@ const RU_PLURAL_ONLY = new Set(['n-lentes', 'n-vacaciones', 'n-pelo', 'n-gente',
 const RU_CASES: Record<string, Partial<Record<RuCaseKey, string>>> = {
   // --- Природа (урок 53): места назначения ---
   'n-mar': { a: 'к морю', en: 'в море', de: 'из моря', sobre: 'о море' },
-  'n-montana': { a: 'в горы', en: 'в горах', de: 'из гор', sobre: 'о горах' },
+  'n-montana': { a: 'на гору', en: 'на горе', de: 'с горы', sobre: 'о горе' },
   'n-rio': { a: 'к реке', en: 'на реке', de: 'с реки', sobre: 'о реке' },
   'n-lago': { a: 'к озеру', en: 'на озере', de: 'с озера', sobre: 'о озере' },
   'n-bosque': { a: 'в лес', en: 'в лесу', de: 'из леса', sobre: 'о лесу' },
-  'n-campo': { a: 'за город', en: 'за городом', de: 'из-за города', sobre: 'о поле' },
+  'n-campo': { a: 'в деревню', en: 'в деревне', de: 'из деревни', sobre: 'о деревне' },
   'n-isla': { a: 'на остров', en: 'на острове', de: 'с острова', sobre: 'об острове' },
   // --- Дом и кухня (55): комнаты и места дома ---
   'n-sala': { a: 'в зал', en: 'в зале', de: 'из зала', sobre: 'о зале' },
@@ -104,7 +108,7 @@ const RU_CASES: Record<string, Partial<Record<RuCaseKey, string>>> = {
   'n-cine': { a: 'в кино', en: 'в кино', de: 'из кино', sobre: 'о кино' },
   'n-teatro': { a: 'в театр', en: 'в театре', de: 'из театра', sobre: 'о театре' },
   'n-universidad': { a: 'в университет', en: 'в университете', de: 'из университета', sobre: 'об университете' },
-  'n-clase': { a: 'на урок', en: 'на уроке', de: 'с урока', sobre: 'об уроке' },
+  'n-clase': { a: 'в класс', en: 'в классе', de: 'из класса', sobre: 'о классе' },
   // --- Страны (67): «Voy a México» → «еду в Мексику» ---
   'n-mexico': { a: 'в Мексику', en: 'в Мексике', de: 'из Мексики', sobre: 'о Мексике' },
   'n-espana': { a: 'в Испанию', en: 'в Испании', de: 'из Испании', sobre: 'об Испании' },
@@ -402,11 +406,11 @@ const NOUNS_SPORT: Word[] = withRuMeta([
   n('n-equipo', 'equipo', 'm', 'equipos', ['команда'], 61, 'thing'),
   n('n-concierto', 'concierto', 'm', 'conciertos', ['концерт'], 61, 'thing'),
   n('n-fiesta', 'fiesta', 'f', 'fiestas', ['вечеринка', 'праздник'], 61, 'thing'),
-  n('n-baile', 'baile', 'm', 'bailes', ['танец'], 61, 'thing'),
+  n('n-baile', 'baile', 'm', 'bailes', ['танец'], 61, 'abstract'),
   n('n-guitarra', 'guitarra', 'f', 'guitarras', ['гитара'], 61, 'thing'),
   n('n-piano', 'piano', 'm', 'pianos', ['пианино'], 61, 'thing'),
   n('n-paseo', 'paseo', 'm', 'paseos', ['прогулка'], 61, 'thing'),
-  n('n-vacaciones', 'vacaciones', 'f', 'vacaciones', ['каникулы', 'отпуск'], 61, 'thing', { ruHint: 'las vacaciones — каникулы (только мн.ч.)' }),
+  n('n-vacaciones', 'vacaciones', 'f', 'vacaciones', ['каникулы', 'отпуск'], 61, 'abstract', { ruHint: 'las vacaciones — каникулы (только мн.ч.)' }),
   n('n-juguete', 'juguete', 'm', 'juguetes', ['игрушка'], 61, 'thing'),
   n('n-radio', 'radio', 'f', 'radios', ['радио'], 61, 'thing'),
   n('n-television', 'televisión', 'f', 'televisions', ['телевизор'], 61, 'thing', { esAlt: ['televisor'] }),
@@ -419,7 +423,7 @@ const NOUNS_SPORT: Word[] = withRuMeta([
 const NOUNS_SCHOOL: Word[] = withRuMeta([
   n('n-cuaderno', 'cuaderno', 'm', 'cuadernos', ['тетрадь'], 65, 'thing'),
   n('n-mochila', 'mochila', 'f', 'mochilas', ['рюкзак'], 65, 'thing'),
-  n('n-clase', 'clase', 'f', 'clases', ['урок', 'класс'], 65, 'place', { ruHint: 'la clase — и урок, и класс' }),
+  n('n-clase', 'clase', 'f', 'clases', ['класс'], 65, 'place', { ruHint: 'la clase — и класс (комната), и урок' }),
   n('n-leccion', 'lección', 'f', 'lecciones', ['урок (раздел)'], 65, 'thing'),
   n('n-examen', 'examen', 'm', 'exámenes', ['экзамен'], 65, 'thing'),
   n('n-universidad', 'universidad', 'f', 'universidades', ['университет'], 65, 'place'),
@@ -530,14 +534,16 @@ const NOUNS_VIANDAS: Word[] = withRuMeta([
 // кубинских ресторанов; pez (урок 52) — живая рыба
 // ============================================================
 const NOUNS_SEAFOOD: Word[] = withRuMeta([
-  n('n-langosta', 'langosta', 'f', 'langostas', ['лангуст'], 71, 'food', { ruHint: 'langosta — лобстер/лангуст, главное блюдо кубинских ресторанов' }),
-  n('n-camaron', 'camarón', 'm', 'camarones', ['креветка'], 71, 'food'),
-  n('n-cangrejo', 'cangrejo', 'm', 'cangrejos', ['краб'], 71, 'food', { ruHint: 'Крабы бегают по манграм всего карибского побережья' }),
-  n('n-pulpo', 'pulpo', 'm', 'pulpos', ['осьминог'], 71, 'food'),
-  n('n-calamar', 'calamar', 'm', 'calamares', ['кальмар'], 71, 'food'),
-  n('n-caracol', 'caracol', 'm', 'caracoles', ['улитка'], 71, 'food'),
-  n('n-atun', 'atún', 'm', 'atunes', ['тунец'], 71, 'food', { ruHint: 'В бодегах продают консервированный atún' }),
-  n('n-sardina', 'sardina', 'f', 'sardinas', ['сардина'], 71, 'food'),
+  // морепродукты — класс food, но по-русски одушевлённые:
+  // «принесли краба/тунца», не «принесли краб» (аудит фраз)
+  n('n-langosta', 'langosta', 'f', 'langostas', ['лангуст'], 71, 'food', { animate: true, ruHint: 'langosta — лобстер/лангуст, главное блюдо кубинских ресторанов' }),
+  n('n-camaron', 'camarón', 'm', 'camarones', ['креветка'], 71, 'food', { animate: true }),
+  n('n-cangrejo', 'cangrejo', 'm', 'cangrejos', ['краб'], 71, 'food', { animate: true, ruHint: 'Крабы бегают по манграм всего карибского побережья' }),
+  n('n-pulpo', 'pulpo', 'm', 'pulpos', ['осьминог'], 71, 'food', { animate: true }),
+  n('n-calamar', 'calamar', 'm', 'calamares', ['кальмар'], 71, 'food', { animate: true }),
+  n('n-caracol', 'caracol', 'm', 'caracoles', ['улитка'], 71, 'food', { animate: true }),
+  n('n-atun', 'atún', 'm', 'atunes', ['тунец'], 71, 'food', { animate: true, ruHint: 'В бодегах продают консервированный atún' }),
+  n('n-sardina', 'sardina', 'f', 'sardinas', ['сардина'], 71, 'food', { animate: true }),
 ])
 
 // ============================================================

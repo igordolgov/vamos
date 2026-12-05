@@ -27,6 +27,7 @@ const RU_GENDER: Record<string, 'm' | 'f' | 'n'> = {
   // месяцы на -рь/-т: все м.р. (нарушают «ь → ж.р.»)
   'n-enero': 'm', 'n-febrero': 'm', 'n-abril': 'm', 'n-septiembre': 'm',
   'n-octubre': 'm', 'n-noviembre': 'm', 'n-diciembre': 'm',
+  'n-junio': 'm', 'n-julio': 'm', // июнь/июль — м.р. (эвристика ошибалась)
   'n-cumpleanos': 'm',   // «день рождения» — м.р. (нарушает «я → ж.р.»)
   'n-peso': 'm',         // песо — несклоняемое м.р.
   'n-lluvia': 'm',       // «дождь» — м.р. (нарушает «ь → ж.р.»)

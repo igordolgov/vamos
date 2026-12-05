@@ -219,7 +219,8 @@ export function ruArticleHint(
   if (!isDef && !det.det.indefinite) return ''
   const key = noun.ruPluralOnly || number === 'pl' ? 'pl' : (noun.ruGender ?? 'm')
   // одушевлённое м.р./мн.ч.: винительный = родительный
-  const animate = noun.nounClass === 'person' || noun.nounClass === 'family'
+  // (животные — тоже одушевлённые: «вижу (какого-то) лева», не «(какой-то) лев»)
+  const animate = noun.animate ?? (noun.nounClass === 'person' || noun.nounClass === 'family' || noun.nounClass === 'animal')
   const effCase: HintCase =
     caseForm === 'acc' && animate && (key === 'm' || key === 'pl') ? 'gen' : caseForm
   const table = isDef ? HINT_DEF : HINT_INDEF
@@ -292,7 +293,8 @@ export function ruDetCaseForm(
   if (key === 'acc') {
     const ru = det.ruDet
     if (!ru) return ''
-    const animate = noun.nounClass === 'person' || noun.nounClass === 'family'
+    // животные тоже одушевлённые: «вижу МОЕГО пса» (аудит фраз)
+    const animate = noun.animate ?? (noun.nounClass === 'person' || noun.nounClass === 'family' || noun.nounClass === 'animal')
     if (number === 'pl') return animate ? cases?.gen?.pl ?? ru.pl : ru.pl
     if (gender === 'f') return ru.accF
     if (animate) return cases?.gen?.m ?? ru.m
@@ -311,7 +313,16 @@ const RU_PREP_RE = /^(в|во|на|с|со|без|для|о|об|обо|из|д�
 /** Вставить форму определителя внутрь падежной формы с предлогом */
 function ruInsertDet(loc: string, form: string): string {
   const m = loc.match(RU_PREP_RE)
-  if (m) return `${m[1]} ${form} ${loc.slice(m[0].length)}`
+  if (m) {
+    let prep = m[1]
+    // алломорфы предлога при вставке определителя (аудит фраз):
+    // «о этом музее» нет — «об этом музее»; «с своей реки» нет —
+    // «со своей реки» (своей/самой — стечение с-с неестественно)
+    const head = form.toLowerCase()
+    if (prep === 'о' && /^[аеёиоуыэюя]/.test(head)) prep = 'об'
+    if (prep === 'с' && /^(сво|сам)/.test(head)) prep = 'со'
+    return `${prep} ${form} ${loc.slice(m[0].length)}`
+  }
   return `${form} ${loc}`
 }
 

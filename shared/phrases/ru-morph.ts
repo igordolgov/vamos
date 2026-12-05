@@ -71,6 +71,7 @@ const PLURAL_EXCEPTIONS: Record<string, string> = {
   деньги: 'деньги',
   часы: 'часы',
   кофе: 'кофе',
+  радио: 'радио', // несклоняемое: «наши радиа» нет (аудит фраз)
   соль: 'соли',
   ночь: 'ночи',
   жизнь: 'жизни',
@@ -491,8 +492,10 @@ export function ruAccusative(noun: Word): string {
   const baseWord = base(noun)
   if (ACC_EXCEPTIONS[baseWord]) return ACC_EXCEPTIONS[baseWord]
   const g = noun.ruGender ?? 'm'
-  // одушевлённые м.р. (и составные): вин. = род. («жду таксиста»)
-  const animate = noun.nounClass === 'person' || noun.nounClass === 'family' || noun.nounClass === 'animal'
+  // одушевлённые м.р. (и составные): вин. = род. («жду таксиста»);
+  // животные тоже одушевлённые — включая морепродукты класса food
+  // («принесли краба», не «принесли краб») (аудит фраз)
+  const animate = noun.animate ?? (noun.nounClass === 'person' || noun.nounClass === 'family' || noun.nounClass === 'animal')
   const cp = compoundParts(baseWord)
   if (g === 'f') {
     // составное ж.р.: определение тоже в вин. («двоюродную сестру»)
@@ -540,7 +543,10 @@ export function ruDative(noun: Word): string {
  *  «нет хорошЕЙ одежды», «нет большОГО стола».
  *  Регулярные окончания: -ый/-ой → -ого/-ой, -ий → -его/-ей. */
 export function ruAdjGenitive(adj: Word, noun: Word): string {
-  const masc = adj.ruByClass?.[noun.nounClass ?? 'thing'] ?? (adj.ru[0] ?? adj.adj?.m ?? '')
+  const raw = adj.ruByClass?.[noun.nounClass ?? 'thing'] ?? (adj.ru[0] ?? adj.adj?.m ?? '')
+  // пояснение в скобках («красивый (о человеке)») — не часть словоформы:
+  // склоняем чистую основу («красивого»), пояснение теряется
+  const masc = raw.replace(/\s*\(.*\)\s*/, '')
   if (masc.endsWith('ий')) return masc.slice(0, -2) + ((noun.ruGender ?? 'm') === 'f' ? 'ей' : 'его')
   if (masc.endsWith('ый') || masc.endsWith('ой')) return masc.slice(0, -2) + ((noun.ruGender ?? 'm') === 'f' ? 'ой' : 'ого')
   return masc // нестандартная форма — без склонения
@@ -552,8 +558,10 @@ export function ruAdjGenitive(adj: Word, noun: Word): string {
 const DET_GENITIVE: Record<string, { m: string; f: string }> = {
   мой: { m: 'моего', f: 'моей' },
   твой: { m: 'твоего', f: 'твоей' },
+  свой: { m: 'своего', f: 'своей' },
   его: { m: 'его', f: 'его' },
   наш: { m: 'нашего', f: 'нашей' },
+  ваш: { m: 'вашего', f: 'вашей' },
   этот: { m: 'этого', f: 'этой' },
   тот: { m: 'того', f: 'той' },
 }

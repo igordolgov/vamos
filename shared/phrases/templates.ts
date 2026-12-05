@@ -15,7 +15,7 @@ import { ruAdjForNoun, ruAdjForm, ruArticleHint, ruDetCaseForm, ruDetForm, ruGus
 import { ruAccusative, ruAdjGenitive, ruDetGenitive, ruDative, ruGenitive, ruGenitivePlural, ruNominative, ruPlural, ruQuantityGen } from './ru-morph'
 import { initEngine, npEs, npEsBare, npNumber, npRu, ruPossSwap, esPossSwap, verbPrepRuKey, adjCompatible } from './engine'
 import type { PossCtx } from './engine'
-import { LLEVAR_CARRY_NOUNS, NEG_BEFORE_ADVERB_RU, TENER_NOUN_IDS, TENER_PLURAL_IDS, adjPersonCompatible, adjSemCompatible, verbObjAllowedNouns } from './collocations'
+import { LLEVAR_CARRY_NOUNS, NEG_BEFORE_ADVERB_RU, TENER_NOUN_IDS, TENER_PLURAL_IDS, adjPersonCompatible, adjSemCompatible, compNounOk, verbObjAllowedNouns } from './collocations'
 import type { Fill, PhraseKind, Template } from './schema'
 
 // ============================================================
@@ -163,6 +163,13 @@ export function detNoIndefForRelatives(d: Word, noun?: Word): boolean {
   return !noun || !RELATIVE_NOUN_IDS.has(noun.id) || !d.det?.indefinite
 }
 
+/** persona без притяжательных: «hablar con mi persona» — роботический
+ *  испанский; «с этим человеком» — можно (аудит фраз) */
+export function detNoPossForPersona(d: Word, noun?: Word): boolean {
+  if (noun?.id === 'n-persona' && d.pronoun?.role === 'possessive') return false
+  return detNoIndefForRelatives(d, noun)
+}
+
 /** Лица с лексически заданным полом/статусом: «Сестра — не женщина»,
  *  «Отец — мужчина», «Мальчик — женщина» — тавтология или бессмыслица
  *  (жалоба пользователя). Профессии (учитель/врач/студент) — можно */
@@ -186,7 +193,7 @@ export const THING_NOUNS: Word[] = ALL_WORDS.filter(
 export const PLACE_NOUNS: Word[] = ALL_WORDS.filter((w) => w.nounClass === 'place')
 // Страны в «Hay … en …» не участвуют: «Hay poca ensalada en el México»,
 // «…en su Chile» — не говорят (аудит фраз); артикль у стран тоже не нужен
-const COUNTRY_PLACE_IDS = new Set(['n-mexico', 'n-espana', 'n-argentina', 'n-cuba', 'n-peru', 'n-chile'])
+const COUNTRY_PLACE_IDS = new Set(['n-mexico', 'n-espana', 'n-argentina', 'n-cuba', 'n-peru', 'n-chile', 'n-colombia', 'n-estados-unidos', 'n-rusia'])
 export const HUMAN_PLACE_NOUNS: Word[] = PLACE_NOUNS.filter((w) => !!w.ruCases?.en && !COUNTRY_PLACE_IDS.has(w.id))
 
 // «Существующее» в hay: не количество и не граница/национальность —
@@ -628,7 +635,7 @@ function ruLlevarSoboy(verb: Word, noun: Word | null | undefined): string {
 
 /** Русский предлог при прямом дополнении: «платить ЗА хлеб» —
  *  по-русски pagar требует «за» */
-const RU_OBJ_PREP: Record<string, string> = { 'v-pagar': 'за' }
+const RU_OBJ_PREP: Record<string, string> = { 'v-pagar': 'за', 'v-responder': 'на' }
 
 /** Дополнение с глагольным предлогом: «за хлеб» для pagar */
 function ruObjNP(verb: Word, np: string): string {
@@ -713,10 +720,16 @@ export function npRuAcc(fill: Fill, role: string, articleHint = false, possCtx: 
     const hint = ruArticleHint(noun, det, numRaw, 'acc')
     if (hint) parts.push(hint.trim())
   }
-  if (det && !isArticle && !isQuantity) parts.push(ruDetForm(det, g, num, 'acc'))
+  // одушевлённое м.р. в вин.: определитель и прилагательное —
+  // форма родительного («вижу твоего пса/того кролика», не «твой пса»)
+  const animate = noun.animate ?? (noun.nounClass === 'person' || noun.nounClass === 'family' || noun.nounClass === 'animal')
+  if (det && !isArticle && !isQuantity) {
+    const genDet = animate && g === 'm' ? ruDetGenitive(det, noun) : null
+    parts.push(genDet ?? ruDetForm(det, g, num, 'acc'))
+  }
   if (adj && !isQuantity) {
     const masc = adj.ruByClass?.[noun.nounClass ?? 'thing'] ?? (adj.ru[0] ?? adj.adj!.m)
-    parts.push(ruAdjForm(masc, g, num, 'acc'))
+    parts.push(animate && g === 'm' ? ruAdjGenitive(adj, noun) : ruAdjForm(masc, g, num, 'acc'))
   }
   if (isQuantity) {
     // «много/мало» + родительный: много работы; счётные продукты — мн.ч.: много яиц
@@ -764,6 +777,11 @@ function numEs(num: Word, noun: Word): string {
   // uno/veintiuno → apócope перед м.р. ед.ч.: «un grado», «veintiún grados»
   if (num.id === 'num-uno') return noun.gender === 'f' ? 'una' : 'un'
   if (num.id === 'num-veintiuno') return noun.gender === 'f' ? 'veintiuna' : 'veintiún'
+  // сотни согласуются по роду исп. существительного: doscientas libras/
+  // horas/semanas, не «doscientos libras» (аудит фраз, RAE)
+  if (/^num-(dos|tres|cuatro)cientos$|^num-quinientos$|^num-(seis|sete|ocho|nove)cientos$/.test(num.id)) {
+    return noun.gender === 'f' ? num.es.replace(/os$/, 'as') : num.es
+  }
   // «un millón de libros» — с millón испанский требует «de»
   if (num.id === 'num-millon') return `${num.es} de`
   return num.es
@@ -2020,7 +2038,7 @@ export const TEMPLATES: Template[] = [
     requires: [],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
-      { kind: 'verbPrep', verbRole: 'v', verbs: PREP_VERBS, prepRole: 'prep', preps: wordsByPos('preposition'), nounRole: 'o', nouns: GENERIC_NOUNS, number: 'sg', detFilter: detNoIndefForRelatives },
+      { kind: 'verbPrep', verbRole: 'v', verbs: PREP_VERBS, prepRole: 'prep', preps: wordsByPos('preposition'), nounRole: 'o', nouns: GENERIC_NOUNS, number: 'sg', detFilter: detNoPossForPersona },
     ],
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
@@ -3325,7 +3343,7 @@ export const TEMPLATES: Template[] = [
         bareAuto: false,
         depRole: 'adj',
         deps: COMP_ADJECTIVES,
-        compat: (noun, dep) => adjSemCompatible(dep, noun) && !!dep.ruComp,
+        compat: (noun, dep) => adjSemCompatible(dep, noun) && compNounOk(dep, noun) && !!dep.ruComp,
       },
       { kind: 'free', role: 'deg', words: ['adv-mas', 'adv-menos'].map(getWord) },
       {
@@ -4353,13 +4371,16 @@ export const TEMPLATES: Template[] = [
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
       const np = npEs(fill, 'o')
-      const no = kind === 'neg' ? ' no' : ''
+      // отрицание gustar — «No me gusta …» (не «Me gusta no …» —
+      // незасчитываемая сборка, аудит фраз)
       if (kind === 'yesno') return `¿Te gusta ${np}?`
-      return capitalize(`Me gusta${no} ${np}`)
+      if (kind === 'neg') return capitalize(`No me gusta ${np}`)
+      return capitalize(`Me gusta ${np}`)
     },
     ru: (fill, kind) => {
-      const noun = fill['o#noun'] as Word
-      const name = noun.ru[0] ?? noun.es
+      // подсказка артикля как в t-pron-gustar-np: «Мне нравится мой концерт»,
+      // «Мне нравится театр (вообще, с артиклем)»
+      const name = npRu(fill, 'o', { articleHint: true })
       if (kind === 'yesno') return `Тебе нравится ${name.toLowerCase()}?`
       return kind === 'neg' ? `Мне не нравится ${name.toLowerCase()}` : `Мне нравится ${name.toLowerCase()}`
     },

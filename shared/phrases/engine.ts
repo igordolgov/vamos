@@ -15,7 +15,7 @@ import { getWord } from '../data/words'
 import { esNounPhrase, needsPersonalA, joinPrepNP, conjugate, gerundOf } from './es'
 import { ruNounPhrase, ruAdjForm } from './ru'
 import { ruGenitive, ruPlural, ruAccusative, ruNumberWord } from './ru-morph'
-import { adjSemCompatible, verbObjAllowedNouns, verbObjCompatible, VERB_PREP_NOUN_DENY, VERB_PREP_PLACE_OK } from './collocations'
+import { adjSemCompatible, verbObjAllowedNouns, verbObjCompatible, compNounOk, VERB_PREP_NOUN_DENY, VERB_PREP_PLACE_OK } from './collocations'
 import type { Fill, PhraseKind, Template, Unit } from './schema'
 
 // ============================================================
@@ -93,6 +93,9 @@ const UNCOUNTABLE_NOUNS = new Set([
 const NO_INDEFINITE_NOUNS = new Set([
   'n-ropa', 'n-dinero', 'n-tiempo', 'n-musica',
   'n-leche', 'n-azucar', 'n-sal', 'n-arroz', 'n-comida', 'n-agua',
+  // мёд/масло/лук — «una miel/un aceite» нет, только голая форма (аудит фраз);
+  // правда: «decir verdad», а «una verdad» — «(какую-то) правду» не говорят
+  'n-miel', 'n-aceite', 'n-mantequilla', 'n-cebolla', 'n-verdad',
   'n-fiebre', // «Tengo fiebre», не «una fiebre» (A2, урок 44)
 ])
 
@@ -103,6 +106,9 @@ const NO_INDEFINITE_NOUNS = new Set([
  *  «Me duelen las cabezas» не генерируем — только «me duele la cabeza» */
 const SINGULAR_ONLY_NOUNS = new Set([
   'n-leche', 'n-azucar', 'n-sal', 'n-arroz', 'n-ropa',
+  // мёд/масло/лук/правда — реального мн.ч. в бытовых фразах нет
+  // («мои луки», «мои масла», «говорит правды» — не говорят) (аудит фраз)
+  'n-miel', 'n-aceite', 'n-mantequilla', 'n-cebolla', 'n-verdad',
   'n-cabeza', 'n-garganta', 'n-estomago', 'n-espalda',
 ])
 
@@ -136,7 +142,10 @@ function npNounBlocked(unit: NPUnit, noun: Word, chosen: Fill): boolean {
 function npAdjBlocked(unit: NPUnit, noun: Word, chosen: Fill): boolean {
   if (!unit.adjMatchAs) return false
   const adj = chosen[unit.adjMatchAs]
-  return !!adj && typeof adj === 'object' && 'id' in adj && !adjSemCompatible(adj as Word, noun)
+  if (!adj || typeof adj !== 'object' || !('id' in adj)) return false
+  // второй член сравнения должен уметь то же качество И быть из
+  // той же категории сравнения: «сок новее рубашки» нет (аудит фраз)
+  return !adjSemCompatible(adj as Word, noun) || !compNounOk(adj as Word, noun)
 }
 
 /** Разрешена ли «голая» форма (без артикля) для существительного ед.ч.:
