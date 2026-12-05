@@ -105,90 +105,159 @@ const recentBadges = computed(() => {
 </script>
 
 <template lang="pug">
-// Пока прогресс не прочитан (localStorage — только на клиенте), SSR рисует
-// скелетон с той же сеткой: без него разметка «прыгает» — карточки повторений,
-// бейджи и значения колец появляются позже остального контента
-div(v-if="progressReady" class="lg:gap-2 lg:grid lg:grid-cols-3")
+// ============================================================
+// Единая сетка дашборда: скелетоны и контент живут в ОДНОЙ
+// разметке — меняются только внутренности слотов, сами контейнеры
+// (герой, колонки, сетки) никогда не пересоздаются. Высоты слотов
+// совпадают (строки h-6, кнопка h-8/lg:h-12, кольцо цели с подписью,
+// пилюля серии h-11), поэтому при чтении localStorage (flip
+// прогресса) и подгрузке тяжёлой статистики (heavy-чанк) разметка
+// не «прыгает».
+// ============================================================
+div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-3")
   // Приветствие и кнопка продолжения
   section.hero.bg-base-100.rounded-2xl.shadow-sm.border.border-base-300.mb-2(class="lg:col-span-2")
     .hero-content.p-3.w-full.text-left.justify-between.flex-col(class="lg:flex-row lg:items-center lg:gap-6 sm:p-4")
-      .flex-1
-        h1.font-bold.text-primary(class="text-2xl sm:text-3xl") {{ t('dash.greeting') }}
-        p.mt-1(class="text-base-content/60")
-          | {{ t('dash.stats.wordsTotal', { n: levelWordCount }) }} ·
-          | {{ t('dash.stats.phrasesTotal', { n: phrases.total.toLocaleString('ru-RU') }) }}
-        // Личный счётчик: сколько фраз ТЫ уже можешь сказать от выученных слов.
-        // Скрывается до первой выученной фразы — «0 фраз» не мотивирует
-        p(class="mt-0.5 font-semibold text-secondary" v-if="phrases.known > 0")
-          | {{ t('dash.stats.phrasesYou', { n: phrasesYou, w: phrasesYouWord }) }}
-        NuxtLink.btn.btn-primary.mt-1.btn-sm(class="lg:btn-md" :to="`/lessons/${nextLesson.number}`") {{ isNovice ? t('dash.start') : t('dash.continue') }}
+      // Левая колонка: приветствие, статистика, кнопка — по левому
+      // краю (w-full гасит центрирование hero-content на мобиле)
+      .flex-1.w-full
+        template(v-if="progressReady")
+          h1.font-bold.text-primary(class="text-2xl sm:text-3xl") {{ t('dash.greeting') }}
+          p.mt-1(class="text-base-content/60 lg:whitespace-nowrap")
+            | {{ t('dash.stats.wordsTotal', { n: levelWordCount }) }} ·
+            | {{ t('dash.stats.phrasesTotal', { n: phrases.total.toLocaleString('ru-RU') }) }}
+          // Личный счётчик: сколько фраз ТЫ уже можешь сказать от
+          // выученных слов. Строка ВСЕГДА занимает своё место — до
+          // первой выученной фразы (и до готовности heavy-чанка) она
+          // невидима, поэтому кнопка не прыгает, когда счётчик
+          // дорисовывается. «0 фраз» не показываем — не мотивирует
+          p(class="mt-0.5 font-semibold text-secondary lg:whitespace-nowrap"
+            :class="phrases.known > 0 ? '' : 'invisible'"
+            :aria-hidden="phrases.known > 0 ? undefined : 'true'"
+          )
+            | {{ t('dash.stats.phrasesYou', { n: phrasesYou, w: phrasesYouWord }) }}
+          NuxtLink.btn.btn-primary.mt-1.btn-sm(class="lg:btn-md" :to="`/lessons/${nextLesson.number}`") {{ isNovice ? t('dash.start') : t('dash.continue') }}
+        template(v-else)
+          // Скелетон левой колонки: те же строки и высоты, что выше
+          // (заголовок 32/36px, две строки 24px с теми же отступами,
+          // кнопка 32px / lg 48px)
+          .skeleton.h-8.w-44(class="sm:h-9 sm:w-56")
+          .skeleton.h-6.w-72.mt-1
+          .skeleton.h-6.w-56(class="mt-0.5")
+          .skeleton.h-8.w-36.mt-1.rounded-full(class="lg:h-12")
 
-      .flex.gap-3.mt-2(class="items-center lg:mt-0")
-        // Дневная цель: кольцо «ответов сегодня / цель» — всегда видно
-        // (и на 0/20 — кольцо само мотивирует заняться сегодня)
-        GoalRing(
-          :count="todayAnswers"
-          :goal="goal"
-          :label="goalDone ? t('dash.goalDone') : t('dash.goal')"
-        )
+      // Правая зона героя: кольцо дневной цели — ПО ЦЕНТРУ своей зоны,
+      // серия дней — у правого края
+      .flex.items-center.w-full.gap-3.mt-2(class="lg:flex-1 lg:mt-0")
+        .flex-1.flex.justify-center
+          // Дневная цель: кольцо «ответов сегодня / цель» — всегда видно
+          // (и на 0/20 — кольцо само мотивирует заняться сегодня)
+          GoalRing(
+            v-if="progressReady"
+            :count="todayAnswers"
+            :goal="goal"
+            :label="goalDone ? t('dash.goalDone') : t('dash.goal')"
+          )
+          .flex.flex-col.items-center(v-else class="gap-0.5")
+            .skeleton.rounded-full.size-18
+            .skeleton.h-4.w-16
         // Серия дней: бейдж появляется СО ВТОРОГО дня подряд —
-        // «1 день подряд» на первый день выглядит странно
-        StreakWidget.ml-auto(v-if="streak >= 2" :streak="streak")
+        // «1 день подряд» на первый день выглядит странно. До того
+        // место занято (invisible внутри виджета): кольцо цели не
+        // сдвигается, когда бейдж появляется
+        StreakWidget(v-if="progressReady" :streak="streak")
+        .skeleton.h-11.w-36.rounded-xl.shrink-0(v-else)
 
   div(class="lg:items-center lg:content-start lg:grid lg:grid-cols-1")
-    // Повторение: слова «в процессе» — карточка только когда есть что повторять
-    NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.block(to="/practice" v-if="reviewCount > 0")
-      .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4")
-        h2.card-title.text-sm {{ t('dash.review', { n: reviewCount, w: reviewWord }) }}
-        span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
+    template(v-if="progressReady")
+      // Повторение: слова «в процессе» — карточка только когда есть что повторять
+      NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.block(to="/practice" v-if="reviewCount > 0")
+        .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4")
+          h2.card-title.text-sm {{ t('dash.review', { n: reviewCount, w: reviewWord }) }}
+          span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
 
-    // Карточки «Повторения» (SRS): к показу сегодня — просроченные и новые
-    NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.block(to="/review" v-if="srsDue > 0")
-      .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4")
-        h2.card-title.text-sm {{ t('dash.srsDue', { n: srsDue }) }}
-        span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
+      // Карточки «Повторения» (SRS): к показу сегодня — просроченные и новые
+      NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.block(to="/review" v-if="srsDue > 0")
+        .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4")
+          h2.card-title.text-sm {{ t('dash.srsDue', { n: srsDue }) }}
+          span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
+    template(v-else)
+      .card.bg-base-100.shadow-sm.border.border-base-300.mb-2
+        .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4")
+          .skeleton.h-5.w-40
+          .skeleton.h-8.w-28.rounded-full.shrink-0
+      .card.bg-base-100.shadow-sm.border.border-base-300.mb-2
+        .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4")
+          .skeleton.h-5.w-36
+          .skeleton.h-8.w-28.rounded-full.shrink-0
 
-// Статистика: кольца (на десктопе — все 11 в один ряд)
-section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-if="progressReady")
+// Статистика: кольца (на десктопе — все 11 в один ряд). Заголовок
+// статичный; ячейки — слот: настоящие кольца после heavy-чанка,
+// плейсхолдеры той же высоты до него
+section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2
   .card-body(class="p-3 sm:p-4")
     h2.card-title.text-lg {{ t('dash.progressByPos') }}
     .grid.grid-cols-3(class="gap-x-2 gap-y-3 lg:gap-y-2 sm:grid-cols-6 lg:grid-cols-11 mt-1")
-      StatRing(
-        v-for="p in posProgress.slice(0, 12)"
-        :key="p.pos"
-        :value="p.known"
-        :total="p.total"
-        :label="locale === 'es' ? p.label.es : p.label.ru"
-        size="size-20 lg:size-16"
-      )
+      template(v-if="heavy")
+        StatRing(
+          v-for="p in posProgress.slice(0, 12)"
+          :key="p.pos"
+          :value="p.known"
+          :total="p.total"
+          :label="locale === 'es' ? p.label.es : p.label.ru"
+          size="size-20 lg:size-16"
+        )
+      template(v-else)
+        .flex.flex-col.items-center.gap-1.w-full.rounded-xl.border.border-base-300.bg-base-100.shadow-sm(
+          v-for="i in 11"
+          :key="`pos-ph-${i}`"
+          class="px-1 py-2 lg:py-2.5"
+        )
+          .skeleton.rounded-full.size-20(class="lg:size-16")
+          .skeleton.h-4.w-14
+          .skeleton.h-4.w-12
 
 // Возможности «выучишь — будешь знать»
-section.mb-2(v-if="progressReady")
+section.mb-2
   .flex.items-center.justify-between.mb-1
     h2.text-lg.font-semibold {{ t('dash.opportunities') }}
     NuxtLink.btn.btn-ghost.btn-sm(to="/opportunities") {{ t('dash.opportunitiesMore') }}
   .grid.grid-cols-1(class="gap-2 md:grid-cols-3")
-    OpportunityCard(
-      v-for="opp in opps"
-      :key="opp.word.id"
-      :word="opp.word"
-      :new-phrases="opp.newPhrases"
-      :total-after="opp.totalAfter"
-    )
+    template(v-if="heavy")
+      OpportunityCard(
+        v-for="opp in opps"
+        :key="opp.word.id"
+        :word="opp.word"
+        :new-phrases="opp.newPhrases"
+        :total-after="opp.totalAfter"
+      )
+    template(v-else)
+      .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 3" :key="`opp-ph-${i}`")
+        .card-body.p-3.gap-1
+          .skeleton.h-7(class="w-3/4")
+          .skeleton.h-5.w-full
+          .skeleton.h-4(class="w-1/2")
 
 // Достижения + установка PWA
-section(v-if="progressReady")
+section
   .flex.items-center.justify-between.mb-1
     h2.text-lg.font-semibold {{ t('dash.badges') }}
     NuxtLink.btn.btn-ghost.btn-sm(to="/achievements") {{ t('dash.badgesAll') }}
   .grid.grid-cols-2(class="gap-2 sm:grid-cols-4")
-    BadgeCard(
-      v-for="a in recentBadges"
-      :key="a.id"
-      :achievement="a"
-      :unlocked="true"
-      compact=""
-    )
+    template(v-if="heavy")
+      BadgeCard(
+        v-for="a in recentBadges"
+        :key="a.id"
+        :achievement="a"
+        :unlocked="true"
+        compact=""
+      )
+    template(v-else)
+      .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 4" :key="`badge-ph-${i}`")
+        .card-body.gap-1.items-center.text-center(class="p-2.5")
+          .skeleton.rounded-full.size-9
+          .skeleton.h-5(class="w-3/4")
+          .skeleton.h-5.w-16.rounded-full
   // Установка PWA: кнопка системного диалога (Chromium/Android);
   // на iOS системного диалога нет — короткая подсказка
   .alert.mt-3(class="bg-info/10 py-2 border border-info/40" v-if="isIOS && !isStandalone")
@@ -199,56 +268,4 @@ section(v-if="progressReady")
   )
     AppIcon(name="smartphone" class="inline-block mr-1 align-[-0.15em]")
     | {{ t('dash.install') }}
-
-// Скелетон дашборда: повторяет сетку страницы выше (герой, две карточки
-// повторений, кольца, возможности, бейджи), чтобы место под элементы
-// было занято сразу и контент не сдвигал разметку при появлении
-template(v-else='' aria-busy="true")
-  div(class="lg:gap-2 lg:grid lg:grid-cols-3")
-    section.hero.bg-base-100.rounded-2xl.shadow-sm.border.border-base-300.mb-2(class="lg:col-span-2")
-      .hero-content.p-3.w-full.text-left.justify-between.flex-col(class="lg:flex-row lg:items-center lg:gap-6 sm:p-4")
-        .flex-1.w-full
-          .skeleton.h-8.w-44(class="sm:w-56")
-          .skeleton.h-4.w-72.mt-2
-          .skeleton.h-4.w-56.mt-1
-          .skeleton.h-9.w-36.mt-3.rounded-full
-        .flex.gap-3.mt-2(class="items-center lg:mt-0")
-          .skeleton.rounded-full.size-18(class="lg:size-16")
-          .skeleton.rounded-full.size-18.ml-auto(class="hidden sm:block lg:size-16")
-    div(class="lg:items-center lg:content-start lg:grid lg:grid-cols-1")
-      .card.bg-base-100.shadow-sm.border.border-base-300.mb-2
-        .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4")
-          .skeleton.h-5.w-40
-          .skeleton.h-8.w-28.rounded-full.shrink-0
-      .card.bg-base-100.shadow-sm.border.border-base-300.mb-2
-        .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4")
-          .skeleton.h-5.w-36
-          .skeleton.h-8.w-28.rounded-full.shrink-0
-  section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2
-    .card-body(class="p-3 sm:p-4")
-      .skeleton.h-6.w-56
-      .grid.grid-cols-3(class="gap-x-2 gap-y-3 lg:gap-y-2 sm:grid-cols-6 lg:grid-cols-11 mt-1")
-        .flex.flex-col.items-center.gap-1.w-full.rounded-xl.border.border-base-300.bg-base-100.p-1(v-for="i in 11" :key="i")
-          .skeleton.rounded-full.size-20(class="lg:size-16")
-          .skeleton.h-3.w-9
-  section.mb-2
-    .flex.items-center.justify-between.mb-1
-      .skeleton.h-6.w-48
-      .skeleton.h-8.w-32.rounded-full
-    .grid.grid-cols-1(class="gap-2 md:grid-cols-3")
-      .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 3" :key="i")
-        .card-body.p-3.gap-2
-          .skeleton.h-5(class="w-3/4")
-          .skeleton.h-4.w-full
-          .skeleton.h-3(class="w-1/2")
-  section
-    .flex.items-center.justify-between.mb-1
-      .skeleton.h-6.w-36
-      .skeleton.h-8.w-32.rounded-full
-    .grid.grid-cols-2(class="gap-2 sm:grid-cols-4")
-      .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 4" :key="i")
-        .card-body.gap-1.items-center.text-center(class="p-2.5")
-          .skeleton.rounded-full.size-10
-          .skeleton.h-4(class="w-3/4")
-          .skeleton.h-5.w-16.rounded-full
 </template>

@@ -339,12 +339,18 @@ describe('StreakWidget', () => {
     expect(mount(StreakWidget, { props: { streak: 21 } }).text()).toContain('21 день')
   })
 
-  it('бейдж появляется СО ВТОРОГО дня: streak 1 — виджет не рисуется', () => {
+  it('бейдж появляется СО ВТОРОГО дня: streak 1 — невидим, но место занято', () => {
     // Просьба пользователя: «1 день подряд» на первой странице выглядит
-    // странно — серия ещё не началась
+    // странно — серия ещё не началась. Место бейджа резервируется
+    // (invisible), чтобы кольцо дневной цели не сдвигалось, когда
+    // серия начинается (разметка дашборда не «прыгает»)
     const first = mount(StreakWidget, { props: { streak: 1 } })
-    expect(first.text()).not.toContain('день')
-    expect(first.find('.border').exists()).toBe(false)
+    expect(first.find('.border').classes()).toContain('invisible')
+    expect(first.find('.border').attributes('aria-hidden')).toBe('true')
+
+    const second = mount(StreakWidget, { props: { streak: 2 } })
+    expect(second.find('.border').classes()).not.toContain('invisible')
+    expect(second.find('.border').attributes('aria-hidden')).toBeUndefined()
   })
 })
 

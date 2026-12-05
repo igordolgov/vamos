@@ -6,6 +6,9 @@
 //   ES: «1 día seguido» / «3 días seguidos»
 // Бейдж появляется СО ВТОРОГО дня подряд (streak >= 2): на первый
 // день «1 день подряд» выглядит странно — серия ещё не началась.
+// До второго дня бейдж невидим, но МЕСТО ЗАНИМАЕТ (invisible):
+// кольцо дневной цели рядом не сдвигается, когда серия начинается
+// (разметка дашборда не «прыгает»).
 // ============================================================
 import { computed } from 'vue'
 import { useLocale } from '~/composables/useI18n'
@@ -32,10 +35,12 @@ const label = computed(() => {
 </script>
 
 <template lang="pug">
-// Серия дней не началась (первый день) — бейдж не показывается
+// Серия дней не началась (первый день) — бейдж невидим, но место
+// занято (invisible), чтобы соседние элементы не сдвигались
 .flex.items-center.gap-2.rounded-xl.px-3.py-2.border(
-  v-if="visible"
   class="bg-accent/15 border-accent/40"
+  :class="visible ? '' : 'invisible'"
+  :aria-hidden="visible ? undefined : 'true'"
 )
   AppIcon(name="flame" class="text-accent text-2xl")
   p.font-bold.text-md.leading-none {{ label }}
