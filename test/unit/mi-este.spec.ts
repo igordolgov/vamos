@@ -149,4 +149,42 @@ describe('Маркеры времени «(вообще, не сейчас)» / 
     expect(T('t-pron-v-do').ru(fill2, 'aff')).toBe('Я читаю (вообще, не сейчас) книгу')
     expect(T('t-pron-v-do').ru(fill, 'aff')).toBe('Я знаю женщину')
   })
+
+  it('стативные глаголы (ver, recordar) без «(вообще, не сейчас)»: состояние не бывает «вообще, не сейчас»', () => {
+    // жалоба пользователя: «Я помню (вообще, не сейчас) его фотографию» —
+    // помнить нельзя «в общем», пометка вводит в заблуждение
+    const fillR = {
+      s: w('p-yo'), v: w('v-recordar'),
+      'o#noun': w('n-foto'), 'o#num': 'sg', 'o#det': w('p-su'), 'o#adj': null,
+    } as unknown as Fill
+    const t = T('t-pron-v-do')
+    expect(t.render(fillR, 'aff')).toBe('Yo recuerdo su foto')
+    expect(t.ru(fillR, 'aff')).toBe('Я помню его фотографию')
+    expect(t.ru(fillR, 'yesno')).toBe('Я помню его фотографию?')
+    // ver — восприятие, тоже стативный: «Мы видим его кровать» без пометки
+    const fillV = {
+      s: w('p-nosotros'), v: w('v-ver'),
+      'o#noun': w('n-cama'), 'o#num': 'sg', 'o#det': w('p-su'), 'o#adj': null,
+    } as unknown as Fill
+    expect(T('t-pron-v-do').ru(fillV, 'aff')).toBe('Мы видим его кровать')
+    // у действий пометка остаётся (носить — бывает и «вообще»);
+    // reloj — «часы» (pl.tantum), не переносимое — без «с собой»
+    const fillL = {
+      s: w('p-yo'), v: w('v-llevar'),
+      'o#noun': w('n-reloj'), 'o#num': 'sg', 'o#det': w('p-mi'), 'o#adj': null,
+    } as unknown as Fill
+    expect(T('t-pron-v-do').ru(fillL, 'aff')).toBe('Я ношу (вообще, не сейчас) мои часы')
+  })
+
+  it('recordar в герундии — «вспоминаю (сейчас)», не «помню (сейчас)»', () => {
+    // «помню (сейчас)» так же противоречиво, как «помню (вообще, не сейчас)»:
+    // помнить — состояние; у recordar есть второй перевод «вспоминать»
+    const fill = {
+      s: w('p-yo'), v: w('v-recordar'),
+      'o#noun': w('n-foto'), 'o#num': 'sg', 'o#det': w('p-su'), 'o#adj': null,
+    } as unknown as Fill
+    const t = T('t-pron-estar-gerund')
+    expect(t.render(fill, 'aff')).toBe('Yo estoy recordando su foto')
+    expect(t.ru(fill, 'aff')).toBe('Я вспоминаю (сейчас) его фотографию')
+  })
 })

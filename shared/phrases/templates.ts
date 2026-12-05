@@ -466,6 +466,10 @@ export const ESTAR_GERUND_VERBS: Word[] = [
  * «что значит „вообще“?») — формулировка сама объясняет себя: собираем
  * простую форму (Vemos), а не «происходит прямо сейчас» (Estamos viendo).
  * У глаголов без герундия маркеров нет — путаться не с чем.
+ * Стативные (ver, recordar) без маркера «(вообще, не сейчас)»: состояние
+ * не бывает «вообще, не сейчас» (жалоба пользователя: «Я помню (вообще,
+ * не сейчас) его фотографию» — помнить нельзя «в общем», пометка вводит
+ * в заблуждение; в отличие от «носить» — действие, оно бывает и «вообще»).
  * Подсказки в скобках интерфейс показывает серым (splitRuPrompt).
  */
 export const BOTH_FORM_VERB_IDS: Set<string> = new Set(
@@ -474,8 +478,24 @@ export const BOTH_FORM_VERB_IDS: Set<string> = new Set(
     .map((v) => v.id),
 )
 
+/**
+ * Стативные глаголы среди BOTH_FORM_VERB_IDS: обозначают состояние, а не
+ * действие — простая форма не значит «вообще, не сейчас».
+ * ver — восприятие: «Veo su cama» обычно «вижу прямо сейчас», а не «вообще»;
+ * recordar — состояние памяти («Recuerdo su foto» — просто «помню»).
+ * Остальные 18 — действия («искать», «платить», «носить»…), у них пара
+ * «вообще / сейчас» осмысленна. Маркер «(сейчас)» в estar+герундии у
+ * стативных остаётся: он разводит пары промптов («Я вижу его кровать» →
+ * Veo…, «Я вижу (сейчас)…» → Estamos viendo…).
+ */
+export const STATIVE_VERB_IDS: ReadonlySet<string> = new Set(['v-ver', 'v-recordar'])
+
 function timeHint(v: Word, now = false): string {
-  return BOTH_FORM_VERB_IDS.has(v.id) ? (now ? ' (сейчас)' : ' (вообще, не сейчас)') : ''
+  if (!BOTH_FORM_VERB_IDS.has(v.id)) return ''
+  if (now) return ' (сейчас)'
+  // Стативные: состояние не бывает «вообще, не сейчас» — «Я помню
+  // его фотографию» и так состояние, пометка только путает
+  return STATIVE_VERB_IDS.has(v.id) ? '' : ' (вообще, не сейчас)'
 }
 
 /** Немонодальные глаголы с русскими формами: инфинитив после модального —
@@ -612,6 +632,15 @@ const RU_CARRY_FORMS: Record<string, string[]> = {
   'v-llevar': ['несу', 'несёшь', 'несёт', 'несём', 'несёте', 'несут'],
 }
 
+/** «вспоминаю» — форма recordar в герундии: «Estoy recordando su nombre» —
+ *  «Я вспоминаю (сейчас) его имя». «Помню (сейчас)» противоречиво, как и
+ *  «помню (вообще, не сейчас)»: помнить — состояние, состояния не бывают
+ *  «сейчас» (жалоба пользователя); у recordar есть второй перевод
+ *  «вспоминать» — процесс, ему «(сейчас)» подходит */
+const RU_PROG_FORMS: Record<string, string[]> = {
+  'v-recordar': ['вспоминаю', 'вспоминаешь', 'вспоминает', 'вспоминаем', 'вспоминаете', 'вспоминают'],
+}
+
 /** Переносимое ли дополнение у llevar (телефон, деньги, ключ…)? */
 function llevarCarriesNoun(verb: Word, noun: Word | null | undefined): boolean {
   return verb.id === 'v-llevar' && !!noun && LLEVAR_CARRY_NOUNS.has(noun.id)
@@ -619,12 +648,12 @@ function llevarCarriesNoun(verb: Word, noun: Word | null | undefined): boolean {
 
 /** Форма русского глагола с дополнением, зависящая от ДОПОЛНЕНИЯ:
  *  llevar + переносимое — «нести» («Он несёт (сейчас) телефон»),
- *  одежда/аксессуары — «носить» */
+ *  одежда/аксессуары — «носить»; recordar в герундии — «вспоминаю» */
 function ruVerbObjForNoun(verb: Word, pron: Word, noun: Word | null | undefined): string {
   if (llevarCarriesNoun(verb, noun)) {
     return RU_CARRY_FORMS[verb.id]?.[ruIndexFor(pron)] ?? ruVerbObjP(verb, pron)
   }
-  return ruVerbObjP(verb, pron)
+  return RU_PROG_FORMS[verb.id]?.[ruIndexFor(pron)] ?? ruVerbObjP(verb, pron)
 }
 
 /** «с собой» после «носить» при переносимом дополнении: «носит телефон»
@@ -1676,6 +1705,8 @@ export const TEMPLATES: Template[] = [
       // «(вообще, не сейчас)» — маркер простого времени у глаголов, которые есть и
       // в estar+герундии: промпт «Он ищет (вообще) телефон» → «Busca…»,
       // а «Он ищет (сейчас) телефон» → «Está buscando…»
+      // Стативные (ver, recordar) без маркера: состояние не бывает
+      // «вообще, не сейчас» (жалоба пользователя про «Я помню (вообще…)»)
       // llevar + переносимое — «носит с собой»: «Он носит с собой (вообще,
       // не сейчас) телефон» (без «с собой» фраза звучит неполно)
       const hint = timeHint(v)
@@ -2512,7 +2543,9 @@ export const TEMPLATES: Template[] = [
       // estar + герундий ≈ русское настоящее: «Я ем (сейчас) хлеб» —
       // маркер отделяет от простого «Я ем (вообще) хлеб» (Busco…);
       // estudiar — «изучаю»: «Я изучаю (сейчас) слово» (не «учусь слово»);
-      // llevar + переносимое — «нести»: «Он несёт (сейчас) телефон»
+      // llevar + переносимое — «нести»: «Он несёт (сейчас) телефон»;
+      // recordar — «вспоминаю»: «Я вспоминаю (сейчас) его имя» (не
+      // «помню (сейчас)» — помнить состояние, ему «сейчас» не подходит)
       const form = ruVerbObjForNoun(v, p, fill['o#noun'] as Word)
       const hint = timeHint(v, true)
       if (kind === 'neg') return `${capitalize(ruPron(p))} не ${form}${hint} ${np}`

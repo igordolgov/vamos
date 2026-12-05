@@ -1,6 +1,10 @@
 // check-hints-phrases.mjs — воспроизводим жалобы пользователя (декабрь 2025):
 // 1. «Мы видим (вообще) его кровать» — что значит «вообще»?
 //    → маркер теперь «(вообще, не сейчас)», самообъясняющий.
+// 6. «Я помню (вообще, не сейчас) его фотографию» — помнить — стативный
+//    глагол, состояние не бывает «вообще, не сейчас» (в отличие от «носить»).
+//    → у стативных (ver, recordar) маркера простого времени нет;
+//    recordar в герундии — «вспоминаю (сейчас)» (не «помню (сейчас)»).
 // 2. «Которая сумка?» предлагала только «¿Cuál es la bolsa?»
 //    → в «Сборке» засчитывается и короткая «¿Cuál bolsa?» (altEs).
 // 3. «На (какой-то) кухне нет кровати» / «В (какой-то) больнице нет ключа»
@@ -21,10 +25,16 @@ const ok = (cond, label) => {
   if (!cond) fails++
 }
 
-// 1) Голый маркер «(вообще)» исчез из всех фраз (только развёрнутые формы)
+// 1) Голый маркер «(вообще)» исчез из всех фраз (только развёрнутые формы).
+//    Исключение — шаблоны цены (t-qw-cuanto-cuesta / t-qw-cuanto-costo):
+//    там «(вообще)» — осознанная пометка los/las «цена вообще», а не на
+//    конкретные предметы (пожелание пользователя, коммит «¿Cuánto cuestan
+//    unos carros?»); в ценовом вопросе она самообъясняющая.
+const PRICE_TEMPLATES = new Set(['t-qw-cuanto-cuesta', 't-qw-cuanto-costo'])
 let bareGeneral = 0
 for (const t of allTemplates()) {
   if (!templateReady(t, ALL)) continue
+  if (PRICE_TEMPLATES.has(t.id)) continue
   walkFills(t, ALL, (fill, kind) => {
     const ru = t.ru(fill, kind)
     if (/\(вообще\)/.test(ru)) {
@@ -33,9 +43,9 @@ for (const t of allTemplates()) {
     }
   }, { maxLeaves: 300_000 })
 }
-ok(bareGeneral === 0, `голый «(вообще)» в фразах: ${bareGeneral} (ожидается 0)`)
+ok(bareGeneral === 0, `голый «(вообще)» вне шаблонов цены: ${bareGeneral} (ожидается 0)`)
 
-// 2) Маркер времени — «(вообще, не сейчас)», пример пользователя
+// 2) ver — стативный (восприятие): без маркера простого времени
 const vdo = allTemplates().find((t) => t.id === 't-pron-v-do')
 {
   const fill = {
@@ -46,7 +56,21 @@ const vdo = allTemplates().find((t) => t.id === 't-pron-v-do')
   }
   const ru = vdo.ru(fill, 'aff')
   const es = vdo.render(fill, 'aff')
-  ok(ru === 'Мы видим (вообще, не сейчас) его кровать', `«Мы видим (вообще, не сейчас) его кровать» — сейчас: «${ru}» (es: ${es})`)
+  ok(ru === 'Мы видим его кровать', `«Мы видим его кровать» без маркера — сейчас: «${ru}» (es: ${es})`)
+  // recordar — стативный (состояние памяти): «Я помню…» без пометки
+  const fillR = {
+    s: ALL_WORDS.find((w) => w.id === 'p-yo'),
+    v: ALL_WORDS.find((w) => w.id === 'v-recordar'),
+    'o#noun': ALL_WORDS.find((w) => w.id === 'n-foto'),
+    'o#num': 'sg', 'o#det': ALL_WORDS.find((w) => w.id === 'p-su'), 'o#adj': null,
+  }
+  const ruR = vdo.ru(fillR, 'aff')
+  ok(ruR === 'Я помню его фотографию', `«Я помню его фотографию» без маркера — сейчас: «${ruR}»`)
+  // recordar в герундии — «вспоминаю», не «помню (сейчас)»
+  const ger = allTemplates().find((t) => t.id === 't-pron-estar-gerund')
+  const ruG = ger.ru(fillR, 'aff')
+  const esG = ger.render(fillR, 'aff')
+  ok(ruG === 'Я вспоминаю (сейчас) его фотографию', `«Я вспоминаю (сейчас) его фотографию» — сейчас: «${ruG}» (es: ${esG})`)
 }
 
 // 3) «Которая сумка?» — короткая форма в altAnswers «Сборки»
@@ -97,7 +121,23 @@ walkFills(hayPlace, ALL, (fill, kind) => {
 }, { maxLeaves: 200_000 })
 ok(indefPlace === 0, `«hay … en un/una …»: ${indefPlace} (ожидается 0)`)
 
-// 5) пример пользователя целиком: «Они (муж.) ищут …»
+// 6) Стативные (ver, recordar) нигде не получают «(вообще, не сейчас)»
+let stativeMarked = 0
+const STATIVE_RE = /(вид(?:у|ишь|ит|им|ите|ят)|помн(?:ю|ишь|ит|им|ите|ят))\s\(вообще/
+for (const t of allTemplates()) {
+  if (!templateReady(t, ALL)) continue
+  walkFills(t, ALL, (fill, kind) => {
+    const ru = t.ru(fill, kind)
+    if (STATIVE_RE.test(ru)) {
+      stativeMarked++
+      if (stativeMarked <= 3) console.log('  STATIVE-MARKED:', `[${t.id}]`, ru)
+    }
+  }, { maxLeaves: 300_000 })
+}
+ok(stativeMarked === 0, `стативные с «(вообще, не сейчас)»: ${stativeMarked} (ожидается 0)`)
+
+// 5) пример пользователя целиком: «Они (муж.) ищут …» (искать — действие,
+//    маркер у действий остаётся; жалоба «вообще» была про само слово)
 {
   const fill = {
     s: ALL_WORDS.find((w) => w.id === 'p-ellos'),
@@ -108,7 +148,7 @@ ok(indefPlace === 0, `«hay … en un/una …»: ${indefPlace} (ожидаетс
   }
   const ru = vdo.ru(fill, 'aff')
   console.log('  пример: «' + ru + '» ⇄ «' + vdo.render(fill, 'aff') + '»')
-  ok(ru.includes('(вообще, не сейчас)'), 'маркер времени развёрнут')
+  ok(ru.includes('(вообще, не сейчас)'), 'маркер времени у действия развёрнут')
   ok(ru.includes('(муж.)'), '«(муж.)» сохранён — разводит ellos/ellas')
 }
 
