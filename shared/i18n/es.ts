@@ -21,6 +21,7 @@ export const ES: Dict = {
 
   'dash.greeting': '¡Hola! ¿Seguimos?',
   'dash.continue': 'Seguir aprendiendo',
+  'dash.start': 'Empezar a aprender',
   'dash.nextLesson': 'Próxima lección',
   'dash.stats.words': 'aprendidas: {n}',
   'dash.stats.wordsTotal': '{n} palabras en el diccionario',

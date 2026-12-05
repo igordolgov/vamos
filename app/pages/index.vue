@@ -87,6 +87,13 @@ const nextLesson = computed(() => {
   return lessons.find((l) => l.known < l.total) ?? lessons[lessons.length - 1] ?? fallback
 })
 
+// Новичок, который запустил программу в первый раз: ни одного ответа
+// и ни одного тронутого слова — вместо «Продолжить учёбу» показываем
+// «Начать учёбу»
+const isNovice = computed(
+  () => progress.value.answers.correct === 0 && Object.keys(progress.value.words).length === 0,
+)
+
 // Последние полученные достижения
 const recentBadges = computed(() => {
   if (!heavy.value) return []
@@ -114,7 +121,7 @@ div(v-if="progressReady" class="lg:gap-2 lg:grid lg:grid-cols-3")
         // Скрывается до первой выученной фразы — «0 фраз» не мотивирует
         p(class="mt-0.5 font-semibold text-secondary" v-if="phrases.known > 0")
           | {{ t('dash.stats.phrasesYou', { n: phrasesYou, w: phrasesYouWord }) }}
-        NuxtLink.btn.btn-primary.mt-1.btn-sm(class="lg:btn-md" :to="`/lessons/${nextLesson.number}`") {{ t('dash.continue') }}
+        NuxtLink.btn.btn-primary.mt-1.btn-sm(class="lg:btn-md" :to="`/lessons/${nextLesson.number}`") {{ isNovice ? t('dash.start') : t('dash.continue') }}
 
       .flex.gap-3.mt-2(class="items-center lg:mt-0")
         // Дневная цель: кольцо «ответов сегодня / цель» — всегда видно

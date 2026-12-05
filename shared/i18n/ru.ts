@@ -20,6 +20,7 @@ export const RU = {
   // Дашборд
   'dash.greeting': '¡Hola! Продолжим?',
   'dash.continue': 'Продолжить учёбу',
+  'dash.start': 'Начать учёбу',
   'dash.nextLesson': 'Следующий урок',
   'dash.stats.words': 'выучено слов: {n}',
   'dash.stats.wordsTotal': '{n} слов',

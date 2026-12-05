@@ -163,7 +163,10 @@ export function opportunities(progress: Progress, limit = 30): Opportunity[] {
       list.push({ word, newPhrases: gain, totalAfter: current + gain })
     }
   }
-  list.sort((a, b) => b.newPhrases - a.newPhrases)
+  // Сначала слова БЛИЖАЙШИХ уроков — то, что пользователь проходит
+  // сейчас (просьба: в «выучите слово — откроются фразы» сначала
+  // слова из ближайших уроков), внутри урока — по выигрышу фраз
+  list.sort((a, b) => a.word.lesson - b.word.lesson || b.newPhrases - a.newPhrases)
   return list.slice(0, limit)
 }
 
