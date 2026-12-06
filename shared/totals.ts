@@ -9,14 +9,13 @@
 // ============================================================
 
 /** Слов в словаре */
-export const WORD_TOTAL = 837
+export const WORD_TOTAL = 841
 
 /** Шаблонов фраз */
-export const TEMPLATE_TOTAL = 109
+export const TEMPLATE_TOTAL = 113
 
 /** Миллионы комбинаций фраз (формат футера: «1087,4»).
- *  826,6 — после аудита естественности: oír/mirar/cepillar/pintar —
- *  точные списки дополнений, besar/abrazar — только семья и пара,
- *  querer без «танца/сообщения», каникулы не «покупают», olvidar
- *  без абстракций, мёд/масло/лук/правда без un/una и мн.ч. */
-export const PHRASES_MLN = '826,6'
+ *  827,0 — волна 4 тем: tan…como (t-compar-tan-como),
+ *  Me cepillo los dientes (t-refl-body), conmigo/contigo
+ *  (t-via-con-pron), desde hace (t-desde-hace) + 4 новых слова */
+export const PHRASES_MLN = '827,0'

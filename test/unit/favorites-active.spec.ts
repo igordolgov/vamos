@@ -174,6 +174,6 @@ describe('Речевые достижения', () => {
   it('новый урок 33 «Спасательные фразы» попал в словарь', () => {
     const words = ALL_WORDS.filter((w) => w.lesson === 33)
     expect(words.map((w) => w.es).sort()).toEqual(['dame', 'dime', 'espera', 'mira', 'oye'])
-    expect(ALL_WORDS.length).toBe(837) // …+ A2 (40–50), волна 3 (51–73) + добивание CEFR (оранжевый/кукуруза/фасоль/плита/наречия места/глупый/целовать/обнимать/арендовать/видео/половина/Россия/россиянин/миллион)
+    expect(ALL_WORDS.length).toBe(841) // 837 + conmigo/contigo (урок 23) + cepillarse/lavarse (урок 48)
   })
 })

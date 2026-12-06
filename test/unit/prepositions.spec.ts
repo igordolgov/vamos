@@ -122,3 +122,41 @@ describe('Аудит предлогов: con — сопровождение', ()
     expect(es.some((s) => /con (?:la |el |un |una )?(?:cuchara|cuchillo|tenedor|boligrafo|lápiz)/.test(s))).toBe(false)
   })
 })
+
+describe('Аудит предлогов: conmigo/contigo (урок 23)', () => {
+  it('«Yo voy contigo» → «Я иду с тобой»; «Tú vienes conmigo» → «Ты приходишь со мной»', () => {
+    const t = allTemplates().find((x) => x.id === 't-via-con-pron')
+    expect(t, 'шаблон t-via-con-pron').toBeTruthy()
+    const f = { s: getWord('p-yo'), v: getWord('v-ir'), o: getWord('p-contigo') }
+    expect(t!.render(f, 'aff')).toBe('Yo voy contigo')
+    expect(t!.ru(f, 'aff')).toBe('Я иду с тобой')
+    const f2 = { s: getWord('p-tu'), v: getWord('v-venir'), o: getWord('p-conmigo') }
+    expect(t!.render(f2, 'aff')).toBe('Tú vienes conmigo')
+    expect(t!.ru(f2, 'aff')).toBe('Ты приходишь со мной')
+    expect(t!.render(f2, 'yesno')).toBe('¿Tú vienes conmigo?')
+    expect(t!.ru(f2, 'yesno')).toBe('Ты приходишь со мной?')
+  })
+
+  it('«Мы … с тобой» есть, «мы/я … со мной» и «ты … с тобой» не собираются', () => {
+    const ru = allPhrases('t-via-con-pron').map((p) => p.ru)
+    expect(ru.some((s) => s.startsWith('Мы ') && s.includes('с тобой'))).toBe(true)
+    for (const s of ru) {
+      expect(/^(Я|Мы) .*со мной/.test(s), s).toBe(false)
+      expect(/^Ты .*с тобой/.test(s), s).toBe(false)
+      // мн. «Вы» и «они» не сочетаются с единственным «с тобой»
+      expect(/^(Вы|Они|Он|Она) .*с тобой/.test(s), s).toBe(false)
+    }
+    expect(ru.some((s) => s.startsWith('Ты ') && s.includes('со мной'))).toBe(true)
+  })
+
+  it('эвфония «со мной» (не «с мной») во всех фразах', () => {
+    for (const p of allPhrases('t-via-con-pron')) {
+      expect(/с мной/.test(p.ru), p.ru).toBe(false)
+    }
+  })
+
+  it('отрицания нет (русское отрицание движения требует вида)', () => {
+    const ru = allPhrases('t-via-con-pron').map((p) => p.ru)
+    for (const s of ru) expect(s.includes('не '), s).toBe(false)
+  })
+})

@@ -45,6 +45,16 @@ export const PRONOUNS: Word[] = [
   p('p-los', 'los', ['их (муж.)'], 25, { role: 'object' }),
   p('p-las', 'las', ['их (жен.)'], 25, { role: 'object' }),
 
+  // --- Урок 23: con + mí/ti сливаются в ОДНО слово — единственные
+  // слитые местоимения-предлоги в испанском. Не io: не получатели
+  // (gustar/дательный), а «вместе с кем» ---
+  p('p-conmigo', 'conmigo', ['со мной'], 23, { role: 'object' }, {
+    ruHint: 'con + mí → conmigo: Ven conmigo — Иди со мной (букв. «со мной» — эвфония: с мной → со мной)',
+  }),
+  p('p-contigo', 'contigo', ['с тобой'], 23, { role: 'object' }, {
+    ruHint: 'con + ti → contigo: Voy contigo — Я иду с тобой',
+  }),
+
   // --- Притяжательные (урок 24): согласуются в числе и в роде русского перевода ---
   p('p-mi', 'mi', ['мой', 'моя'], 24, { role: 'possessive', forms: { m: 'mi', f: 'mi', mp: 'mis', fp: 'mis' } }, {
     ruDet: { m: 'мой', n: 'моё', f: 'моя', pl: 'мои', accF: 'мою' },

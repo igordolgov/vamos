@@ -743,6 +743,9 @@ function unitCandidateIds(unit: Unit): Set<string> {
       break
     case 'npDep':
       for (const w of unit.nouns) ids.add(w.id)
+      // зависимые тоже кандидаты: прирост «выучишь a-caro → +N фраз»
+      // для сравнений (npDep deps) считался, но слово терялось из пулов
+      for (const w of unit.deps) ids.add(w.id)
       if (unit.detSet !== 'none') for (const d of detWords(unit.detSet)) ids.add(d.id)
       break
     case 'verbObj':
@@ -1138,6 +1141,11 @@ export function gainsTemplate(t: Template, known: Set<string>): Map<string, numb
   // (n-madre: 99 против 180) — а подсчёт у них дешёвый, точный
   // перебор и быстрее правок, и безошибочен
   if (npExclusionPair(t)) return bruteGainsFor(t, known)
+  // Пара «npDep с прилагательным + np с adjMatchAs» (сравнения):
+  // второй член фильтруется по прилагательному — произведение осей
+  // завышало прирост (n-cerveza: 72 против 60 при среднем словаре).
+  // Точный перебор — по образцу npExclusionPair
+  if (npAdjPair(t)) return bruteGainsFor(t, known)
   // Способы каждого юнита (S_i): нужны и для «способов остальных»,
   // и для точной формулы произведения у слов с приростом в нескольких
   // юнитах (см. перекрёстный член ниже)
@@ -1312,7 +1320,11 @@ function unitGains(unit: Unit, known: Set<string>): Map<string, number> {
         for (const num of numbers) {
           ways += npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, num, known, false, unit.detFilter)
         }
-        gains.set(noun.id, ways * depWays)
+        // Слово может быть и существительным, и зависимым этой же оси
+        // (n-nino в t-noun-ser-prof): приросты СКЛАДЫВАЮТСЯ, а не
+        // заменяют друг друга — иначе терялась часть прироста и
+        // аналитика расходилась с прямым пересчётом
+        if (ways > 0) gains.set(noun.id, (gains.get(noun.id) ?? 0) + ways * depWays)
       }
       for (const dep of unit.deps) {
         if (known.has(dep.id)) continue
@@ -1324,7 +1336,7 @@ function unitGains(unit: Unit, known: Set<string>): Map<string, number> {
             ways += npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, num, known, false, unit.detFilter)
           }
         }
-        if (ways > 0) gains.set(dep.id, ways)
+        if (ways > 0) gains.set(dep.id, (gains.get(dep.id) ?? 0) + ways)
       }
       // Определитель: Σ по парам «известное существительное × известное
       // зависимое» — ранее приросты определителей для npDep-осей не

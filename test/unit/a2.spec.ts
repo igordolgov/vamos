@@ -292,6 +292,52 @@ describe('A2: сравнения (урок 43)', () => {
   })
 })
 
+describe('A2: равенство tan…como (урок 43)', () => {
+  it('«El café es tan caro como el vino» → «Кофе такой же дорогой, как вино»', () => {
+    const t = T('t-compar-tan-como')
+    const f = {} as Fill
+    npFill(f, 's', 'n-cafe', 'd-el')
+    f.adj = w('a-caro')
+    npFill(f, 'o', 'n-vino', 'd-el')
+    expect(t.render(f, 'aff')).toBe('El café es tan caro como el vino')
+    expect(t.ru(f, 'aff')).toBe('(Тот самый) кофе такой же дорогой, как (то самое) вино')
+  })
+  it('отрицание — «не такой дорогой» (без «же»)', () => {
+    const t = T('t-compar-tan-como')
+    const f = {} as Fill
+    npFill(f, 's', 'n-cafe', 'd-el')
+    f.adj = w('a-caro')
+    npFill(f, 'o', 'n-vino', 'd-el')
+    expect(t.render(f, 'neg')).toBe('El café no es tan caro como el vino')
+    expect(t.ru(f, 'neg')).toBe('(Тот самый) кофе не такой дорогой, как (то самое) вино')
+    expect(t.ru(f, 'neg')).not.toContain('такой же')
+  })
+  it('женский род: «рубашка такая же новая, как платье»', () => {
+    const t = T('t-compar-tan-como')
+    const f = {} as Fill
+    npFill(f, 's', 'n-camisa', 'd-la')
+    f.adj = w('a-nuevo')
+    npFill(f, 'o', 'n-vestido', 'd-el')
+    expect(t.render(f, 'aff')).toBe('La camisa es tan nueva como el vestido')
+    expect(t.ru(f, 'aff')).toBe('(Та самая) рубашка такая же новая, как (то самое) платье')
+    expect(t.render(f, 'yesno')).toBe('¿La camisa es tan nueva como el vestido?')
+    expect(t.ru(f, 'yesno')).toBe('(Та самая) рубашка такая же новая, как (то самое) платье?')
+  })
+  it('согласование «такой/такая же» по подлежащему во всех фразах', () => {
+    const known = new Set(ALL_WORDS.map((x) => x.id))
+    const t = T('t-compar-tan-como')
+    const bad: string[] = []
+    walkFills(t, known, (fill, kind) => {
+      const ru = t.ru(fill, kind)
+      // «такой же» + ж.р. прилагательное (…ая) — рассогласование
+      if (/такой же \S+ая\b/.test(ru) || /такая же \S+(ый|ой)\b/.test(ru)) bad.push(ru)
+      // в отрицании «же» лишнее: «не такой большой», не «не такой же большой»
+      if (/не такой же|не такая же|не такое же/.test(ru)) bad.push(ru)
+    }, { maxLeaves: 150_000 })
+    expect(bad, bad.slice(0, 5).join('\n')).toEqual([])
+  })
+})
+
 describe('A2: тело и здоровье (урок 44)', () => {
   it('«Me duele la cabeza» → «У меня болит голова»', () => {
     const t = T('t-duele')
@@ -465,13 +511,16 @@ describe('A2 волна 2: возвратные глаголы (урок 48)', (
     expect(reflForm(w('v-acostarse'), '1p')).toBe('nos acostamos')
   })
 
-  it('урок 48 в curriculum — ровно 6 возвратных + 3 части дня', () => {
+  it('урок 48 в curriculum — 6 возвратных + 2 с частью тела + 3 части дня', () => {
     const lesson = LESSON_WORDS[47]!
     expect(lesson.filter((id) => id.startsWith('v-'))).toEqual([
       'v-levantarse', 'v-despertarse', 'v-ducharse', 'v-afeitarse',
       'v-maquillarse', 'v-acostarse',
+      // часть тела с артиклем: me cepillo los dientes (t-refl-body,
+      // отдельный пул REFL_BODY_VERBS — в REFL_VERBS не входят)
+      'v-cepillarse', 'v-lavarse',
     ])
-    expect(REFL_VERBS.map((x) => x.id)).toEqual(lesson.filter((id) => id.startsWith('v-')))
+    expect(REFL_VERBS.map((x) => x.id)).toEqual(lesson.filter((id) => id.startsWith('v-')).slice(0, 6))
   })
 
   it('«Yo me levanto a las siete» → «Я встаю в семь»', () => {
@@ -525,6 +574,41 @@ describe('A2 волна 2: возвратные глаголы (урок 48)', (
       expect(t.render(fill, kind), t.render(fill, kind)).not.toMatch(/me levanto|se acuesta|me ducho/)
     }, { maxLeaves: 20_000 })
     expect(PRONOUN_CONJ_VERBS.some((v) => v.id === 'v-levantarse')).toBe(false)
+  })
+
+  it('«Me cepillo los dientes» → «Я чищу зубы» (артикль вместо «мои»)', () => {
+    const t = T('t-refl-body')
+    const f = { s: w('p-yo'), v: w('v-cepillarse'), o: w('n-diente') } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('Yo me cepillo los dientes')
+    expect(t.ru(f, 'aff')).toBe('Я чищу зубы')
+    expect(t.render(f, 'neg')).toBe('Yo no me cepillo los dientes')
+    expect(t.ru(f, 'neg')).toBe('Я не чищу зубы')
+  })
+
+  it('«Ella se lava las manos» → «Она моет руки»; «la cara» — ед.ч.', () => {
+    const t = T('t-refl-body')
+    const f = { s: w('p-ella'), v: w('v-lavarse'), o: w('n-mano') } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('Ella se lava las manos')
+    expect(t.ru(f, 'aff')).toBe('Она моет руки')
+    const f2 = { s: w('p-tu'), v: w('v-lavarse'), o: w('n-cara') } as unknown as Fill
+    expect(t.render(f2, 'aff')).toBe('Tú te lavas la cara')
+    expect(t.ru(f2, 'aff')).toBe('Ты моешь лицо')
+  })
+
+  it('часть тела — только с артиклем: «mis dientes» и рассогласования не собираются', () => {
+    const t = T('t-refl-body')
+    const bad: string[] = []
+    walkFills(t, ALL, (fill, kind) => {
+      const es = t.render(fill, kind)
+      const ru = t.ru(fill, kind)
+      // притяжательное вместо артикля
+      if (/mis |tus |sus /.test(es)) bad.push(`[${kind}] ${es}`)
+      // артикль не согласован с частью тела (diente m, mano/cara f)
+      if (/el cara|el mano|la diente|la mano\b|los diente\b|las diente|las cara/.test(es)) bad.push(`[${kind}] ${es}`)
+      // по-русски «-ся» не повторяется и «свои» лишние
+      if (/себе|свои|своих|чищусь|моюсь/.test(ru)) bad.push(`[${kind}] ${ru}`)
+    }, { maxLeaves: 30_000 })
+    expect(bad, bad.slice(0, 5).join('\n')).toEqual([])
   })
 })
 

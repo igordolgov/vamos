@@ -301,3 +301,58 @@ describe('Подсчёт и готовность новых шаблонов', (
     expect(countTemplate(T('t-qw-que-hora'), upto34)).toBeGreaterThan(0)
   })
 })
+
+describe('desde hace — продолжительность до сих пор (урок 30)', () => {
+  const dh = (s: string, v: string, num: string, noun: string) =>
+    ({ s: getWord(s), v: getWord(v), num: getWord(num), 'o#noun': getWord(noun) }) as unknown as Fill
+
+  it('«Vivo aquí desde hace dos años» → «Я живу здесь уже два года»', () => {
+    const t = T('t-desde-hace')
+    const f = dh('p-yo', 'v-vivir', 'num-dos', 'n-ano')
+    expect(t.render(f, 'aff')).toBe('Yo vivo aquí desde hace dos años')
+    expect(t.ru(f, 'aff')).toBe('Я живу здесь уже два года')
+    expect(t.render(f, 'yesno')).toBe('¿Yo vivo aquí desde hace dos años?')
+    expect(t.ru(f, 'yesno')).toBe('Я живу здесь уже два года?')
+  })
+
+  it('единственное число: «un año» → «уже год», «una semana» → «уже неделю» (вин.п.)', () => {
+    const t = T('t-desde-hace')
+    expect(t.ru(dh('p-yo', 'v-vivir', 'num-uno', 'n-ano'), 'aff')).toBe('Я живу здесь уже год')
+    expect(t.render(dh('p-yo', 'v-vivir', 'num-uno', 'n-ano'), 'aff')).toBe('Yo vivo aquí desde hace un año')
+    expect(t.ru(dh('p-yo', 'v-vivir', 'num-uno', 'n-semana'), 'aff')).toBe('Я живу здесь уже неделю')
+    expect(t.render(dh('p-yo', 'v-vivir', 'num-uno', 'n-semana'), 'aff')).toBe('Yo vivo aquí desde hace una semana')
+    expect(t.ru(dh('p-yo', 'v-vivir', 'num-uno', 'n-hora'), 'aff')).toBe('Я живу здесь уже час')
+  })
+
+  it('год/года/лет и месяца/месяцев: «пять лет», «двадцать месяцев»', () => {
+    const t = T('t-desde-hace')
+    expect(t.ru(dh('p-yo', 'v-trabajar', 'num-cinco', 'n-ano'), 'aff')).toBe('Я работаю здесь уже пять лет')
+    expect(t.ru(dh('p-yo', 'v-trabajar', 'num-veinte', 'n-mes'), 'aff')).toBe('Я работаю здесь уже двадцать месяцев')
+    expect(t.ru(dh('p-yo', 'v-trabajar', 'num-tres', 'n-mes'), 'aff')).toBe('Я работаю здесь уже три месяца')
+    expect(t.ru(dh('p-usted', 'v-estudiar', 'num-dos', 'n-hora'), 'aff')).toBe('Вы (вежл.) учитесь здесь уже два часа')
+  })
+
+  it('в перечислении нет «уже неделя/минута», «уже тысяча лет» и «un años»', () => {
+    const t = T('t-desde-hace')
+    const ru = new Set<string>()
+    const es = new Set<string>()
+    walkFills(t, KNOWN, (fill, kind) => {
+      ru.add(t.ru(fill, kind))
+      es.add(t.render(fill, kind))
+    }, { maxLeaves: 200_000 })
+    const badRu = [...ru].filter((x) => /уже (неделя|минута|тысяч)|уже .* (года назад|лет назад)/.test(x))
+    expect(badRu, [...badRu].slice(0, 5).join('\n')).toEqual([])
+    // num-mil исключён: «уже тысяча лет» неграмматично (нужен вин. «тысячу»)
+    const badEs = [...es].filter((x) => /\b(mil años|un años|una años|un meses|unos)\b/.test(x))
+    expect(badEs, [...badEs].slice(0, 5).join('\n')).toEqual([])
+  })
+
+  it('гейтинг: шаблон открывается после урока 23 (prep-desde в curriculum)', () => {
+    const ALL = new Set(ALL_WORDS.map((w) => w.id))
+    expect(countTemplate(T('t-desde-hace'), ALL)).toBeGreaterThan(0)
+    const upto22 = new Set(ALL_WORDS.filter((w) => w.lesson <= 22).map((w) => w.id))
+    expect(countTemplate(T('t-desde-hace'), upto22)).toBe(0)
+    const upto23 = new Set(ALL_WORDS.filter((w) => w.lesson <= 23).map((w) => w.id))
+    expect(countTemplate(T('t-desde-hace'), upto23)).toBeGreaterThan(0)
+  })
+})

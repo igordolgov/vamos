@@ -738,4 +738,24 @@ export const VERBS: Word[] = [
     ruInf: 'краситься',
     ruForms: ['крашусь', 'красишься', 'красится', 'красимся', 'краситесь', 'красятся'],
   }),
+
+  // Возвратные с ЧАСТЬЮ ТЕЛА: «me cepillo los dientes» — часть тела
+  // с артиклем (los), не «mis dientes»; по-русски «-ся» исчезает
+  // («чищу зубы», не «чищу себе зубы»). Русские формы — переходные
+  // (часть тела всегда рядом): ruForms нужны шаблону t-refl-body
+  v('v-cepillarse', 'cepillarse', ['чистить зубы', 'чистить щёткой'], 48, {
+    refl: 'cepillar',
+    forms: forms(['cepillo', 'cepillas', 'cepilla', 'cepillamos', 'cepilláis', 'cepillan']),
+    ruPast: ruPast('чистил', 'чистила', 'чистили'),
+    ruInf: 'чистить зубы',
+    ruForms: ['чищу', 'чистишь', 'чистит', 'чистим', 'чистите', 'чистят'],
+  }, { ruHint: 'me cepillo los dientes — я чищу зубы: los dientes с артиклем, не «mis dientes»' }),
+
+  v('v-lavarse', 'lavarse', ['мыть (руки, лицо)', 'умываться'], 48, {
+    refl: 'lavar',
+    forms: forms(['lavo', 'lavas', 'lava', 'lavamos', 'laváis', 'lavan']),
+    ruPast: ruPast('мыл', 'мыла', 'мыли'),
+    ruInf: 'мыть',
+    ruForms: ['мою', 'моешь', 'моет', 'моем', 'моете', 'моют'],
+  }, { ruHint: 'me lavo las manos — я мою руки: «себя» уже в частице me, по-русски не повторяем' }),
 ]

@@ -303,6 +303,17 @@ const MONEY_NOUNS: Word[] = ['n-peso', 'n-dolar'].map(getWord)
 /** Существительные времени (hace dos años) */
 export const TIME_NOUNS: Word[] = ['n-ano', 'n-mes', 'n-dia', 'n-semana', 'n-hora', 'n-minuto'].map(getWord)
 
+/** Глаголы-состояния для «desde hace» (продолжительность до сих пор):
+ *  «Vivo aquí desde hace dos años» — жить/работать/учиться (без объекта) */
+const DURATIVE_VERBS: Word[] = ['v-vivir', 'v-trabajar', 'v-estudiar'].map(getWord)
+
+/** Русская форма «уже + время» в ед.ч. («desde hace una semana»):
+ *  неделя/минута — винительный падеж («уже неделю», не «уже неделя») */
+const DESDE_HACE_RU_SG: Record<string, string> = {
+  'n-ano': 'год', 'n-mes': 'месяц', 'n-dia': 'день',
+  'n-semana': 'неделю', 'n-hora': 'час', 'n-minuto': 'минуту',
+}
+
 // ============================================================
 // ПОГОДА (урок 38)
 // ============================================================
@@ -1005,6 +1016,31 @@ export const REFL_VERBS: Word[] = [
   'v-levantarse', 'v-despertarse', 'v-ducharse', 'v-afeitarse',
   'v-maquillarse', 'v-acostarse',
 ].map(getWord)
+
+/** Возвратные с ЧАСТЬЮ ТЕЛА (урок 48): me cepillo los dientes, me lavo
+ *  las manos. В REFL_VERBS не входят — без части тела «me cepillo»
+ *  не генерируем (голый «я чищу» по-русски неполон) */
+export const REFL_BODY_VERBS: Word[] = ['v-cepillarse', 'v-lavarse'].map(getWord)
+
+/** Части тела по глаголу: cepillarse — зубы, lavarse — руки/лицо.
+ *  «Me lavo los dientes» не говорят — это cepillarse */
+const REFL_BODY_NOUNS: Record<string, string[]> = {
+  'v-cepillarse': ['n-diente'],
+  'v-lavarse': ['n-mano', 'n-cara'],
+}
+
+/** Все части тела пула (fallback для подсчёта до выбора глагола) */
+const REFL_BODY_NOUN_LIST: Word[] = [...new Set(Object.values(REFL_BODY_NOUNS).flat())].map(getWord)
+
+/** Число испанского артикля у части тела: los dientes, las manos,
+ *  но la cara (ед.). По-русски все во мн.ч., кроме «лицо» */
+const REFL_BODY_NUMBER: Record<string, 'sg' | 'pl'> = {
+  'n-diente': 'pl', 'n-mano': 'pl', 'n-cara': 'sg',
+}
+
+/** Слитые местоимения с con (урок 23): conmigo/contigo — единственные
+ *  слитые формы con + местоимение в испанском */
+export const CON_PRONOUNS: Word[] = ['p-conmigo', 'p-contigo'].map(getWord)
 
 /** Части дня (урок 48): многословные плитки «por la mañana» — одна плитка */
 export const DAYTIME_MARKERS: Word[] = [
@@ -2156,6 +2192,50 @@ export const TEMPLATES: Template[] = [
       return `${capitalize(ruPron(p))} ${ruVerbP(v, p)} ${ruNoun}`
     },
   },
+  {
+    // conmigo/contigo — слитые формы con + mí/ti (теория урока 23 была
+    // без фраз): «Ven conmigo» → «Ты идёшь со мной». Комбинации — только
+    // естественные: «с тобой» идёт с я/мы, «со мной» — все, кроме я и мы
+    // («мы идём со мной», «ты идёшь с тобой» не генерируем).
+    // Без отрицания: «Я не иду с тобой» — русское отрицание движения
+    // требует вида («не хожу/не поеду»), не генерируем
+    id: 't-via-con-pron',
+    lesson: 23,
+    group: 'глагол + предлог',
+    requires: ['p-conmigo', 'p-contigo', 'v-ir'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v', words: ['v-ir', 'v-venir', 'v-salir', 'v-volver'].map(getWord) },
+      {
+        kind: 'free',
+        role: 'o',
+        words: (chosen) => {
+          const s = chosen.s as Word | undefined
+          if (!s) return CON_PRONOUNS
+          // «я/мы … с тобой»; остальные — «со мной»
+          if (s.id === 'p-yo' || s.id === 'p-nosotros') return [getWord('p-contigo')]
+          return [getWord('p-conmigo')]
+        },
+      },
+    ],
+    variants: ['aff', 'yesno'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const o = fill.o as Word
+      const verb = conjugate(v, pronPerson(p))
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${verb} ${o.es}`)}?`
+      return capitalize(`${p.es} ${verb} ${o.es}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const o = fill.o as Word
+      // «со мной» — эвфония уже в переводе слова (p-conmigo)
+      const core = `${capitalize(ruPron(p))} ${ruVerbP(v, p)} ${o.ru[0] ?? o.es}`
+      return kind === 'yesno' ? `${core}?` : core
+    },
+  },
 
   // ==========================================================
   // МОДАЛЬНЫЕ ГЛАГОЛЫ И КОНСТРУКЦИИ + ИНФИНИТИВ
@@ -2628,6 +2708,54 @@ export const TEMPLATES: Template[] = [
       const num = fill.num as Word
       const noun = fill['o#noun'] as Word
       return `${capitalize(ruNumPhrase(num, noun))} назад`
+    },
+  },
+  {
+    // «desde hace» — продолжительность ДО СИХ ПОР: «Vivo aquí desde hace
+    // dos años» → «Я живу здесь уже два года». Закрывает теорию prep-desde
+    // (урок 23: «Vivo aquí desde 2020») и hace + время («тому назад»,
+    // урок 11): теперь обе стороны конструкции собираются в фразах.
+    // Без отрицания: «не живу здесь уже два года» — редкий, путаный смысл
+    id: 't-desde-hace',
+    lesson: 23,
+    group: 'числа и время',
+    // prep-desde — урок 23 (curriculum): активен, когда «desde» изучен
+    requires: ['v-vivir', 'n-ano', 'prep-desde'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v', words: DURATIVE_VERBS },
+      {
+        kind: 'free',
+        role: 'num',
+        // + num-uno («уже год» — без него ед.ч. не собрать); без num-mil:
+        // «уже тысяча лет» — неграмматично (нужен вин. «тысячу»)
+        words: [getWord('num-uno'), ...NUMBERS_ALL.filter((w) => w.id !== 'num-mil')],
+      },
+      { kind: 'np', role: 'o', nouns: TIME_NOUNS, number: 'pl', detSet: 'none', bareAuto: false, withAdj: false },
+    ],
+    variants: ['aff', 'yesno'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const num = fill.num as Word
+      const noun = fill['o#noun'] as Word
+      const verb = conjugate(v, pronPerson(p))
+      // «un año» — ед.ч. существительного при uno; дальше — мн.ч. («dos años»)
+      const nounEs = num.id === 'num-uno' ? noun.es : (noun.nounPlural ?? noun.es)
+      const dur = `${numEs(num, noun)} ${nounEs}`
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${verb} aquí desde hace ${dur}`)}?`
+      return capitalize(`${p.es} ${verb} aquí desde hace ${dur}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const num = fill.num as Word
+      const noun = fill['o#noun'] as Word
+      // «уже год» (ед.ч. — винительный: «уже неделю»), дальше «уже два года»
+      const singular = DESDE_HACE_RU_SG[noun.id] ?? noun.ru[0] ?? noun.es
+      const dur = num.id === 'num-uno' ? `уже ${singular}` : `уже ${ruNumPhrase(num, noun)}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruVerbP(v, p)} здесь ${dur}?`
+      return `${capitalize(ruPron(p))} ${ruVerbP(v, p)} здесь ${dur}`
     },
   },
 
@@ -3534,6 +3662,68 @@ export const TEMPLATES: Template[] = [
       return capitalize(`${npS} ${comp} ${gen}`)
     },
   },
+  {
+    // Равенство: tan + прилагательное + como — «такой же дорогой, как».
+    // Теория урока 43 («Равенство: tan… como») была без фраз — закрываем
+    // тем же пулом товаров, что t-compar-adj. Русский: «такой/такая же»
+    // согласуется с подлежащим, второй член — как + именительный
+    id: 't-compar-tan-como',
+    lesson: 43,
+    group: 'сравнения',
+    // A2-гейт: adv-menos урока 43 — как в t-compar-adj
+    requires: ['v-ser', 'adv-menos'],
+    units: [
+      {
+        kind: 'npDep',
+        role: 's',
+        nouns: PAST_PRICE_NOUNS,
+        number: 'sg',
+        detSet: 'subject',
+        bareAuto: false,
+        depRole: 'adj',
+        deps: COMP_ADJECTIVES,
+        compat: (noun, dep) => adjSemCompatible(dep, noun) && compNounOk(dep, noun) && !!dep.ruComp,
+      },
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: PAST_PRICE_NOUNS,
+        number: 'sg',
+        detSet: 'subject',
+        bareAuto: false,
+        withAdj: false,
+        notSameNounAs: 's',
+        // «такой же быстрый, как» — второй член должен уметь то же качество
+        adjMatchAs: 'adj',
+      },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const npS = npEs(fill, 's')
+      const npO = npEs(fill, 'o')
+      const a = fill.adj as Word
+      const noun = fill['s#noun'] as Word
+      const adjForm = a.adj![noun.gender === 'f' ? 'f' : 'm']
+      if (kind === 'neg') return capitalize(`${npS} no es tan ${adjForm} como ${npO}`)
+      if (kind === 'yesno') return `¿${capitalize(`${npS} es tan ${adjForm} como ${npO}`)}?`
+      return capitalize(`${npS} es tan ${adjForm} como ${npO}`)
+    },
+    ru: (fill, kind) => {
+      const npS = npRu(fill, 's', { articleHint: true })
+      const npO = npRu(fill, 'o', { articleHint: true })
+      const a = fill.adj as Word
+      const nounS = fill['s#noun'] as Word
+      const g = nounS.ruGender ?? 'm'
+      // утверждение/вопрос — «такой же», отрицание — «не такой» (без «же»):
+      // «не такой же большой, как» звучит спором, а не сравнением
+      const tanRu = g === 'f' ? 'такая же' : g === 'n' ? 'такое же' : 'такой же'
+      const tanRuNeg = g === 'f' ? 'такая' : g === 'n' ? 'такое' : 'такой'
+      const adjRu = ruAdjForm(a.ru[0] ?? a.adj!.m, g, 'sg')
+      if (kind === 'neg') return capitalize(`${npS} не ${tanRuNeg} ${adjRu}, как ${npO}`)
+      if (kind === 'yesno') return `${capitalize(npS)} ${tanRu} ${adjRu}, как ${npO}?`
+      return capitalize(`${npS} ${tanRu} ${adjRu}, как ${npO}`)
+    },
+  },
 
   // ==========================================================
   // A2 · ТЕЛО И ЗДОРОВЬЕ (урок 44): «Me duele la cabeza»
@@ -3783,6 +3973,55 @@ export const TEMPLATES: Template[] = [
       if (kind === 'neg') return `${mRu} ${ruPron(p)} не ${ruV}`
       if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruV} ${mRu.toLowerCase()}?`
       return `${mRu} ${ruPron(p)} ${ruV}`
+    },
+  },
+  {
+    // Часть тела у возвратного глагола — с артиклем, не с притяжательным:
+    // «Me cepillo los dientes» → «Я чищу зубы». Контраст с русским — то,
+    // ради чего приложение: по-испански «мои зубы» не говорят (артикль),
+    // по-русски «-ся» исчезает («мою руки», не «мою себе руки»).
+    // Часть тела своя у каждого — pool зависит от глагола
+    id: 't-refl-body',
+    lesson: 48,
+    group: 'возвратные глаголы',
+    requires: ['v-cepillarse', 'v-lavarse'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v', words: REFL_BODY_VERBS },
+      {
+        kind: 'free',
+        role: 'o',
+        words: (chosen) => {
+          const v = chosen.v as Word | undefined
+          const ids: string[] = v ? REFL_BODY_NOUNS[v.id] ?? [] : REFL_BODY_NOUN_LIST.map((x) => x.id)
+          return ids.map(getWord)
+        },
+      },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const noun = fill.o as Word
+      const num = REFL_BODY_NUMBER[noun.id] ?? 'sg'
+      // артикль по роду и числу части тела: los dientes, las manos, la cara
+      const art = num === 'pl' ? (noun.gender === 'f' ? 'las' : 'los') : noun.gender === 'f' ? 'la' : 'el'
+      const nounEs = num === 'pl' ? (noun.nounPlural ?? noun.es) : noun.es
+      const refl = reflForm(v, pronPerson(p))
+      if (kind === 'neg') return capitalize(`${p.es} no ${refl} ${art} ${nounEs}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${refl} ${art} ${nounEs}`)}?`
+      return capitalize(`${p.es} ${refl} ${art} ${nounEs}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const noun = fill.o as Word
+      const num = REFL_BODY_NUMBER[noun.id] ?? 'sg'
+      // «зубы/руки» — мн.ч. (ruPlural), «лицо» — ед.ч.; «-ся» не повторяем
+      const bodyRu = num === 'pl' ? ruPlural(noun) : (noun.ru[0] ?? noun.es)
+      if (kind === 'neg') return `${capitalize(ruPron(p))} не ${ruVerbP(v, p)} ${bodyRu}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruVerbP(v, p)} ${bodyRu}?`
+      return `${capitalize(ruPron(p))} ${ruVerbP(v, p)} ${bodyRu}`
     },
   },
   {

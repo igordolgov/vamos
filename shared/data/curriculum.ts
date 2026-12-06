@@ -124,6 +124,8 @@ export const LESSON_WORDS: string[][] = [
   [
     'prep-a', 'prep-de', 'prep-en', 'prep-con', 'prep-para', 'prep-por', 'prep-sin',
     'prep-sobre', 'prep-entre', 'prep-desde', 'prep-hasta',
+    // слитые местоимения с con: Ven conmigo — Иди со мной (теория урока)
+    'p-conmigo', 'p-contigo',
   ],
   // 24. Предлоги-фразы
   [
@@ -270,9 +272,11 @@ export const LESSON_WORDS: string[][] = [
 
   // 48. Мой день: возвратные глаголы — Me levanto a las siete,
   // Me ducho por la mañana, ¿A qué hora te acuestas?
+  // + возвратные с частью тела: Me cepillo los dientes (артикль вместо «мои»)
   [
     'v-levantarse', 'v-despertarse', 'v-ducharse', 'v-afeitarse',
     'v-maquillarse', 'v-acostarse',
+    'v-cepillarse', 'v-lavarse',
     'adv-por-manana', 'adv-por-tarde', 'adv-por-noche',
   ],
   // 49. Прошедшее (imperfecto): привычное и повторявшееся —

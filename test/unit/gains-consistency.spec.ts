@@ -63,6 +63,9 @@ function templateCandidates(t: Template): Set<string> {
         break
       case 'npDep':
         for (const w of u.nouns) ids.add(w.id)
+        // зависимые — тоже кандидаты (как unitCandidateIds в движке):
+        // прирост прилагательных сравнений считается и должен совпадать
+        for (const w of u.deps) ids.add(w.id)
         if (u.detSet !== 'none') for (const d of detWords(u.detSet)) ids.add(d.id)
         break
       case 'verbObj':
