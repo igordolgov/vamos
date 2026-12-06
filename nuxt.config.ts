@@ -64,10 +64,17 @@ export default defineNuxtConfig({
   // PWA — манифест и service worker
   // ============================================================
   pwa: {
-    // Service worker обновляется автоматически при новой версии.
-    // В includeAssets только robots.txt: favicon и иконки уже входят
-    // в прекеш через globPatterns (дубликаты → предупреждения сборки)
-    registerType: 'autoUpdate',
+    // «Prompt»: новый service worker устанавливается и ЖДЁТ, пока
+    // пользователь закроет приложение — активируется при следующем
+    // запуске. Почему НЕ autoUpdate: при подмене worker посреди сессии
+    // cleanupOutdatedCaches удаляет старые чанки, открытая страница
+    // продолжает жить со старым кодом, и её ленивый импорт (например
+    // #shared/stats на главной) получает 404 — Nuxt перехватывает
+    // ошибку чанка и делает полный reload страницы. Пользователь видит
+    // это как «программа перезагружается при переходе на главную».
+    // Режим prompt держит старые чанки валидными до перезапуска,
+    // обновление подхватывается при очередном холодном старте (жалоба)
+    registerType: 'prompt',
     includeAssets: ['robots.txt'],
 
     manifest: {
@@ -116,7 +123,9 @@ export default defineNuxtConfig({
       // без сети при следующих визитах (Workbox: NetworkFirst с таймаутом)
       runtimeCaching: [
         {
-          // Страницы: сеть с таймаутом 2 с → последний кеш
+          // Страницы: сеть с таймаутом 2 с → последний кеш.
+          // NetworkFirst (не SWR) — HTML должен обновляться сразу после
+          // деплоя: в нём имена входных чанков новой версии
           urlPattern: ({ request }) => request.mode === 'navigate',
           handler: 'NetworkFirst',
           options: {
@@ -126,23 +135,27 @@ export default defineNuxtConfig({
           },
         },
         {
-          // Пейлоады гидратации Nuxt (клиентская навигация)
+          // Пейлоады гидратации Nuxt (клиентская навигация):
+          // StaleWhileRevalidate — мгновенная отдача из кеша, обновление
+          // в фоне. Пейлоад — только данные страниц (без имён чанков),
+          // устаревшая копия безвредна, а каждая клиентская навигация
+          // больше не ждёт сеть (жалоба: «вкладки открываются долго»
+          // на мобильном интернете — до 2 с ожидания на переход)
           urlPattern: /\/_payload\.json(\?.*)?$/,
-          handler: 'NetworkFirst',
+          handler: 'StaleWhileRevalidate',
           options: {
             cacheName: 'vamos-payload',
-            networkTimeoutSeconds: 2,
             expiration: { maxEntries: 64, maxAgeSeconds: 60 * 60 * 24 * 14 },
           },
         },
         {
           // Метаданные приложения Nuxt (/builds/meta/…): клиентский
-          // роутер читает их при навигации — офлайн отдаём последние
+          // роутер читает их при навигации — отдаём из кеша мгновенно,
+          // обновляем в фоне (аналогично пейлоадам)
           urlPattern: /\/builds\//,
-          handler: 'NetworkFirst',
+          handler: 'StaleWhileRevalidate',
           options: {
             cacheName: 'vamos-builds',
-            networkTimeoutSeconds: 2,
             expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 7 },
           },
         },
