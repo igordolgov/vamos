@@ -26,8 +26,10 @@
 // ============================================================
 import { computed, onMounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
+import { useSpeechRecognition } from '~/composables/useSpeechRecognition'
 import type { WordTip } from '#shared/data/word-tips'
 import { splitRuPrompt } from '#shared/phrases/ru'
+import { spokenMatchesAnswer } from '#shared/speech'
 import type { PartOfSpeech } from '#shared/types'
 
 // Тяжёлые модули подсказок/словаря — ленивые динамические импорты:
@@ -260,13 +262,71 @@ function onBuiltClick(pos: number) {
   undoPos(pos)
 }
 
-/** Собранная фраза: слова по позициям — в обоих режимах */
+/** Собранная фраза: слова по позициям — в обоих режимах. Голосовой
+ *  приём подменяет сборку: показываем совпавший ответ плитками */
 const builtWords = computed<string[]>(() =>
-  staged.value ? stagePicked.value : selected.value.map((i) => props.tiles[i]!),
+  spokenBuilt.value
+    ?? (staged.value ? stagePicked.value : selected.value.map((i) => props.tiles[i]!)),
 )
 
 /** Собранная фраза (строкой) */
 const built = computed(() => builtWords.value.join(' '))
+
+// ============================================================
+// Речь: сказать фразу вслух вместо сборки (Web Speech API).
+// Произнесённая фраза сверяется с ответом (и alt-вариантами) мягко:
+// без диакритики/пунктуации, ± местоимение-подлежащее, одна ошибка
+// в слове от 5 букв. Совпало — фраза принята (Correcto, плитки
+// зелёные); НЕ совпало — показываем, что услышали, БЕЗ штрафа:
+// можно повторить или собрать плитками как обычно. Ошибки (нет
+// доступа к микрофону, тишина, нет сети) — объясняем строкой.
+// В поэтапном режиме микрофона нет: там свой пошаговый сценарий.
+// ============================================================
+const heard = ref<string | null>(null)
+/** Принятая голосом фраза (токены совпавшего ответа) */
+const spokenBuilt = ref<string[] | null>(null)
+const {
+  supported: speechSupported,
+  listening: speechListening,
+  interim: speechInterim,
+  failed: speechFailed,
+  start: speechStart,
+  stop: speechStop,
+} = useSpeechRecognition({
+  lang: 'es-MX',
+  fallbackLang: 'es-ES',
+  onFinal: (text) => acceptSpoken(text),
+})
+
+function toggleSpeech() {
+  if (speechListening.value) {
+    speechStop()
+    return
+  }
+  heard.value = null
+  speechStart()
+}
+
+function retrySpeech() {
+  heard.value = null
+  speechStart()
+}
+
+/** Принять произнесённую фразу: совпала с ответом/альтернативой —
+ *  показываем её плитками (зелёная подсветка фидбека), как будто
+ *  собрали вручную; иначе панель «Распознано» без штрафа */
+function acceptSpoken(text: string) {
+  heard.value = text
+  if (revealed.value) return
+  const matched = spokenMatchesAnswer(
+    text,
+    [props.answerTiles.join(' '), ...(props.altAnswers ?? [])],
+  )
+  if (!matched) return
+  spokenBuilt.value = matched.split(' ')
+  revealed.value = true
+  emit('answered', true)
+}
 
 /** Класс плитки в собранной фразе (та же пилюля): до проверки —
  *  цвет по роли слова (глагол красный, сущ. синее…); слова без
@@ -388,6 +448,33 @@ const hintParts = computed(() => splitRuPrompt(props.hint ?? ''))
       )
         | {{ w }}
       span(class="text-sm text-base-content/30" v-if="builtWords.length === 0") …
+
+    // Сказать фразу вслух (Web Speech API: Chrome/Edge/Safari; Firefox —
+    // кнопки нет вовсе). После проверки строка невидима, но держит
+    // место — фидбек и «Дальше» не прыгают. В поэтапном режиме
+    // микрофона нет: там свой пошаговый сценарий.
+    .w-full(v-if="speechSupported && !staged" :class="revealed ? 'invisible' : ''")
+      .flex.flex-wrap.items-center.justify-center.gap-2(class="mt-0.5")
+        button.btn.btn-sm(
+          :class="speechListening ? 'btn-error text-white' : 'btn-outline'"
+          @click="toggleSpeech()"
+        )
+          AppIcon(:name="speechListening ? 'square' : 'mic'" class="mr-1")
+          | {{ speechListening ? t('practice.micStop') : t('practice.micSay') }}
+        span.text-xs(v-if="speechListening" class="text-base-content/50")
+          | {{ t('practice.micListening') }} {{ speechInterim }}
+      // Распознано, но не совпало с ответом: БЕЗ штрафа — повторить
+      // или собрать плитками как обычно; ошибки доступа/сети/тишины
+      // объясняем строкой
+      .rounded-xl.text-center(v-if="speechFailed === 'denied'" class="bg-warning/10 p-2 border border-warning/30 mt-1")
+        p.text-sm {{ t('practice.micUnavailable') }}
+      .rounded-xl.text-center(v-else-if="speechFailed === 'nospeech'" class="bg-warning/10 p-2 border border-warning/30 mt-1")
+        p.text-sm {{ t('practice.micNoSpeech') }}
+      .rounded-xl.text-center(v-else-if="speechFailed === 'network'" class="bg-warning/10 p-2 border border-warning/30 mt-1")
+        p.text-sm {{ t('practice.micNetwork') }}
+      .rounded-xl.text-center(v-else-if="heard" class="bg-info/10 p-2 border border-info/30 mt-1")
+        p.text-sm {{ t('practice.micHeard') }} «{{ heard }}» — {{ t('practice.micNotAnswer') }}
+        button.btn.btn-xs.btn-outline.mt-1(@click="retrySpeech()") {{ t('practice.micRetry') }}
 
     // Пул плиток. Обычный режим — весь пул сразу. Поэтапный («Слова
     // по шагам») — только кандидаты ТЕКУЩЕГО шага: верное слово среди
