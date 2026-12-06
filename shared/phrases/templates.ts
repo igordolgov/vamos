@@ -4592,6 +4592,17 @@ function qwTemplate(id: string, qwId: string, ruQw: string, verbs: Word[]): Temp
 }
 
 /**
+ * Русский предлог «в» → «во» перед сочетаниями согласных (во вторник,
+ * во времени, во Франции); в остальных случаях «в» (в пятницу, в среду).
+ * Форма нужна с заглавной: фраза начинается с этого предлога.
+ */
+function ruInPrep(word: string): 'В' | 'Во' {
+  return /^(?:в[бвгджзйклмнпрстфхцчшщ]|ф[бвгджзйклмнпрстфхцчшщ]|мн)/.test(word.toLowerCase())
+    ? 'Во'
+    : 'В'
+}
+
+/**
  * Шаблон дня недели с определителем: el lunes = «в понедельник» (конкретный
  * день), los lunes = «по понедельникам» (повторяемость). Глагол в 1-м лице
  * (подлежащее «я» подразумевается): El lunes trabajo — В понедельник я работаю.
@@ -4599,7 +4610,7 @@ function qwTemplate(id: string, qwId: string, ruQw: string, verbs: Word[]): Temp
 function dayTemplate(id: string, art: 'el' | 'los'): Template {
   const esArt = art === 'el' ? 'El' : 'Los'
   const ruPre = (dayId: string) =>
-    art === 'el' ? `В ${DAY_RU[dayId]!.acc}` : `По ${DAY_RU[dayId]!.datPl}`
+    art === 'el' ? `${ruInPrep(DAY_RU[dayId]!.acc)} ${DAY_RU[dayId]!.acc}` : `По ${DAY_RU[dayId]!.datPl}`
   return {
     id,
     lesson: 35,
@@ -4614,7 +4625,10 @@ function dayTemplate(id: string, art: 'el' | 'los'): Template {
       const day = fill.day as Word
       const v = fill.v as Word
       const form = conjugate(v, '1s')
-      return capitalize(`${esArt} ${day.es}${kind === 'neg' ? ' no' : ''} ${form}`)
+      // «los» = повторяемость («по субботам») → мн. число: los sábados,
+      // los domingos; у lunes–viernes форма мн. числа совпадает с ед.
+      const dayForm = art === 'los' ? (day.nounPlural ?? day.es) : day.es
+      return capitalize(`${esArt} ${dayForm}${kind === 'neg' ? ' no' : ''} ${form}`)
     },
     ru: (fill, kind) => {
       const day = fill.day as Word

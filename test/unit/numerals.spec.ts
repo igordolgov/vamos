@@ -165,7 +165,26 @@ describe('Дни недели (урок 35)', () => {
     const fill = { day: getWord('n-miercoles'), v: getWord('v-trabajar') } as unknown as Fill
     expect(t.render(fill, 'aff')).toBe('Los miércoles trabajo')
     expect(t.ru(fill, 'aff')).toBe('По средам я работаю')
-    expect(t.ru({ ...fill, day: getWord('n-sabado') } as unknown as Fill, 'aff')).toBe('По субботам я работаю')
+  })
+
+  it('El martes trabajo → «Во вторник я работаю» (в → во перед сочетанием согласных)', () => {
+    const t = T('t-dia-el')
+    const fill = { day: getWord('n-martes'), v: getWord('v-trabajar') } as unknown as Fill
+    expect(t.render(fill, 'aff')).toBe('El martes trabajo')
+    expect(t.ru(fill, 'aff')).toBe('Во вторник я работаю')
+    expect(t.render(fill, 'neg')).toBe('El martes no trabajo')
+    expect(t.ru(fill, 'neg')).toBe('Во вторник я не работаю')
+  })
+
+  it('Los sábados escribo → «По субботам я пишу» (мн. число sábado/domingo)', () => {
+    const t = T('t-dia-los')
+    const sat = { day: getWord('n-sabado'), v: getWord('v-escribir') } as unknown as Fill
+    expect(t.render(sat, 'aff')).toBe('Los sábados escribo')
+    expect(t.ru(sat, 'aff')).toBe('По субботам я пишу')
+    expect(t.render(sat, 'neg')).toBe('Los sábados no escribo')
+    const dom = { day: getWord('n-domingo'), v: getWord('v-leer') } as unknown as Fill
+    expect(t.render(dom, 'aff')).toBe('Los domingos leo')
+    expect(t.ru(dom, 'aff')).toBe('По воскресеньям я читаю')
   })
 })
 
