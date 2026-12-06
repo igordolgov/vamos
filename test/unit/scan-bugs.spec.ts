@@ -9,10 +9,15 @@
 // 7. «Я приезжаю этого студента.» — «a + лицо» в глаголах движения
 // 9. «(Та самая) сестра не женщина.» — родня и пол как сказуемое
 // 10. «Что вы (вежл.) сделал?» — согласование прошедшего с «Вы (вежл.)»
+// 11. «Ему не нравится мой час.» / «Мне нравятся его месяцы» —
+//     календарное время в gustar (не «нравится»)
+// 12. «В твоей ванной есть время.» — время (n-tiempo) в hay с местом
+// 13. «Hay madrugada» / «¿Cuál es la madrugada?» — время суток II
+//     (mediodía/madrugada, урок 66) в общих пулах (пропущены в TIME_NOUN_IDS)
 // Плюс прямые проверки нового рендера: «Вы … свою …», su с «Вы».
 import { describe, it, expect } from 'vitest'
 import { ALL_WORDS, getWord } from '../../shared/data/words'
-import { allTemplates, TEMPLATES } from '../../shared/phrases/templates'
+import { allTemplates, TEMPLATES, TIME_NOUN_IDS } from '../../shared/phrases/templates'
 import { walkFills, enumerateTemplate } from '../../shared/phrases/engine'
 import type { Fill, PhraseKind, Template } from '../../shared/phrases/schema'
 
@@ -167,6 +172,46 @@ describe('жалоба: bare-перфект, время и качество, hay
       expect(ph, ph).not.toMatch(/недел|минут|час\b|месяц|год\b|момент/)
     }
     expect(phrasesOf('t-hay-noun').some((ph) => /Hay tiempo/.test(ph))).toBe(true)
+  })
+
+  it('«Ему не нравится мой час» / «Мне нравятся его месяцы» не генерируются (время не нравится)', () => {
+    // границы слова — через lookahead: \b в JS не работает с кириллицей
+    // (иначе «час» ловит «часы» (reloj), «день» — «деньги»)
+    const ruTime = /нрав[а-яё]*\s+(?:мой|твой|его|её|наш|ваш|их|тот самый|те самые|какой-то|какая-то|какое-то)?\s?(?:часа?|момент[а-яё]*|месяц[а-яё]*|минут[а-яё]*|недел[а-яё]*|год[а-яё]*|день|дни|ночь|ночи|утро|время|полдень)(?=[\s.,!?]|$)/
+    const esTime = /gustan?\s+(?:mi|tu|su|nuestro|el|la|los|las)\s?(?:hora|momento|mes(?:es)?|minuto|semana|año|día|noche|mañana|tarde|tiempo|madrugada|mediodía)\b/i
+    for (const ph of phrasesOf('t-pron-gustar-np')) {
+      expect(ph, ph).not.toMatch(ruTime)
+      expect(ph, ph).not.toMatch(esTime)
+    }
+    // вещи/напитки/животные остаются: «Me gusta el arroz», «Мне нравится его часы (reloj)»
+    const phs = phrasesOf('t-pron-gustar-np')
+    expect(phs.some((ph) => /Me gusta el arroz/.test(ph))).toBe(true)
+    expect(phs.some((ph) => /нравится? его часы/.test(ph))).toBe(true)
+  })
+
+  it('«В твоей ванной есть время» не генерируется (время в hay с местом); «Hay tiempo» без места остаётся', () => {
+    const ruTimePlace = /(?:есть|нет)\s+(?:мой|твой|его|её|наш|ваш|их|тот самый|те самые|какой-то|какая-то|какое-то)?\s?(?:часа?|момент[а-яё]*|месяц[а-яё]*|минут[а-яё]*|недел[а-яё]*|год[а-яё]*|день|дни|ночь|ночи|утро|время|полдень)(?=[\s.,!?]|$)/
+    const esTimePlace = /hay\s+(?:un[ao]?s?\s)?(?:mi|tu|su|nuestro|el|la|los|las)?\s?(?:hora|momento|mes(?:es)?|minuto|semana|año|día|noche|mañana|tarde|tiempo|madrugada|mediodía)\b/i
+    for (const ph of phrasesOf('t-hay-place')) {
+      expect(ph, ph).not.toMatch(ruTimePlace)
+      expect(ph, ph).not.toMatch(esTimePlace)
+    }
+    // вещи в месте остаются: «Дома есть (какой-то) телефон», «Hay un teléfono en casa»
+    const phs = phrasesOf('t-hay-place')
+    expect(phs.some((ph) => /есть \(какой-то\) телефон/.test(ph))).toBe(true)
+    expect(phs.some((ph) => /Hay un teléfono en casa/.test(ph))).toBe(true)
+  })
+
+  it('«Hay madrugada» / «¿Cuál es la madrugada?» не генерируются (время суток II — в общих пулах нет)', () => {
+    // пропущенные время-существительные урока 66 закрыты в TIME_NOUN_IDS
+    expect(TIME_NOUN_IDS.has('n-madrugada')).toBe(true)
+    expect(TIME_NOUN_IDS.has('n-mediodia')).toBe(true)
+    for (const id of ['t-hay-noun', 't-hay-place', 't-pron-gustar-np', 't-qw-cual-es', 't-noun-ser-adj']) {
+      for (const ph of phrasesOf(id)) {
+        expect(ph, `${id}: ${ph}`).not.toMatch(/madrugada|mediodía/i)
+        expect(ph, `${id}: ${ph}`).not.toMatch(/раннее утро|полдень/)
+      }
+    }
   })
 
   it('«(Какой-то) отец» не генерируется (родня — без un/una)', () => {

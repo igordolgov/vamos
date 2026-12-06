@@ -85,6 +85,10 @@ export const CALENDAR_NOUN_IDS: ReadonlySet<string> = new Set([
 export const TIME_NOUN_IDS: ReadonlySet<string> = new Set([
   'n-minuto', 'n-hora', 'n-momento', 'n-manana', 'n-tarde', 'n-noche',
   'n-dia', 'n-semana', 'n-mes', 'n-ano',
+  // время суток II (урок 66) — тот же класс, что manana/tarde/noche,
+  // изначально пропущены: «Hay madrugada en casa», «нравится полдень» —
+  // не говорят (жалоба пользователя, обход аудита)
+  'n-mediodia', 'n-madrugada',
 ])
 
 function notTimeNoun(w: Word): boolean {
@@ -1599,8 +1603,11 @@ export const TEMPLATES: Template[] = [
         kind: 'np',
         role: 's',
         // языки не бывают «hay» — только вещи/еда/напитки/абстрактные;
-        // время («Hay una semana en casa») — тоже нет
-        nouns: THING_NOUNS.filter((n) => n.nounClass !== 'language' && notTimeNoun(n) && !HAY_SUBJECT_DENY.has(n.id)),
+        // время-календарь («Hay una semana en casa») — тоже нет, и
+        // n-tiempo: «В твоей ванной есть время» не говорят — время есть
+        // у человека, а не в месте (жалоба пользователя); «Hay tiempo»
+        // без места остаётся в t-hay-noun
+        nouns: THING_NOUNS.filter((n) => n.nounClass !== 'language' && notTimeNoun(n) && n.id !== 'n-tiempo' && !HAY_SUBJECT_DENY.has(n.id)),
         number: 'sg',
         detSet: 'object',
         bareAuto: true,
@@ -2283,7 +2290,12 @@ export const TEMPLATES: Template[] = [
       {
         kind: 'np',
         role: 'o',
-        nouns: THING_NOUNS,
+        // время не «нравится»: «Ему не нравится мой час», «Мне нравятся
+        // его месяцы», «Тебе не нравится мой момент» — не говорят
+        // (жалоба пользователя); то, что нравится, — вещи/еда/животные/
+        // мероприятия, а календарное время живёт в своих шаблонах
+        // (n-tiempo тоже: «нравится время» — так же странно)
+        nouns: THING_NOUNS.filter((n) => notTimeNoun(n) && n.id !== 'n-tiempo'),
         number: 'any',
         detSet: 'object',
         bareAuto: false,
@@ -3061,7 +3073,7 @@ export const TEMPLATES: Template[] = [
         // «¿Cuál es la respuesta?» — да; «¿Cuál es una tarde?» — нет:
         // только определённый артикль, без времени суток
         detFilter: (d) => !!d.det?.definite,
-        nounFilter: (n) => !['n-dia', 'n-noche', 'n-manana', 'n-tarde', 'n-hora', 'n-minuto', 'n-semana', 'n-mes', 'n-ano', 'n-tiempo', 'n-momento'].includes(n.id),
+        nounFilter: (n) => notTimeNoun(n) && n.id !== 'n-tiempo',
       },
     ],
     variants: ['qw'],
