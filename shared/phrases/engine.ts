@@ -117,10 +117,19 @@ const SINGULAR_ONLY_NOUNS = new Set([
   'n-cabeza', 'n-garganta', 'n-estomago', 'n-espalda',
 ])
 
+/** Русская форма мн.ч. совпадает с ед.ч. (несклоняемые): «мои кофе»,
+ *  «мои радио» — грамматически допустимо, но звучит странно (жалоба
+ *  пользователя: «Сколько стоят мои кофе?»). Грамматическое мн.ч. в осях
+ *  не генерируем — остаётся ед.ч. («¿Cuánto cuesta mi café?»). Числительные
+ *  не трогаем: «dos cafés» ↔ «два кофе» собирает ruNumPhrase отдельно */
+const RU_PLURAL_SAME_NOUNS = new Set(['n-cafe', 'n-radio'])
+
 /** Числа существительного в оси: «any» → ед.+мн.,
- *  но неисчисляемые без мн.ч. остаются в ед.ч. на всех осях */
+ *  но неисчисляемые без мн.ч. остаются в ед.ч. на всех осях,
+ *  а несклоняемые по-русски (кофе/радио) — только в оси «any» */
 export function unitNumbers(noun: Word, unitNumber: GramNumber | 'any'): GramNumber[] {
   if (SINGULAR_ONLY_NOUNS.has(noun.id)) return unitNumber === 'pl' ? [] : ['sg']
+  if (unitNumber === 'any' && RU_PLURAL_SAME_NOUNS.has(noun.id)) return ['sg']
   return unitNumber === 'any' ? ['sg', 'pl'] : [unitNumber]
 }
 

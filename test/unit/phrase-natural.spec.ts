@@ -18,11 +18,15 @@
 //    «крепкая вода» — нет; «сильная боль» — да.
 // 8. Сравнения — однородные: «сок новее рубашки» нет (compNounOk).
 // 9. Мёд/масло/лук/правда — без un/una и без мн.ч.
+// 10. О/об при определителе: «о своей идее» (не «об своей»),
+//     «об этой истории» (не «о этой») — по слову сразу после предлога.
+// 11. Несклоняемые кофе/радио — без грамматического мн.ч. («мои кофе»);
+//     «Нет способа» / «Hay una manera» — нет (способ требует дополнения).
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
 import { TEMPLATES } from '../../shared/phrases/templates'
-import { enumerateTemplate, unitNumbers, walkFills } from '../../shared/phrases/engine'
+import { enumerateTemplate, unitNumbers, walkFills, SVY_POSS } from '../../shared/phrases/engine'
 import { npRuAcc } from '../../shared/phrases/templates'
 import { adjSemCompatible, compNounOk, verbObjCompatible } from '../../shared/phrases/collocations'
 import { ruAccusative } from '../../shared/phrases/ru-morph'
@@ -159,5 +163,75 @@ describe('аудит естественности: неисчисляемые', 
 
   it('страны не участвуют в «Hay … en …» / «Estoy en …»', () => {
     expect(HUMAN_PLACE_NOUNS.some((n) => COUNTRY_NOUN_IDS.has(n.id))).toBe(false)
+  })
+})
+
+describe('аудит естественности: о/об при определителе', () => {
+  it('«об своей идее» нет — «о своей идее» (о/об — по слову после предлога)', () => {
+    // базовая форма «об идее» (идея — на гласную), но после вставки
+    // «своей» предлог пересчитывается: «о своей идее» (жалоба пользователя)
+    expect(ruNounCaseWithDet(w('n-idea'), SVY_POSS, 'sobre', 'об идее')).toBe('о своей идее')
+    // «его» начинается на гласную — «об» сохраняется: «об его идее»
+    expect(ruNounCaseWithDet(w('n-idea'), w('p-su'), 'sobre', 'об идее')).toBe('об его идее')
+    // обратное направление сохраняется: дет на гласную → «об этой истории»
+    expect(ruNounCaseWithDet(w('n-historia'), w('p-este'), 'sobre', 'об истории')).toBe(
+      'об этой истории',
+    )
+    // подсказка артикля — не слово: предлог базовой формы не трогается
+    // (произнести «об идее», «о (том самом) музее»)
+    expect(ruNounCaseWithDet(w('n-idea'), w('d-un'), 'sobre', 'об идее')).toBe(
+      'об (какой-то) идее',
+    )
+    expect(ruNounCaseWithDet(w('n-museo'), w('d-el'), 'sobre', 'о музее')).toBe(
+      'о (том самом) музее',
+    )
+  })
+
+  it('в «глагол+предлог» нет «об моей/твоей/своей/нашей», есть «о своей идее»', () => {
+    const t = TEMPLATES.find((x) => x.id === 't-pron-v-prep-np')!
+    const seen: string[] = []
+    enumerateTemplate(t, new Set(ALL_WORDS.map((x) => x.id)), 0, 8000).phrases.forEach((p) => {
+      seen.push(`${p.es} || ${p.ru}`)
+    })
+    const bad = seen.filter((p) => /\bоб (мо|тво|сво|наш)/.test(p))
+    expect(bad, `нарушения: ${bad.slice(0, 3).join(' | ')}`).toEqual([])
+    expect(seen.some((p) => /о (моей|твоей|своей) идее/.test(p))).toBe(true)
+    // прежние алломорфы живы: «об этом музее», «об этой истории»
+    expect(seen.some((p) => /об этом|об этой/.test(p))).toBe(true)
+  })
+})
+
+describe('аудит естественности: несклоняемые (кофе/радио)', () => {
+  it('«мои кофе» нет: ось «any» оставляет ед.ч., числительный путь не задет', () => {
+    expect(unitNumbers(w('n-cafe'), 'any')).toEqual(['sg'])
+    expect(unitNumbers(w('n-radio'), 'any')).toEqual(['sg'])
+    expect(unitNumbers(w('n-cafe'), 'sg')).toEqual(['sg'])
+    // принудительное мн.ч. (числительные «dos cafés») не трогается
+    expect(unitNumbers(w('n-cafe'), 'pl')).toEqual(['pl'])
+  })
+
+  it('в вопросе цены — «Сколько стоит мой кофе?», без «стоят … кофе»', () => {
+    const t = TEMPLATES.find((x) => x.id === 't-qw-cuanto-cuesta')!
+    const ru: string[] = []
+    walkFills(t, new Set(ALL_WORDS.map((x) => x.id)), (fill, kind) => {
+      ru.push(t.ru(fill, kind))
+    }, { maxLeaves: 60_000 })
+    const bad = ru.filter((p) => /стоят [^?]*кофе/.test(p))
+    expect(bad, `нарушения: ${bad.slice(0, 3).join(' | ')}`).toEqual([])
+    expect(ru.some((p) => /стоит (мой|твой|наш|тот самый) кофе\?/.test(p))).toBe(true)
+  })
+})
+
+describe('аудит естественности: hay и абстракции', () => {
+  it('«Нет способа» / «Hay una manera» — нет: способ требует дополнения', () => {
+    for (const id of ['t-hay-noun', 't-hay-place']) {
+      const t = TEMPLATES.find((x) => x.id === id)!
+      const seen: string[] = []
+      walkFills(t, new Set(ALL_WORDS.map((x) => x.id)), (fill, kind) => {
+        seen.push(`${t.render(fill, kind)} || ${t.ru(fill, kind)}`)
+      }, { maxLeaves: 60_000 })
+      const bad = seen.filter((p) => /\bmanera\b|способ/.test(p))
+      expect(bad, `${id}: ${bad.slice(0, 3).join(' | ')}`).toEqual([])
+    }
   })
 })

@@ -242,20 +242,20 @@ describe('Цены (урок 37)', () => {
     expect(good.length, good.slice(0, 3).join('\n')).toBeGreaterThan(0)
   })
 
-  it('Cuesta veinte pesos → «Стоит двадцать песо» (песо не склоняется)', () => {
+  it('Cuesta veinte pesos → «Это стоит двадцать песо» (песо не склоняется)', () => {
     const t = T('t-cuesta-num')
     const fill = { num: getWord('num-veinte'), 'o#noun': getWord('n-peso') } as unknown as Fill
     expect(t.render(fill, 'aff')).toBe('Cuesta veinte pesos')
-    expect(t.ru(fill, 'aff')).toBe('Стоит двадцать песо')
+    expect(t.ru(fill, 'aff')).toBe('Это стоит двадцать песо')
     expect(t.render(fill, 'yesno')).toBe('¿Cuesta veinte pesos?')
-    expect(t.ru(fill, 'yesno')).toBe('Стоит двадцать песо?')
+    expect(t.ru(fill, 'yesno')).toBe('Это стоит двадцать песо?')
   })
 
-  it('доллары: Cuesta treinta dólares → «Стоит тридцать долларов»', () => {
+  it('доллары: Cuesta treinta dólares → «Это стоит тридцать долларов»', () => {
     const t = T('t-cuesta-num')
     const fill = { num: getWord('num-treinta'), 'o#noun': getWord('n-dolar') } as unknown as Fill
     expect(t.render(fill, 'aff')).toBe('Cuesta treinta dólares')
-    expect(t.ru(fill, 'aff')).toBe('Стоит тридцать долларов')
+    expect(t.ru(fill, 'aff')).toBe('Это стоит тридцать долларов')
   })
 })
 

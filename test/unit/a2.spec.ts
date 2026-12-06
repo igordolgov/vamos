@@ -380,19 +380,19 @@ describe('A2: большие числа и цены (урок 47)', () => {
     // los/las в вопросе цены — «вообще» (пожелание пользователя)
     expect(t.ru(f, 'qw')).toBe('Сколько стоили билеты (вообще)?')
   })
-  it('«Costó quinientos pesos» → «Стоил пятьсот песо»', () => {
+  it('«Costó quinientos pesos» → «Это стоило пятьсот песо»', () => {
     const t = T('t-costo-num')
     const f = { num: w('num-quinientos') } as Fill
     npFill(f, 'o', 'n-peso', undefined, 'pl')
     expect(t.render(f, 'aff')).toBe('Costó quinientos pesos')
-    expect(t.ru(f, 'aff')).toBe('Стоил пятьсот песо')
+    expect(t.ru(f, 'aff')).toBe('Это стоило пятьсот песо')
   })
-  it('«Costó mil pesos» → «Стоил тысяча песо»', () => {
+  it('«Costó mil pesos» → «Это стоило тысяча песо»', () => {
     const t = T('t-costo-num')
     const f = { num: w('num-mil') } as Fill
     npFill(f, 'o', 'n-peso', undefined, 'pl')
     expect(t.render(f, 'aff')).toBe('Costó mil pesos')
-    expect(t.ru(f, 'aff')).toBe('Стоил тысяча песо')
+    expect(t.ru(f, 'aff')).toBe('Это стоило тысяча песо')
   })
 })
 

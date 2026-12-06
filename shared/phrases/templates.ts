@@ -201,8 +201,10 @@ const COUNTRY_PLACE_IDS = new Set(['n-mexico', 'n-espana', 'n-argentina', 'n-cub
 export const HUMAN_PLACE_NOUNS: Word[] = PLACE_NOUNS.filter((w) => !!w.ruCases?.en && !COUNTRY_PLACE_IDS.has(w.id))
 
 // «Существующее» в hay: не количество и не граница/национальность —
-// «Есть конец», «нет национальности», «килограмм в ванной» — не говорят
-const HAY_SUBJECT_DENY = new Set(['n-fin', 'n-nacionalidad', 'n-kilo', 'n-docena', 'n-mitad', 'n-precio', 'n-principio', 'n-fin-de-semana'])
+// «Есть конец», «нет национальности», «килограмм в ванной» — не говорят.
+// n-manera: «На моей работе нет способа» — способ без дополнения
+// («нет способа сделать») не существует (жалоба пользователя)
+const HAY_SUBJECT_DENY = new Set(['n-fin', 'n-nacionalidad', 'n-kilo', 'n-docena', 'n-mitad', 'n-precio', 'n-principio', 'n-fin-de-semana', 'n-manera'])
 export const SURFACE_NOUNS: Word[] = ALL_WORDS.filter((w) => !!w.ruCases?.en && (w.nounClass === 'thing' || w.nounClass === 'food' || w.nounClass === 'drink' || w.nounClass === 'person' || w.nounClass === 'family'))
 
 /** Числа 2–4 (для «dos hermanos», «hace dos años») */
@@ -2759,7 +2761,10 @@ export const TEMPLATES: Template[] = [
     ru: (fill, kind) => {
       const num = fill.num as Word
       const noun = fill['o#noun'] as Word
-      const core = `Стоит ${ruNumPhrase(num, noun)}`
+      // «Стоит тридцать долларов» звучит как обрывок: в русском безличное
+      // cuesta требует «это» (жалоба пользователя: «Это стоит тридцать
+      // долларов»); испанский остаётся безличным — «Cuesta treinta dólares»
+      const core = `Это стоит ${ruNumPhrase(num, noun)}`
       return kind === 'yesno' ? `${core}?` : core
     },
   },
@@ -3694,7 +3699,9 @@ export const TEMPLATES: Template[] = [
     ru: (fill, kind) => {
       const num = fill.num as Word
       const noun = fill['o#noun'] as Word
-      const core = `Стоил ${ruNumPhrase(num, noun)}`
+      // безличное costó: «это стоило» (ср. t-cuesta-num — жалоба
+      // пользователя про обрывок «Стоит тридцать долларов»)
+      const core = `Это стоило ${ruNumPhrase(num, noun)}`
       return kind === 'yesno' ? `${core}?` : core
     },
   },
