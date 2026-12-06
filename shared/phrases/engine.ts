@@ -119,6 +119,36 @@ export function unitNumbers(noun: Word, unitNumber: GramNumber | 'any'): GramNum
   return unitNumber === 'any' ? ['sg', 'pl'] : [unitNumber]
 }
 
+/** Число уже выбранной оси: np кладёт «role#num», свободная ось —
+ *  местоимение-подлежащее с impliedNumber (у np и свободной оси роли
+ *  разные ключи заполнения) */
+function axisNumber(chosen: Fill, role: string): GramNumber | null {
+  const num = chosen[`${role}#num`]
+  if (num === 'sg' || num === 'pl') return num
+  const w = chosen[role]
+  if (w && typeof w === 'object' && 'id' in w) {
+    const implied = (w as Word).pronoun?.impliedNumber
+    if (implied === 'sg' || implied === 'pl') return implied
+  }
+  return null
+}
+
+/** Числа дополнения: для пар согласования (matchNumberRole/matchPairs)
+ *  число СЛЕДУЕТ за подлежащим — несколько человек не несут ОДИН
+ *  предмет («Его отцы носят (ту) ручку» — нет, «несут (те) ручки» — да);
+ *  остальные пары — своё число юнита. Без выбранного подлежащего
+ *  (подсчёт юнита вне контекста) — число юнита */
+function objNumbers(unit: VerbObjUnit, verb: Word, noun: Word, chosen: Fill): GramNumber[] {
+  if (
+    unit.matchNumberRole &&
+    (!unit.matchPairs || unit.matchPairs.has(`${verb.id}|${noun.id}`))
+  ) {
+    const subj = axisNumber(chosen, unit.matchNumberRole)
+    if (subj) return unitNumbers(noun, subj)
+  }
+  return unitNumbers(noun, unit.number)
+}
+
 /** Совместимо ли прилагательное с существительным: формы (все имеют 4)
  *  + семантический белый список («уставшая кровать» исключена) */
 export function adjCompatible(adj: Word, noun: Word): boolean {
@@ -127,6 +157,9 @@ export function adjCompatible(adj: Word, noun: Word): boolean {
 
 /** Ось-именная группа (для точного подсчёта пар с запретом совпадения) */
 type NPUnit = Extract<Unit, { kind: 'np' }>
+
+/** Ось «глагол + дополнение» (пара согласования числа с подлежащим) */
+type VerbObjUnit = Extract<Unit, { kind: 'verbObj' }>
 
 /** Существительное оси совпадает с уже выбранным существительным оси notSameNounAs? */
 function npNounBlocked(unit: NPUnit, noun: Word, chosen: Fill): boolean {
@@ -331,7 +364,7 @@ export function unitWays(unit: Unit, known: Set<string>, chosen: Fill): number {
       let ways = 0
       for (const verb of unit.verbs) {
         if (!known.has(verb.id)) continue
-        ways += objNounWays(verb, unit, known)
+        ways += objNounWays(verb, unit, known, chosen)
       }
       return ways
     }
@@ -389,13 +422,14 @@ function npNounWaysById(unit: NPUnit, wordId: string, known: Set<string>): numbe
 /** Способы заполнения дополнения для глагола */
 function objNounWays(
   verb: Word,
-  unit: Extract<Unit, { kind: 'verbObj' }>,
+  unit: VerbObjUnit,
   known: Set<string>,
+  chosen: Fill = {},
 ): number {
   let ways = 0
   for (const noun of verbCompatibleNouns(verb, unit.nouns)) {
     if (!known.has(noun.id)) continue
-    const numbers: GramNumber[] = unitNumbers(noun, unit.number)
+    const numbers: GramNumber[] = objNumbers(unit, verb, noun, chosen)
     for (const num of numbers) {
       ways += npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, num, known, unit.withAdj, undefined, objDetsForVerb(verb, unit.detSet), NO_BARE_OBJ_VERBS.has(verb.id))
     }
@@ -516,6 +550,23 @@ function npAdjPair(
   return null
 }
 
+/** Пара «подлежащее ↔ дополнение с согласованием числа» (matchNumberRole):
+ *  число переносимого дополнения следует за числом подлежащего —
+ *  произведение способов юнитов завышало бы счёт */
+function numberTiePair(
+  t: Template,
+): { srcIdx: number; objIdx: number; obj: VerbObjUnit } | null {
+  for (let i = 0; i < t.units.length; i++) {
+    const u = t.units[i]!
+    if (u.kind !== 'verbObj' || !u.matchNumberRole) continue
+    const srcIdx = t.units.findIndex(
+      (x) => (x.kind === 'np' || x.kind === 'free') && x.role === u.matchNumberRole,
+    )
+    if (srcIdx >= 0 && srcIdx !== i) return { srcIdx, objIdx: i, obj: u }
+  }
+  return null
+}
+
 /**
  * Сколько фраз (с учётом вариантов) собирается из известных слов.
  * Аналитическая комбинаторика: произведение способов по юнитам × варианты.
@@ -588,6 +639,65 @@ export function countTemplate(t: Template, known: Set<string>): number {
     }
     return rest * sum
   }
+  const tie = numberTiePair(t)
+  if (tie) {
+    const { srcIdx, objIdx, obj } = tie
+    let rest = t.variants.length
+    for (let k = 0; k < t.units.length; k++) {
+      if (k !== srcIdx && k !== objIdx) rest *= unitWays(t.units[k]!, known, {})
+    }
+    // Способы дополнения: несогласованные пары — константа (их число не
+    // зависит от подлежащего), согласованные — по числу подлежащего
+    // (у согласованной пары число юнита может быть и «sg» — она
+    // перечисляется в ОБОИХ числах, какие есть у существительного)
+    let objRest = 0
+    const objAt: Record<GramNumber, number> = { sg: 0, pl: 0 }
+    for (const verb of obj.verbs) {
+      if (!known.has(verb.id)) continue
+      for (const noun of verbCompatibleNouns(verb, obj.nouns)) {
+        if (!known.has(noun.id)) continue
+        const detPool = objDetsForVerb(verb, obj.detSet)
+        const noBare = NO_BARE_OBJ_VERBS.has(verb.id)
+        const perNum = (num: GramNumber) =>
+          npWaysPerNounFor(obj.detSet, obj.bareAuto, noun, num, known, obj.withAdj, undefined, detPool, noBare)
+        if (obj.matchPairs && !obj.matchPairs.has(`${verb.id}|${noun.id}`)) {
+          for (const num of unitNumbers(noun, obj.number)) objRest += perNum(num)
+        } else {
+          for (const num of unitNumbers(noun, 'any')) objAt[num] += perNum(num)
+        }
+      }
+    }
+    // Способы подлежащего по числам: np — сумма по существительным,
+    // свободная ось — местоимения (impliedNumber; без него — во все числа)
+    const src = t.units[srcIdx]!
+    let sum = 0
+    if (src.kind === 'np' || src.kind === 'free') {
+      let sNone = 0
+      const sAt: Record<GramNumber, number> = { sg: 0, pl: 0 }
+      if (src.kind === 'free') {
+        for (const w of freeWords(src, {})) {
+          if (!known.has(w.id)) continue
+          const implied = w.pronoun?.impliedNumber
+          if (implied === 'sg' || implied === 'pl') sAt[implied]++
+          else sNone++
+        }
+      } else {
+        for (const noun of src.nouns) {
+          if (src.nounFilter && !src.nounFilter(noun)) continue
+          if (!known.has(noun.id)) continue
+          for (const num of unitNumbers(noun, src.number)) {
+            sAt[num] += npWaysPerNoun(src, noun, num, known)
+          }
+        }
+      }
+      const objFull = objRest + objAt.sg! + objAt.pl!
+      sum = sNone * objFull + sAt.sg! * (objRest + objAt.sg!) + sAt.pl! * (objRest + objAt.pl!)
+    } else {
+      // Подлежащее не np/свободная ось — согласование не определено
+      sum = unitWays(src, known, {}) * (objRest + objAt.sg! + objAt.pl!)
+    }
+    return rest * sum
+  }
   let ways = 1
   const chosen: Fill = {}
   for (const unit of t.units) {
@@ -607,6 +717,53 @@ export function countTemplate(t: Template, known: Set<string>): number {
 export function gainsTemplate(t: Template, known: Set<string>): Map<string, number> {
   const result = new Map<string, number>()
   if (!templateReady(t, known)) return result
+  const tie = numberTiePair(t)
+  if (tie) {
+    // Аналитика «способы юнита × способы остальных» промахивается мимо
+    // пары согласования (число дополнения зависит от числа подлежащего) —
+    // прирост считаем прямым пересчётом: count(S∪{w}) − count(S).
+    // Кандидаты — пулы обеих осей пары: слова, определители, прилагательные
+    const candidates = new Set<string>()
+    const collect = (unit: Unit): void => {
+      switch (unit.kind) {
+        case 'free':
+          for (const w of freeWords(unit, {})) candidates.add(w.id)
+          break
+        case 'np':
+          for (const w of unit.nouns) candidates.add(w.id)
+          if (unit.detSet !== 'none') for (const d of detWords(unit.detSet)) candidates.add(d.id)
+          if (unit.withAdj) for (const a of allAdjectives) candidates.add(a.id)
+          break
+        case 'npDep':
+          for (const w of unit.nouns) candidates.add(w.id)
+          if (unit.detSet !== 'none') for (const d of detWords(unit.detSet)) candidates.add(d.id)
+          break
+        case 'verbObj':
+          for (const w of unit.verbs) candidates.add(w.id)
+          for (const w of unit.nouns) candidates.add(w.id)
+          if (unit.detSet !== 'none') for (const d of detWords(unit.detSet)) candidates.add(d.id)
+          if (unit.withAdj) for (const a of allAdjectives) candidates.add(a.id)
+          break
+        case 'verbPrep':
+          for (const w of unit.verbs) candidates.add(w.id)
+          for (const w of unit.preps) candidates.add(w.id)
+          for (const w of unit.nouns) candidates.add(w.id)
+          break
+        case 'anchorDep':
+          for (const w of unit.anchors) candidates.add(w.id)
+          for (const w of unit.deps) candidates.add(w.id)
+          break
+      }
+    }
+    for (const unit of t.units) collect(unit)
+    const base = countTemplate(t, known)
+    for (const id of candidates) {
+      if (known.has(id)) continue
+      const g = countTemplate(t, new Set([...known, id])) - base
+      if (g > 0) result.set(id, g)
+    }
+    return result
+  }
   // Способы заполнения остальных юнитов (× варианты фразы —
   // каждое заполнение даёт t.variants.length фраз)
   const restWays = new Map<number, number>()
@@ -980,7 +1137,7 @@ function unitOptionsWithIndexes(unit: Unit, chosen: Fill, known: Set<string>): A
         if (!known.has(verb.id)) { i++; continue }
         for (const noun of verbCompatibleNouns(verb, unit.nouns)) {
           if (!known.has(noun.id)) continue
-          const numbers: GramNumber[] = unitNumbers(noun, unit.number)
+          const numbers: GramNumber[] = objNumbers(unit, verb, noun, chosen)
           for (const num of numbers) {
             const dets: Array<Word | null> = []
             if (unit.detSet === 'none') {

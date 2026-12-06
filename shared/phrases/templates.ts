@@ -646,6 +646,24 @@ function llevarCarriesNoun(verb: Word, noun: Word | null | undefined): boolean {
   return verb.id === 'v-llevar' && !!noun && LLEVAR_CARRY_NOUNS.has(noun.id)
 }
 
+/**
+ * Пары «глагол|существительное», где число дополнения СЛЕДУЕТ за числом
+ * подлежащего (matchPairs в verbObj-юнитах): несколько человек не несут
+ * ОДИН предмет — «Его отцы носят (ту) ручку», «Наши друзья не носят
+ * (тот самый) телефон» не генерируем, только «несут (те) ручки/телефоны»
+ * (жалоба: «Всё носят одну ручку?»). Исключения:
+ * — dinero — масса: «несут (все вместе) деньги» естественно и в ед.ч.
+ *   испанского (el dinero), по-русски «деньги» plural-only сам даёт мн.ч.;
+ * — одежда/аксессуары (camisa, bolsa, reloj…) — «носят», форма на всех:
+ *   «носят (одну и ту же) рубашку» — нормальная фраза про форму;
+ * — reloj и по-русски plural-only («часы»).
+ */
+const LLEVAR_TIE_PAIRS: ReadonlySet<string> = new Set(
+  ['n-llave', 'n-telefono', 'n-libro', 'n-pluma', 'n-lapiz', 'n-computadora', 'n-carta'].map(
+    (id) => `v-llevar|${id}`,
+  ),
+)
+
 /** Форма русского глагола с дополнением, зависящая от ДОПОЛНЕНИЯ:
  *  llevar + переносимое — «нести» («Он несёт (сейчас) телефон»),
  *  одежда/аксессуары — «носить»; recordar в герундии — «вспоминаю» */
@@ -765,8 +783,11 @@ export function npRuAcc(fill: Fill, role: string, articleHint = false, possCtx: 
     parts.push(det!.ru[0] ?? '', ruQuantityGen(noun))
     return parts.join(' ')
   }
-  // винительный: ж.р. -а→-у/-я→-ю, остальное = именительный
-  parts.push(ruAccusative(noun))
+  // винительный: ж.р. -а→-у/-я→-ю, остальное = именительный;
+  // мн.ч. неодушевлённых = им. мн.ч. («несут (те самые) ручки»,
+  // а не «несут ручку» — согласование переносимого с подлежащим);
+  // одушевлённые м.р. — род. мн.ч. (лица идут через ruNounCaseWithDet)
+  parts.push(num === 'pl' ? (animate && g === 'm' ? ruGenitivePlural(noun) : ruPlural(noun)) : ruAccusative(noun))
   return parts.join(' ')
 }
 
@@ -1662,7 +1683,10 @@ export const TEMPLATES: Template[] = [
     requires: [],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
-      { kind: 'verbObj', verbRole: 'v', verbs: TRANSITIVE_VERBS, nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: false },
+      // переносимое у llevar согласуется с подлежащим: «Ellos llevan los
+      // teléfonos», не «Ellos llevan el teléfono» (жалоба: «все носят
+      // один телефон?»)
+      { kind: 'verbObj', verbRole: 'v', verbs: TRANSITIVE_VERBS, nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: false, matchNumberRole: 's', matchPairs: LLEVAR_TIE_PAIRS },
     ],
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
@@ -1723,7 +1747,8 @@ export const TEMPLATES: Template[] = [
     requires: [],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
-      { kind: 'verbObj', verbRole: 'v', verbs: TRANSITIVE_VERBS, nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: true },
+      // переносимое у llevar согласуется с подлежащим (как в t-pron-v-do)
+      { kind: 'verbObj', verbRole: 'v', verbs: TRANSITIVE_VERBS, nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: true, matchNumberRole: 's', matchPairs: LLEVAR_TIE_PAIRS },
     ],
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
@@ -1930,7 +1955,10 @@ export const TEMPLATES: Template[] = [
       { kind: 'np', role: 's', nouns: PERSON_NOUNS, number: 'any', detSet: 'subject', bareAuto: false, withAdj: false, detFilter: detNoIndefForRelatives },
       // necesitar исключён: дательного падежа подлежащего во мн.ч. нет
       // («Дочкам нужна вода» не собрать — «Дочери нужна вода» не восстановить)
-      { kind: 'verbObj', verbRole: 'v', verbs: TRANSITIVE_VERBS.filter((x) => x.id !== 'v-necesitar'), nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: false },
+      // переносимое у llevar согласуется с подлежащим: «Sus padres llevan
+      // esos boligrafos», не «Sus padres llevan ese boligrafo» (жалоба:
+      // «Его отцы носят ту ручку — всё носят одну ручку?»)
+      { kind: 'verbObj', verbRole: 'v', verbs: TRANSITIVE_VERBS.filter((x) => x.id !== 'v-necesitar'), nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: false, matchNumberRole: 's', matchPairs: LLEVAR_TIE_PAIRS },
     ],
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
@@ -1951,7 +1979,12 @@ export const TEMPLATES: Template[] = [
       // глагол согласуется с РУССКИМ числом: «люди» мн.ч. при исп. singular
       // «Nuestra gente» («Наши люди не предлагает» — нет)
       const ruPl = npNumber(fill, 's') === 'pl' || !!subj.ruPluralOnly
-      const ruForm = ruPl ? ruVerbObjI(v, 5) : ruVerbObjI(v, 2)
+      // «носить С СОБОЙ» при переносимом (как в t-pron-v-do, 4e5c3b0):
+      // «Его отцы носят с собой (те самые) ручки», не «носят ту ручку»
+      // («нести» — только в герундии: «Está llevando…» → «несёт (сейчас)»)
+      const ruIdx = ruPl ? 5 : 2
+      const ruForm = ruVerbObjI(v, ruIdx)
+      const soboy = ruLlevarSoboy(v, fill['o#noun'] as Word)
       const npO = ruObjNP(v, npRuAcc(fill, 'o', true))
       if (v.id === 'v-tener') {
         const det = fill['o#det'] as Word | null
@@ -1968,9 +2001,9 @@ export const TEMPLATES: Template[] = [
         const npNom = npRu(fill, 'o')
         return kind === 'yesno' ? `У ${subjRu} есть ${npNom}?` : `У ${subjRu} есть ${npNom}`
       }
-      if (kind === 'neg') return `${capitalize(np)} не ${ruForm} ${npO}`
-      if (kind === 'yesno') return `${capitalize(np)} ${ruForm} ${npO}?`
-      return `${capitalize(np)} ${ruForm} ${npO}`
+      if (kind === 'neg') return `${capitalize(np)} не ${ruForm}${soboy} ${npO}`
+      if (kind === 'yesno') return `${capitalize(np)} ${ruForm}${soboy} ${npO}?`
+      return `${capitalize(np)} ${ruForm}${soboy} ${npO}`
     },
   },
   {
@@ -1998,8 +2031,11 @@ export const TEMPLATES: Template[] = [
       const np = npRu(fill, 's', { articleHint: true })
       const v = fill.v as Word
       const npO = ruObjNP(v, npRuAcc(fill, 'o', true))
-      // русское число подлежащего: «Его люди слышит» — нет (аудит фраз)
-      const ruForm = (fill['s#noun'] as Word).ruPluralOnly ? ruVerbObjI(v, 5) : ruVerbObjI(v, 2)
+      // русское число подлежащего: «Его люди слышит» — нет (аудит фраз);
+      // «носить С СОБОЙ» при переносимом — как в t-noun-v-do
+      const ruIdx = (fill['s#noun'] as Word).ruPluralOnly ? 5 : 2
+      const ruForm = ruVerbObjI(v, ruIdx)
+      const soboy = ruLlevarSoboy(v, fill['o#noun'] as Word)
       if (v.id === 'v-tener') {
         const subj = fill['s#noun'] as Word
         const det = fill['o#det'] as Word | null
@@ -2014,9 +2050,9 @@ export const TEMPLATES: Template[] = [
         if (kind === 'neg') return `У ${subjRu} нет ${ruTenerGenitive(noun, det, adj)}`
         return kind === 'yesno' ? `У ${subjRu} есть ${npNom}?` : `У ${subjRu} есть ${npNom}`
       }
-      if (kind === 'neg') return `${capitalize(np)} не ${ruForm} ${npO}`
-      if (kind === 'yesno') return `${capitalize(np)} ${ruForm} ${npO}?`
-      return `${capitalize(np)} ${ruForm} ${npO}`
+      if (kind === 'neg') return `${capitalize(np)} не ${ruForm}${soboy} ${npO}`
+      if (kind === 'yesno') return `${capitalize(np)} ${ruForm}${soboy} ${npO}?`
+      return `${capitalize(np)} ${ruForm}${soboy} ${npO}`
     },
   },
   {
@@ -2522,7 +2558,9 @@ export const TEMPLATES: Template[] = [
     requires: ['v-estar', 'cstr-estar-gerundio'],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
-      { kind: 'verbObj', verbRole: 'v', verbs: ESTAR_GERUND_VERBS, nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: false },
+      // переносимое у llevar согласуется с подлежащим (как в t-pron-v-do):
+      // «Están llevando los teléfonos», не «…el teléfono» при мн.ч.
+      { kind: 'verbObj', verbRole: 'v', verbs: ESTAR_GERUND_VERBS, nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: false, matchNumberRole: 's', matchPairs: LLEVAR_TIE_PAIRS },
     ],
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
