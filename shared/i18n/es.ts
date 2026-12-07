@@ -253,6 +253,38 @@ export const ES: Dict = {
   'set.installIosStep1': 'En Safari abre el menú «Compartir» (el cuadrado con la flecha hacia arriba)',
   'set.installIosStep2': 'Elige «Añadir a pantalla de inicio»: el icono aparecerá junto a las apps, se abre sin barra de direcciones y funciona sin conexión',
 
+  // Diálogos (onda 3)
+  'nav.dialogues': 'Diálogos',
+  'dlg.title': 'Diálogos',
+  'dlg.subtitle': 'Conversaciones breves y vivas: escuche, lea y elija las respuestas',
+  'dlg.turns': '{n} réplicas',
+  'dlg.back': 'Todos los diálogos',
+  'dlg.youTask': 'Su respuesta:',
+  'dlg.meaningWas': 'Significa: {s}',
+  'dlg.done': '¡Diálogo completado!',
+  'dlg.noMistakes': '¡Sin un solo error!',
+  'dlg.mistakes': 'Respuestas incorrectas: {n}',
+  'dlg.retry': 'Otra vez',
+
+  // Traductor de ideas (onda 3)
+  'nav.thoughts': 'Traductor',
+  'th.title': 'Traductor de ideas',
+  'th.subtitle': 'Escriba una idea en ruso y le mostraremos cómo decirlo en español',
+  'th.placeholder': 'Por ejemplo: я хочу пить',
+  'th.find': 'Buscar',
+  'th.searching': 'Preparando la búsqueda…',
+  'th.empty': 'No se encontró nada. Pruebe otras palabras.',
+  'th.hint': 'Búsqueda entre las frases del curso: mostramos las variantes más cercanas',
+  'th.results': 'Cómo se puede decir:',
+  'th.queryLang': 'Idea en ruso',
+
+  // Práctica de voz en el panel (onda 3)
+  'dash.speakTitle': 'Práctica de voz',
+  'dash.dialogues': 'Diálogos',
+  'dash.dialoguesHint': 'Miniconversaciones: escuche y responda',
+  'dash.thoughts': 'Traductor de ideas',
+  'dash.thoughtsHint': 'Idea en ruso → frase en español',
+
   'common.yes': 'Sí',
   'common.no': 'No',
   'common.cancel': 'Cancelar',

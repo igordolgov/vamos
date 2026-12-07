@@ -121,6 +121,10 @@ export const appIcons: Record<string, string> = {
     '<path d="M20 6 9 17l-5-5" />',
   'x':
     '<path d="M18 6 6 18" /><path d="m6 6 12 12" />',
+  'messages-square':
+    '<path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z" /><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1" />',
+  'languages':
+    '<path d="m5 8 6 6" /><path d="m4 14 6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="m22 22-5-10-5 10" /><path d="M14 18h6" />',
 }
 
 /** Есть ли иконка с таким именем в реестре (для смешанных

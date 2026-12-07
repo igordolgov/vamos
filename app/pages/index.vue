@@ -238,6 +238,20 @@ section.mb-2
           .skeleton.h-5.w-full
           .skeleton.h-4(class="w-1/2")
 
+// Практика речи (волна 3): диалоги и переводчик мыслей
+section.mb-2
+  h2.text-lg.font-semibold.mb-1 {{ t('dash.speakTitle') }}
+  .grid.grid-cols-1(class="gap-2 md:grid-cols-2")
+    NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block(
+      to="/dialogues"
+      class="hover:border-primary hover:shadow-md transition-colors"
+    )
+      .card-body(class="flex-row items-center gap-3 p-3")
+        AppIcon(name="messages-square" class="text-2xl text-primary shrink-0")
+        div
+          h3.font-semibold.text-sm {{ t('dash.dialogues') }}
+          p.text-xs(class="text-base-content/60") {{ t('dash.dialoguesHint') }}
+
 // Достижения + установка PWA
 section
   .flex.items-center.justify-between.mb-1
