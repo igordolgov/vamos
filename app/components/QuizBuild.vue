@@ -29,7 +29,7 @@ import { useT } from '~/composables/useI18n'
 import { useSpeechRecognition } from '~/composables/useSpeechRecognition'
 import type { WordTip } from '#shared/data/word-tips'
 import { splitRuPrompt } from '#shared/phrases/ru'
-import { spokenMatchesAnswer } from '#shared/speech'
+import { spokenMatchesAnswer, spokenCompare, type SpokenCompareResult } from '#shared/speech'
 import type { PartOfSpeech } from '#shared/types'
 
 // Тяжёлые модули подсказок/словаря — ленивые динамические импорты:
@@ -304,25 +304,39 @@ function toggleSpeech() {
     return
   }
   heard.value = null
+  heardCompare.value = null
   speechStart()
 }
 
 function retrySpeech() {
   heard.value = null
+  heardCompare.value = null
   speechStart()
 }
+
+/** Подсветка слов в панели «Распознано»: что услышали по словам
+ *  (зелёные — совпали, красные — нет, «+…» — лишние) — видно,
+ *  ЧТО распозналось не так, а не только «не совпало» */
+const heardCompare = ref<SpokenCompareResult | null>(null)
 
 /** Принять произнесённую фразу: совпала с ответом/альтернативой —
  *  показываем её плитками (зелёная подсветка фидбека), как будто
  *  собрали вручную; иначе панель «Распознано» без штрафа */
 function acceptSpoken(text: string) {
   heard.value = text
+  heardCompare.value = null
   if (revealed.value) return
   const matched = spokenMatchesAnswer(
     text,
     [props.answerTiles.join(' '), ...(props.altAnswers ?? [])],
   )
-  if (!matched) return
+  if (!matched) {
+    heardCompare.value = spokenCompare(
+      text,
+      [props.answerTiles.join(' '), ...(props.altAnswers ?? [])],
+    )
+    return
+  }
   spokenBuilt.value = matched.split(' ')
   // «Сказано вслух»: событие ДО answered — счётчик произнесений
   // должен попасть в прогресс до оценки достижений в applyAnswer
@@ -467,7 +481,8 @@ const hintParts = computed(() => splitRuPrompt(props.hint ?? ''))
         span.text-xs(v-if="speechListening" class="text-base-content/50")
           | {{ t('practice.micListening') }} {{ speechInterim }}
       // Распознано, но не совпало с ответом: БЕЗ штрафа — повторить
-      // или собрать плитками как обычно; ошибки доступа/сети/тишины
+      // или собрать плитками как обычно; подсветка слов показывает,
+      // что распозналось верно, а что нет; ошибки доступа/сети/тишины
       // объясняем строкой
       .rounded-xl.text-center(v-if="speechFailed === 'denied'" class="bg-warning/10 p-2 border border-warning/30 mt-1")
         p.text-sm {{ t('practice.micUnavailable') }}
@@ -477,6 +492,17 @@ const hintParts = computed(() => splitRuPrompt(props.hint ?? ''))
         p.text-sm {{ t('practice.micNetwork') }}
       .rounded-xl.text-center(v-else-if="heard" class="bg-info/10 p-2 border border-info/30 mt-1")
         p.text-sm {{ t('practice.micHeard') }} «{{ heard }}» — {{ t('practice.micNotAnswer') }}
+        .flex.flex-wrap.justify-center.gap-x-1.mt-1(v-if="heardCompare")
+          span.text-sm.font-bold(
+            v-for="(w, i) in heardCompare.words"
+            :key="i"
+            :class="w.ok ? 'text-success' : 'text-error line-through'"
+          ) {{ w.word }}
+          span.text-sm.font-medium.text-base-content/50(
+            v-for="(x, i) in heardCompare.extra"
+            :key="'x' + i"
+          ) +{{ x }}
+        p.text-xs.mt-1(class="text-base-content/50") {{ t('practice.sayWordsHint') }}
         button.btn.btn-xs.btn-outline.mt-1(@click="retrySpeech()") {{ t('practice.micRetry') }}
 
     // Пул плиток. Обычный режим — весь пул сразу. Поэтапный («Слова

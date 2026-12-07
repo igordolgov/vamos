@@ -14,6 +14,7 @@ import type { Exercise, ExerciseKind } from '#shared/practice'
 import QuizChoice from '~/components/QuizChoice.vue'
 import QuizBuild from '~/components/QuizBuild.vue'
 import QuizActive from '~/components/QuizActive.vue'
+import QuizSay from '~/components/QuizSay.vue'
 import MicCompare from '~/components/MicCompare.vue'
 import SessionResult from '~/components/SessionResult.vue'
 import SpeakButton from '~/components/SpeakButton.vue'
@@ -215,6 +216,7 @@ let lastSignature: string | null = null
 
 function exerciseSignature(ex: Exercise): string {
   if (ex.kind === 'build') return 'b:' + (ex.answerTiles ?? []).join(' ').toLowerCase()
+  if (ex.kind === 'say') return 's:' + (ex.answerEs ?? '').toLowerCase()
   if (ex.kind === 'active') return 'a:' + (ex.questionRu ?? '')
   return 'q:' + (ex.questionEs ?? '') + '|' + (ex.questionRu ?? '')
 }
@@ -367,7 +369,7 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
     NuxtLink.btn.btn-ghost.btn-xs(to="/lessons") {{ t('nav.lessons') }}
   .alert.mb-2(v-else-if="engineReady && !hasMaterial" class="bg-primary/10 py-2 border border-primary/40")
     span.text-sm {{ t('practice.needLesson') }}
-  .grid.grid-cols-2.w-full.max-w-3xl(class="gap-2.5 sm:gap-3 sm:grid-cols-3 lg:grid-cols-5 mx-auto")
+  .grid.grid-cols-2.w-full.max-w-3xl(class="gap-2.5 sm:gap-3 sm:grid-cols-3 lg:grid-cols-3 mx-auto")
     button.glass-card.glass-card--success(type="button" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('choice')")
       AppIcon(name="circle-check" class="glass-card-icon")
       span.glass-card-label {{ t('practice.choice') }}
@@ -383,6 +385,9 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
     button.glass-card(type="button" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('active')")
       AppIcon(name="keyboard" class="glass-card-icon")
       span.glass-card-label {{ t('practice.active') }}
+    button.glass-card.glass-card--success(type="button" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('say')")
+      AppIcon(name="mic" class="glass-card-icon")
+      span.glass-card-label {{ t('practice.say') }}
 
   // Поэтапный режим «Сборки фразы»: усложнение по переключателю.
   // Плитки показываются не все сразу, а шаг за шагом — верное слово
@@ -507,6 +512,21 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :type-answer="current.typeAnswer ?? ''"
       :alt-type-answers="current.altTypeAnswers"
       :explanation="current.explanation"
+      @answered="onAnswered"
+      @next="goNext"
+    )
+
+    // Скажи то же самое: произнести фразу голосом (RU → ES голосом)
+    QuizSay(
+      v-else-if="current.kind === 'say'"
+      :key="seq"
+      :question-ru="current.questionRu ?? ''"
+      :answer-es="current.answerEs ?? ''"
+      :alt-answers="current.altAnswers"
+      :type-answer="current.typeAnswer"
+      :alt-type-answers="current.altTypeAnswers"
+      :explanation="current.explanation"
+      @spoken="onSpoken"
       @answered="onAnswered"
       @next="goNext"
     )

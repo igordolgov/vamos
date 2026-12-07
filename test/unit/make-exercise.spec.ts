@@ -227,4 +227,33 @@ describe('makeExercise', () => {
       expect(s, `${s} — помеченная фраза вернулась`).not.toBe(target)
     }
   })
+
+  it('say — «Скажи то же самое»: промпт на русском, эталон на испанском, есть ввод', () => {
+    let ex: Exercise | null = null
+    for (let i = 0; i < 20 && !ex; i++) ex = makeExercise('say', richProgress())
+    expect(ex).not.toBeNull()
+    expect(ex!.kind).toBe('say')
+    // промпт — русская фраза (что сказать), эталон — испанская
+    expect(ex!.questionRu).toBeTruthy()
+    expect(ex!.answerEs).toBeTruthy()
+    expect(ex!.answerEs).not.toBe(ex!.questionRu)
+    // запасной путь (Firefox) — набрать ответ: typeAnswer без пунктуации
+    // в нижнем регистре, совпадает с эталоном после нормализации
+    expect(normalizePhraseKey(ex!.typeAnswer ?? '')).toBe(normalizePhraseKey(ex!.answerEs))
+    expect(ex!.hint).toBeTruthy()
+  })
+
+  it('say — тот же отбор материала, что у build: без встречавшихся слов фразы нет', () => {
+    expect(makeExercise('say', emptyProgress())).toBeNull()
+  })
+
+  it('say — практикуется по уроку, как build', () => {
+    const p = richProgress()
+    const ex = makeExercise('say', p, Math.random, { lesson: 13 })
+    expect(ex).not.toBeNull()
+    expect(ex!.kind).toBe('say')
+    // во фразе урока есть слово урока или изученное — но не будущее
+    const lessonWords = lessonPool(13).map((w) => w.id)
+    expect(ex!.wordIds.some((id) => lessonWords.includes(id))).toBe(true)
+  })
 })

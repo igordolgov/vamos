@@ -90,3 +90,121 @@ export function spokenMatchesAnswer(
   }
   return null
 }
+
+// ============================================================
+// Выравнивание по словам: какое слово эталона произнесено верно
+// (зелёная подсветка), какое нет (красная), какое лишнее.
+// «Скажи то же самое» и панель «Распознано» в «Сборке»: видно,
+// ЧТО именно распозналось не так, а не только «не совпало».
+// ============================================================
+
+export interface SpokenWord {
+  /** Слово эталона (как в кандидате, до нормализации) */
+  word: string
+  /** true — слово произнесено (точно или с прощённой ошибкой распознавания) */
+  ok: boolean
+}
+
+export interface SpokenCompareResult {
+  /** Совпавший кандидат (как передан) или null */
+  matched: string | null
+  /** Слова эталона лучшего кандидата со статусом (подсветка) */
+  words: SpokenWord[]
+  /** Лишние слова из речи, которых нет в эталоне («+ perro») */
+  extra: string[]
+}
+
+/** Слово для ВЫРАВНИВАНИЯ: нижний регистр, без диакритики и пунктуации
+ *  (то же терпимое сравнение, что во всей фразе) */
+function cleanToken(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[¿?¡!.,;:"'«»()\[\]{}\-–—]/g, '')
+}
+
+/** Слово для ПОДСВЕТКИ: исходная форма, только знаки сняты («escribo.» →
+ *  «escribo», «sábados» остаётся «sábados» с ударением) */
+function displayToken(s: string): string {
+  return s.replace(/[¿?¡!.,;:"'«»()\[\]{}\-–—]/g, '')
+}
+
+/**
+ * Выравнивание эталона и произнесённой фразы по словам: DP (как
+ * Левенштейн, но «совпадение» — tokenMatches: ±1 ошибка в слове
+ * от 5 букв). Возвращает статусы слов эталона и лишние слова речи.
+ * Слова в ответе — исходные (с диакритикой), сравнение — очищенное.
+ * Размеры крошечные (фразы до ~12 слов) — квадратичный DP излишен.
+ */
+export function alignSpokenWords(
+  expected: string,
+  spoken: string,
+): { words: SpokenWord[]; extra: string[] } {
+  // Пары (исходное слово, очищенное): чисто пунктуационные токены
+  // («(той самой)» после предлога) выпадают из сравнения, но не
+  // ломают соответствие индексов
+  const expTokens = expected.split(/\s+/).filter(Boolean)
+  const spkTokens = spoken.split(/\s+/).filter(Boolean)
+  const expPairs = expTokens.map((w) => ({ word: displayToken(w), clean: cleanToken(w) })).filter((p) => p.clean)
+  const spkPairs = spkTokens.map((w) => ({ word: displayToken(w), clean: cleanToken(w) })).filter((p) => p.clean)
+  const ct = expPairs.map((p) => p.clean)
+  const st = spkPairs.map((p) => p.clean)
+  const n = ct.length
+  const m = st.length
+  // dp[i][j] — максимум совпавших слов для ct[:i] и st[:j]
+  const dp: number[][] = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0))
+  for (let i = 1; i <= n; i++) {
+    for (let j = 1; j <= m; j++) {
+      dp[i]![j] = Math.max(
+        dp[i - 1]![j]!, // слово эталона пропущено
+        dp[i]![j - 1]!, // лишнее слово в речи
+        dp[i - 1]![j - 1]! + (tokenMatches(ct[i - 1]!, st[j - 1]!) ? 1 : 0),
+      )
+    }
+  }
+  // Обратный ход: собираем статусы
+  const words: SpokenWord[] = new Array(n)
+  const extra: string[] = []
+  let i = n
+  let j = m
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && tokenMatches(ct[i - 1]!, st[j - 1]!) && dp[i]![j] === dp[i - 1]![j - 1]! + 1) {
+      words[i - 1] = { word: expPairs[i - 1]!.word, ok: true }
+      i--
+      j--
+    } else if (i > 0 && dp[i]![j] === dp[i - 1]![j]!) {
+      words[i - 1] = { word: expPairs[i - 1]!.word, ok: false }
+      i--
+    } else {
+      extra.unshift(spkPairs[j - 1]!.word)
+      j--
+    }
+  }
+  return { words: words.map((w, k) => w ?? { word: expPairs[k]!.word, ok: false }), extra }
+}
+
+/**
+ * Полная сверка речи с ответами: совпадение + выравнивание слов
+ * лучшего кандидата. Лучший — с максимумом совпавших слов (когда
+ * ни один кандидат не принят, подсветка всё равно осмысленна).
+ */
+export function spokenCompare(
+  spoken: string,
+  candidates: string[],
+  lang: 'es' | 'ru' = 'es',
+): SpokenCompareResult {
+  const matched = spokenMatchesAnswer(spoken, candidates, lang)
+  if (matched) {
+    const { words, extra } = alignSpokenWords(matched, spoken)
+    return { matched, words: words.map((w) => ({ ...w, ok: true })), extra }
+  }
+  // Лучший кандидат — по числу совпавших слов выравнивания
+  let best: { words: SpokenWord[]; extra: string[]; hits: number } | null = null
+  for (const cand of candidates) {
+    const { words, extra } = alignSpokenWords(cand, spoken)
+    const hits = words.filter((w) => w.ok).length
+    if (!best || hits > best.hits) best = { words, extra, hits }
+  }
+  return { matched: null, words: best?.words ?? [], extra: best?.extra ?? [] }
+}

@@ -119,7 +119,7 @@ function phraseTip(templateId: string): WordTip {
   return PHRASE_TIPS[templateId] ?? autoPhraseTip()
 }
 
-export type ExerciseKind = 'choice' | 'build' | 'audio' | 'active'
+export type ExerciseKind = 'choice' | 'build' | 'audio' | 'active' | 'say'
 
 /** Одно упражнение */
 export interface Exercise {
@@ -786,6 +786,49 @@ export function buildExercise(
   }
 }
 
+/**
+ * «Скажи то же самое» (kind 'say'): произнести фразу голосом.
+ * Промпт — русская фраза (что сказать), эталон — испанская (how).
+ * Отбор материала тот же, что у «Сборки» (см. makeExercise), но
+ * вместо плиток — микрофон (Web Speech API) и нечёткая сверка
+ * (shared/speech.ts). Браузер без распознавания (Firefox) — запасной
+ * путь «набрать с клавиатуры»: typeAnswer/altTypeAnswers как в
+ * «Активном переводе».
+ */
+export function sayExercise(
+  fill: Fill,
+  templateId: string,
+  kind: 'aff' | 'neg' | 'yesno' | 'qw',
+  rand: () => number = Math.random,
+  maxLesson: number = LESSONS.length,
+  known?: Set<string>,
+): Exercise {
+  const t = allTemplates().find((x) => x.id === templateId)!
+  const es = t.render(fill, kind)
+  const answerTiles = stripPunct(es)
+  const wordIds = Object.values(fill)
+    .filter((v): v is Word => !!v && typeof v === 'object' && 'id' in v)
+    .map((w) => w.id)
+  const templateAlts = (t.altEs?.(fill, kind) ?? []).map((a) => stripPunct(a).join(' ').toLowerCase())
+  const altAnswers = [...pronounDroppedVariants(fill, answerTiles), ...templateAlts]
+  return {
+    kind: 'say',
+    questionRu: t.ru(fill, kind),
+    answerEs: es,
+    altAnswers: altAnswers.length ? altAnswers : undefined,
+    // запасной путь без микрофона: набрать ответ (как в active)
+    typeAnswer: answerTiles.join(' ').toLowerCase(),
+    ...(altAnswers.length ? { altTypeAnswers: altAnswers } : {}),
+    hint: t.ru(fill, kind),
+    options: [],
+    answerIndex: -1,
+    wordIds,
+    phraseKey: phraseKey(t.id, [0], kind),
+    explanation: es,
+    tip: phraseTip(templateId),
+  }
+}
+
 /** Упражнение «аудио»: услышь и выбери перевод */
 export function audioExercise(
   word: Word,
@@ -1117,7 +1160,9 @@ export function makeExercise(
     if (!typeableWord(word2)) return null
     return activeExercise(word2, rand)
   }
-  // build — только фразы. ОБЩАЯ ПРАКТИКА — закрепление: фразы собираются
+  // build / say — только фразы. «Сборка фразы» — плитки, «Скажи то же
+  // самое» — произнести фразу голосом (промпт на русском). Отбор
+  // материала общий: ОБЩАЯ ПРАКТИКА — закрепление: фразы собираются
   // ТОЛЬКО из материала, который пользователь уже встречал (слова с
   // ответами из уроков и практики) или изучил (knownSet, «Уже знал»).
   // Слова будущих уроков, которых пользователь ещё не видел, во фразы
@@ -1140,6 +1185,8 @@ export function makeExercise(
   const hiddenPhrases = progress.hiddenPhrases ?? {}
   const likedPhrases = progress.likedPhrases ?? {}
   const starredPhrases = progress.starredPhrases ?? {}
+  // «Скажи то же самое»: тот же отбор фраз, но упражнение для голоса
+  const sayMode = kind === 'say'
   if (opts.lesson && opts.lesson > 0) {
     // Слова урока участвуют в сборке, даже если ещё не набрали порог
     // «выучено»: практика по уроку закрепляет именно их. Жалоба:
@@ -1163,7 +1210,9 @@ export function makeExercise(
       allowed, rand,
     )
     return picked
-      ? buildExercise(picked.fill, picked.templateId, picked.variant, rand, Math.max(knownMaxLesson, opts.lesson), allowed, opts.staged === true)
+      ? sayMode
+        ? sayExercise(picked.fill, picked.templateId, picked.variant, rand, Math.max(knownMaxLesson, opts.lesson), allowed)
+        : buildExercise(picked.fill, picked.templateId, picked.variant, rand, Math.max(knownMaxLesson, opts.lesson), allowed, opts.staged === true)
       : null
   }
   let fallback: FillPick | null = null
@@ -1205,11 +1254,15 @@ export function makeExercise(
       continue
     }
     // нейтральная фраза — обычный путь (лучше запасной «уже выучил»)
-    return buildExercise(fill, t.id, kind2, rand, frontier, seen, opts.staged === true)
+    return sayMode
+      ? sayExercise(fill, t.id, kind2, rand, frontier, seen)
+      : buildExercise(fill, t.id, kind2, rand, frontier, seen, opts.staged === true)
   }
   const picked = likedFallback ?? fallback
   return picked
-    ? buildExercise(picked.fill, picked.templateId, picked.variant, rand, frontier, seen, opts.staged === true)
+    ? sayMode
+      ? sayExercise(picked.fill, picked.templateId, picked.variant, rand, frontier, seen)
+      : buildExercise(picked.fill, picked.templateId, picked.variant, rand, frontier, seen, opts.staged === true)
     : null
 }
 
