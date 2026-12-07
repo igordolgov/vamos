@@ -73,6 +73,17 @@ describe('alignSpokenWords', () => {
     const { words } = alignSpokenWords('я работаю в школе', 'я работаю в школк')
     expect(words.every((w) => w.ok)).toBe(true)
   })
+
+  it('цифры в речи раскрыты в слова: «30» совпадает с «treinta»', () => {
+    const { words } = alignSpokenWords('tengo treinta años', 'tengo 30 años')
+    expect(words.map((w) => w.word)).toEqual(['tengo', 'treinta', 'años'])
+    expect(words.every((w) => w.ok)).toBe(true)
+  })
+
+  it('ahí/allí — зелёная подсветка при путанице', () => {
+    const { words } = alignSpokenWords('el banco está allí', 'el banco está ahí')
+    expect(words.every((w) => w.ok)).toBe(true)
+  })
 })
 
 describe('spokenCompare', () => {
@@ -99,5 +110,12 @@ describe('spokenCompare', () => {
     expect(r.words.map((w) => w.word)).toEqual(['yo', 'escribo', 'los', 'sábados'])
     expect(r.words.find((w) => w.word === 'sábados')?.ok).toBe(false)
     expect(r.extra).toEqual(['lunes'])
+  })
+
+  it('совпадение при цифрах в речи («Cuesta 30 dólares»)', () => {
+    const r = spokenCompare('Cuesta 30 dolares', ['Cuesta treinta dólares'])
+    expect(r.matched).toBe('Cuesta treinta dólares')
+    expect(r.words.every((w) => w.ok)).toBe(true)
+    expect(r.extra).toEqual([])
   })
 })
