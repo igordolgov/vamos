@@ -251,6 +251,15 @@ section.mb-2
         div
           h3.font-semibold.text-sm {{ t('dash.dialogues') }}
           p.text-xs(class="text-base-content/60") {{ t('dash.dialoguesHint') }}
+    NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block(
+      to="/thoughts"
+      class="hover:border-primary hover:shadow-md transition-colors"
+    )
+      .card-body(class="flex-row items-center gap-3 p-3")
+        AppIcon(name="languages" class="text-2xl text-primary shrink-0")
+        div
+          h3.font-semibold.text-sm {{ t('dash.thoughts') }}
+          p.text-xs(class="text-base-content/60") {{ t('dash.thoughtsHint') }}
 
 // Достижения + установка PWA
 section
