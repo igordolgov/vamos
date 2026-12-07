@@ -214,11 +214,11 @@ describe('Месяцы и день рождения (урок 36)', () => {
 })
 
 describe('Цены (урок 37)', () => {
-  it('¿Cuánto cuesta el pan? → «Сколько стоит (тот самый) хлеб?»', () => {
+  it('¿Cuánto cuesta el pan? → «Сколько стоит хлеб?» (без подсказки)', () => {
     const t = T('t-qw-cuanto-cuesta')
     const fill = { 's#noun': getWord('n-pan'), 's#det': getWord('d-el'), 's#num': 'sg', 's#adj': null } as unknown as Fill
     expect(t.render(fill, 'qw')).toBe('¿Cuánto cuesta el pan?')
-    expect(t.ru(fill, 'qw')).toBe('Сколько стоит (тот самый) хлеб?')
+    expect(t.ru(fill, 'qw')).toBe('Сколько стоит хлеб?')
   })
 
   it('мн.ч.: ¿Cuánto cuestan los libros? → «Сколько стоят книги (вообще)?»', () => {

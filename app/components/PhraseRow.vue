@@ -19,7 +19,7 @@ const props = defineProps<{
 const t = useT()
 const locale = useLocale()
 const kindLabel = computed(() => KIND_LABELS[props.kind])
-/** Подсказки в скобках («(тот самый)») — приглушённым шрифтом, как
+/** Подсказки в скобках («(какой-то)») — приглушённым шрифтом, как
  *  в упражнении «Сборка фразы»: метка артикля, а не перевод */
 const ruParts = computed(() => splitRuPrompt(props.ru))
 const kindBadge = computed(() => {

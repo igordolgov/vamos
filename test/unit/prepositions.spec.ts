@@ -15,7 +15,7 @@ import { getWord, ALL_WORDS } from '../../shared/data/words'
 const KNOWN = new Set(ALL_WORDS.map((w) => w.id))
 
 /** Все фразы шаблона (движок детерминирован — перечисление полное);
- *  подсказки артиклей «(той самой)/(какой-то)» вырезаны */
+ *  подсказки артиклей «(какой-то)» вырезаны */
 function allPhrases(templateId: string): { es: string; ru: string }[] {
   const t = allTemplates().find((x) => x.id === templateId)
   if (!t) throw new Error(`нет шаблона ${templateId}`)

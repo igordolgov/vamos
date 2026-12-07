@@ -670,7 +670,7 @@ function llevarCarriesNoun(verb: Word, noun: Word | null | undefined): boolean {
  * Пары «глагол|существительное», где число дополнения СЛЕДУЕТ за числом
  * подлежащего (matchPairs в verbObj-юнитах): несколько человек не несут
  * ОДИН предмет — «Его отцы носят (ту) ручку», «Наши друзья не носят
- * (тот самый) телефон» не генерируем, только «несут (те) ручки/телефоны»
+ * телефон» не генерируем, только «несут ручки/телефоны»
  * (жалоба: «Всё носят одну ручку?»). Исключения:
  * — dinero — масса: «несут (все вместе) деньги» естественно и в ед.ч.
  *   испанского (el dinero), по-русски «деньги» plural-only сам даёт мн.ч.;
@@ -804,7 +804,7 @@ export function npRuAcc(fill: Fill, role: string, articleHint = false, possCtx: 
     return parts.join(' ')
   }
   // винительный: ж.р. -а→-у/-я→-ю, остальное = именительный;
-  // мн.ч. неодушевлённых = им. мн.ч. («несут (те самые) ручки»,
+  // мн.ч. неодушевлённых = им. мн.ч. («несут ручки»,
   // а не «несут ручку» — согласование переносимого с подлежащим);
   // одушевлённые м.р. — род. мн.ч. (лица идут через ruNounCaseWithDet)
   parts.push(num === 'pl' ? (animate && g === 'm' ? ruGenitivePlural(noun) : ruPlural(noun)) : ruAccusative(noun))
@@ -813,10 +813,11 @@ export function npRuAcc(fill: Fill, role: string, articleHint = false, possCtx: 
 
 /**
  * Русская именная группа в РОДИТЕЛЬНОМ падеже с подсказкой артикля —
- * для сравнений: «дороже (того самого) кофе», «лучше моего стола».
+ * для сравнений: «дороже (какого-то) кофе», «лучше моего стола».
  * Раньше второй член сравнения терял определитель и подсказку целиком
- * («El pan es más grande que el café» → «хлеб больше кофе» — промпт
- * не отличал «que el café» от «que un café» и терял «mi»).
+ * («El pan es más grande que un café» → «хлеб больше кофе» — промпт
+ * не отличал «que un café» от «que el café» и терял «mi»; el/la теперь
+ * без подсказки — голое существительное).
  * Прилагательного в этих юнитах нет (withAdj: false).
  */
 export function npRuGen(fill: Fill, role: string): string {
@@ -2052,7 +2053,7 @@ export const TEMPLATES: Template[] = [
       // «Nuestra gente» («Наши люди не предлагает» — нет)
       const ruPl = npNumber(fill, 's') === 'pl' || !!subj.ruPluralOnly
       // «носить С СОБОЙ» при переносимом (как в t-pron-v-do, 4e5c3b0):
-      // «Его отцы носят с собой (те самые) ручки», не «носят ту ручку»
+      // «Его отцы носят с собой ручки», не «носят ту ручку»
       // («нести» — только в герундии: «Está llevando…» → «несёт (сейчас)»)
       const ruIdx = ruPl ? 5 : 2
       const ruForm = ruVerbObjI(v, ruIdx)
@@ -2062,7 +2063,7 @@ export const TEMPLATES: Template[] = [
         const det = fill['o#det'] as Word | null
         const noun = fill['o#noun'] as Word
         // Подлежащее-существительное: род мн.ч. («у родителей») и его
-        // определитель («той девочки», «(тех самых) родителей») —
+        // определитель («той девочки», «родителей») —
         // раньше мн.ч. и det терялись («Los padres tienen…» → «У отца есть…»).
         // Объект при tener — только un/una (objDetsForVerb) — без подсказки
         const sDet = fill['s#det'] as Word | null
@@ -2890,8 +2891,8 @@ export const TEMPLATES: Template[] = [
       const pl = npNumber(fill, 's') === 'pl' || noun.ruPluralOnly === true
       // «¿Cuánto cuestan los carros?» — вопрос цены вообще: пометка
       // «(вообще)» после слова («Сколько стоят машины (вообще)?» —
-      // формулировка пользователя), а не «(те самые)» — иначе звучит
-      // как про конкретные машины
+      // формулировка пользователя), а не «(какие-то)» (un) — иначе звучит
+      // как про случайные машины
       const generic = !!det?.det?.definite && pl
       const np = generic ? `${npRu(fill, 's')} (вообще)` : npRu(fill, 's', { articleHint: true })
       return pl ? `Сколько стоят ${np}?` : `Сколько стоит ${np}?`
@@ -3631,8 +3632,8 @@ export const TEMPLATES: Template[] = [
         if (kind === 'neg') return capitalize(`${npS} не менее ${full}, чем ${npO}`)
         return kind === 'yesno' ? `${capitalize(npS)} менее ${full}, чем ${npO}?` : capitalize(core)
       }
-      // второй член сравнения — в родительном с подсказкой артикля:
-      // «дороже (того самого) кофе», «дешевле (какого-то) стола»,
+      // второй член сравнения — в родительном: un/una → «(какого-то)»,
+      // el/la — голое существительное («дороже кофе»),
       // «меньше моего стула» (раньше определитель и подсказка терялись)
       const gen = npRuGen(fill, 'o')
       if (kind === 'neg') return capitalize(`${npS} не ${comp} ${gen}`)

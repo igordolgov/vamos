@@ -99,7 +99,7 @@ describe('семантика фраз: признак задаёт конкре�
 })
 
 describe('семантика фраз: уборка — только помещения', () => {
-  it('«Limpio la cocina» → «Я убираю (ту самую) кухню»', () => {
+  it('«Limpio la cocina» → «Я убираю кухню» (артикль без подсказки)', () => {
     const t = allTemplates().find((x) => x.id === 't-pron-v-limpiar')!
     const fill = {
       s: getWord('p-yo'),
@@ -109,7 +109,7 @@ describe('семантика фраз: уборка — только помещ�
       'o#adj': null,
     }
     expect(t.render(fill, 'aff')).toBe('Yo limpio la cocina')
-    expect(t.ru(fill, 'aff')).toBe('Я убираю (ту самую) кухню')
+    expect(t.ru(fill, 'aff')).toBe('Я убираю кухню')
   })
 
   it('«учитель убирает карандаш/книгу/стол» нигде не генерируется', () => {
@@ -150,7 +150,7 @@ describe('семантика фраз: estar-place и hay', () => {
       'o#det': getWord('d-la'),
       'o#adj': null,
     }
-    expect(t.ru(fill, 'aff')).toBe('(Какая-то) кровать находится на (той самой) кухне')
+    expect(t.ru(fill, 'aff')).toBe('(Какая-то) кровать находится на кухне')
     expect(t.render(fill, 'aff')).toBe('Una cama está en la cocina')
   })
 

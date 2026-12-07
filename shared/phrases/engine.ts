@@ -2006,8 +2006,8 @@ export function npEs(fill: Fill, role: string, possCtx: PossCtx = 'auto'): strin
 
 /** Русская именная группа по заполнению np-юнита.
  *  opts.articleHint — подсказка артикля в промпте: «(какой-то) маленький хлеб»
- *  (el/la → «тот самый», un/una → «какой-то» — жалобa: промпт не отличает
- *  «El maestro quiere un pan pequeño» от «Un maestro quiere el pan pequeño») */
+ *  (un/una → «какой-то», el/la → без подсказки — голое существительное:
+ *  промпт отличает «El maestro quiere un pan pequeño» от «… el pan pequeño») */
 export function npRu(fill: Fill, role: string, opts: { articleHint?: boolean; possCtx?: PossCtx } = {}): string {
   const noun = fill[`${role}#noun`] as Word
   const det = ruPossSwap(fill, role, fill[`${role}#det`] as Word | null, opts.possCtx ?? 'auto')

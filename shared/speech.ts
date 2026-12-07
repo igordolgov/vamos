@@ -142,7 +142,7 @@ export function alignSpokenWords(
   spoken: string,
 ): { words: SpokenWord[]; extra: string[] } {
   // Пары (исходное слово, очищенное): чисто пунктуационные токены
-  // («(той самой)» после предлога) выпадают из сравнения, но не
+  // («(какой-то)» после предлога) выпадают из сравнения, но не
   // ломают соответствие индексов
   const expTokens = expected.split(/\s+/).filter(Boolean)
   const spkTokens = spoken.split(/\s+/).filter(Boolean)

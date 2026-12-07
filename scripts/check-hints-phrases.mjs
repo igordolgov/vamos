@@ -8,7 +8,8 @@
 // 2. «Которая сумка?» предлагала только «¿Cuál es la bolsa?»
 //    → в «Сборке» засчитывается и короткая «¿Cuál bolsa?» (altEs).
 // 3. «На (какой-то) кухне нет кровати» / «В (какой-то) больнице нет ключа»
-//    → место у hay больше не бывает с un/una: «В (той самой) больнице…».
+//    → место у hay больше не бывает с un/una; определённый (el/la) — без
+//    подсказки: «На кухне нет кровати», «В больнице нет ключа».
 // 4. «Они (муж.) ищут (вообще) (какой-то) чистый ботинок»
 //    → «(вообще, не сейчас)»; «(муж.)» остаётся — разводит ellos/ellas.
 // Плюс контроль: голый маркер «(вообще)» не встречается нигде.
@@ -99,7 +100,7 @@ const hayPlace = allTemplates().find((t) => t.id === 't-hay-place')
     'o#det': ALL_WORDS.find((w) => w.id === 'd-la'), 'o#adj': null,
   }
   ok(hayPlace.render(fill, 'neg') === 'No hay cama en la cocina', `es: «${hayPlace.render(fill, 'neg')}»`)
-  ok(hayPlace.ru(fill, 'neg').includes('(той самой)'), `ru: «${hayPlace.ru(fill, 'neg')}»`)
+  ok(hayPlace.ru(fill, 'neg') === 'На кухне нет кровати', `ru: «${hayPlace.ru(fill, 'neg')}» (без подсказки — el/la)`)
 }
 {
   const fill = {
@@ -109,7 +110,7 @@ const hayPlace = allTemplates().find((t) => t.id === 't-hay-place')
     'o#det': ALL_WORDS.find((w) => w.id === 'd-el'), 'o#adj': null,
   }
   ok(hayPlace.render(fill, 'neg') === 'No hay llave en el hospital', `es: «${hayPlace.render(fill, 'neg')}»`)
-  ok(hayPlace.ru(fill, 'neg').includes('(той самой)'), `ru: «${hayPlace.ru(fill, 'neg')}»`)
+  ok(hayPlace.ru(fill, 'neg') === 'В больнице нет ключа', `ru: «${hayPlace.ru(fill, 'neg')}» (без подсказки — el/la)`)
 }
 let indefPlace = 0
 walkFills(hayPlace, ALL, (fill, kind) => {

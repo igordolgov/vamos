@@ -255,7 +255,7 @@ function detSubHint(bt: string, at: string, a: string[], ai: number, b: string[]
   const np = nounTok ? `${at} ${nounTok}` : at
   if (ab && aa) {
     if (ab.def !== aa.def) {
-      return `Определённый артикль («el/la» — «тот самый») и неопределённый («un/una» — «какой-то/один») — не взаимозаменяемы. По переводу здесь «${np}».`
+      return `Определённый и неопределённый артикль не взаимозаменяемы: в переводе «какой-то» → «un/una», без «какой-то» → «el/la». По переводу здесь «${np}».`
     }
     if (ab.number !== aa.number) {
       return `Артикль согласуется в числе с существительным: мн.ч. → «${np}».`
@@ -344,7 +344,7 @@ function classifyIns(at: string, a: string[], ai: number): string | null {
         return `То, что нравится, — подлежащее и стоит с артиклем: «${at} ${nounTok}». Me gusta el arroz — «нравится рис» (еда вообще); «Me gusta arroz» — ошибка.`
       }
       const gender = noun?.gender ? ` («${nounTok}» — ${noun.gender === 'f' ? 'ж.р.' : 'м.р.'})` : ''
-      return `Существительное в испанском почти не обходится без артикля: нужен «${at} ${nounTok}» — определённый артикль «тот самый»${gender}.`
+      return `Существительное в испанском почти не обходится без артикля: нужен «${at} ${nounTok}» — определённый (в переводе нет «какой-то»)${gender}.`
     }
     return `В переводе «какой-то/несколько» — нужен неопределённый артикль: «${at} ${nounTok}».`
   }
