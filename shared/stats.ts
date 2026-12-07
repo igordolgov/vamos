@@ -10,9 +10,10 @@ import { KNOWN_THRESHOLD } from './types'
 import { ALL_WORDS, WORD_COUNT, POS_LABELS, wordsByLesson, getWord, findWord } from './data/words'
 import { LESSONS, lessonLevel } from './data/lessons'
 import { allTemplates } from './phrases/templates'
-import { countTemplate, gainsTemplate, templateReady } from './phrases/engine'
-import type { Template } from './phrases/schema'
-import { knownSet } from './progress-core'
+import { countTemplate, gainsTemplate, templateReady, enumerateTemplate, walkFills } from './phrases/engine'
+import type { EnumeratedPhrase } from './phrases/engine'
+import type { Template, PhraseKind, Fill } from './phrases/schema'
+import { knownSet, normalizePhraseKey } from './progress-core'
 
 // Лёгкая часть переехала в ./progress-core — re-export для совместимости
 // (тесты и ленивые страницы импортируют как раньше)
@@ -355,4 +356,225 @@ export function answersToKnown(progress: Progress, wordId: string): number {
   const wp = progress.words[wordId]
   if (!wp) return KNOWN_THRESHOLD
   return Math.max(0, KNOWN_THRESHOLD - wp.correct)
+}
+
+// ============================================================
+// Живые примеры фраз для проекций: цифра «+22 302 фразы» рядом
+// с примерами «Quiero este café, Este es mi padre…» превращается
+// из абстракции в мотивацию.
+// ============================================================
+
+/** Сколько шаблонов сканируем на примеры (фронт словаря: np-шаблоны,
+ *  в которых живёт большинство слов, — в начале списка) */
+const EXAMPLES_TEMPLATES = 25
+/** Бюджет обхода заполнений одного шаблона (walkFills — с strides:
+ *  покрывает всё пространство понемногу, а не первые N фраз подряд) */
+const EXAMPLES_LEAVES = 120
+
+/** Рендер заполнения в карточку примера: es + ru + все слова фразы */
+function phraseFromFill(
+  t: Template,
+  fill: Fill,
+  kind: PhraseKind,
+): EnumeratedPhrase {
+  const ids = new Set<string>()
+  for (const v of Object.values(fill)) {
+    if (v && typeof v === 'object' && 'id' in v) ids.add((v as { id: string }).id)
+  }
+  for (const id of t.requires) ids.add(id)
+  const sorted = [...ids].sort()
+  return {
+    key: `${t.id}|${sorted.join(',')}|${kind}`,
+    templateId: t.id,
+    kind,
+    es: t.render(fill, kind),
+    ru: t.ru(fill, kind),
+    words: sorted.map((id) => getWord(id)),
+  }
+}
+
+/**
+ * Примеры НОВЫХ фраз для списка слов разом (страница «Возможности»).
+ * Один проход по фронту шаблонов на ВСЕ слова: для каждого шаблона,
+ * готового при расширенном множестве (known + слова-кандидаты),
+ * обход с ограничением (walkFills со strides — равномерно по всему
+ * пространству, а не первые фразы) и раздача примеров словам из этих
+ * фраз. Фраза с неизученным словом w по определению НОВАЯ — фильтр
+ * прироста не нужен. Возвращает Map wordId → до perWord примеров.
+ */
+export function opportunityExamplesBulk(
+  known: Set<string>,
+  wordIds: string[],
+  perWord = 3,
+): Map<string, EnumeratedPhrase[]> {
+  const result = new Map<string, EnumeratedPhrase[]>()
+  for (const id of wordIds) result.set(id, [])
+  const hungry = new Set(wordIds)
+  if (hungry.size === 0) return result
+  // Расширенное множество: как будто слова-кандидаты выучены
+  const ext = new Set(known)
+  for (const id of wordIds) ext.add(id)
+  // Дедупликация es на слово: разные заполнения дают одинаковый текст
+  const seen = new Map<string, Set<string>>()
+  const templates = allTemplates()
+  const cap = Math.min(templates.length, EXAMPLES_TEMPLATES)
+  for (let i = 0; i < cap && hungry.size > 0; i++) {
+    const t = templates[i]!
+    if (!t.requires.every((id) => ext.has(id))) continue
+    walkFills(
+      t,
+      ext,
+      (fill, kind) => {
+        const p = phraseFromFill(t, fill, kind)
+        if (!p.es) return
+        for (const w of p.words) {
+          if (!hungry.has(w.id) || known.has(w.id)) continue
+          let seenSet = seen.get(w.id)
+          if (!seenSet) {
+            seenSet = new Set()
+            seen.set(w.id, seenSet)
+          }
+          const k = normalizePhraseKey(p.es)
+          if (seenSet.has(k)) continue
+          seenSet.add(k)
+          result.get(w.id)!.push(p)
+          if (result.get(w.id)!.length >= perWord) hungry.delete(w.id)
+        }
+      },
+      { maxLeaves: EXAMPLES_LEAVES },
+    )
+  }
+  return result
+}
+
+/**
+ * Примеры фраз, которые откроет «ключ» (набор нехватаемых слов):
+ * шаблоны, разблокируемые набором, — самые богатые первыми,
+ * из каждого по одному примеру (разнообразие шаблонов).
+ */
+export function unlockExamples(
+  known: Set<string>,
+  missingIds: string[],
+  limit = 3,
+): EnumeratedPhrase[] {
+  const ext = new Set(known)
+  for (const id of missingIds) ext.add(id)
+  // Открываются шаблоны, чьи requires покрываются расширенным,
+  // но не исходным множеством; самые «богатые» — первыми
+  const unlocked = allTemplates()
+    .filter((t) => t.requires.every((id) => ext.has(id)) && !t.requires.every((id) => known.has(id)))
+    .sort((a, b) => templateTotal(b) - templateTotal(a))
+    .slice(0, 6)
+  const out: EnumeratedPhrase[] = []
+  const seen = new Set<string>()
+  for (const t of unlocked) {
+    if (out.length >= limit) break
+    // Один пример из шаблона: первый лист обхода (шаблоны разные —
+    // примеры покажут разнообразие открывающихся конструкций)
+    walkFills(
+      t,
+      ext,
+      (fill, kind) => {
+        if (out.length >= limit) return
+        const p = phraseFromFill(t, fill, kind)
+        if (!p.es) return
+        const k = normalizePhraseKey(p.es)
+        if (seen.has(k)) return
+        seen.add(k)
+        out.push(p)
+      },
+      { maxLeaves: 24 },
+    )
+  }
+  return out.slice(0, limit)
+}
+
+// ============================================================
+// «Мои фразы»: обратный индекс «ключ фразы → es/ru/урок».
+// Ключи личной коллекции — нормализованные испанские тексты;
+// перевод ищется перечислением фраз ИЗВЕСТНЫХ слов (лайкнутая
+// фраза всегда собрана из известных, а множество известных
+// только растёт). Индекс кешируется по составу известных слов.
+// ============================================================
+
+/** Запись индекса: всё, что нужно карточке «Моих фраз» */
+export interface KnownPhraseEntry {
+  es: string
+  ru: string
+  /** Урок шаблона фразы — бейдж «урок N» в коллекции */
+  lesson: number
+  kind: PhraseKind
+}
+
+const mineIndexCache = new Map<string, Map<string, KnownPhraseEntry>>()
+
+/**
+ * Индекс всех фраз из известных слов: нормализованный es → es/ru/урок.
+ * Дорогой (полное перечисление доступных фраз), поэтому: вызывается
+ * только на вкладке «Мои» и кешируется по составу известных слов.
+ */
+export function knownPhraseIndex(progress: Progress): Map<string, KnownPhraseEntry> {
+  const known = knownSet(progress)
+  const key = setKey(known)
+  const hit = mineIndexCache.get(key)
+  if (hit) return hit
+  const index = new Map<string, KnownPhraseEntry>()
+  for (const t of allTemplates()) {
+    if (!templateReady(t, known)) continue
+    const total = countTemplate(t, known)
+    if (total === 0) continue
+    const { phrases } = enumerateTemplate(t, known, 0, total)
+    for (const p of phrases) {
+      const k = normalizePhraseKey(p.es)
+      if (k && !index.has(k)) {
+        index.set(k, { es: p.es, ru: p.ru, lesson: t.lesson, kind: p.kind })
+      }
+    }
+  }
+  // Кеш ограничен: состав известных слов меняется редко,
+  // но память не должна расти бесконечно
+  if (mineIndexCache.size > 4) mineIndexCache.clear()
+  mineIndexCache.set(key, index)
+  return index
+}
+
+/** Карточка «Моих фраз»: лайк + перевод + счётчик произнесений */
+export interface MinePhrase {
+  /** Нормализованный ключ (= ключ likedPhrases/spokenPhrases) */
+  key: string
+  /** Когда лайкнули (epoch ms) — сортировка коллекции */
+  likedAt: number
+  /** Сколько раз произнесено вслух */
+  spoken: number
+  /** Испанский текст (из индекса; без индекса — каптизованный ключ) */
+  es: string
+  /** Перевод (null — фраза не нашлась в индексе, редкий legacy) */
+  ru: string | null
+  /** Урок шаблона фразы (null — не нашлась) */
+  lesson: number | null
+  kind: PhraseKind | null
+}
+
+/**
+ * Личная коллекция: 👍-фразы прогресса, новые сверху, с переводом
+ * из индекса и речевым счётчиком каждой фразы.
+ */
+export function myPhrases(progress: Progress): MinePhrase[] {
+  const liked = progress.likedPhrases ?? {}
+  const spoken = progress.spokenPhrases ?? {}
+  const index = knownPhraseIndex(progress)
+  return Object.entries(liked)
+    .sort((a, b) => b[1] - a[1])
+    .map(([key, at]) => {
+      const hit = index.get(key)
+      return {
+        key,
+        likedAt: at,
+        spoken: spoken[key] ?? 0,
+        es: hit?.es ?? key.charAt(0).toUpperCase() + key.slice(1),
+        ru: hit?.ru ?? null,
+        lesson: hit?.lesson ?? null,
+        kind: hit?.kind ?? null,
+      }
+    })
 }

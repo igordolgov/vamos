@@ -3,8 +3,12 @@
 // OpportunityCard.vue — проекция «выучишь слово → +N фраз».
 // Карточка — ссылка на урок, где слово изучается: клик ведёт
 // прямо к материалу, который откроет эти фразы.
+// Рядом с цифрой — живые примеры того, что именно сможет сказать
+// пользователь: цифра превращается в мотивацию («выучишь este →
+// сможешь сказать "Quiero este café"»), а не абстракция «+N».
 // ============================================================
 import { POS_LABELS } from '#shared/pos'
+import type { EnumeratedPhrase } from '#shared/phrases/engine'
 import type { Word } from '#shared/types'
 import { useT, useLocale } from '~/composables/useI18n'
 import { phrasesWord } from '#shared/i18n/plural'
@@ -13,6 +17,8 @@ const props = defineProps<{
   word: Word
   newPhrases: number
   totalAfter: number
+  /** Живые примеры новых фраз с этим словом (0–3; пусто — не рисуем) */
+  examples?: EnumeratedPhrase[]
 }>()
 
 const t = useT()
@@ -36,4 +42,11 @@ NuxtLink.block(:to="'/lessons/' + word.lesson")
           |  — {{ t('opps.newPhrases', { n: newPhrases.toLocaleString('ru-RU'), w: phrasesWord(newPhrases, locale) }) }}
       p.text-xs(class="text-base-content/50")
         | {{ t('opps.willKnow', { n: totalAfter.toLocaleString('ru-RU') }) }}
+      // Живые примеры: «выучишь X → сможешь сказать …»
+      template(v-if="examples && examples.length")
+        p.text-xs.font-semibold(class="mt-1 text-base-content/60") {{ t('opps.examples') }}
+        .text-xs(class="mt-0.5 space-y-0.5")
+          div(v-for="ex in examples" :key="ex.key")
+            span.font-semibold.text-primary {{ ex.es }}
+            span(class="text-base-content/50")  — {{ ex.ru }}
 </template>

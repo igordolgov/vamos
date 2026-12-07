@@ -8,7 +8,7 @@
 import type { Progress } from './types'
 import { ALL_WORDS } from './data/words'
 import { LESSONS } from './data/lessons'
-import { knownSet } from './progress-core'
+import { knownSet, spokenTotal } from './progress-core'
 import { phraseStats, progressByLessons } from './stats'
 import { currentStreak } from './streak'
 
@@ -35,6 +35,8 @@ export interface AchievementContext {
   phrasesPracticed: number
   /** Есть фраза, собранная без ошибок с первого раза */
   phraseFirstTry: boolean
+  /** Сколько фраз произнесено вслух в микрофон (Σ по spokenPhrases) */
+  spokenTotal: number
 }
 
 /** Все достижения приложения */
@@ -120,12 +122,36 @@ export const ACHIEVEMENTS: Achievement[] = [
     check: (c) => c.phrasesKnown >= 100000,
   },
   {
-    id: 'phrases-said-100',
+    id: 'phrases-practiced-100',
     icon: 'mic',
-    titleRu: 'Сказал 100 фраз',
-    titleEs: 'Cien frases dichas',
+    titleRu: 'Собрано 100 фраз',
+    titleEs: 'Cien frases practicadas',
     descRu: 'Собрать 100 фраз на практике',
     check: (c) => c.phrasesPracticed >= 100,
+  },
+  {
+    id: 'spoken-1',
+    icon: 'mic',
+    titleRu: 'Первое вслух',
+    titleEs: 'Primera en voz alta',
+    descRu: 'Произнесите фразу вслух в микрофон',
+    check: (c) => c.spokenTotal >= 1,
+  },
+  {
+    id: 'spoken-25',
+    icon: 'mic',
+    titleRu: '25 вслух',
+    titleEs: 'Veinticinco dichas',
+    descRu: 'Произнесите вслух 25 фраз',
+    check: (c) => c.spokenTotal >= 25,
+  },
+  {
+    id: 'spoken-100',
+    icon: 'volume-2',
+    titleRu: '100 вслух',
+    titleEs: 'Cien en voz alta',
+    descRu: 'Произнесите вслух 100 фраз — вы говорите',
+    check: (c) => c.spokenTotal >= 100,
   },
   {
     id: 'phrase-first-try',
@@ -239,6 +265,7 @@ export function achievementContext(progress: Progress): AchievementContext {
     lessonsDone: lessons.filter((l) => l.ratio >= 1).length,
     phrasesPracticed,
     phraseFirstTry,
+    spokenTotal: spokenTotal(progress),
   }
 }
 

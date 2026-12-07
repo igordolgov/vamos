@@ -87,6 +87,13 @@ export const RU = {
   'phrases.empty': 'Изучите больше слов — фразы появятся здесь',
   'phrases.total': 'всего в шаблоне: {n}',
   'phrases.listen': 'Прослушать',
+  'phrases.tabAll': 'Все',
+  'phrases.tabMine': 'Мои',
+  'phrases.mineTotal': 'В коллекции: {n} · произнесено вслух: {m}',
+  'phrases.mineEmpty': 'Пока пусто: жмите 👍 на фразах в практике — соберите личную коллекцию и говорите её вслух',
+  'phrases.say': 'Сказать',
+  'phrases.spokenBadge': '{n} вслух',
+  'phrases.spokenToast': 'Произнесено вслух — так держать!',
   'phrases.keysTitle': 'Как открыть фразы',
   'phrases.keysIntro': 'Фраза собирается, когда все её обязательные слова выучены (по 2 верных ответа). Сначала выучите:',
 
@@ -191,6 +198,7 @@ export const RU = {
   'opps.keysHint': 'Этим шаблонам не хватает обязательных слов. Выучите набор — и фразы откроются',
   'opps.keysTemplates': '{w} (шаблонов: {tpl})',
   'opps.lesson': 'урок {n}',
+  'opps.examples': 'Выучишь — сможешь сказать:',
 
   // Достижения
   'ach.title': 'Достижения',

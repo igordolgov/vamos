@@ -5,7 +5,7 @@
 import { computed, onMounted } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
-import { opportunities, groupOpportunity, phraseStats, unlockKeys } from '#shared/stats'
+import { opportunities, groupOpportunity, phraseStats, unlockKeys, opportunityExamplesBulk, unlockExamples, knownSet } from '#shared/stats'
 import { ALL_WORDS, POS_LABELS } from '#shared/data/words'
 import type { PartOfSpeech } from '#shared/types'
 import OpportunityCard from '~/components/OpportunityCard.vue'
@@ -22,6 +22,22 @@ const list = computed(() => opportunities(progress.value, 24))
 const stats = computed(() => phraseStats(progress.value))
 // Ключи: какие наборы слов откроют пока запертые шаблоны
 const keys = computed(() => unlockKeys(progress.value, 4))
+
+// Живые примеры «выучишь X → сможешь сказать …»: один проход
+// по фронту шаблонов на весь список карточек (дешевле, чем на карточку).
+// Считается только после загрузки прогресса — до того рисуется скелетон
+const known = computed(() => knownSet(progress.value))
+const examples = computed(() =>
+  progressReady.value
+    ? opportunityExamplesBulk(known.value, list.value.map((o) => o.word.id))
+    : new Map<string, ReturnType<typeof unlockExamples>>(),
+)
+// Примеры для карточек-ключей: по набору нехватаемых слов
+const keyExamples = computed(() =>
+  progressReady.value
+    ? keys.value.map((k) => unlockExamples(known.value, k.words.map((w) => w.id)))
+    : [],
+)
 
 function fmt(n: number): string {
   return n.toLocaleString('ru-RU')
@@ -55,9 +71,10 @@ div(v-if="progressReady && keys.length" class="mb-4")
   p(class="text-sm text-base-content/60 mb-2") {{ t('opps.keysHint') }}
   .grid.grid-cols-1(class="md:grid-cols-2 xl:grid-cols-3 gap-2 lg:gap-3")
     UnlockKeyCard(
-      v-for="k in keys"
+      v-for="(k, ki) in keys"
       :key="k.words.map((w) => w.id).join('+')"
       :unlock="k"
+      :examples="keyExamples[ki]"
     )
 
 // Топ-слова по открытым фразам
@@ -68,6 +85,7 @@ div(v-if="progressReady && keys.length" class="mb-4")
     :word="opp.word"
     :new-phrases="opp.newPhrases"
     :total-after="opp.totalAfter"
+    :examples="examples.get(opp.word.id)"
   )
 
 // Скелетон списка возможностей

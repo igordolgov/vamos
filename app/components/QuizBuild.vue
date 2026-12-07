@@ -66,7 +66,7 @@ const props = withDefaults(
   { colorTiles: true },
 )
 
-const emit = defineEmits<{ answered: [correct: boolean]; next: [] }>()
+const emit = defineEmits<{ answered: [correct: boolean]; next: []; spoken: [] }>()
 
 const t = useT()
 /** Выбранные плитки: индексы в исходном массиве tiles */
@@ -324,6 +324,9 @@ function acceptSpoken(text: string) {
   )
   if (!matched) return
   spokenBuilt.value = matched.split(' ')
+  // «Сказано вслух»: событие ДО answered — счётчик произнесений
+  // должен попасть в прогресс до оценки достижений в applyAnswer
+  emit('spoken')
   revealed.value = true
   emit('answered', true)
 }
