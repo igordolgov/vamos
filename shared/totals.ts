@@ -12,9 +12,10 @@
 export const WORD_TOTAL = 841
 
 /** Шаблонов фраз */
-export const TEMPLATE_TOTAL = 114
+export const TEMPLATE_TOTAL = 115
 
 /** Миллионы комбинаций фраз (формат футера: «1087,4»).
- *  827,6 — переводчик мыслей v2: necesitar + еда/напитки/помощь
- *  («Necesito agua/ayuda» — выживательные фразы) */
+ *  827,6 — переводчик мыслей v2/v3: necesitar + еда/напитки/помощь,
+ *  затем + лица/транспорт («Necesito un médico / un taxi») —
+ *  прибавка меньше 0,05 млн, округление не меняет */
 export const PHRASES_MLN = '827,6'

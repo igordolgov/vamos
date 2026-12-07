@@ -194,6 +194,15 @@ export const THING_NOUNS: Word[] = ALL_WORDS.filter(
     !HEALTH_ABSTRACT_IDS.has(w.id) &&
     (w.nounClass === 'thing' || w.nounClass === 'food' || w.nounClass === 'drink' || w.nounClass === 'abstract' || w.nounClass === 'language' || w.nounClass === 'animal'),
 )
+/** Выживательные потребности вне THING_NOUNS: лица (врач, стоматолог,
+ *  полицейский) и транспорт (такси, автобус). Для них necesitar не
+ *  сочетался ни с чем — «Necesito un médico / un taxi» не существовали
+ *  вовсе, хотя это первые фразы выживания. Отдельный шаблон с
+ *  неопределённым артиклем: с неопределённым лицом личное «a» не нужно
+ *  («Busco un médico», не «Busco a un médico») */
+export const NEED_NOUNS: Word[] = [
+  'n-medico', 'n-dentista', 'n-policia', 'n-taxi', 'n-bus',
+].map(getWord)
 export const PLACE_NOUNS: Word[] = ALL_WORDS.filter((w) => w.nounClass === 'place')
 // Страны в «Hay … en …» не участвуют: «Hay poca ensalada en el México»,
 // «…en su Chile» — не говорят (аудит фраз); артикль у стран тоже не нужен
@@ -1811,6 +1820,50 @@ export const TEMPLATES: Template[] = [
       const core = `${capitalize(ruPron(p))} ${ruVerbObjP(v, p)}${soboy}${hint} ${np}`
       if (kind === 'neg') return `${capitalize(ruPron(p))} не ${ruVerbObjP(v, p)}${soboy}${hint} ${np}`
       return kind === 'yesno' ? `${capitalize(ruPron(p))} ${ruVerbObjP(v, p)}${soboy}${hint} ${np}?` : core
+    },
+  },
+
+  // ==========================================================
+  // ВЫЖИВАНИЕ: «Мне нужен (какой-то) врач / такси» — necesitar
+  // с лицами и транспортом (в THING_NOUNS их нет: person, transport).
+  // Только un/una: неопределённое лицо без личного «a» («Necesito un
+  // médico»); el/la с лицом потребовало бы «a», которого np не умеет.
+  // «такси» — «Мне нужно такси» (ruNecesoForm согласует род)
+  // ==========================================================
+  {
+    id: 't-pron-necesitar-np',
+    lesson: 27,
+    group: 'глагол + дополнение',
+    requires: ['v-necesitar'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: NEED_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => d.id === 'd-un' || d.id === 'd-una',
+      },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const np = npEs(fill, 'o')
+      if (kind === 'neg') return capitalize(`${p.es} no necesito ${np}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} necesito ${np}`)}?`
+      return capitalize(`${p.es} necesito ${np}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const noun = fill['o#noun'] as Word
+      const need = ruNecesoForm(noun, 'sg', false)
+      const np = npRu(fill, 'o', { articleHint: true })
+      const dat = capitalize(p.pronoun?.ruDat ?? '')
+      if (kind === 'neg') return `${dat} не ${need} ${np}`
+      return kind === 'yesno' ? `${dat} ${need} ${np}?` : `${dat} ${need} ${np}`
     },
   },
   {

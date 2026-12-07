@@ -646,6 +646,9 @@ export const VERBS: Word[] = [
   v('v-traer', 'traer', ['приносить', 'приносить с собой'], 42, {
     transitive: true,
     objClasses: ['thing', 'food', 'drink'],
+    // явные формы обязательны: yo — traigo (go-форма), регулярное
+    // спряжение даёт «trao» — мусор (диагностика переводчика мыслей)
+    forms: forms(['traigo', 'traes', 'trae', 'traemos', 'traéis', 'traen']),
     // traje/trajeron — j вместо g
     past: forms(['traje', 'trajiste', 'trajo', 'trajimos', 'trajisteis', 'trajeron']),
     ruPast: ruPast('принёс', 'принесла', 'принесли', 'принесло'),

@@ -58,6 +58,29 @@ describe('переводчик мыслей: индекс', () => {
     expect(index.phrases.some((p) => /necesito agua/i.test(p.es))).toBe(true)
     expect(index.phrases.some((p) => /necesito ayuda/i.test(p.es))).toBe(true)
   })
+
+  it('ядро выживания: «Necesito un médico / un taxi» (лица и транспорт)', () => {
+    const medico = index.phrases.find((p) => /necesito un médico/i.test(p.es))
+    expect(medico).toBeTruthy()
+    expect(medico!.ru).toContain('нужен')
+    expect(index.phrases.some((p) => /necesito un taxi/i.test(p.es))).toBe(true)
+    // только неопределённый артикль — определённое лицо потребовало бы «a»
+    expect(index.phrases.some((p) => /necesito (el|la) (médico|dentista)/i.test(p.es))).toBe(false)
+  })
+
+  it('у каждой фразы есть ключ конструкции: одна заливка — один ключ, разные глаголы — разные', () => {
+    const quererAgua = index.phrases.filter((p) => /quiero agua/i.test(p.es))
+    const beboAgua = index.phrases.filter((p) => /bebo agua/i.test(p.es))
+    expect(quererAgua.length).toBeGreaterThan(0)
+    expect(beboAgua.length).toBeGreaterThan(0)
+    // все формы одной заливки (aff/neg/yesno) — одна конструкция
+    expect(new Set(quererAgua.map((p) => p.constr)).size).toBe(1)
+    // другой глагол — другая конструкция
+    expect(quererAgua[0]!.constr).not.toBe(beboAgua[0]!.constr)
+    // все места одного шаблона «¿Dónde está X?» — одна конструкция
+    const donde = index.phrases.filter((p) => p.templateId === 't-qw-donde-estar-place')
+    expect(new Set(donde.map((p) => p.constr)).size).toBe(1)
+  })
 })
 
 describe('переводчик мыслей: поиск', () => {
@@ -96,6 +119,37 @@ describe('переводчик мыслей: поиск', () => {
     const hits = searchThought(index, 'где банк')
     expect(hits.some((h) => h.es.includes('¿Dónde está el banco?'))).toBe(true)
     expect(hits[0]!.kind).toBe('qw')
+  })
+
+  it('разнообразие конструкций: в топе «я хочу воду» — разные конструкции, не 24 × «Yo quiero X»', () => {
+    const hits = searchThought(index, 'я хочу воду')
+    // round-robin: в первых 10 результатах — минимум 4 разные конструкции
+    expect(new Set(hits.slice(0, 10).map((h) => h.constr)).size).toBeGreaterThanOrEqual(4)
+    // ни одна конструкция не занимает больше половины первых 10 слотов
+    const topCounts = new Map<string, number>()
+    for (const h of hits.slice(0, 10)) topCounts.set(h.constr, (topCounts.get(h.constr) ?? 0) + 1)
+    expect(Math.max(...topCounts.values())).toBeLessThanOrEqual(5)
+  })
+
+  it('разнообразие конструкций: «где банк» — не только «¿Dónde está X?»', () => {
+    const hits = searchThought(index, 'где банк')
+    // первая — точный ответ; далее — другие конструкции с банком
+    expect(hits[0]!.es).toContain('¿Dónde está el banco?')
+    const rest = hits.slice(1, 9)
+    expect(new Set(rest.map((h) => h.constr)).size).toBeGreaterThanOrEqual(2)
+    expect(rest.some((h) => h.templateId !== 't-qw-donde-estar-place')).toBe(true)
+  })
+
+  it('выживание: «мне нужен врач» → «Necesito un médico» в топе', () => {
+    const hits = searchThought(index, 'мне нужен врач')
+    expect(hits.length).toBeGreaterThan(0)
+    expect(/necesito un médico/i.test(hits[0]!.es)).toBe(true)
+  })
+
+  it('выживание: «мне нужно такси» → «Necesito un taxi» в топе', () => {
+    const hits = searchThought(index, 'мне нужно такси')
+    expect(hits.length).toBeGreaterThan(0)
+    expect(hits.slice(0, 3).some((h) => /necesito un taxi/i.test(h.es))).toBe(true)
   })
 
   it('нечёткий поиск: «хачу воду» находит «Yo quiero agua»', () => {
