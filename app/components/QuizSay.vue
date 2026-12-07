@@ -193,7 +193,8 @@ onMounted(() => {
               :key="i"
               :class="w.ok ? 'text-success' : 'text-error line-through'"
             ) {{ w.word }}
-            span.text-sm.font-medium.text-base-content/50(
+            span(
+              class="text-sm font-medium text-base-content/50"
               v-for="(x, i) in compare.extra"
               :key="'x' + i"
             ) +{{ x }}

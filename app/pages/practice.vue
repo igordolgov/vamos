@@ -499,7 +499,6 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :hint="current.hint ?? ''"
       :tip="current.tip"
       :color-tiles="colorTiles"
-      @spoken="onSpoken"
       @answered="onAnswered"
       @next="goNext"
     )
