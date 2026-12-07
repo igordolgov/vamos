@@ -213,11 +213,14 @@ export function ruArticleHint(
   det: Word | null | undefined,
   number: GramNumber,
   caseForm: HintCase = 'nom',
+  genderOverride?: 'm' | 'f' | 'n',
 ): string {
   if (!det?.det) return ''
   const isDef = !!det.det.definite
   if (!isDef && !det.det.indefinite) return ''
-  const key = noun.ruPluralOnly || number === 'pl' ? 'pl' : (noun.ruGender ?? 'm')
+  // genderOverride — род падежной формы ruCases, если она из другого слова
+  // (campo → «в (какой-то) деревне», не «(каком-то)» — согласование с ru[0])
+  const key = genderOverride ?? (noun.ruPluralOnly || number === 'pl' ? 'pl' : (noun.ruGender ?? 'm'))
   // одушевлённое м.р./мн.ч.: винительный = родительный
   // (животные — тоже одушевлённые: «вижу (какого-то) лева», не «(какой-то) лев»)
   const animate = noun.animate ?? (noun.nounClass === 'person' || noun.nounClass === 'family' || noun.nounClass === 'animal')
@@ -289,7 +292,9 @@ export function ruDetCaseForm(
   if (!det || (role !== 'possessive' && role !== 'demonstrative')) return ''
   const key = ruHintCaseFor(ruKey) // 'a' → acc, 'de' → gen, 'con' → instr…
   const cases = det.ruDetCases
-  const gender = noun.ruGender ?? 'm'
+  // род падежной формы существительного: ruCases может использовать другое
+  // слово, чем ru[0] (campo → «в деревне», деревня — ж.р.) — ruCaseGender
+  const gender = noun.ruCaseGender?.[ruKey as import('../types').RuCaseKey] ?? noun.ruGender ?? 'm'
   if (key === 'acc') {
     const ru = det.ruDet
     if (!ru) return ''
@@ -357,8 +362,15 @@ export function ruNounCaseWithDet(
   }
   // артикль → подсказка на месте артикля: после предлога
   // («в (какой-то) школе») или перед словом без предлога
-  // («вижу (какую-то) учительницу»)
-  const hint = ruArticleHint(noun, det, number, ruHintCaseFor(effKey))
+  // («вижу (какую-то) учительницу»); род — от падежной формы
+  // (ruCaseGender), если она из другого слова, чем ru[0]
+  const hint = ruArticleHint(
+    noun,
+    det,
+    number,
+    ruHintCaseFor(effKey),
+    noun.ruCaseGender?.[effKey as import('../types').RuCaseKey],
+  )
   return hint ? ruInsertDet(base, hint.trim()) : base
 }
 

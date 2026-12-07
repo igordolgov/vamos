@@ -12,7 +12,7 @@
 export const WORD_TOTAL = 841
 
 /** Шаблонов фраз */
-export const TEMPLATE_TOTAL = 113
+export const TEMPLATE_TOTAL = 114
 
 /** Миллионы комбинаций фраз (формат футера: «1087,4»).
  *  827,0 — волна 4 тем: tan…como (t-compar-tan-como),

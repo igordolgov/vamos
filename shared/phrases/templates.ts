@@ -333,10 +333,13 @@ const WEATHER_HACE_RU: Record<string, string> = {
 /** Небо: облачно/ясно (estar + прилагательное, безлично) */
 const WEATHER_SKY: Word[] = ['a-nublado', 'a-despejado'].map(getWord)
 
-/** Русские состояния неба: está nublado → «Облачно» */
+/** Русские состояния неба: está nublado → «Облачно».
+ *  «Ясно» отдельно — двусмысленно («Ясно?» = «понятно?»), даём
+ *  «Небо ясное» (аудит фраз: ответ на «¿Está despejado?» должен
+ *  однозначно про небо) */
 const WEATHER_SKY_RU: Record<string, string> = {
   'a-nublado': 'Облачно',
-  'a-despejado': 'Ясно',
+  'a-despejado': 'Небо ясное',
 }
 
 /** Осадки: llueve / nieva */
@@ -1486,6 +1489,30 @@ export const TEMPLATES: Template[] = [
       const core = `${capitalize(np)} находится ${loc}`
       if (kind === 'neg') return `${capitalize(np)} не находится ${loc}`
       return kind === 'yesno' ? `${capitalize(np)} находится ${loc}?` : core
+    },
+  },
+  {
+    // ¿Dónde está el banco? — «Где банк?» — базовая фраза спросить дорогу
+    // (аудит: в переводчике мыслей «где банк» не находил ничего — шаблона
+    // не было вовсе). casа — «¿Dónde está la casa?» / «Где дом?»
+    id: 't-qw-donde-estar-place',
+    lesson: 8,
+    group: 'ser/estar',
+    requires: ['v-estar', 'prep-en'],
+    questionWord: getWord('qw-donde'),
+    units: [
+      { kind: 'np', role: 'o', nouns: HUMAN_PLACE_NOUNS, number: 'sg', detSet: 'subject', bareAuto: true, withAdj: false },
+    ],
+    variants: ['qw'],
+    render: (fill) => {
+      const noun = fill['o#noun'] as Word
+      const place = noun.id === 'n-casa' ? 'la casa' : npEs(fill, 'o')
+      return `¿Dónde está ${place}?`
+    },
+    ru: (fill) => {
+      const noun = fill['o#noun'] as Word
+      if (noun.id === 'n-casa') return 'Где дом?'
+      return `Где ${npRu(fill, 'o', { articleHint: true })}?`
     },
   },
 

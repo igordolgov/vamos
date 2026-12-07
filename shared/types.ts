@@ -246,6 +246,13 @@ export interface Word {
    * sobre (о + предл.), dat (кому: помогаю другу), desde, hasta.
    */
   ruCases?: Partial<Record<RuCaseKey, string>>
+  /**
+   * Род русского слова в конкретной падежной форме ruCases, когда форма
+   * использует другое слово, чем ru[0]: campo → «в деревне» (ж.р.), а
+   * ru[0] «поле» — с.р. Определители согласуются с этим родом
+   * («в той деревне»), когда он задан.
+   */
+  ruCaseGender?: Partial<Record<RuCaseKey, 'm' | 'f' | 'n'>>
 
   // --- Прилагательные и согласованные определители ---
   adj?: AdjectiveForms

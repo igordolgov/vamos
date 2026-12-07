@@ -115,6 +115,9 @@ const SINGULAR_ONLY_NOUNS = new Set([
   // («мои луки», «мои масла», «говорит правды» — не говорят) (аудит фраз)
   'n-miel', 'n-aceite', 'n-mantequilla', 'n-cebolla', 'n-verdad',
   'n-cabeza', 'n-garganta', 'n-estomago', 'n-espalda',
+  // «nuestras ayudas» не говорят (аудит фраз: «Тебе нравятся наши помощи»):
+  // помощь — массовое понятие, мн.ч. у gustar/ tener не генерируем
+  'n-ayuda',
 ])
 
 /** Русская форма мн.ч. совпадает с ед.ч. (несклоняемые): «мои кофе»,
@@ -1497,8 +1500,39 @@ export function enumerateTemplate(
 
 // хелпер перечисления использует makePhrase без индексов
 
-/** Варианты юнита с индексами для ключа фразы (детерминированный порядок) */
-function unitOptionsWithIndexes(unit: Unit, chosen: Fill, known: Set<string>): Array<[Record<string, Word | GramNumber | null>, number]> {
+/** Проредить список вариантов: оставить первый (и последний, если хочется
+ *  сохранить разнообразие «el … / este …») — thin-режим индекса поиска */
+function thinEnds<T>(list: T[], keepLast = true): void {
+  if (list.length > (keepLast ? 2 : 1)) {
+    const first = list[0]!
+    const last = list[list.length - 1]!
+    list.length = 0
+    if (keepLast) list.push(first, last)
+    else list.push(first)
+  }
+}
+
+/** Произведение способов заполнения юнитов после i-го (пулы статичны) */
+function buildSuffix(t: Template, known: Set<string>): number[] {
+  const suffix: number[] = new Array(t.units.length + 1)
+  suffix[t.units.length] = 1
+  for (let i = t.units.length - 1; i >= 0; i--) {
+    suffix[i] = unitWays(t.units[i]!, known, {}) * suffix[i + 1]!
+  }
+  return suffix
+}
+
+/** Варианты юнита с индексами для ключа фразы (детерминированный порядок).
+ *  thin — прореживание для индекса поиска: определители и прилагательные
+ *  np-юнитов оставляют первый и последний вариант (bare/el + este,
+ *  без прилагательных), поэтому при том же бюджете листьев в выборку
+ *  попадает заметно больше РАЗНЫХ существительных. */
+function unitOptionsWithIndexes(
+  unit: Unit,
+  chosen: Fill,
+  known: Set<string>,
+  thin: 1 | 2 | false = false,
+): Array<[Record<string, Word | GramNumber | null>, number]> {
   const options: Array<[Record<string, Word | GramNumber | null>, number]> = []
   switch (unit.kind) {
     case 'free': {
@@ -1531,11 +1565,14 @@ function unitOptionsWithIndexes(unit: Unit, chosen: Fill, known: Set<string>): A
               }
             }
           }
+          if (thin) thinEnds(dets, thin === 1)
           for (const det of dets) {
             const withAdj = unit.withAdj && !det?.det?.quantity
             const adjs: Array<Word | null> = withAdj
               ? allAdjectives.filter((a) => known.has(a.id) && adjCompatible(a, noun))
               : [null]
+            if (thin === 1) thinEnds(adjs)
+            else if (thin === 2) { adjs.length = 1; adjs[0] = null }
             for (const adj of adjs) {
               options.push([
                 {
@@ -1571,11 +1608,14 @@ function unitOptionsWithIndexes(unit: Unit, chosen: Fill, known: Set<string>): A
                 if (known.has(d.id) && detCompatible(d, noun, num)) dets.push(d)
               }
             }
+            if (thin) thinEnds(dets, thin === 1)
             for (const det of dets) {
               const withAdj = unit.withAdj && !det?.det?.quantity
               const adjs: Array<Word | null> = withAdj
                 ? allAdjectives.filter((a) => known.has(a.id) && adjCompatible(a, noun))
                 : [null]
+              if (thin === 1) thinEnds(adjs)
+              else if (thin === 2) { adjs.length = 1; adjs[0] = null }
               for (const adj of adjs) {
                 options.push([
                   {
@@ -1637,6 +1677,7 @@ function unitOptionsWithIndexes(unit: Unit, chosen: Fill, known: Set<string>): A
                   }
                 }
               }
+              if (thin) thinEnds(dets, thin === 1)
               for (const det of dets) {
                 options.push([
                   {
@@ -1787,23 +1828,37 @@ export function sampleFill(t: Template, known: Set<string>, rand: () => number =
  * не более maxLeaves раз. Если пространство комбинаторики больше бюджета,
  * на каждом уровне перебираются варианты с шагом (stride) — выборка
  * остаётся детерминированной и покрывает всё пространство понемногу.
+ * offset смещает старт перебора на каждом уровне (r % числа опций):
+ * несколько проходов с разными offset покрывают разные слова на осях,
+ * где stride больше числа опций (местоимения, глаголы) — иначе один
+ * проход всегда берёт только первую опцию (жалоба: индекс переводчика
+ * мыслей слишком узкий).
  * Возвращает число вызовов visit.
  */
 export function walkFills(
   t: Template,
   known: Set<string>,
   visit: (fill: Fill, kind: PhraseKind) => void,
-  opts: { maxLeaves?: number } = {},
+  opts: {
+    maxLeaves?: number
+    offset?: number
+    /** Кэш suffix-массива между проходами (сборка индекса: unitWays дорогой) */
+    suffixCache?: Map<string, number[]>
+    /** Проредить det/adj в np-юнитах: 1 — первый+последний вариант,
+     *  2 — только первый определитель, без прилагательных (максимум
+     *  разных СУЩЕСТВИТЕЛЬНЫХ при том же бюджете листьев) */
+    thin?: 1 | 2
+  } = {},
 ): number {
   if (!templateReady(t, known)) return 0
   const maxLeaves = opts.maxLeaves ?? 100_000
+  const offset = opts.offset ?? 0
 
-  // Произведение способов заполнения юнитов после i-го (пулы статичны)
-  const suffix: number[] = new Array(t.units.length + 1)
-  suffix[t.units.length] = 1
-  for (let i = t.units.length - 1; i >= 0; i--) {
-    suffix[i] = unitWays(t.units[i]!, known, {}) * suffix[i + 1]!
-  }
+  // Произведение способов заполнения юнитов после i-го (пулы статичны);
+  // кэш keyed по id шаблона — между проходами по одному шаблону
+  const cached = opts.suffixCache?.get(t.id)
+  const suffix = cached ?? buildSuffix(t, known)
+  if (!cached) opts.suffixCache?.set(t.id, suffix)
 
   let budget = maxLeaves
   let visited = 0
@@ -1820,13 +1875,16 @@ export function walkFills(
       return
     }
     const unit = t.units[unitIdx]!
-    const options = unitOptionsWithIndexes(unit, fill, known)
+    const options = unitOptionsWithIndexes(unit, fill, known, opts.thin)
     if (options.length === 0) return
     // Листьев под этим узлом: варианты × остаток пути × варианты фразы
     const subtreeLeaves = options.length * suffix[unitIdx + 1]! * t.variants.length
     const stride = Math.max(1, Math.ceil(subtreeLeaves / Math.max(1, budget)))
-    for (let i = 0; i < options.length; i += stride) {
-      applyOption(fill, unit, options[i]![0])
+    // старт с offset: (offset*7) % числа опций — множитель раскидывает
+    // смещения по осям с разной длиной (местоимения 6, глаголы 30…)
+    const start = (offset * 7) % options.length
+    for (let k = 0; k < options.length; k += stride) {
+      applyOption(fill, unit, options[(start + k) % options.length]![0])
       walk(unitIdx + 1)
       undoOption(fill, unit)
       if (budget <= 0) return

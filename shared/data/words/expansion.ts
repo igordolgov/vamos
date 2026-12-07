@@ -40,6 +40,8 @@ const RU_GENDER: Record<string, 'm' | 'f' | 'n'> = {
   'n-oso': 'm',       // медведь — м.р.
   'n-conductor': 'm', // водитель — м.р.
   'n-cinturon': 'm',  // ремень — м.р.
+  'n-novio': 'm',     // парень — м.р. («У него был парень», не «была») (аудит фраз)
+  'n-barco': 'm',     // корабль — м.р. (нарушает «ь → ж.р.»)
   // тело II
   'n-boca': 'm',    // рот — м.р.
   'n-nariz': 'm',   // нос — м.р.
@@ -78,6 +80,17 @@ const RU_GENDER: Record<string, 'm' | 'f' | 'n'> = {
 
 /** Русские переводы, существующие только во мн.ч. */
 const RU_PLURAL_ONLY = new Set(['n-lentes', 'n-vacaciones', 'n-pelo', 'n-gente', 'n-efectivo'])
+
+/**
+ * Род русского слова для конкретных падежных форм RU_CASES, когда
+ * переопределение использует ДРУГОЕ слово, чем ru[0]: campo →
+ * «в деревне» (деревня — ж.р.), а ru[0] «поле» — с.р. Без этого
+ * определитель согласуется с ru[0]: «в том деревне» (аудит фраз).
+ * Ключи — ключи RU_CASES (a/en/de/sobre…), значения — род формы.
+ */
+const RU_CASE_GENDER: Record<string, Partial<Record<RuCaseKey, 'm' | 'f' | 'n'>>> = {
+  'n-campo': { a: 'f', en: 'f', de: 'f', sobre: 'f' }, // «в деревню», не «в то поле»
+}
 
 /**
  * Русские падежные формы для переводов с предлогами:
@@ -142,6 +155,7 @@ function withRuMeta(words: Word[]): Word[] {
     ruGender: RU_GENDER[w.id] ?? ruGenderFromWord(w.ru[0] ?? w.es),
     ruPluralOnly: RU_PLURAL_ONLY.has(w.id) || undefined,
     ruCases: RU_CASES[w.id],
+    ruCaseGender: RU_CASE_GENDER[w.id],
   }))
 }
 

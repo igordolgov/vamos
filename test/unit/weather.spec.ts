@@ -94,14 +94,18 @@ describe('Шаблоны погоды: испанский и русский', ()
     })
   })
 
-  it('Está nublado/despejado — небо безлично', () => {
+  it('Está nublado/despejado — небо безлично; «Ясно?» двусмысленно — «Небо ясное»', () => {
     expect(phrase('t-esta-nublado', wxFill('sky', 'a-nublado'))).toEqual({
       es: 'Está nublado',
       ru: 'Облачно',
     })
     expect(phrase('t-esta-nublado', wxFill('sky', 'a-despejado'), 'yesno')).toEqual({
       es: '¿Está despejado?',
-      ru: 'Ясно?',
+      ru: 'Небо ясное?',
+    })
+    expect(phrase('t-esta-nublado', wxFill('sky', 'a-despejado'))).toEqual({
+      es: 'Está despejado',
+      ru: 'Небо ясное',
     })
   })
 

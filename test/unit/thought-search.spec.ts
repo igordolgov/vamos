@@ -11,7 +11,7 @@ import {
   searchThought,
 } from '#shared/thought-search'
 
-const index = buildThoughtIndex({ maxLeaves: 40 })
+const index = buildThoughtIndex({ maxLeaves: 48, passes: 3 })
 
 describe('переводчик мыслей: нормализация', () => {
   it('нижний регистр, ё→е, пунктуация в мусор', () => {
@@ -36,7 +36,7 @@ describe('переводчик мыслей: индекс', () => {
   })
 
   it('повторная сборка — тот же индекс (детерминизм walkFills)', () => {
-    const again = buildThoughtIndex({ maxLeaves: 40 })
+    const again = buildThoughtIndex({ maxLeaves: 48, passes: 3 })
     expect(again.phrases.length).toBe(index.phrases.length)
     const q = searchThought(again, 'я хочу кофе')
     expect(q.map((h) => h.es).join('|'))
@@ -62,6 +62,17 @@ describe('переводчик мыслей: поиск', () => {
     const hits = searchThought(index, 'мы работаем')
     expect(hits.length).toBeGreaterThan(0)
     expect(hits.some((h) => h.ru.includes('работ'))).toBe(true)
+  })
+
+  it('падежная форма: «где банк» находит «Где (тот самый) банк?»', () => {
+    const hits = searchThought(index, 'где банк')
+    expect(hits.some((h) => h.es.includes('¿Dónde está el banco?'))).toBe(true)
+  })
+
+  it('формы местоимений: «мои фразы» и «моя фраза» ищут одинаково', () => {
+    const a = searchThought(index, 'мой брат врач', 8).map((h) => h.es)
+    const b = searchThought(index, 'моя брат врач', 8).map((h) => h.es)
+    expect(b).toEqual(a)
   })
 
   it('мусорный запрос — пусто; пустой запрос — пусто; лимит уважается', () => {

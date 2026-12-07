@@ -270,3 +270,53 @@ describe('жалоба: bare-перфект, время и качество, hay
     }
   })
 })
+
+describe('аудит фраз 2 (жалоба: «была парень», «наши помощи», «в том деревне»)', () => {
+  it('«Él tuvo un novio» → «У него был парень» (парень — м.р., не «была»)', () => {
+    const t = T('t-past-tener-noun')
+    const f = {
+      s: getWord('p-el'),
+      'o#noun': getWord('n-novio'),
+      'o#num': 'sg',
+      'o#det': getWord('d-un'),
+      'o#adj': null,
+    } as unknown as Fill
+    expect(t.ru(f, 'aff')).toBe('У него был парень')
+    // род определён переопределением, а не эвристикой «-ь → ж.р.»
+    expect(getWord('n-novio').ruGender).toBe('m')
+    expect(getWord('n-barco').ruGender).toBe('m')
+  })
+
+  it('«Тебе нравятся наши помощи» не генерируется — помощь только в ед. ч.', () => {
+    for (const ph of phrasesOf('t-pron-gustar-np')) {
+      expect(ph, ph).not.toMatch(/помощи\b/)
+      expect(ph, ph).not.toMatch(/ayudas/)
+    }
+    // а ед. ч. остаётся: «Тебе нравится наша помощь»
+    const phs = phrasesOf('t-pron-gustar-np')
+    expect(phs.some((ph) => /нравится наша помощь/.test(ph))).toBe(true)
+  })
+
+  it('«Он не в том деревне» → «Он не в той деревне» (campo — «деревня», ж.р.)', () => {
+    const t = T('t-pron-estar-place')
+    const f = {
+      s: getWord('p-el'),
+      'o#noun': getWord('n-campo'),
+      'o#num': 'sg',
+      'o#det': getWord('p-ese'),
+      'o#adj': null,
+    } as unknown as Fill
+    expect(t.render(f, 'neg')).toBe('Él no está en ese campo')
+    expect(t.ru(f, 'neg')).toBe('Он не в той деревне')
+    // подсказка артикля тоже согласуется с «деревней», а не с «полем»
+    expect(getWord('n-campo').ruCaseGender?.en).toBe('f')
+  })
+
+  it('«¿Dónde está el banco?» → «Где (тот самый) банк?» — шаблон на месте', () => {
+    const phs = phrasesOf('t-qw-donde-estar-place')
+    expect(phs.some((ph) => /¿Dónde está el banco\?/.test(ph))).toBe(true)
+    expect(phs.some((ph) => /Где \(тот самый\) банк\?/.test(ph))).toBe(true)
+    expect(phs.some((ph) => /¿Dónde está la casa\?/.test(ph))).toBe(true)
+    expect(phs.some((ph) => /Где дом\?/.test(ph))).toBe(true)
+  })
+})

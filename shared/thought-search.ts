@@ -54,53 +54,104 @@ export function normRu(s: string): string {
 }
 
 /**
- * Построить индекс: для каждого шаблона — не более maxLeaves
- * заливок (шаг обхода покрывает всё пространство понемногу),
- * для каждой — все варианты шаблона (утверждение/отрицание/вопрос).
+ * Формы одного слова сводятся к базовой форме — иначе «моя мама»
+ * не находит «Моя мама» только из-за числа/падежа определителя.
+ * Только служебные слова (притяжательные, указательные, тот/та);
+ * значимые слова покрывает стем-сравнение.
+ */
+const RU_FORM_BASE: Record<string, string> = {
+  моя: 'мой', мою: 'мой', моё: 'мой', мои: 'мой', моего: 'мой', моей: 'мой', моем: 'мой',
+  твоя: 'твой', твою: 'твой', твоё: 'твой', твои: 'твой', твоего: 'твой', твоей: 'твой', твоем: 'твой',
+  своя: 'свой', свою: 'свой', своё: 'свой', свои: 'свой', своего: 'свой', своей: 'свой', своем: 'свой',
+  наша: 'наш', нашу: 'наш', наши: 'наш', нашей: 'наш', нашем: 'наш', нашего: 'наш',
+  ваша: 'ваш', вашу: 'ваш', ваши: 'ваш', вашей: 'ваш', вашем: 'ваш', вашего: 'ваш',
+  эта: 'этот', это: 'этот', эти: 'этот', этого: 'этот', этой: 'этот', этом: 'этот', этим: 'этот',
+  та: 'тот', ту: 'тот', те: 'тот', того: 'тот', той: 'тот', том: 'тот', тем: 'тот', тех: 'тот',
+}
+
+/** Токены с нормализацией форм: «мои фразы» и «мой фраза» ищут одинаково */
+function tokensOf(s: string): Set<string> {
+  const out = new Set<string>()
+  for (const tk of normRu(s).split(' ')) out.add(RU_FORM_BASE[tk] ?? tk)
+  return out
+}
+
+/**
+ * Построить индекс: для каждого шаблона — несколько проходов walkFills
+ * с разными offset (по maxLeaves заливок на проход). Один проход с
+ * большим stride берёт на верхней оси всегда первую опцию (местоимение,
+ * глагол) — проходы с разными offset покрывают разные слова на осях,
+ * это чинит «переводчик находит очень мало фраз» (аудит). Для каждой
+ * заливки — все варианты шаблона (утверждение/отрицание/вопрос).
  * Дубликаты фраз убираются.
  */
-export function buildThoughtIndex(opts: { maxLeaves?: number } = {}): ThoughtIndex {
-  const maxLeaves = opts.maxLeaves ?? 80
+export function buildThoughtIndex(opts: { maxLeaves?: number; passes?: number } = {}): ThoughtIndex {
+  const maxLeaves = opts.maxLeaves ?? 96
+  const passes = opts.passes ?? 8
   const known = new Set(ALL_WORDS.map((w) => w.id))
   const seen = new Set<string>()
   const phrases: ThoughtIndex['phrases'] = []
+  const suffixCache = new Map<string, number[]>()
 
   for (const t of TEMPLATES) {
-    walkFills(
-      t,
-      known,
-      (fill, kind) => {
-        let es: string
-        let ru: string
-        try {
-          es = t.render(fill, kind)
-          ru = t.ru(fill, kind)
-        } catch {
-          return
-        }
-        if (!es.trim() || !ru.trim()) return
-        const key = es + '\n' + ru
-        if (seen.has(key)) return
-        seen.add(key)
-        phrases.push({
-          es,
-          ru,
-          templateId: t.id,
-          lesson: t.lesson,
-          group: t.group,
-          tokens: new Set(normRu(ru).split(' ')),
-        })
-      },
-      { maxLeaves },
-    )
+    for (let r = 0; r < passes; r++) {
+      walkFills(
+        t,
+        known,
+        (fill, kind) => {
+          let es: string
+          let ru: string
+          try {
+            es = t.render(fill, kind)
+            ru = t.ru(fill, kind)
+          } catch {
+            return
+          }
+          if (!es.trim() || !ru.trim()) return
+          const key = es + '\n' + ru
+          if (seen.has(key)) return
+          seen.add(key)
+          phrases.push({
+            es,
+            ru,
+            templateId: t.id,
+            lesson: t.lesson,
+            group: t.group,
+            tokens: tokensOf(ru),
+          })
+        },
+        // thin — det/adj прорежены, поэтому при том же бюджете в выборку
+        // попадает больше разных существительных (вода/банк/книга)
+        { maxLeaves, offset: r * 7, suffixCache, thin: 2 },
+      )
+    }
   }
   return { phrases }
 }
 
+/** Длина общего префикса двух слов с начала */
+function commonPrefix(a: string, b: string): number {
+  const n = Math.min(a.length, b.length)
+  let i = 0
+  while (i < n && a[i] === b[i]) i++
+  return i
+}
+
+/**
+ * Стем-совпадение двух слов: общий префикс от 4 букв — «вода» ↔ «воду»,
+ * «работаю» ↔ «работаем»; либо от 3 букв, если после него остатки короткие
+ * (не более 2 букв с каждой стороны) — «дом» ↔ «дома», но не
+ * «вода» ↔ «водить» (остаток «ить» слишком длинный).
+ */
+function stemMatch(a: string, b: string): boolean {
+  const c = commonPrefix(a, b)
+  if (c >= 4) return true
+  return c >= 3 && a.length - c <= 2 && b.length - c <= 2
+}
+
 /**
  * Оценка совпадения запроса с фразой: сумма по токенам запроса —
- * точное слово (длинные дороже коротких) или общий префикс от 4 букв
- * (стем: «стоит» ↔ «стоят», «пишу» ↔ «пишет»).
+ * точное слово (длинные дороже коротких) или стем-совпадение (см. stemMatch).
  */
 function phraseScore(queryTokens: string[], tokens: Set<string>): number {
   let score = 0
@@ -109,13 +160,11 @@ function phraseScore(queryTokens: string[], tokens: Set<string>): number {
       score += qt.length >= 3 ? 3 : 1
       continue
     }
-    // стем-префикс: не менее 4 общих букв с начала слова
     let best = 0
     for (const pt of tokens) {
-      const m = Math.min(qt.length, pt.length)
-      if (m >= 4 && (pt.startsWith(qt) || qt.startsWith(pt))) {
-        best = Math.max(best, 2)
-        if (best === 2) break
+      if (stemMatch(qt, pt)) {
+        best = 2
+        break
       }
     }
     score += best
@@ -132,7 +181,7 @@ export function searchThought(
   query: string,
   limit = 12,
 ): ThoughtHit[] {
-  const queryTokens = normRu(query).split(' ')
+  const queryTokens = [...tokensOf(query)]
   if (queryTokens.length === 0) return []
 
   const scored: Array<{ hit: ThoughtHit; score: number; len: number }> = []
