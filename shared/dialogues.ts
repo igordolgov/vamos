@@ -739,7 +739,7 @@ export const DIALOGUES: Dialogue[] = [
     partner: 'Администратор',
     level: 2,
     turns: [
-      { who: 'partner', text: '¡Buenas tardes! ¿Tiene una reservación?', gloss: 'Добрый день! У вас есть бронь?', alt: [{ text: '¡Buenas tardes! ¿Tiene reserva?', gloss: 'Добрый день! У вас есть бронь?' }] },
+      { who: 'partner', text: '¡Buenas tardes! ¿Tiene una reservación?', gloss: 'Добрый день! У вас есть бронь?', alt: [{ text: '¿Reservó usted una habitación?', gloss: 'Вы бронировали номер?' }] },
       {
         who: 'me',
         task: 'Да, на имя Иванов, на две ночи.',
@@ -779,7 +779,7 @@ export const DIALOGUES: Dialogue[] = [
         ],
         alt: [{
           task: 'Спасибо. А завтрак входит?',
-          correct: { text: 'Gracias. ¿Está incluido el desayuno?', gloss: 'Спасибо. Завтрак включён?' },
+          correct: { text: 'Gracias. ¿Está incluido el desayuno?', gloss: 'Спасибо. А завтрак входит?' },
           wrong: [
             { text: '¿Dónde está el desayuno?', gloss: 'Где завтрак?' },
             { text: 'Quiero dos llaves', gloss: 'Мне нужны два ключа' },
@@ -1039,7 +1039,7 @@ export const DIALOGUES: Dialogue[] = [
     partner: 'Кассир',
     level: 2,
     turns: [
-      { who: 'partner', text: '¡Buenas! ¿A dónde viaja?', gloss: 'Здравствуйте! Куда едете?', alt: [{ text: '¡Buenas! ¿A dónde va?', gloss: 'Здравствуйте! Куда едете?' }] },
+      { who: 'partner', text: '¡Buenas! ¿A dónde viaja?', gloss: 'Здравствуйте! Куда едете?', alt: [{ text: '¡Buenas! ¿A dónde va?', gloss: 'Здравствуйте! Куда направляетесь?' }] },
       {
         who: 'me',
         task: 'В Оахаку, завтра утром.',
@@ -1217,7 +1217,7 @@ export const DIALOGUES: Dialogue[] = [
           ],
         }],
       },
-      { who: 'partner', text: 'De nada. ¡Buenas noches!', gloss: 'Не за что. Доброй ночи!', alt: [{ text: 'De nada. ¡Que tenga buenas noches!', gloss: 'Не за что. Доброй ночи!' }] },
+      { who: 'partner', text: 'De nada. ¡Buenas noches!', gloss: 'Не за что. Доброй ночи!', alt: [{ text: 'De nada. ¡Que tenga buenas noches!', gloss: 'Не за что. Хорошей ночи!' }] },
       {
         who: 'me',
         task: 'Доброй ночи!',
