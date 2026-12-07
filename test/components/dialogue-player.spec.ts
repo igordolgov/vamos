@@ -6,9 +6,12 @@
 // 3) промах: без «done», +1 ошибка, перевод варианта («это значит»);
 // 4) верный выбор: зелёная реплика учащегося справа (пузырь
 //    с галочками и кнопкой озвучки), диалог движется;
-// 5) в конце — итог и «Ещё раз» сбрасывает состояние.
+// 5) в конце — итог и «Ещё раз» сбрасывает состояние;
+// 6) варианты формулировок (alt): выбор базового/альтернативного
+//    варианта детерминирован Math.random (заглушка); «Ещё раз»
+//    пересобирает проигрывание.
 // ============================================================
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import DialoguePlayer from '../../app/components/DialoguePlayer.vue'
 import type { Dialogue } from '../../shared/dialogues'
@@ -123,5 +126,84 @@ describe('DialoguePlayer', () => {
     expect(w.text()).not.toContain('Попрощайся.')
     expect(optionButtons(w).length).toBe(3)
     expect(w.emitted('done')!.length).toBe(1) // новый круг ещё не завершён
+  })
+
+  it('варианты формулировок: random=0 — базовый текст, random→1 — альтернативный', () => {
+    const WITH_ALT: Dialogue = {
+      id: 'd-alt',
+      title: 'С вариантами',
+      scene: 'Сценка с alt-вариантами',
+      partner: 'Мария',
+      level: 1,
+      turns: [
+        { who: 'partner', text: '¡Hola! ¿Qué tal?', gloss: 'Привет!', alt: [{ text: '¡Buenas! ¿Cómo estás?', gloss: 'Привет! Как ты?' }] },
+        {
+          who: 'me',
+          task: 'Скажи, что всё хорошо.',
+          correct: { text: 'Bien, gracias', gloss: 'Хорошо, спасибо' },
+          wrong: [
+            { text: 'Adiós', gloss: 'Пока' },
+            { text: 'Gracias', gloss: 'Спасибо' },
+          ],
+          alt: [{
+            task: 'Скажи, что всё отлично.',
+            correct: { text: 'Muy bien, gracias', gloss: 'Всё отлично, спасибо' },
+            wrong: [
+              { text: 'Adiós', gloss: 'Пока' },
+              { text: 'Gracias', gloss: 'Спасибо' },
+            ],
+          }],
+        },
+      ],
+    }
+    const spy = vi.spyOn(Math, 'random')
+    // random = 0: базовые формулировки
+    spy.mockReturnValue(0)
+    const w1 = mount(DialoguePlayer, { props: { dialogue: WITH_ALT } })
+    expect(w1.text()).toContain('¡Hola! ¿Qué tal?')
+    expect(w1.text()).toContain('Скажи, что всё хорошо.')
+    expect(optionButtons(w1).find((b) => b.text() === 'Bien, gracias')).toBeTruthy()
+    // random → 1: альтернативные формулировки
+    spy.mockReturnValue(0.999999)
+    const w2 = mount(DialoguePlayer, { props: { dialogue: WITH_ALT } })
+    expect(w2.text()).toContain('¡Buenas! ¿Cómo estás?')
+    expect(w2.text()).toContain('Скажи, что всё отлично.')
+    expect(optionButtons(w2).find((b) => b.text() === 'Muy bien, gracias')).toBeTruthy()
+    expect(w2.text()).not.toContain('¡Hola! ¿Qué tal?')
+    spy.mockRestore()
+  })
+
+  it('«Ещё раз» пересобирает варианты: random→1 даёт альтернативные реплики', async () => {
+    const WITH_ALT: Dialogue = {
+      id: 'd-alt2',
+      title: 'С вариантами 2',
+      scene: 'Сценка с alt-вариантами',
+      partner: 'Луис',
+      level: 1,
+      turns: [
+        { who: 'partner', text: '¡Hola!', gloss: 'Привет!', alt: [{ text: '¡Buenas!', gloss: 'Здравствуйте!' }] },
+        {
+          who: 'me',
+          task: 'Попрощайся.',
+          correct: { text: 'Hasta luego', gloss: 'До встречи' },
+          wrong: [
+            { text: 'Buenos días', gloss: 'Добрый день' },
+            { text: 'Perdón', gloss: 'Извините' },
+          ],
+        },
+      ],
+    }
+    const spy = vi.spyOn(Math, 'random')
+    spy.mockReturnValue(0)
+    const w = mount(DialoguePlayer, { props: { dialogue: WITH_ALT } })
+    expect(w.text()).toContain('¡Hola!')
+    await optionButtons(w).find((b) => b.text() === 'Hasta luego')!.trigger('click')
+    expect(w.emitted('done')).toBeTruthy()
+    spy.mockReturnValue(0.999999)
+    await w.findAll('button').find((b) => b.text() === 'Ещё раз')!.trigger('click')
+    // новый круг — теперь альтернативная формулировка партнёра
+    expect(w.text()).toContain('¡Buenas!')
+    expect(w.text()).not.toContain('¡Hola!')
+    spy.mockRestore()
   })
 })

@@ -14,6 +14,11 @@
 // кнопка краснеет, показываем перевод выбранного варианта
 // («это значит: …»), считаем ошибки. В конце — итог и «Ещё раз».
 // Лента автопрокручивается к новому сообщению.
+//
+// Разнообразие при повторах: на каждый запуск («Ещё раз» или
+// повторное открытие) из каждой реплики случайно берётся базовый
+// или альтернативный вариант (alt) — вопросы и ответы звучат
+// немного другими словами на ту же тему.
 // ============================================================
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useT } from '~/composables/useI18n'
@@ -29,6 +34,42 @@ const emit = defineEmits<{ done: [mistakes: number] }>()
 
 const t = useT()
 
+/** Одно проигрывание: реплика диалога с выбранным вариантом формулировки */
+type RunTurn =
+  | { who: 'partner'; text: string; gloss: string }
+  | { who: 'me'; task: string; correct: DialogueOption; wrong: DialogueOption[] }
+
+/** Случайный выбор между базовым и альтернативными вариантами */
+function pickVariant<T>(primary: T, alt: T[] | undefined): T {
+  const n = 1 + (alt?.length ?? 0)
+  const i = Math.floor(Math.random() * n)
+  return i === 0 ? primary : alt![i - 1]!
+}
+
+/** Собрать проигрывание: для каждого хода — случайный вариант */
+function buildRun(): RunTurn[] {
+  return props.dialogue.turns.map((t) =>
+    t.who === 'partner'
+      ? { who: 'partner' as const, ...pickVariant({ text: t.text, gloss: t.gloss }, t.alt) }
+      : {
+          who: 'me' as const,
+          ...pickVariant({ task: t.task, correct: t.correct, wrong: t.wrong }, t.alt),
+        },
+  )
+}
+
+/** Текущее проигрывание: реплики с выбранными вариантами */
+const run = ref<RunTurn[]>(buildRun())
+
+// Другой диалог (смена без перемонтирования) — новое проигрывание
+watch(() => props.dialogue.id, () => {
+  step.value = 0
+  mistakes.value = 0
+  pickedWrong.value = null
+  times.value = []
+  run.value = buildRun()
+})
+
 /** Сколько ходов учащегося уже завершено */
 const step = ref(0)
 const mistakes = ref(0)
@@ -36,7 +77,7 @@ const mistakes = ref(0)
 const pickedWrong = ref<DialogueOption | null>(null)
 
 /** Сколько всего ходов учащегося */
-const meCount = computed(() => props.dialogue.turns.filter((x) => x.who === 'me').length)
+const meCount = computed(() => run.value.filter((x) => x.who === 'me').length)
 
 /** Пройден ли диалог */
 const done = computed(() => step.value >= meCount.value)
@@ -47,22 +88,22 @@ const done = computed(() => step.value >= meCount.value)
  */
 const activeIdx = computed(() => {
   let me = 0
-  for (let i = 0; i < props.dialogue.turns.length; i++) {
-    const turn = props.dialogue.turns[i]!
+  for (let i = 0; i < run.value.length; i++) {
+    const turn = run.value[i]!
     if (turn.who === 'me') {
       if (me === step.value) return i
       me++
     }
   }
-  return props.dialogue.turns.length
+  return run.value.length
 })
 
 /** Видимая часть разговора — всё до активного хода */
-const visibleTurns = computed(() => props.dialogue.turns.slice(0, activeIdx.value))
+const visibleTurns = computed(() => run.value.slice(0, activeIdx.value))
 
 /** Активный ход (задание + варианты) или null в конце */
 const activeTurn = computed(() => {
-  const turn = props.dialogue.turns[activeIdx.value]
+  const turn = run.value[activeIdx.value]
   return turn && turn.who === 'me' ? turn : null
 })
 
@@ -96,12 +137,13 @@ function pick(opt: DialogueOption) {
   mistakes.value++
 }
 
-/** «Ещё раз»: с начала диалога */
+/** «Ещё раз»: с начала диалога, с новыми случайными вариантами */
 function reset() {
   step.value = 0
   mistakes.value = 0
   pickedWrong.value = null
   times.value = []
+  run.value = buildRun()
   stamp(activeIdx.value)
 }
 

@@ -70,6 +70,44 @@ describe('мини-диалоги: контент', () => {
         expect(d.turns.length).toBeGreaterThanOrEqual(7)
         expect(d.turns[d.turns.length - 1]!.who).toBe('me')
       })
+
+      it('альтернативные формулировки партнёра заполнены и отличаются', () => {
+        for (const t of d.turns) {
+          if (t.who !== 'partner' || !t.alt) continue
+          expect(t.alt.length).toBeGreaterThan(0)
+          for (const a of t.alt) {
+            expect(a.text.trim()).toBeTruthy()
+            expect(a.gloss.trim()).toBeTruthy()
+            expect(a.text).not.toBe(t.text)
+          }
+        }
+      })
+
+      it('у каждой реплики есть альтернативная формулировка (разнообразие повторов)', () => {
+        for (const t of d.turns) expect(t.alt).toBeTruthy()
+      })
+
+      it('альтернативные формулировки хода учащегося — согласованы и отличаются', () => {
+        for (const t of d.turns) {
+          if (t.who !== 'me' || !t.alt) continue
+          expect(t.alt.length).toBeGreaterThan(0)
+          // верные ответы всех вариантов хода различны — повтор реально другой
+          const correctTexts = [t.correct.text, ...t.alt.map((a) => a.correct.text)]
+          expect(new Set(correctTexts).size).toBe(correctTexts.length)
+          for (const a of t.alt) {
+            expect(a.task.trim()).toBeTruthy()
+            expect(a.correct.gloss.trim()).toBeTruthy()
+            expect(a.wrong.length).toBe(2)
+            const texts = [a.correct.text, ...a.wrong.map((w) => w.text)]
+            expect(new Set(texts).size).toBe(3)
+            for (const w of a.wrong) {
+              expect(w.text.trim()).toBeTruthy()
+              expect(w.gloss.trim()).toBeTruthy()
+              expect(w.gloss).not.toBe(a.correct.gloss)
+            }
+          }
+        }
+      })
     })
   }
 })
