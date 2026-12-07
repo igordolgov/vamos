@@ -19,11 +19,18 @@ describe('мини-диалоги: контент', () => {
     expect(getDialogue('no-such')).toBeUndefined()
   })
 
+  it('список охватывает все три уровня сложности', () => {
+    const levels = new Set(DIALOGUES.map((d) => d.level))
+    expect(levels).toEqual(new Set([1, 2, 3]))
+  })
+
   for (const d of DIALOGUES) {
     describe(d.id, () => {
-      it('заголовок и сценка заполнены', () => {
+      it('заголовок, сценка, имя партнёра и уровень заполнены', () => {
         expect(d.title.trim()).toBeTruthy()
         expect(d.scene.trim()).toBeTruthy()
+        expect(d.partner.trim()).toBeTruthy()
+        expect([1, 2, 3]).toContain(d.level)
       })
 
       it('диалог начинается с реплики партнёра, есть обе стороны', () => {

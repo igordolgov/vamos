@@ -1,17 +1,21 @@
 <script setup lang="ts">
 // ============================================================
-// DialoguePlayer.vue — проигрывание мини-диалога (волна 3).
+// DialoguePlayer.vue — проигрывание мини-диалога (волна 3),
+// оформлен как переписка в WhatsApp.
 //
-// Партнёр говорит по-испански (реплика + русский перевод,
-// кнопка 🔊 послушать). Ход учащегося: задание — русское
-// предложение («что сказать»), три кнопки-варианта на испанском.
-// Верный выбор — реплика встаёт в разговор (зелёная, справа) и
-// озвучивается; промах — без штрафа: кнопка краснеет, показываем
-// перевод выбранного варианта («это значит: …»), считаем ошибки.
-// В конце — итог: «Диалог пройден» + число промахов + «Ещё раз».
-// Варианты перемешиваются на каждом ходе.
+// Карточка-«телефон»: шапка чата (аватар, имя партнёра,
+// «онлайн»), лента сообщений на «обоях» — партнёр слева
+// (белые пузыри с хвостиком), учащийся справа (зелёные,
+// с двойными галочками и временем). У КАЖДОЙ реплики — обеих
+// сторон — кнопка озвучки. Ход учащегося живёт в нижней
+// панели («поле ввода»): русское задание, три испанских
+// варианта. Верный выбор — реплика «отправляется» в чат
+// справа и озвучивается в жесте клика; промах — без штрафа:
+// кнопка краснеет, показываем перевод выбранного варианта
+// («это значит: …»), считаем ошибки. В конце — итог и «Ещё раз».
+// Лента автопрокручивается к новому сообщению.
 // ============================================================
-import { computed, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { speakEs } from '~/composables/useSpeech'
 import type { Dialogue, DialogueOption } from '#shared/dialogues'
@@ -97,46 +101,121 @@ function reset() {
   step.value = 0
   mistakes.value = 0
   pickedWrong.value = null
+  times.value = []
+  stamp(activeIdx.value)
 }
+
+// ---------- Оформление чата ----------
+
+/** Цвет аватара партнёра — детерминированно по id диалога */
+const AVATAR_COLORS = ['#0ea5e9', '#14b8a6', '#a855f7', '#f97316', '#ec4899', '#22c55e', '#6366f1', '#eab308'] as const
+
+const avatarColor = computed(() => {
+  let h = 0
+  for (const ch of props.dialogue.id) h = (h * 31 + ch.charCodeAt(0)) % 997
+  return AVATAR_COLORS[h % AVATAR_COLORS.length]!
+})
+
+const avatarLetter = computed(() => props.dialogue.partner.trim().charAt(0).toUpperCase())
+
+/** Время «отправки» каждой реплики (ЧЧ:ММ). Заполняется только на
+ *  клиенте — SSR и гидратация рендерят пустой подвал одинаково */
+const times = ref<string[]>([])
+
+function nowHHMM(): string {
+  const d = new Date()
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+function stamp(n: number) {
+  if (typeof window === 'undefined') return
+  for (let i = times.value.length; i < n; i++) times.value.push(nowHHMM())
+}
+
+onMounted(() => stamp(activeIdx.value))
+
+watch(activeIdx, (idx) => stamp(idx))
+
+/** Автопрокрутка ленты к последнему сообщению */
+const chatEl = ref<HTMLElement | null>(null)
+
+watch(
+  () => visibleTurns.value.length,
+  async () => {
+    await nextTick()
+    const el = chatEl.value
+    if (el) el.scrollTop = el.scrollHeight
+  },
+)
 </script>
 
 <template lang="pug">
-.w-full
-  // Пройденная часть разговора
-  .flex.flex-col(class="gap-1.5")
+.wa-phone.w-full
+  // Шапка чата: аватар-контакт, имя, статус
+  .wa-header
+    .wa-avatar(:style="{ background: avatarColor }") {{ avatarLetter }}
+    div
+      .wa-name {{ dialogue.partner }}
+      .wa-status {{ t('dlg.online') }}
+
+  // Лента сообщений («обои» WhatsApp)
+  .wa-chat(ref="chatEl")
+    .wa-day {{ t('dlg.today') }}
     template(v-for="(turn, i) in visibleTurns" :key="i")
-      // Партнёр: слева, испанский + перевод + 🔊
-      .chat.chat-start(v-if="turn.who === 'partner'")
-        .chat-bubble(class="bg-base-200 text-base-content")
+      // Партнёр: слева, белая реплика + перевод + 🔊
+      .wa-row-in(v-if="turn.who === 'partner'")
+        .wa-bubble-in
           .flex.items-center.gap-1
             span.font-semibold {{ turn.text }}
             SpeakButton(:text="turn.text")
-          .text-xs(class="mt-0.5 opacity-70") {{ turn.gloss }}
-      // Ответ учащегося: справа, зелёная реплика
-      .chat.chat-end(v-else)
-        .chat-bubble.bg-primary(class="text-primary-content")
-          span.font-semibold {{ turn.text }}
-          .text-xs(class="mt-0.5 opacity-80") {{ turn.gloss }}
+          .wa-gloss {{ turn.gloss }}
+          .wa-foot
+            span {{ times[i] ?? '' }}
+      // Ответ учащегося: справа, зелёная реплика + 🔊 + галочки.
+      // У хода «me» текста нет — показываем выбранный верный вариант
+      // (turn.correct): раньше пузырь рендерился пустым — «мои
+      // сообщения» были не видны (жалоба пользователя)
+      .wa-row-out(v-else)
+        .wa-bubble-out
+          .flex.items-center.gap-1
+            span.font-semibold {{ turn.correct.text }}
+            SpeakButton(:text="turn.correct.text")
+          .wa-gloss {{ turn.correct.gloss }}
+          .wa-foot
+            span {{ times[i] ?? '' }}
+            svg.wa-ticks(
+              viewBox="0 0 16 11"
+              width="15"
+              height="10"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            )
+              path(d="M1 5.8 4 8.8 9.2 2.2")
+              path(d="M6.4 5.8 9.4 8.8 14.6 2.2")
 
-  // Активный ход: задание + три варианта
-  .card.bg-base-100.shadow-sm.border.border-base-300.w-full.mt-2(v-if="activeTurn")
-    .card-body(class="gap-2 p-3")
-      p.text-sm(class="text-base-content/60") {{ t('dlg.youTask') }}
-      p.font-semibold {{ activeTurn.task }}
-      .flex.flex-col(class="gap-1.5 dlg-options")
-        button.btn.btn-outline.justify-start.text-left.normal-case.h-auto.py-2(
-          v-for="(o, i) in options"
-          :key="i"
-          :class="pickedWrong?.text === o.text ? 'btn-error btn-outline text-error' : ''"
-          @click="pick(o)"
-        ) {{ o.text }}
-      p.text-sm.text-error(v-if="pickedWrong")
-        | {{ t('dlg.meaningWas', { s: pickedWrong.gloss }) }}
+  // Нижняя панель («поле ввода»): задание + три варианта
+  .wa-composer(v-if="activeTurn")
+    p.text-sm(class="text-base-content/60") {{ t('dlg.youTask') }}
+    p.font-semibold {{ activeTurn.task }}
+    .flex.flex-col(class="gap-1.5 dlg-options mt-1")
+      button.btn.btn-outline.justify-start.text-left.normal-case.h-auto.py-2(
+        v-for="(o, i) in options"
+        :key="i"
+        :class="pickedWrong?.text === o.text ? 'btn-error btn-outline text-error' : ''"
+        @click="pick(o)"
+      ) {{ o.text }}
+    p.text-sm.text-error.mt-1(v-if="pickedWrong")
+      | {{ t('dlg.meaningWas', { s: pickedWrong.gloss }) }}
 
-  // Итог
-  .alert.mt-2(v-if="done" class="bg-success/10 border border-success/40")
-    div
-      h3.font-bold {{ t('dlg.done') }}
-      p.text-sm {{ mistakes === 0 ? t('dlg.noMistakes') : t('dlg.mistakes', { n: mistakes }) }}
-    button.btn.btn-sm.btn-success(@click="reset()") {{ t('dlg.retry') }}
+  // Итог — в той же нижней панели
+  .wa-composer(v-else-if="done")
+    .alert(class="bg-success/10 border border-success/40")
+      div
+        h3.font-bold {{ t('dlg.done') }}
+        p.text-sm {{ mistakes === 0 ? t('dlg.noMistakes') : t('dlg.mistakes', { n: mistakes }) }}
+      button.btn.btn-sm.btn-success(@click="reset()") {{ t('dlg.retry') }}
 </template>

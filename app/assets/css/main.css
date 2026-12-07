@@ -514,3 +514,237 @@ body {
 [data-theme='vamos-dark'] .legend-dot--pronoun { background: #fbbf24; box-shadow: inset 0 0 0 1px #fbbf24; }
 [data-theme='vamos-dark'] .legend-dot--adverb  { background: #34d399; box-shadow: inset 0 0 0 1px #34d399; }
 [data-theme='vamos-dark'] .legend-dot--prep    { background: #9ca3af; box-shadow: inset 0 0 0 1px #9ca3af; }
+
+/* ============================================================
+   Диалоги — переписка в стиле WhatsApp (волна 3).
+   Плеер — «телефонный экран»: шапка чата (аватар, имя,
+   «онлайн»), обои-фон сообщений, пузыри с хвостиками:
+   партнёр слева (белые), учащийся справа (зелёные,
+   с двойными галочками), у каждой реплики — кнопка озвучки.
+   Цвета фиксированные (не из темы) — как в самом WhatsApp,
+   но подобраны так, чтобы карта смотрелась на обеих темах.
+   ============================================================ */
+.wa-phone {
+  border-radius: 1.1rem;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  background: #efeae2;
+  box-shadow: 0 8px 24px rgba(112, 66, 36, 0.1);
+}
+
+/* Шапка чата: аватар-контакт, имя, статус */
+.wa-header {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.85rem;
+  background: #ffffff;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.wa-avatar {
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.wa-name {
+  font-weight: 600;
+  line-height: 1.15;
+  color: #111b21;
+}
+
+.wa-status {
+  font-size: 0.72rem;
+  color: #667781;
+}
+
+/* Лента сообщений: «обои» WhatsApp, прокрутка вниз */
+.wa-chat {
+  background: #efeae2;
+  padding: 0.85rem 0.7rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 15rem;
+  max-height: 30rem;
+  overflow-y: auto;
+}
+
+/* Пилюля-дата («Сегодня») */
+.wa-day {
+  align-self: center;
+  font-size: 0.68rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.6rem;
+  background: rgba(255, 255, 255, 0.85);
+  color: #54656f;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+}
+
+.wa-row-in,
+.wa-row-out {
+  display: flex;
+}
+
+.wa-row-in {
+  justify-content: flex-start;
+}
+
+.wa-row-out {
+  justify-content: flex-end;
+}
+
+/* Пузыри: входящие белые слева, исходящие зелёные справа;
+   хвостик — псевдоэлементом с background:inherit и clip-path */
+.wa-bubble-in,
+.wa-bubble-out {
+  position: relative;
+  max-width: 85%;
+  width: fit-content;
+  padding: 0.45rem 0.65rem 0.4rem;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12);
+}
+
+.wa-bubble-in {
+  background: #ffffff;
+  color: #111b21;
+  border-top-left-radius: 0.15rem;
+}
+
+.wa-bubble-out {
+  background: #d9fdd3;
+  color: #111b21;
+  border-top-right-radius: 0.15rem;
+}
+
+.wa-bubble-in::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -7px;
+  width: 8px;
+  height: 13px;
+  background: inherit;
+  clip-path: polygon(100% 0, 100% 100%, 0 0);
+}
+
+.wa-bubble-out::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -7px;
+  width: 8px;
+  height: 13px;
+  background: inherit;
+  clip-path: polygon(0 0, 0 100%, 100% 0);
+}
+
+/* Перевод внутри пузыря */
+.wa-gloss {
+  font-size: 0.72rem;
+  opacity: 0.62;
+  margin-top: 0.15rem;
+}
+
+/* Подвал пузыря: время (и двойные галочки у своих) */
+.wa-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.65rem;
+  color: #667781;
+  margin-top: 0.1rem;
+  line-height: 1;
+}
+
+/* Двойные галочки «прочитано» */
+.wa-ticks {
+  color: #53bdeb;
+  flex-shrink: 0;
+}
+
+/* Нижняя панель — «поле ввода» WhatsApp: задание и варианты */
+.wa-composer {
+  padding: 0.7rem 0.85rem 0.8rem;
+  background: #ffffff;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+/* ---------- Тёмная тема: WhatsApp dark ---------- */
+[data-theme='vamos-dark'] .wa-phone {
+  border-color: rgba(255, 255, 255, 0.09);
+  background: #0b141a;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme='vamos-dark'] .wa-header {
+  background: #202c33;
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+
+[data-theme='vamos-dark'] .wa-name {
+  color: #e9edef;
+}
+
+[data-theme='vamos-dark'] .wa-status {
+  color: #8696a0;
+}
+
+[data-theme='vamos-dark'] .wa-chat {
+  background: #0b141a;
+}
+
+[data-theme='vamos-dark'] .wa-day {
+  background: rgba(24, 34, 41, 0.9);
+  color: #8696a0;
+}
+
+[data-theme='vamos-dark'] .wa-bubble-in {
+  background: #202c33;
+  color: #e9edef;
+}
+
+[data-theme='vamos-dark'] .wa-bubble-out {
+  background: #005c4b;
+  color: #e9edef;
+}
+
+[data-theme='vamos-dark'] .wa-bubble-in,
+[data-theme='vamos-dark'] .wa-bubble-out {
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme='vamos-dark'] .wa-foot {
+  color: #8696a0;
+}
+
+[data-theme='vamos-dark'] .wa-composer {
+  background: #202c33;
+  border-top-color: rgba(255, 255, 255, 0.06);
+}
+
+/* Порядковый номер диалога в списке */
+.wa-index {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
