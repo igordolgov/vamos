@@ -73,17 +73,21 @@ const speech = useSpeechRecognition({
   fallbackLang: 'es-ES',
   onFinal: (text) => acceptMineSpoken(text),
 })
+// Деструктурируем рефы: в шаблоне Vue разворачивает только связи
+// верхнего уровня, а `speech.interim` — реф внутри обычного объекта
+// (v-if от него всегда истинен)
+const { supported: micSupported, listening: micListening, interim: micInterim, failed: micFailed, start: micStart, stop: micStop } = speech
 
 function sayPhrase(p: MinePhrase) {
-  if (speech.listening.value) {
-    speech.stop()
+  if (micListening.value) {
+    micStop()
     return
   }
   // предыдущие промахи этой фразы не важны — новая попытка
   const { [p.key]: _drop, ...rest } = missHeard.value
   missHeard.value = rest
   sayingKey.value = p.key
-  speech.start()
+  micStart()
 }
 
 function acceptMineSpoken(text: string) {
@@ -102,10 +106,10 @@ function acceptMineSpoken(text: string) {
 
 /** Строка состояния микрофона под карточкой (пока слушает/ошибка) */
 const micStateText = computed(() => {
-  if (speech.failed.value === 'denied') return t('practice.micUnavailable')
-  if (speech.failed.value === 'network') return t('practice.micNetwork')
-  if (speech.failed.value === 'nospeech') return t('practice.micNoSpeech')
-  if (speech.listening.value) return t('practice.micListening')
+  if (micFailed.value === 'denied') return t('practice.micUnavailable')
+  if (micFailed.value === 'network') return t('practice.micNetwork')
+  if (micFailed.value === 'nospeech') return t('practice.micNoSpeech')
+  if (micListening.value) return t('practice.micListening')
   return null
 })
 
@@ -195,7 +199,7 @@ template(v-if="tab === 'mine'")
               ) {{ t('phrases.spokenBadge', { n: p.spoken }) }}
           // «Сказать»: микрофон — произнесите фразу сами
           button.btn.btn-sm(
-            v-if="speech.supported"
+            v-if="micSupported"
             :class="sayingKey === p.key ? 'btn-error text-white' : 'btn-outline'"
             :aria-label="t('phrases.say')"
             :title="t('phrases.say')"
@@ -205,7 +209,7 @@ template(v-if="tab === 'mine'")
         // Живая обратная связь микрофона: слушаю / промах с текстом
         .text-xs.mt-1(v-if="sayingKey === p.key")
           p(class="text-base-content/60") {{ micStateText }}
-          p(v-if="speech.interim" class="text-base-content/80 italic") «{{ speech.interim }}»
+          p(v-if="micInterim" class="text-base-content/80 italic") «{{ micInterim }}»
         .text-xs.mt-1(v-if="missHeard[p.key]")
           p(class="text-base-content/70")
             | {{ t('practice.micHeard') }}: «{{ missHeard[p.key] }}» — {{ t('practice.micNotAnswer') }}
