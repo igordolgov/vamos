@@ -279,7 +279,7 @@ export const ES: Dict = {
   'th.find': 'Buscar',
   'th.searching': 'Preparando la búsqueda…',
   'th.empty': 'No se encontró nada. Pruebe otras palabras.',
-  'th.hint': 'Búsqueda entre las frases del curso: mostramos las variantes más cercanas',
+  'th.hint': 'Entendemos formas de palabras y erratas: mostramos diferentes maneras de decir la idea',
   'th.results': 'Cómo se puede decir:',
   'th.queryLang': 'Idea en ruso',
 

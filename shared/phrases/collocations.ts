@@ -410,7 +410,11 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
 
   // ---------- иметь/хотеть/нуждаться/ждать/искать ----------
   'v-tener': { classes: [], nouns: TENER_NOUN_IDS },
-  'v-necesitar': { classes: ['thing'], nouns: ['n-tiempo', 'n-dinero', 'n-trabajo', 'n-respuesta'] },
+  // нуждаться: вещи, еда, напитки + время/деньги/работа/ответ/помощь —
+  // «Necesito agua/ayuda» — выживательные фразы (аудит переводчика
+  // мыслей: «мне нужна вода» не находилась вовсе — drink/food были
+  // отрезаны грубым списком)
+  'v-necesitar': { classes: ['thing', 'food', 'drink'], nouns: ['n-tiempo', 'n-dinero', 'n-trabajo', 'n-respuesta', 'n-ayuda'] },
   'v-esperar': { classes: [], nouns: ['n-respuesta'] }, // лица — в шаблоне с личным «a»
   'v-buscar': { classes: [], nouns: ['n-telefono', 'n-computadora', 'n-llave', 'n-libro', 'n-carro', 'n-bolsa', 'n-ropa', 'n-camisa', 'n-zapato', 'n-reloj', 'n-pluma', 'n-lapiz', 'n-dinero', 'n-trabajo', 'n-casa', 'n-perro', 'n-gato', 'n-mapa', 'n-maleta', 'n-pasaporte'] },
 

@@ -1,11 +1,15 @@
 <script setup lang="ts">
 // ============================================================
-// pages/thoughts.vue — «Переводчик мыслей» v1 (волна 3):
+// pages/thoughts.vue — «Переводчик мыслей» v2 (волна 3):
 // мысль по-русски → фразы курса, которые её выражают.
 // Поиск — shared/thought-search.ts (индекс выборки фраз
-// генератора). Модуль тяжёлый (словарь + шаблоны): грузится
-// лениво после первого рендера, индекс строится один раз
-// на сессию при первом запросе.
+// генератора: семплы по всему словарю + полное ядро выживания,
+// нечёткий поиск, дедупликация форм утверждение/отрицание/вопрос).
+// Модуль тяжёлый (словарь + шаблоны): грузится лениво после
+// первого рендера, индекс строится АСИНХРОННО В ФОНЕ сразу
+// после монтирования (buildThoughtIndexAsync — поток возвращается
+// браузеру между группами шаблонов), к первому запросу обычно
+// уже готов; если пользователь опередил — ждём завершения.
 // ============================================================
 import { nextTick, onMounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
@@ -16,26 +20,37 @@ const t = useT()
 
 /** Ленивый API поиска (динамический импорт после монтирования) */
 const api = ref<Awaited<typeof import('#shared/thought-search')> | null>(null)
+let building: Promise<ThoughtIndex> | null = null
+
+function ensureIndex(): Promise<ThoughtIndex> | null {
+  if (!api.value) return null
+  if (!building) building = api.value.buildThoughtIndexAsync()
+  return building
+}
+
 onMounted(() => {
-  void import('#shared/thought-search').then((m) => (api.value = m))
+  void import('#shared/thought-search').then((m) => {
+    api.value = m
+    // Индекс строится в фоне сразу после загрузки страницы
+    void ensureIndex()
+  })
 })
 
 const query = ref('')
 const searching = ref(false)
 const searched = ref(false)
 const results = ref<ThoughtHit[]>([])
-let index: ThoughtIndex | null = null
 
 async function doSearch() {
   if (!api.value || !query.value.trim()) return
   searching.value = true
   searched.value = true
   results.value = []
-  // Даём браузеру дорисовать «Готовлю поиск…» до тяжёлой сборки индекса
+  // Даём браузеру дорисовать «Готовлю поиск…» до ожидания сборки
   await nextTick()
   try {
-    if (!index) index = api.value.buildThoughtIndex()
-    results.value = api.value.searchThought(index, query.value)
+    const ix = await ensureIndex()
+    if (ix) results.value = api.value.searchThought(ix, query.value)
   } finally {
     searching.value = false
   }

@@ -15,7 +15,6 @@ export const WORD_TOTAL = 841
 export const TEMPLATE_TOTAL = 114
 
 /** Миллионы комбинаций фраз (формат футера: «1087,4»).
- *  827,0 — волна 4 тем: tan…como (t-compar-tan-como),
- *  Me cepillo los dientes (t-refl-body), conmigo/contigo
- *  (t-via-con-pron), desde hace (t-desde-hace) + 4 новых слова */
-export const PHRASES_MLN = '827,0'
+ *  827,6 — переводчик мыслей v2: necesitar + еда/напитки/помощь
+ *  («Necesito agua/ayuda» — выживательные фразы) */
+export const PHRASES_MLN = '827,6'
