@@ -1852,9 +1852,12 @@ export const TEMPLATES: Template[] = [
     render: (fill, kind) => {
       const p = fill.s as Word
       const np = npEs(fill, 'o')
-      if (kind === 'neg') return capitalize(`${p.es} no necesito ${np}`)
-      if (kind === 'yesno') return `¿${capitalize(`${p.es} necesito ${np}`)}?`
-      return capitalize(`${p.es} necesito ${np}`)
+      // спряжение по лицу («Él necesita», не «él necesito» —
+      // раньше «necesito» был захардкожен для всех местоимений)
+      const verb = conjugate(getWord('v-necesitar'), pronPerson(p))
+      if (kind === 'neg') return capitalize(`${p.es} no ${verb} ${np}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${verb} ${np}`)}?`
+      return capitalize(`${p.es} ${verb} ${np}`)
     },
     ru: (fill, kind) => {
       const p = fill.s as Word

@@ -128,6 +128,87 @@ function expandNumbersRaw(s: string, lang: 'es' | 'ru'): string {
 }
 
 // ============================================================
+// Валюты: распознавание часто сворачивает название валюты в символ
+// и приклеивает его к числу («cien pesos» → «$100», «десять
+// долларов» → «10 $», «пять евро» → «€5»). Символ — не пунктуация:
+// без раскрытия «$100» никогда не совпадёт с «cien pesos».
+// Раскрываем символ в число + слово валюты ЭТАЛОНА: какая валюта в
+// кандидате («pesos», «dólares», «euros», «рублей»), такое слово и
+// вставляем — в Мексике «$» значит и песо, и доллар, у ASR мнения
+// нет, а у эталона есть. Без валюты в эталоне символ просто снимается.
+// ============================================================
+
+/** Валютные символы и коды, которые ASR вклеивает вместо слова */
+const CURRENCY_SYM = /(?:us|mx|ar|ru)?[$€₽£]|\b(?:usd|mxn|eur|rub|ars)\b|\sруб(?=\s|$)/i
+
+/** Стемы валютных слов: по ним находим слово валюты в эталоне */
+const CURRENCY_STEMS: Record<'es' | 'ru', readonly string[]> = {
+  es: ['peso', 'dolar', 'euro', 'rubl', 'centav'],
+  ru: ['песо', 'доллар', 'евро', 'рубл', 'копе'],
+}
+
+/** Слово валюты эталона («pesos», «долларов») или null */
+function currencyWordOf(candidate: string, lang: 'es' | 'ru'): string | null {
+  for (const tok of candidate.split(' ')) {
+    for (const stem of CURRENCY_STEMS[lang]!) {
+      if (tok.startsWith(stem)) return tok
+    }
+  }
+  return null
+}
+
+/**
+ * Стемы валют, совместимых с символом/кодом: «€» — только евро,
+ * «₽» — только рубли; голый «$» — и песо, и доллар (в Мексике
+ * «$» значит оба), префиксные коды уточняют (US$ → доллары).
+ * Символ не совместим с валютой эталона — раскрытия нет: «€10»
+ * НЕ считается ответом «Diez dólares».
+ */
+function currencyStemsForSymbol(sym: string, lang: 'es' | 'ru'): readonly string[] {
+  // Символьная часть совпадения без цифр и пробелов: «100 mxn» → «mxn»,
+  // «US$100» → «us$», «€10» → «€»
+  const t = sym.toLowerCase().replace(/[\d\s]/g, '')
+  if (t.includes('€') || t.includes('eur')) return lang === 'ru' ? ['евро'] : ['euro']
+  if (t.includes('₽') || t.includes('руб') || t.includes('rub')) return lang === 'ru' ? ['рубл'] : ['rubl']
+  if (t.includes('£')) return lang === 'ru' ? ['фунт'] : ['libra']
+  if (t.includes('us')) return lang === 'ru' ? ['доллар'] : ['dolar']
+  if (t.includes('mx') || t.includes('ar')) return lang === 'ru' ? ['песо'] : ['peso']
+  // Голый «$» — и песо, и доллар (в Мексике знак один)
+  return lang === 'ru' ? ['песо', 'доллар'] : ['peso', 'dolar']
+}
+
+/**
+ * Валютные символы/коды → число + слово валюты эталона:
+ * «$100» → «100 pesos», «€10» → «10 euros», «100 руб» → «100 рублей».
+ * Символ не совместим с валютой эталона — снимается без слова
+ * («€10» против «Diez dólares» → «10» — совпадения нет).
+ * Повтор слова валюты схлопывается («$100 pesos» → «100 pesos»).
+ * Число остаётся цифрами — дальше раскроет expandNumberTokens.
+ */
+function expandCurrencyTokens(s: string, currency: string | null, lang: 'es' | 'ru'): string {
+  if (!CURRENCY_SYM.test(s)) return s
+  const word = currency ?? ''
+  // Раскрытие токена: слово валюты — только при совместимости символа
+  const repl = (m: string, n: string): string => {
+    const ok = !word || currencyStemsForSymbol(m, lang).some((st) => word.startsWith(st))
+    return `${n} ${ok ? word : ''}`
+  }
+  let out = s
+  // символ/код ПЕРЕД числом: «$100», «$ 100», «US$100», «USD 10»
+  out = out.replace(/(?:us|mx|ar|ru)?[$€₽£]\s*(\d+)/gi, repl)
+  out = out.replace(/\b(?:usd|mxn|eur|rub|ars)\s*(\d+)\b/gi, repl)
+  // число ПЕРЕД символом/кодом: «100 $», «10 €», «100 руб»
+  out = out.replace(/(\d+)\s*(?:us|mx|ar|ru)?[$€₽£]/gi, repl)
+  out = out.replace(/(\d+)\s*\b(?:usd|mxn|eur|rub|ars)\b/gi, repl)
+  out = out.replace(/(\d+)\s+руб(?=\s|$)/gi, repl)
+  if (word) {
+    const esc = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    out = out.replace(new RegExp(`(${esc})\\s+\\1`, 'g'), '$1')
+  }
+  return out.replace(/\s+/g, ' ').trim()
+}
+
+// ============================================================
 // Похожие по звуку слова: распознавание смешивает их стабильно,
 // человек же произносит правильное. Такие пары прощаются.
 // Токены уже очищены (без диакритики) в местах сравнения.
@@ -225,11 +306,16 @@ export function spokenMatchesAnswer(
   candidates: string[],
   lang: 'es' | 'ru' = 'es',
 ): string | null {
-  const s = expandNumberTokens(normalizePhrase(spoken), lang)
-  if (!s) return null
+  const sBase = normalizePhrase(spoken)
+  if (!sBase) return null
+  const hasCur = CURRENCY_SYM.test(sBase)
   const pronouns = PRONOUNS[lang]
   for (const cand of candidates) {
-    const c = expandNumberTokens(normalizePhrase(cand), lang)
+    const cNorm = normalizePhrase(cand)
+    // Валюта: «$100» → «100 pesos» — слово валюты берём из кандидата
+    const cur = hasCur ? currencyWordOf(cNorm, lang) : null
+    const s = expandNumberTokens(hasCur ? expandCurrencyTokens(sBase, cur, lang) : sBase, lang)
+    const c = expandNumberTokens(cNorm, lang)
     if (s === c) return cand
     const st = s.split(' ')
     const ct = c.split(' ')
@@ -266,19 +352,20 @@ export interface SpokenCompareResult {
 }
 
 /** Слово для ВЫРАВНИВАНИЯ: нижний регистр, без диакритики и пунктуации
- *  (то же терпимое сравнение, что во всей фразе) */
+ *  (то же терпимое сравнение, что во всей фразе); валютный символ —
+ *  не слово (остался без числа — не должен ломать выравнивание) */
 function cleanToken(s: string): string {
   return s
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[¿?¡!.,;:"'«»()\[\]{}\-–—]/g, '')
+    .replace(/[¿?¡!.,;:"'«»()\[\]{}\-–—$€₽£]/g, '')
 }
 
 /** Слово для ПОДСВЕТКИ: исходная форма, только знаки сняты («escribo.» →
  *  «escribo», «sábados» остаётся «sábados» с ударением) */
 function displayToken(s: string): string {
-  return s.replace(/[¿?¡!.,;:"'«»()\[\]{}\-–—]/g, '')
+  return s.replace(/[¿?¡!.,;:"'«»()\[\]{}\-–—$€₽£]/g, '')
 }
 
 /**
@@ -296,9 +383,12 @@ export function alignSpokenWords(
   // Пары (исходное слово, очищенное): чисто пунктуационные токены
   // («(какой-то)» после предлога) выпадают из сравнения, но не
   // ломают соответствие индексов. Цифры заранее раскрыты в слова
-  // («30» → «treinta») — подсветка осмысленна и для цифр в речи
+  // («30» → «treinta») — подсветка осмысленна и для цифр в речи;
+  // валютный символ речи раскрыт в слово валюты эталона («$100» →
+  // «cien pesos») — подсветка честная и для валют
+  const cur = currencyWordOf(normalizePhrase(expected), lang)
   const expTokens = expandNumbersRaw(expected, lang).split(/\s+/).filter(Boolean)
-  const spkTokens = expandNumbersRaw(spoken, lang).split(/\s+/).filter(Boolean)
+  const spkTokens = expandNumbersRaw(expandCurrencyTokens(spoken, cur, lang), lang).split(/\s+/).filter(Boolean)
   const expPairs = expTokens.map((w) => ({ word: displayToken(w), clean: cleanToken(w) })).filter((p) => p.clean)
   const spkPairs = spkTokens.map((w) => ({ word: displayToken(w), clean: cleanToken(w) })).filter((p) => p.clean)
   const ct = expPairs.map((p) => p.clean)

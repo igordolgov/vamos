@@ -154,6 +154,21 @@ describe('Глагол × прямое дополнение', () => {
     expect(verbObjCompatible(w('v-limpiar'), w('n-cuarto'))).toBe(true)
     expect(verbObjCompatible(w('v-limpiar'), w('n-bano'))).toBe(true)
   })
+
+  it('traer — только переносимое: «девочка приносит матч» нет (жалоба пользователя)', () => {
+    // не переносимое — никогда
+    expect(verbObjCompatible(w('v-traer'), w('n-partido'))).toBe(false)
+    expect(verbObjCompatible(w('v-traer'), w('n-futbol'))).toBe(false)
+    expect(verbObjCompatible(w('v-traer'), w('n-casa'))).toBe(false)
+    // еда, напитки, лекарства, вещи, деньги — да
+    expect(verbObjCompatible(w('v-traer'), w('n-agua'))).toBe(true)
+    expect(verbObjCompatible(w('v-traer'), w('n-pan'))).toBe(true)
+    expect(verbObjCompatible(w('v-traer'), w('n-medicina'))).toBe(true)
+    expect(verbObjCompatible(w('v-traer'), w('n-libro'))).toBe(true)
+    expect(verbObjCompatible(w('v-traer'), w('n-dinero'))).toBe(true)
+    expect(verbObjCompatible(w('v-traer'), w('n-cuenta'))).toBe(true)
+    expect(verbObjCompatible(w('v-traer'), w('n-regalo'))).toBe(true)
+  })
 })
 
 describe('Инвариант: подсчёт = перечисление, все пары из белого списка', () => {

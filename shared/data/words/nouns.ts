@@ -102,6 +102,7 @@ const RU_CASES: Record<string, Partial<Record<RuCaseKey, string>>> = {
   'n-maestro': { con: 'с учителем', dat: 'учителю', a: 'учителя' },
   'n-maestra': { con: 'с учительницей', dat: 'учительнице', a: 'учительницу' },
   'n-medico': { con: 'с врачом', dat: 'врачу', a: 'врача' },
+  'n-medica': { con: 'с врачом', dat: 'врачу', a: 'врача' },
   'n-estudiante': { con: 'со студентом', dat: 'студенту', a: 'студента' },
 
   // --- Поверхности и предметы: en (на…). «sobre» у поверхностей НЕТ:
@@ -169,6 +170,7 @@ export const NOUNS: Word[] = withRuMeta([
   n('n-maestro', 'maestro', 'm', 'maestros', ['учитель'], 7, 'person'),
   n('n-maestra', 'maestra', 'f', 'maestras', ['учительница'], 7, 'person'),
   n('n-medico', 'médico', 'm', 'médicos', ['врач'], 7, 'person'),
+  n('n-medica', 'médica', 'f', 'médicas', ['доктор', 'врач'], 7, 'person'),
   n('n-estudiante', 'estudiante', 'm', 'estudiantes', ['студент', 'ученик'], 7, 'person', {
     ruHint: 'Род определяется по полу: el estudiante / la estudiante',
   }),

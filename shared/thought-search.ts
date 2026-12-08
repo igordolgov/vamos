@@ -57,6 +57,20 @@
 //    безвредны. У seed-проходов СВОЙ suffixCache (иначе кэш от
 //    ограниченного known отравил бы обычные проходы).
 //
+// 7. ПОИСК ПО ВСЕМ СЛОВАМ ВМЕСТЕ + ИСКЛЮЧЕНИЯ (v4, жалобы «тормозит»
+//    и «показывались только фразы, где слова вместе»):
+//    индекс — ИНВЕРТИРОВАННЫЙ (токен → индексы фраз): кандидаты —
+//    ПЕРЕСЕЧЕНИЕ постингов всех значимых токенов запроса (служебные
+//    «я/мне/в/мой» не в счёт — формы же покрывает стем-расширение),
+//    скоринг — только по кандидатам (десятки-сотни вместо всех 137k).
+//    Фраза без хотя бы одного значимого токена — НЕ показывается:
+//    «где банк» больше не разбавляется «¿Dónde está el aeropuerto?».
+//    Слова запроса показываются ЧИПАМИ над выдачей; клик — исключить
+//    слово из поиска («где банк» − «где» → все фразы о банке, не
+//    только «¿Dónde está…?»). Токен без точных совпадений расширяется:
+//    сначала стем-семейство (бакеты по префиксу 3 букв), затем нечёткое
+//    (опечатки) — иначе AND невозможен («хачу» не в словаре).
+//
 // Сортировка — совпадения, близость длины фразы к запросу, урок.
 //
 // Почему walkFills, а не sampleFill: заливка «наудачу» строит
@@ -98,6 +112,14 @@ export interface ThoughtIndex {
   vocabList?: string[]
   /** Ленивый кэш: частота токена в индексе (для IDF-веса) */
   freq?: Map<string, number>
+  /** Инвертированный индекс: токен → индексы фраз (возрастают) —
+   *  AND-кандидаты через пересечение, вместо прохода всех фраз */
+  postings?: Map<string, number[]>
+  /** Префикс 3 буквы → токены словаря — стем-расширение без
+   *  полного прохода словаря (общий префикс ≥3 ⇔ один бакет) */
+  stemBuckets?: Map<string, string[]>
+  /** Кэш нечётких карт между поисками («хачу» дважды — один Дамерау) */
+  fuzzyCache?: Map<string, Map<string, number>>
 }
 
 /**
@@ -163,6 +185,29 @@ function tokensOf(s: string): Set<string> {
   }
   return out
 }
+
+/** Канон одного исходного токена запроса («моя» → «мой», «мама» → «мать») */
+function canonOf(tk: string): string {
+  const w = RU_FORM_BASE[tk] ?? tk
+  return RU_SYNONYM[w] ?? w
+}
+
+/**
+ * Служебные слова запроса, не требующиеся во «вместе»: местоимения
+ * (в т.ч. падежные и притяжательные — формы покрывает canonOf),
+ * предлоги и союзы. Запрос «я хочу воду» ищет фразы с «хочу»+«воду»
+ * — и «Quiero agua», и «Yo quiero agua»; полярность НЕ служебная
+ * («не» остаётся обязательным, иначе «я не хочу» показал бы и утверждения).
+ */
+const SKIP_AND_TOKENS: ReadonlySet<string> = new Set([
+  'я', 'ты', 'он', 'она', 'оно', 'мы', 'вы', 'они',
+  'мне', 'меня', 'тебе', 'тебя', 'ему', 'его', 'ей', 'её', 'нему',
+  'нам', 'нас', 'вам', 'вас', 'им', 'их', 'нем', 'ней', 'них',
+  'мой', 'твой', 'свой', 'наш', 'ваш',
+  'в', 'на', 'с', 'со', 'к', 'ко', 'у', 'о', 'об', 'по', 'для',
+  'от', 'до', 'за', 'из', 'при', 'про',
+  'и', 'а', 'но', 'или', 'же', 'ли', 'бы',
+])
 
 /**
  * Ключ «семьи» заливки: шаблон + все слова заливки С ролями и
@@ -526,51 +571,142 @@ const QW_TOKENS = new Set([
 ])
 
 /**
- * Поиск мысли: топ совпадений по числу совпавших слов; при равенстве
- * — ближе по длине фразы к длине запроса, затем по уроку.
+ * Поиск мысли: показываем ТОЛЬКО фразы, где есть ВСЕ значимые слова
+ * запроса вместе (v4, просьба пользователя). Служебные слова
+ * («я», «мне», «мой», предлоги) не считаются обязательными — иначе
+ * «я хочу воду» отсекало бы «Quiero agua»; «не» — обязательно
+ * (полярность). Слова-чипы запроса можно исключить из поиска
+ * (exclude — исходные слова запроса после normRu).
+ *
+ * Скорость: инвертированный индекс (токен → индексы фраз) — кандидаты
+ * это пересечение постингов, скоринг только по кандидатам; полного
+ * прохода всех фраз больше нет.
  *
  * Дедупликация по семье (v2): одно выражение — одна форма. Какая
  * именно — решает полярность запроса: есть «не»/«нет» → отрицание,
  * начинается с вопросительного слова → вопрос, иначе утверждение.
  *
- * Разнообразие конструкций (v3): отсортированный по очкам список
- * перегруппировывается по конструкции (шаблон + глаголы) и
- * выдаётся ROUND-ROBIN — сначала лучший представитель каждой
- * конструкции, затем второй у каждой и т.д. Иначе лимит целиком
- * съедает одна конструкция с разным наполнителем: «где банк» —
- * 24 × «¿Dónde está X?», «хочу воду» — 24 × «Yo quiero X».
+ * Разнообразие конструкций (v3): выдача ROUND-ROBIN по конструкциям
+ * (шаблон + глагол) — любое окно выдачи содержит разные каркасы.
  * Лимит по умолчанию 24.
  */
 export function searchThought(
   index: ThoughtIndex,
   query: string,
   limit = 24,
+  exclude: ReadonlySet<string> = new Set(),
 ): ThoughtHit[] {
-  const queryTokens = [...tokensOf(query)]
-  if (queryTokens.length === 0) return []
+  // Исходные токены запроса (чипы исключают ИМЕННО их)
+  const rawTokens = normRu(query).split(' ').filter(Boolean)
+  if (rawTokens.length === 0) return []
 
-  // Ленивый словарь токенов индекса — база нечёткого поиска и IDF-весов
+  // Канонические токены без исключённых — для СКОРИНГА и полярности:
+  // «мне нужен врач» поднимает «Мне нужен…» среди форм одного каркаса
+  const queryTokens = [...new Set(rawTokens.filter((raw) => !exclude.has(raw)).map(canonOf))]
+  // Значимые токены — для AND «все слова вместе» (служебные — вне фильтра)
+  const activeTokens = queryTokens.filter((t) => !SKIP_AND_TOKENS.has(t))
+  if (activeTokens.length === 0) return []
+
+  // Ленивые структуры поиска: словарь, частоты, постинги, стем-бакеты
   if (!index.vocabList) {
     const vocab = new Set<string>()
     const freq = new Map<string, number>()
-    for (const p of index.phrases) {
-      for (const tk of p.tokens) {
+    const postings = new Map<string, number[]>()
+    for (let i = 0; i < index.phrases.length; i++) {
+      for (const tk of index.phrases[i]!.tokens) {
         vocab.add(tk)
         freq.set(tk, (freq.get(tk) ?? 0) + 1)
+        const list = postings.get(tk)
+        if (list) list.push(i)
+        else postings.set(tk, [i])
       }
+    }
+    const buckets = new Map<string, string[]>()
+    for (const tk of vocab) {
+      if (tk.length < 3) continue
+      const key = tk.slice(0, 3)
+      const list = buckets.get(key)
+      if (list) list.push(tk)
+      else buckets.set(key, [tk])
     }
     index.vocab = vocab
     index.vocabList = [...vocab]
     index.freq = freq
+    index.postings = postings
+    index.stemBuckets = buckets
+    index.fuzzyCache = new Map()
   }
 
-  // Нечёткие карты: только для токенов, которых нет в словаре (опечатки)
+  // Нечёткие карты: только для токенов, которых нет в словаре (опечатки),
+  // с кэшем между поисками — Дамерау по словарю недёшев
   const fuzzy = new Map<string, Map<string, number>>()
   for (const qt of queryTokens) {
     if (index.vocab!.has(qt)) continue
-    const m = fuzzyMapFor(qt, index.vocabList)
-    if (m.size) fuzzy.set(qt, m)
+    const cached = index.fuzzyCache!.get(qt)
+    if (cached) {
+      fuzzy.set(qt, cached)
+      continue
+    }
+    const m = fuzzyMapFor(qt, index.vocabList!)
+    if (m.size) {
+      index.fuzzyCache!.set(qt, m)
+      fuzzy.set(qt, m)
+    }
   }
+
+  /**
+   * Индексы фраз токена запроса с РАСШИРЕНИЕМ: точный токен плюс
+   * стем-семейство (словоформы: «банк» → «банке»); если точного нет —
+   * только стем; нет и стема — нечёткое семейство (опечатки «хачу» →
+   * «хочу»). null = токен вообще не представлен — AND невозможен.
+   */
+  const tokenIds = (qt: string): number[] | null => {
+    const exact = index.postings!.get(qt) ?? []
+    let ids = [...exact]
+    if (qt.length >= 3) {
+      const bucket = index.stemBuckets!.get(qt.slice(0, 3)) ?? []
+      for (const tok of bucket) {
+        if (tok !== qt && stemMatch(qt, tok)) ids.push(...(index.postings!.get(tok) ?? []))
+      }
+    }
+    if (ids.length === 0) {
+      const m = fuzzy.get(qt)
+      if (m) {
+        for (const tok of m.keys()) ids.push(...(index.postings!.get(tok) ?? []))
+      }
+    }
+    if (ids.length === 0) return exact.length ? exact : null
+    ids.sort((a, b) => a - b)
+    return ids
+  }
+
+  // AND-кандидаты: пересечение постингов всех значимых токенов
+  let candIds: number[] | null = null
+  for (const qt of activeTokens) {
+    const ids = tokenIds(qt)
+    if (!ids || ids.length === 0) return []
+    if (!candIds) {
+      candIds = ids
+      continue
+    }
+    // пересечение двух отсортированных списков
+    const merged: number[] = []
+    let a = 0
+    let b = 0
+    while (a < candIds.length && b < ids.length) {
+      const x = candIds[a]!
+      const y = ids[b]!
+      if (x === y) {
+        merged.push(x)
+        a++
+        b++
+      } else if (x < y) a++
+      else b++
+    }
+    candIds = merged
+    if (candIds.length === 0) return []
+  }
+  if (!candIds || candIds.length === 0) return []
 
   // IDF-вес токенов запроса: log(1 + N / (1 + частота)) — редкий
   // токен отличает нужные фразы, частый есть почти везде.
@@ -585,7 +721,7 @@ export function searchThought(
     weights.set(qt, QW_TOKENS.has(qt) ? Math.min(w, 2.5) : w)
   }
 
-  // Полярность запроса → приоритет формы внутри семьи
+  // Полярность запроса → приоритет формы внутри семьи (по активным словам)
   const hasNeg = queryTokens.includes('не') || queryTokens.includes('нет')
   const hasQw = queryTokens.some((tk) => QW_TOKENS.has(tk))
   const KIND_PRIORITY: PhraseKind[][] = [
@@ -600,11 +736,11 @@ export function searchThought(
   }
 
   const scored: Array<{ hit: ThoughtHit; score: number; len: number }> = []
-  for (const p of index.phrases) {
+  for (const i of candIds) {
+    const p = index.phrases[i]!
     const score = phraseScore(queryTokens, p.tokens, fuzzy, weights)
     if (score > 0) {
-      const { tokens: _tokens, ...hit } = p
-      scored.push({ hit, score, len: p.tokens.size })
+      scored.push({ hit: p, score, len: p.tokens.size })
     }
   }
 

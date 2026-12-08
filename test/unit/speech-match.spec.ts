@@ -88,6 +88,52 @@ describe('spokenMatchesAnswer — принятые фразы', () => {
     expect(spokenMatchesAnswer('у меня 1 сестра', ['у меня одна сестра'], 'ru')).toBe('у меня одна сестра')
   })
 
+  it('валюта: ASR вернул символ перед числом («$100» ↔ «cien pesos»)', () => {
+    expect(spokenMatchesAnswer('$100', ['Cien pesos'])).toBe('Cien pesos')
+    expect(spokenMatchesAnswer('cuesta $10', ['Cuesta diez pesos'])).toBe('Cuesta diez pesos')
+    expect(spokenMatchesAnswer('son $5', ['Son cinco pesos'])).toBe('Son cinco pesos')
+  })
+
+  it('валюта: символ после числа и разные символы', () => {
+    expect(spokenMatchesAnswer('10 $', ['Diez dólares'])).toBe('Diez dólares')
+    expect(spokenMatchesAnswer('€10', ['Diez euros'])).toBe('Diez euros')
+    expect(spokenMatchesAnswer('₽5', ['Cinco rublos'])).toBe('Cinco rublos')
+    expect(spokenMatchesAnswer('US$100', ['Cien dólares'])).toBe('Cien dólares')
+  })
+
+  it('валюта: «$» — это и песо, и доллар: слово берётся из эталона', () => {
+    expect(spokenMatchesAnswer('$100', ['Cien dólares'])).toBe('Cien dólares')
+    expect(spokenMatchesAnswer('$100', ['Cien pesos'])).toBe('Cien pesos')
+  })
+
+  it('валюта: ASR вернул и символ, и слово («$100 pesos»)', () => {
+    expect(spokenMatchesAnswer('$100 pesos', ['Cien pesos'])).toBe('Cien pesos')
+    expect(spokenMatchesAnswer('100 $ dólares', ['Cien dólares'])).toBe('Cien dólares')
+  })
+
+  it('валюта: коды вместо символов («100 MXN», «10 eur»)', () => {
+    expect(spokenMatchesAnswer('100 MXN', ['Cien pesos'])).toBe('Cien pesos')
+    expect(spokenMatchesAnswer('10 eur', ['Diez euros'])).toBe('Diez euros')
+  })
+
+  it('валюта: цифры раскрываются после раскрытия символа', () => {
+    expect(spokenMatchesAnswer('$500', ['Quinientos pesos'])).toBe('Quinientos pesos')
+    expect(spokenMatchesAnswer('Costó $30', ['Costó treinta dólares'])).toBe('Costó treinta dólares')
+  })
+
+  it('валюта по-русски (lang=ru): «$100» ↔ «сто песо»', () => {
+    expect(spokenMatchesAnswer('$100', ['Сто песо'], 'ru')).toBe('Сто песо')
+    expect(spokenMatchesAnswer('100 $', ['Сто долларов'], 'ru')).toBe('Сто долларов')
+    expect(spokenMatchesAnswer('₽500', ['Пятьсот рублей'], 'ru')).toBe('Пятьсот рублей')
+    expect(spokenMatchesAnswer('100 руб', ['Сто рублей'], 'ru')).toBe('Сто рублей')
+  })
+
+  it('валюта: неверное число не прощается', () => {
+    expect(spokenMatchesAnswer('$50', ['Cien pesos'])).toBeNull()
+    expect(spokenMatchesAnswer('€10', ['Diez dólares'])).toBeNull()
+  })
+
+
   it('ahí ↔ allí — распознавание путает, свера прощает', () => {
     expect(spokenMatchesAnswer('el banco está allí', ['El banco está ahí'])).toBe('El banco está ahí')
     expect(spokenMatchesAnswer('La farmacia está ahí', ['La farmacia está allí'])).toBe('La farmacia está allí')

@@ -1,17 +1,22 @@
 <script setup lang="ts">
 // ============================================================
-// pages/thoughts.vue — «Переводчик мыслей» v2 (волна 3):
+// pages/thoughts.vue — «Переводчик мыслей» v4:
 // мысль по-русски → фразы курса, которые её выражают.
 // Поиск — shared/thought-search.ts (индекс выборки фраз
-// генератора: семплы по всему словарю + полное ядро выживания,
-// нечёткий поиск, дедупликация форм утверждение/отрицание/вопрос).
+// генератора + ядро выживания, нечёткий поиск, дедупликация
+// форм, ROUND-ROBIN конструкций). v4: показываем ТОЛЬКО фразы,
+// где все значимые слова запроса ВМЕСТЕ; слова запроса — чипы
+// над выдачей, клик исключает слово из поиска («где банк» −
+// «где» → все фразы о банке). Поиск по инвертированному индексу
+// (пересечение постингов) — быстрые повторные запросы; выдачи
+// кэшируются, при вводе — автопоиск с debounce.
 // Модуль тяжёлый (словарь + шаблоны): грузится лениво после
 // первого рендера, индекс строится АСИНХРОННО В ФОНЕ сразу
 // после монтирования (buildThoughtIndexAsync — поток возвращается
 // браузеру между группами шаблонов), к первому запросу обычно
 // уже готов; если пользователь опередил — ждём завершения.
 // ============================================================
-import { nextTick, onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
 import { useT } from '~/composables/useI18n'
 import type { ThoughtHit, ThoughtIndex } from '#shared/thought-search'
 import SpeakButton from '~/components/SpeakButton.vue'
@@ -40,21 +45,86 @@ const query = ref('')
 const searching = ref(false)
 const searched = ref(false)
 const results = ref<ThoughtHit[]>([])
+/** Слова последнего запроса (чипы), в порядке ввода без повторов */
+const queryWords = ref<string[]>([])
+/** Исключённые слова — клик по чипу переключает */
+const excluded = ref<Set<string>>(new Set())
+/** Кэш выдач: «запрос || исключённые» → результаты — переключение
+ *  чипов и повторный запрос мгновенны */
+const cache = new Map<string, ThoughtHit[]>()
+
+/** Слова запроса в порядке ввода (нормализация — как в поиске) */
+function chipList(): string[] {
+  if (!api.value) return []
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const w of api.value.normRu(query.value).split(' ')) {
+    if (w && !seen.has(w)) {
+      seen.add(w)
+      out.push(w)
+    }
+  }
+  return out
+}
+
+function cacheKey(words: string[], excl: Set<string>): string {
+  return words.join(' ') + '||' + [...excl].sort().join(',')
+}
 
 async function doSearch() {
-  if (!api.value || !query.value.trim()) return
-  searching.value = true
+  const words = chipList()
+  if (!api.value || words.length === 0) {
+    results.value = []
+    searched.value = false
+    searching.value = false
+    return
+  }
+  queryWords.value = words
   searched.value = true
+  // Чипы слов, которых больше нет в запросе, — вне исключений
+  const alive = new Set(words)
+  for (const e of [...excluded.value]) if (!alive.has(e)) excluded.value.delete(e)
+  const key = cacheKey(words, excluded.value)
+  const cached = cache.get(key)
+  if (cached) {
+    results.value = cached
+    searching.value = false
+    return
+  }
+  searching.value = true
   results.value = []
   // Даём браузеру дорисовать «Готовлю поиск…» до ожидания сборки
   await nextTick()
   try {
     const ix = await ensureIndex()
-    if (ix) results.value = api.value.searchThought(ix, query.value)
+    if (ix) {
+      const res = api.value.searchThought(ix, query.value, 24, excluded.value)
+      cache.set(key, res)
+      results.value = res
+    }
   } finally {
     searching.value = false
   }
 }
+
+/** Клик по чипу: исключить слово из поиска / вернуть обратно */
+function toggleWord(w: string) {
+  if (!queryWords.value.includes(w)) return
+  if (excluded.value.has(w)) excluded.value.delete(w)
+  else excluded.value.add(w)
+  void doSearch()
+}
+
+// Автопоиск при вводе (debounce 300 мс); новый текст запроса —
+// старые исключения неуместны
+let timer: ReturnType<typeof setTimeout> | null = null
+watch(query, () => {
+  if (timer) clearTimeout(timer)
+  timer = setTimeout(() => {
+    excluded.value = new Set()
+    void doSearch()
+  }, 300)
+})
 </script>
 
 <template lang="pug">
@@ -78,7 +148,21 @@ div.max-w-2xl
 
   p.text-xs(class="text-base-content/50 mb-3") {{ t('th.hint') }}
 
-  // Индекс ещё строится
+  // Слова запроса: клик — исключить слово из поиска / вернуть.
+  // Ищем только фразы, где оставшиеся слова есть ВМЕСТЕ
+  template(v-if="searched && queryWords.length > 1")
+    p.text-xs(class="text-base-content/50 mb-1") {{ t('th.chipsHint') }}
+    .flex.flex-wrap.gap-2.mb-3
+      button.btn.btn-xs(
+        v-for="w in queryWords"
+        :key="w"
+        type="button"
+        :class="excluded.has(w) ? 'btn-ghost line-through opacity-50' : 'btn-outline btn-primary'"
+        :aria-pressed="!excluded.has(w)"
+        @click="toggleWord(w)"
+      ) {{ w }}
+
+  // Индекс ещё строится / идёт поиск
   .alert.mb-2(v-if="searching" class="bg-info/10 py-2 border border-info/40")
     span.text-sm {{ t('th.searching') }}
 

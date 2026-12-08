@@ -121,23 +121,51 @@ describe('переводчик мыслей: поиск', () => {
     expect(hits[0]!.kind).toBe('qw')
   })
 
-  it('разнообразие конструкций: в топе «я хочу воду» — разные конструкции, не 24 × «Yo quiero X»', () => {
+  it('разнообразие конструкций: «я хочу воду» — только фразы со всеми словами, и не одна конструкция', () => {
     const hits = searchThought(index, 'я хочу воду')
-    // round-robin: в первых 10 результатах — минимум 4 разные конструкции
-    expect(new Set(hits.slice(0, 10).map((h) => h.constr)).size).toBeGreaterThanOrEqual(4)
-    // ни одна конструкция не занимает больше половины первых 10 слотов
-    const topCounts = new Map<string, number>()
-    for (const h of hits.slice(0, 10)) topCounts.set(h.constr, (topCounts.get(h.constr) ?? 0) + 1)
-    expect(Math.max(...topCounts.values())).toBeLessThanOrEqual(5)
+    expect(hits.length).toBeGreaterThan(0)
+    // v4 AND: КАЖДАЯ фраза выдачи содержит «хочу» и «воду» (или их формы —
+    // стем-семейство «хоч…»/«вод…»: «Хочешь воду?» тоже про «я хочу воду»)
+    const byText = new Map(index.phrases.map((p) => [p.es + '|' + p.ru, p]))
+    for (const h of hits) {
+      const p = byText.get(h.es + '|' + h.ru)!
+      expect(p).toBeTruthy()
+      expect([...p.tokens].some((t) => t.startsWith('хоч'))).toBe(true)
+      expect([...p.tokens].some((t) => t.startsWith('вод'))).toBe(true)
+    }
+    // round-robin: не одна конструкция, ни одна не занимает все слоты
+    expect(new Set(hits.map((h) => h.constr)).size).toBeGreaterThanOrEqual(2)
+    const counts = new Map<string, number>()
+    for (const h of hits) counts.set(h.constr, (counts.get(h.constr) ?? 0) + 1)
+    expect(Math.max(...counts.values())).toBeLessThanOrEqual(12)
   })
 
-  it('разнообразие конструкций: «где банк» — не только «¿Dónde está X?»', () => {
+  it('AND: «где банк» — только фразы, где оба слова вместе', () => {
     const hits = searchThought(index, 'где банк')
-    // первая — точный ответ; далее — другие конструкции с банком
+    expect(hits.length).toBeGreaterThan(0)
     expect(hits[0]!.es).toContain('¿Dónde está el banco?')
-    const rest = hits.slice(1, 9)
-    expect(new Set(rest.map((h) => h.constr)).size).toBeGreaterThanOrEqual(2)
+    // все результаты — с обоими словами: никаких «¿Dónde está el aeropuerto?»
+    const byText = new Map(index.phrases.map((p) => [p.es + '|' + p.ru, p]))
+    for (const h of hits) {
+      const p = byText.get(h.es + '|' + h.ru)!
+      expect(p.tokens.has('где')).toBe(true)
+      expect([...p.tokens].some((t) => t.startsWith('банк'))).toBe(true)
+    }
+  })
+
+  it('чипы-исключения: «где банк» без «где» — другие конструкции о банке', () => {
+    const hits = searchThought(index, 'где банк', 24, new Set(['где']))
+    expect(hits.length).toBeGreaterThan(0)
+    // уже не только вопросительные с «где» — все фразы о банке
+    expect(hits.some((h) => h.es.includes('¿Dónde está el banco?'))).toBe(true)
+    const rest = hits.slice(1)
     expect(rest.some((h) => h.templateId !== 't-qw-donde-estar-place')).toBe(true)
+    // но всё равно только о банке
+    const byText = new Map(index.phrases.map((p) => [p.es + '|' + p.ru, p]))
+    for (const h of hits) {
+      const p = byText.get(h.es + '|' + h.ru)!
+      expect([...p.tokens].some((t) => t.startsWith('банк'))).toBe(true)
+    }
   })
 
   it('выживание: «мне нужен врач» → «Necesito un médico» в топе', () => {

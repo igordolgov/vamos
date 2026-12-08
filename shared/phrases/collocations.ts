@@ -477,6 +477,22 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
   // Вещи — чистить-вытирать, в словаре их нет: убираем помещения
   'v-limpiar': { classes: [], nouns: ['n-casa', 'n-cocina', 'n-cuarto', 'n-bano'] },
   // ==== Аудит фраз (ручной разбор выборки) ====
+  // приносить: ТОЛЬКО переносимое — еда, напитки, лекарства, вещи,
+  // документы и деньги; «девочка приносит матч/прогулку/город» —
+  // не генерируем (жалоба пользователя: «Его девочка не приносит матч»).
+  // Официант приносит счёт/меню, гость — подарок/еду
+  'v-traer': {
+    classes: ['food', 'drink'],
+    nouns: [
+      'n-comida', 'n-pan', 'n-fruta', 'n-chocolate', 'n-caramelo',
+      'n-pastel', 'n-ensalada', 'n-sopa', 'n-desayuno', 'n-almuerzo', 'n-cena',
+      'n-agua', 'n-cafe', 'n-leche', 'n-jugo', 'n-cerveza', 'n-vino', 'n-botella',
+      'n-medicina', 'n-aspirina',
+      'n-libro', 'n-cuaderno', 'n-carta', 'n-pluma', 'n-lapiz', 'n-foto', 'n-camara',
+      'n-telefono', 'n-computadora', 'n-llave', 'n-dinero', 'n-efectivo', 'n-maleta',
+      'n-regalo', 'n-cuenta', 'n-menu',
+    ],
+  },
   // выигрывать: матч/партию/футбол — «выигрывает стену» нет
   'v-ganar': { classes: [], nouns: ['n-partido', 'n-futbol'] },
   // примерять: одежду и обувь — «примеряешь карман/доллар» нет

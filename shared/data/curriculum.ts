@@ -59,7 +59,7 @@ export const LESSON_WORDS: string[][] = [
   ],
   // 10. Люди и профессии
   [
-    'n-hombre', 'n-mujer', 'n-persona', 'n-senor', 'n-maestro', 'n-maestra', 'n-medico', 'n-estudiante',
+    'n-hombre', 'n-mujer', 'n-persona', 'n-senor', 'n-maestro', 'n-maestra', 'n-medico', 'n-medica', 'n-estudiante',
   ],
   // 11. Время: hoy, mañana, hace dos años
   [
