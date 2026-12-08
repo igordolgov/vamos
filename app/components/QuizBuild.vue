@@ -138,9 +138,9 @@ function poolTileClass(i: number, tile?: string): string {
   if (staged.value) {
     return revealed.value ? `${base} invisible pointer-events-none` : base
   }
-  // landingPool: плитка вернулась в пул и невидима, пока летит клон —
-  // иначе слово видно дважды (реальная плитка + летящий клон)
-  return revealed.value || selected.value.includes(i) || landingPool.value.includes(i)
+  // Возвратившаяся плитка пула видна СРАЗУ — её полёт делает сама
+  // плитка (FLIP от места в строке сборки)
+  return revealed.value || selected.value.includes(i)
     ? `${base} invisible pointer-events-none`
     : base
 }
@@ -152,12 +152,12 @@ function pick(index: number) {
     if (tile === undefined) return
     const src = tileSnapshot(poolTileEl(index))
     stagePicked.value = [...stagePicked.value, tile]
-    flyIntoBuilt(src, stagePicked.value.length - 1, tile)
+    flyIntoBuilt(src, stagePicked.value.length - 1)
     return
   }
   const src = tileSnapshot(poolTileEl(index))
   selected.value = [...selected.value, index]
-  flyIntoBuilt(src, selected.value.length - 1, props.tiles[index] ?? '')
+  flyIntoBuilt(src, selected.value.length - 1)
 }
 
 function undo(index: number) {
@@ -167,7 +167,7 @@ function undo(index: number) {
   const src = tileSnapshot(builtTileEl(pos))
   const before = captureBuiltRects()
   selected.value = selected.value.filter((i) => i !== index)
-  flyBackToPool(src, index, props.tiles[index] ?? '', before, pos)
+  flyBackToPool(src, index, before, pos)
 }
 
 /** Убрать слово из собранной фразы по позиции. В поэтапном режиме это
@@ -293,21 +293,20 @@ const built = computed(() => builtWords.value.join(' '))
 function builtClass(pos: number): string {
   const word = (demo.value ? demoWords.value : builtWords.value)[pos] ?? ''
   const base = `${TILE} word-tile`
-  // Плитка в полёте: место занято (раскладка финальная с первого кадра),
-  // сама плитка появляется в момент прилёта клона
-  const hidden = landingBuilt.value.includes(pos) ? ' invisible pointer-events-none' : ''
-  if (!revealed.value) return `${base} ${posClass(word) || 'word-tile--plain'}${hidden}`
+  // Плитка в полёте видна сразу: полёт делает сама плитка (FLIP),
+  // место в раскладке занято с первого кадра
+  if (!revealed.value) return `${base} ${posClass(word) || 'word-tile--plain'}`
   if (demo.value) {
     // Демо порядка: на верных позициях зелёный, на неверных красный;
     // после перестановки (фаза right) — всё зелёное
     const ok =
       demoPhase.value === 'right' ||
       word.toLowerCase() === (demoTarget.value[pos] ?? '').toLowerCase()
-    return `${base} ${ok ? 'btn-success' : 'btn-error'}${hidden}`
+    return `${base} ${ok ? 'btn-success' : 'btn-error'}`
   }
   const ref = matchedTiles.value ?? props.answerTiles
   const expected = ref[pos]?.toLowerCase()
-  return `${base} ${word.toLowerCase() === expected ? 'btn-success' : 'btn-error'}${hidden}`
+  return `${base} ${word.toLowerCase() === expected ? 'btn-success' : 'btn-error'}`
 }
 
 /** Легенда цветного режима: какой цвет что обозначает. Показывается
@@ -349,38 +348,21 @@ const matchedTiles = computed<string[] | null>(() => {
 
 // ============================================================
 // ПЕРЕЛЁТ ПЛИТОК: слово не «прыгает» из пула в строку сборки, а
-// перелетает — клон плитки (ghost) плывёт от исходного места к
-// целевому, реальная плитка появляется в момент прилёта (до того
-// она стоит на месте, но невидима — раскладка финальная с первого
-// кадра, ничего не прыгает). Обратный полёт — из строки сборки в
-// свой пустой слот пула. Только transform (композитор) — раскладка
-// не пересчитывается. prefers-reduced-motion и нулевые rect
-// (скрытый экран/тестовое окружение) — без полёта, плитка
-// появляется сразу.
+// перелетает. Летит САМА плитка (FLIP): состояние коммитится сразу —
+// плитка мгновенно стоит в целевом слоте (раскладка финальная с
+// первого кадра, слово появляется БЕЗ задержки), затем transform
+// отодвигает её к месту источника и плавно доезжает обратно.
+// Клон-«ghost» убран: он хранился в ref как сырой объект, мутация
+// g.moving шла мимо реактивного прокси Vue — transform не включался,
+// клон висел на месте старта, а реальная плитка была скрыта до
+// «прилёта»: полёт не видно, слово «добавляется с задержкой».
+// Обратный полёт — из строки сборки в свой пустой слот пула (тоже
+// сама плитка пула). Только transform (композитор) — раскладка не
+// пересчитывается. prefers-reduced-motion и нулевые rect (скрытый
+// экран/тестовое окружение) — без полёта, плитка появляется сразу.
 // ============================================================
-interface Ghost {
-  id: number
-  text: string
-  cls: string
-  x: number
-  y: number
-  w: number
-  h: number
-  dx: number
-  dy: number
-  moving: boolean
-  builtPos: number // позиция собранной фразы, скрытая до прилёта (-1)
-  poolIdx: number // индекс плитки пула, скрытой до прилёта (-1)
-}
-
 const FLIGHT_MS = 260
-const ghosts = ref<Ghost[]>([])
-let ghostSeq = 0
 let flightTimers: number[] = []
-/** Позиции собранной фразы, чьи плитки скрыты до прилёта клона */
-const landingBuilt = ref<number[]>([])
-/** Индексы пула, чьи плитки скрыты до прилёта клона (возврат слова) */
-const landingPool = ref<number[]>([])
 
 const poolZone = ref<HTMLElement | null>(null)
 
@@ -396,85 +378,57 @@ function builtTileEl(pos: number): HTMLElement | null {
   return buildZone.value?.querySelector<HTMLElement>(`[data-pos="${pos}"]`) ?? null
 }
 
+/** Сбросить полёты: таймеры и застрявшие inline-стили (например, при
+ *  быстрой проверке посреди полёта — плитка не должна остаться
+ *  сдвинутой в состоянии «Проверено») */
 function clearFlights() {
   for (const id of flightTimers) window.clearTimeout(id)
   flightTimers = []
-  ghosts.value = []
-  landingBuilt.value = []
-  landingPool.value = []
+  for (const zone of [buildZone.value, poolZone.value]) {
+    for (const el of zone?.querySelectorAll<HTMLElement>('button, [data-pos]') ?? []) {
+      el.style.transition = ''
+      el.style.transform = ''
+      el.style.willChange = ''
+    }
+  }
 }
 
-/** Снимок плитки ДО коммита состояния: rect и класс (после коммита
- *  Vue перекрасит/скроет исходную плитку — клон обязан выглядеть так,
- *  как она выглядела в момент тапа, и лететь из её настоящей позиции) */
+/** Снимок плитки ДО коммита состояния: rect источника для полёта
+ *  (после коммита Vue перекрасит/скроет исходную плитку — лететь
+ *  плитка должна из её настоящей позиции в момент тапа) */
 interface TileSnapshot {
   rect: DOMRect
-  cls: string
 }
 
 function tileSnapshot(el: HTMLElement | null): TileSnapshot | null {
   if (!el) return null
-  return { rect: el.getBoundingClientRect(), cls: el.className }
+  return { rect: el.getBoundingClientRect() }
 }
 
-/** Клон плитки: стартует на месте исходной (снимок до коммита),
- *  доезжает сдвигом (translate) до целевого слота. false — полёт
- *  невозможен (нулевые rect) */
-function spawnGhost(
-  from: TileSnapshot | null,
-  to: HTMLElement | null,
-  text: string,
-  land: { builtPos?: number; poolIdx?: number },
-): boolean {
-  if (!from || !from.rect.width) return false
-  const r0 = from.rect
-  const r1 = to?.getBoundingClientRect()
-  if (!r1 || !r1.width) return false
-  // Класс клона — класс исходной плитки без анимации появления
-  // (anim-pop перебивал бы полётный transform) и без скрытия
-  const cls = from.cls
-    .replace(/\b(?:anim-pop|invisible|pointer-events-none)\b/g, '')
-    .trim()
-  const g: Ghost = {
-    id: ++ghostSeq,
-    text,
-    cls,
-    x: r0.left,
-    y: r0.top,
-    w: r0.width,
-    h: r0.height,
-    dx: r1.left - r0.left,
-    dy: r1.top - r0.top,
-    moving: false,
-    builtPos: land.builtPos ?? -1,
-    poolIdx: land.poolIdx ?? -1,
-  }
-  ghosts.value = [...ghosts.value, g]
-  // Двойной rAF: сначала отрисовка стартовой позиции, потом включение
-  // перехода — иначе transform применяется без анимации; таймер —
-  // страховка на случай, когда rAF не приходит (фоновая вкладка)
-  requestAnimationFrame(() => requestAnimationFrame(() => (g.moving = true)))
-  flightTimers.push(window.setTimeout(() => (g.moving = true), 80))
-  flightTimers.push(window.setTimeout(() => endGhost(g.id), FLIGHT_MS + 60))
-  return true
-}
-
-function endGhost(id: number) {
-  const g = ghosts.value.find((x) => x.id === id)
-  ghosts.value = ghosts.value.filter((x) => x.id !== id)
-  if (!g) return
-  if (g.builtPos >= 0) landingBuilt.value = landingBuilt.value.filter((p) => p !== g.builtPos)
-  if (g.poolIdx >= 0) landingPool.value = landingPool.value.filter((p) => p !== g.poolIdx)
-}
-
-function ghostStyle(g: Ghost): Record<string, string> {
-  return {
-    left: `${g.x}px`,
-    top: `${g.y}px`,
-    width: `${g.w}px`,
-    height: `${g.h}px`,
-    transform: g.moving ? `translate(${g.dx}px, ${g.dy}px)` : 'translate(0, 0)',
-  }
+/** FLIP-полёт плитки к месту источника: элемент уже стоит в целевом
+ *  слоте (раскладка финальная, виден сразу), transform отодвигает его
+ *  к исходной позиции и плавно возвращает. from — rect источника,
+ *  снятый ДО коммита состояния. Нулевые rect — без полёта */
+function flyTile(el: HTMLElement | null, from: DOMRect | undefined, ms: number): void {
+  if (!el || !from || !from.width) return
+  const to = el.getBoundingClientRect()
+  if (!to.width) return
+  const dx = from.left - to.left
+  const dy = from.top - to.top
+  if (!dx && !dy) return
+  el.style.willChange = 'transform'
+  el.style.transition = 'none'
+  el.style.transform = `translate(${dx}px, ${dy}px)`
+  void el.offsetWidth // фиксация стартовой позиции до включения перехода
+  el.style.transition = `transform ${ms}ms cubic-bezier(0.22, 1, 0.36, 1)`
+  el.style.transform = 'translate(0, 0)'
+  flightTimers.push(
+    window.setTimeout(() => {
+      el.style.transition = ''
+      el.style.transform = ''
+      el.style.willChange = ''
+    }, ms + 20),
+  )
 }
 
 /** Прямоугольники текущих плиток собранной фразы (до перестановки) */
@@ -513,33 +467,32 @@ function slideBuiltAfter(before: Map<number, DOMRect>, removedPos: number | null
   }
 }
 
-/** Полёт плитки ИЗ пула В собранную фразу (снимок — до коммита) */
-function flyIntoBuilt(src: TileSnapshot | null, pos: number, text: string) {
+/** Полёт плитки ИЗ пула В собранную фразу: плитка стоит в строке
+ *  сборки и видна СРАЗУ (без задержки), полёт — FLIP от места в
+ *  пуле. Соседние плитки доезжают FLIP-ом (slideBuiltAfter).
+ *  Снимок src — до коммита состояния */
+function flyIntoBuilt(src: TileSnapshot | null, pos: number) {
   if (revealed.value || reducedMotion()) return
   const before = captureBuiltRects()
-  landingBuilt.value = [...landingBuilt.value, pos]
   void nextTick(() => {
     slideBuiltAfter(before, null)
-    const ok = spawnGhost(src, builtTileEl(pos), text, { builtPos: pos })
-    if (!ok) landingBuilt.value = landingBuilt.value.filter((p) => p !== pos)
+    flyTile(builtTileEl(pos), src?.rect, FLIGHT_MS)
   })
 }
 
-/** Полёт плитки ИЗ собранной фразы В пул (к своему пустому слоту;
- *  снимок — до коммита) */
+/** Полёт плитки ИЗ собранной фразы В пул (к своему пустому слоту):
+ *  плитка пула появляется сразу и FLIP-ом доезжает из строки сборки.
+ *  Снимок src (место плитки в строке сборки) — до коммита */
 function flyBackToPool(
   src: TileSnapshot | null,
   poolIdx: number,
-  text: string,
   before: Map<number, DOMRect>,
   removedPos: number,
 ) {
   if (reducedMotion()) return
-  landingPool.value = [...landingPool.value, poolIdx]
   void nextTick(() => {
     slideBuiltAfter(before, removedPos)
-    const ok = spawnGhost(src, poolTileEl(poolIdx), text, { poolIdx })
-    if (!ok) landingPool.value = landingPool.value.filter((p) => p !== poolIdx)
+    flyTile(poolTileEl(poolIdx), src?.rect, FLIGHT_MS)
   })
 }
 
@@ -848,15 +801,4 @@ onBeforeUnmount(() => {
         span.legend-dot(:class="c.cls" aria-hidden="true")
         | {{ t(c.key) }}
 
-  // Клоны плиток в полёте (перелёт пул ↔ строка сборки): fixed поверх
-  // всего, только transform — композитор, раскладку не трогает.
-  // pointer-events:none — клики проходят сквозь клон
-  template(v-if="ghosts.length")
-    span.tile-ghost(
-      v-for="g in ghosts"
-      :key="g.id"
-      :class="g.cls"
-      :style="ghostStyle(g)"
-      aria-hidden="true"
-    ) {{ g.text }}
 </template>

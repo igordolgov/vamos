@@ -4,8 +4,9 @@
 // порядок другой — после проверки неверные позиции красные, плитки
 // плавно переставляются в верный порядок, всё становится зелёным,
 // и через 2 секунды показ повторяется. А также перелёт плиток:
-// в тестовом окружении (нулевые rect) полёт невозможен — плитка
-// появляется сразу, клонов нет.
+// летит САМА плитка (FLIP от места источника, видна сразу без
+// задержки); в тестовом окружении (нулевые rect) полёта нет —
+// плитка появляется сразу, без inline-стилей.
 // ============================================================
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
@@ -109,18 +110,17 @@ describe('QuizBuild: демо правильного порядка', () => {
 })
 
 describe('QuizBuild: перелёт плиток в тестовом окружении', () => {
-  it('нулевые rect — полёта нет: плитка появляется сразу, клонов нет', async () => {
+  it('нулевые rect — полёта нет: плитка появляется сразу, без inline-стилей', async () => {
     const w = mount(QuizBuild, {
       props: { tiles: ['quiero', 'yo'], answerTiles: ['yo', 'quiero'], hint: 'Я хочу' },
     })
     await w.findAll('button.word-tile')[0]!.trigger('click')
     await flushPromises()
-    // Плитка в собранной фразе видна сразу (не скрыта до прилёта)
+    // Плитка в собранной фразе видна сразу (без задержки), полёта нет
     const built = w.find('[data-pos]')
     expect(built.exists()).toBe(true)
     expect(built.classes()).not.toContain('invisible')
-    // Клонов в полёте нет
-    expect(w.find('.tile-ghost').exists()).toBe(false)
+    expect(built.attributes('style') ?? '').not.toContain('transform')
 
     // Возврат в пул — тоже без полёта: плитка пула видна сразу
     await built.trigger('click')
@@ -128,11 +128,11 @@ describe('QuizBuild: перелёт плиток в тестовом окруж�
     expect(w.find('[data-pos]').exists()).toBe(false)
     const poolTile = w.findAll('button.word-tile')[0]!
     expect(poolTile.classes()).not.toContain('invisible')
-    expect(w.find('.tile-ghost').exists()).toBe(false)
+    expect(poolTile.attributes('style') ?? '').not.toContain('transform')
     w.unmount()
   })
 
-  it('полёт: клон летит из пула в строку сборки, плитка появляется после прилёта', async () => {
+  it('полёт: плитка видна сразу и сама летит из пула в строку сборки (FLIP)', async () => {
     vi.useFakeTimers()
     // happy-dom возвращает нулевые rect — подменяем на правдоподобные:
     // пул ниже строки сборки (top 100), строка сборки сверху (top 0)
@@ -147,33 +147,43 @@ describe('QuizBuild: перелёт плиток в тестовом окруж�
         } as DOMRect
       })
     try {
+      // Стартовую позицию полёта ловим в момент reflow (void offsetWidth
+      // стоит МЕЖДУ стартовым и конечным transform в flyTile)
+      let startTransform = ''
+      const offsetSpy = vi
+        .spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
+        .mockImplementation(function (this: HTMLElement) {
+          startTransform = this.style.transform
+          return 0
+        })
       const w = mount(QuizBuild, {
         props: { tiles: ['quiero', 'yo'], answerTiles: ['yo', 'quiero'], hint: 'Я хочу' },
       })
       await w.findAll('button.word-tile')[0]!.trigger('click')
       await nextTick()
       await nextTick()
-      // Плитка скрыта до прилёта клона, клон в полёте
+      // Плитка стоит в строке сборки и ВИДНА СРАЗУ (без задержки),
+      // полёт — её собственный FLIP: старт из пула (top 100)
       const built = w.find('[data-pos]')
-      expect(built.classes()).toContain('invisible')
-      const ghost = w.find('.tile-ghost')
-      expect(ghost.exists()).toBe(true)
-      expect(ghost.text()).toBe('quiero')
-      expect(ghost.classes()).not.toContain('invisible')
-      expect(ghost.attributes('style')).toContain('top: 100px') // старт из пула
+      expect(built.classes()).not.toContain('invisible')
+      expect(startTransform).toContain('translate')
+      expect(startTransform).toContain('100px') // старт из пула
+      const style = built.attributes('style') ?? ''
+      expect(style).toContain('will-change')
+      expect(style).toContain('transition')
 
-      // Прилёт: клон исчезает, плитка проявляется
+      // Прилёт: inline-стили полёта сняты, плитка в своём слоте
       await vi.advanceTimersByTimeAsync(320)
       await nextTick()
-      expect(w.find('.tile-ghost').exists()).toBe(false)
-      expect(w.find('[data-pos]').classes()).not.toContain('invisible')
+      expect(built.attributes('style') ?? '').not.toContain('transform')
+      offsetSpy.mockRestore()
       w.unmount()
     } finally {
       spy.mockRestore()
     }
   })
 
-  it('полёт обратно: клон летит из строки сборки в свой слот пула', async () => {
+  it('полёт обратно: плитка пула видна сразу и сама летит из строки сборки в свой слот', async () => {
     vi.useFakeTimers()
     const spy = vi
       .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
@@ -186,6 +196,13 @@ describe('QuizBuild: перелёт плиток в тестовом окруж�
         } as DOMRect
       })
     try {
+      let startTransform = ''
+      const offsetSpy = vi
+        .spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
+        .mockImplementation(function (this: HTMLElement) {
+          startTransform = this.style.transform
+          return 0
+        })
       const w = mount(QuizBuild, {
         props: { tiles: ['quiero', 'yo'], answerTiles: ['yo', 'quiero'], hint: 'Я хочу' },
       })
@@ -196,19 +213,19 @@ describe('QuizBuild: перелёт плиток в тестовом окруж�
       await w.find('[data-pos]').trigger('click')
       await nextTick()
       await nextTick()
-      // Плитка пула скрыта до прилёта (иначе слово видно дважды)
+      // Плитка пула видна СРАЗУ и летит сама (FLIP от места в строке
+      // сборки top 0 к своему слоту top 100)
       const poolTile = w.findAll('button.word-tile')[0]!
-      expect(poolTile.classes()).toContain('invisible')
-      const ghost = w.find('.tile-ghost')
-      expect(ghost.exists()).toBe(true)
-      expect(ghost.text()).toBe('quiero')
-      expect(ghost.attributes('style')).toContain('top: 0px') // старт из строки сборки
+      expect(poolTile.classes()).not.toContain('invisible')
+      expect(startTransform).toContain('translate')
+      expect(startTransform).toContain('-100px') // старт из строки сборки
+      expect(poolTile.attributes('style') ?? '').toContain('will-change')
 
-      // Прилёт в пул: клон исчезает, плитка пула проявляется
+      // Прилёт: inline-стили сняты
       await vi.advanceTimersByTimeAsync(320)
       await nextTick()
-      expect(w.find('.tile-ghost').exists()).toBe(false)
-      expect(poolTile.classes()).not.toContain('invisible')
+      expect(poolTile.attributes('style') ?? '').not.toContain('transform')
+      offsetSpy.mockRestore()
       w.unmount()
     } finally {
       spy.mockRestore()
