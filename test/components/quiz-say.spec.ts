@@ -7,6 +7,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import QuizSay from '../../app/components/QuizSay.vue'
+import { applySpeechOutcome, resetProgress } from '../../app/composables/useProgress'
 import type { SpeechRecognitionLike } from '../../app/composables/useSpeechRecognition'
 
 class MockRecognition implements SpeechRecognitionLike {
@@ -208,5 +209,110 @@ describe('QuizSay: «Скажи то же самое»', () => {
     await w.findAll('button').find((b) => b.text().includes('Проверить'))!.trigger('click')
     expect(w.emitted('answered')?.[0]).toEqual([false])
     expect(w.text()).toContain('Los sábados escribo')
+  })
+})
+
+// ============================================================
+// Шкала говорения: полоса прогресса в карточке «Скажи вслух».
+// Прогресс — модульное состояние useProgress: в начале каждого
+// теста сбрасываем resetProgress() и при необходимости засеиваем
+// экспортированным applySpeechOutcome.
+// ============================================================
+describe('QuizSay: шкала говорения', () => {
+  beforeEach(() => {
+    MockRecognition.instances = []
+    resetProgress()
+    try {
+      delete (window as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition
+      delete (window as { speechSynthesis?: unknown }).speechSynthesis
+    } catch {
+      // нет такого свойства — не страшно
+    }
+  })
+
+  afterEach(() => {
+    try {
+      delete (window as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition
+      delete (window as { speechSynthesis?: unknown }).speechSynthesis
+    } catch {
+      // уже удалено
+    }
+  })
+
+  it('полоса шкалы видна: «Говорение», уровень «Разминка», 0%', () => {
+    const w = mount(QuizSay, { props: { ...BASE } })
+    expect(w.text()).toContain('Говорение')
+    expect(w.text()).toContain('Разминка')
+    expect(w.find('.tabular-nums').text()).toBe('0%')
+    // пилюли дельты нет, пока ничего не отвечено
+    expect(w.find('.speech-meter-pill').exists()).toBe(false)
+  })
+
+  it('верно сам, без эталона: пилюля +3%, шкала 3%', async () => {
+    defineMock()
+    const w = mount(QuizSay, { props: { ...BASE } })
+    await pressMic(w)
+    MockRecognition.instances[0]!.say('Los sábados escribo')
+    await w.vm.$nextTick()
+    expect(w.find('.speech-meter-pill').text()).toBe('+3%')
+    expect(w.find('.tabular-nums').text()).toBe('3%')
+  })
+
+  it('повтор за эталоном (клик по озвучке до речи): пилюля +1%', async () => {
+    Object.defineProperty(window, 'speechSynthesis', {
+      // голос в списке — speakEs не ждёт загрузку голосов 2 с
+      value: { getVoices: () => [{ lang: 'es-MX' }], addEventListener: () => {}, cancel: () => {}, speak: () => {} },
+      configurable: true,
+    })
+    defineMock()
+    const w = mount(QuizSay, { props: { ...BASE } })
+    await w.vm.$nextTick() // SpeakButton рисуется после onMounted
+    const refBtn = w.findAll('button').find((b) => b.attributes('aria-label') === 'Escuchar')
+    expect(refBtn).toBeTruthy()
+    await refBtn!.trigger('click')
+    await pressMic(w)
+    MockRecognition.instances[0]!.say('Los sábados escribo')
+    await w.vm.$nextTick()
+    expect(w.find('.speech-meter-pill').text()).toBe('+1%')
+    expect(w.find('.tabular-nums').text()).toBe('1%')
+  })
+
+  it('«Засчитать верно» после неверной попытки: +1% (голос был)', async () => {
+    defineMock()
+    const w = mount(QuizSay, { props: { ...BASE } })
+    await pressMic(w)
+    MockRecognition.instances[0]!.say('Los domingos leo')
+    await w.vm.$nextTick()
+    await w.findAll('button').find((b) => b.text().includes('Засчитать верно'))!.trigger('click')
+    await w.vm.$nextTick()
+    expect(w.find('.speech-meter-pill').text()).toBe('+1%')
+  })
+
+  it('«Показать ответ» после неверной попытки: −2% (два слова мимо)', async () => {
+    // Засеиваем шкалу выше нуля — иначе штраф уткнётся в пол (delta 0)
+    applySpeechOutcome({ kind: 'spoken', listened: false })
+    applySpeechOutcome({ kind: 'spoken', listened: false }) // 3 + 3 = 6
+    defineMock()
+    const w = mount(QuizSay, { props: { ...BASE } })
+    await pressMic(w)
+    MockRecognition.instances[0]!.say('Los domingos leo') // sábados + escribo мимо
+    await w.vm.$nextTick()
+    await w.findAll('button').find((b) => b.text().includes('Показать ответ'))!.trigger('click')
+    await w.vm.$nextTick()
+    expect(w.find('.speech-meter-pill').text()).toBe('-2%')
+    expect(w.find('.tabular-nums').text()).toBe('4%')
+  })
+
+  it('запасной путь: верный набор — +1%, неверный — −2% по неверным словам', async () => {
+    applySpeechOutcome({ kind: 'spoken', listened: false })
+    applySpeechOutcome({ kind: 'spoken', listened: false }) // 6
+    defineMock()
+    const w = mount(QuizSay, { props: { ...BASE } })
+    await w.findAll('button').find((b) => b.text().includes('Набрать ответ'))!.trigger('click')
+    await w.find('input').setValue('Los domingos leo')
+    await w.findAll('button').find((b) => b.text().includes('Проверить'))!.trigger('click')
+    await w.vm.$nextTick()
+    expect(w.find('.speech-meter-pill').text()).toBe('-2%')
+    expect(w.find('.tabular-nums').text()).toBe('4%')
   })
 })

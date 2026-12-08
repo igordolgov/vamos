@@ -12,10 +12,12 @@
 // API ошибается чаще, чем человек). Браузер без распознавания
 // (Firefox) — запасной путь «набрать с клавиатуры».
 // ============================================================
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { useSpeechRecognition } from '~/composables/useSpeechRecognition'
+import { useProgress } from '~/composables/useProgress'
 import { spokenCompare, type SpokenCompareResult } from '#shared/speech'
+import { speechLevelIndex, type SpeechOutcome } from '#shared/speech-meter'
 import { normalizeTyped } from '#shared/progress-core'
 import { splitRuPrompt } from '#shared/phrases/ru'
 import SpeakButton from './SpeakButton.vue'
@@ -61,6 +63,64 @@ const {
 if (!speechSupported) inputMode.value = 'typed'
 
 // ============================================================
+// Шкала говорения: накопительная полоса 0..100 (общая для
+// приложения, живёт в Progress.speech — правила в
+// shared/speech-meter.ts). Награда: +3 — сказал сам, не слушая
+// эталон; +1 — повторил за диктором. Штраф: −(неверные слова),
+// не глубже −5, только за ЗАВЕРШЁННУЮ неудачу — промежуточные
+// несовпадения микрофона не наказываются (не отпугиваем).
+// ============================================================
+const { progress, applySpeechOutcome } = useProgress()
+const speakMeter = computed(() => progress.value.speech?.meter ?? 0)
+const speakLevel = computed(() => speechLevelIndex(speakMeter.value))
+
+/** Дельта последнего исхода — пилюля над полосой (+3% / −2%) */
+const lastDelta = ref<number | null>(null)
+/** Счётчик исходов — перезапуск CSS-анимаций через смену ключа */
+const deltaSeq = ref(0)
+/** Одноразовый блик при пополнении / красная вспышка при штрафе */
+const fx = ref<'up' | 'down' | null>(null)
+const shimmerOn = ref(false)
+/** Pop названия уровня при переходе порога (25/50/75/100) */
+const levelKey = ref(0)
+const levelPop = ref(false)
+let fxTimer: ReturnType<typeof setTimeout> | null = null
+let popTimer: ReturnType<typeof setTimeout> | null = null
+
+function recordOutcome(outcome: SpeechOutcome) {
+  const res = applySpeechOutcome(outcome)
+  if (res.delta === 0) return
+  lastDelta.value = res.delta
+  deltaSeq.value++
+  fx.value = res.delta > 0 ? 'up' : 'down'
+  shimmerOn.value = res.delta > 0
+  if (fxTimer) clearTimeout(fxTimer)
+  fxTimer = setTimeout(() => {
+    fx.value = null
+    shimmerOn.value = false
+  }, 900)
+  if (res.levelUp) {
+    levelKey.value++
+    levelPop.value = true
+    if (popTimer) clearTimeout(popTimer)
+    popTimer = setTimeout(() => {
+      levelPop.value = false
+    }, 600)
+  }
+}
+
+onUnmounted(() => {
+  if (fxTimer) clearTimeout(fxTimer)
+  if (popTimer) clearTimeout(popTimer)
+})
+
+/** Эталон слушали перед речью в этом упражнении — «повтор за диктором» */
+const refListened = ref(false)
+/** Были ли речевые попытки и сколько слов последняя не совпала */
+const spokenAttempts = ref(false)
+const spokenWrong = ref(0)
+
+// ============================================================
 // Состояние попытки
 // ============================================================
 const heard = ref<string | null>(null)
@@ -97,7 +157,15 @@ function acceptSpoken(text: string) {
   heard.value = text
   if (revealed.value) return
   compare.value = spokenCompare(text, candidates.value)
-  if (!compare.value.matched) return
+  if (!compare.value.matched) {
+    // Промежуточная попытка: слова учтём для штрафа, если пользователь
+    // сдастся; саму попытку шкалой НЕ наказываем — микрофон ошибается сам
+    spokenAttempts.value = true
+    spokenWrong.value = compare.value.words.filter((w) => !w.ok).length
+    return
+  }
+  // Шкала говорения: +3 сам / +1 за эталоном
+  recordOutcome({ kind: 'spoken', listened: refListened.value })
   // Принято: «сказано вслух» ДО answered — счётчик в прогрессе
   // должен успеть обновиться до оценки достижений (как в Сборке)
   emit('spoken')
@@ -111,6 +179,9 @@ function acceptSpoken(text: string) {
  *  сказана вслух — счётчик тоже растёт */
 function selfAccept() {
   if (revealed.value) return
+  // Сказано вслух, но машина не поняла: +1 — голос был, а верность
+  // подтвердил сам человек (ниже машинного совпадения)
+  recordOutcome({ kind: 'self' })
   emit('spoken')
   revealed.value = true
   result.value = 'correct'
@@ -118,9 +189,15 @@ function selfAccept() {
 }
 
 /** «Показать ответ»: сдаться после неудачных попыток — не ошибка,
- *  но и не «сказано вслух» (emit spoken нет) */
+ *  но и не «сказано вслух» (emit spoken нет). Штраф — мягкий:
+ *  −(неверные слова последней попытки), а без попыток — 0 */
 function revealWrong() {
   if (revealed.value) return
+  recordOutcome(
+    spokenAttempts.value
+      ? { kind: 'failed', wrongWords: spokenWrong.value }
+      : { kind: 'failed-silent' },
+  )
   revealed.value = true
   result.value = 'wrong'
   emit('answered', false)
@@ -136,11 +213,25 @@ const typedCorrect = computed(() => {
   return variants.some((v) => normalizeTyped(v) === norm)
 })
 
+/** Варианты эталона для подсчёта неверных слов набранного ответа */
+const typedVariants = computed(() => {
+  const list = [props.typeAnswer ?? '', ...(props.altTypeAnswers ?? [])].filter((v) => v.trim())
+  return list.length ? list : [props.answerEs]
+})
+
 function checkTyped() {
   if (revealed.value || !typed.value.trim()) return
+  const ok = typedCorrect.value
+  if (ok) {
+    // Набрано верно: голоса не было — +1 (ниже речи вслух)
+    recordOutcome({ kind: 'typed', correct: true, wrongWords: 0 })
+  } else {
+    const wrong = spokenCompare(typed.value, typedVariants.value).words.filter((w) => !w.ok).length
+    recordOutcome({ kind: 'typed', correct: false, wrongWords: wrong })
+  }
   revealed.value = true
-  result.value = typedCorrect.value ? 'correct' : 'wrong'
-  emit('answered', typedCorrect.value)
+  result.value = ok ? 'correct' : 'wrong'
+  emit('answered', ok)
 }
 
 onMounted(() => {
@@ -152,6 +243,32 @@ onMounted(() => {
 <template lang="pug">
 .card.bg-base-100.shadow-lg.border.border-base-300.w-full
   .card-body(class="gap-2 sm:gap-3 p-3 sm:p-4")
+    // Шкала говорения: накопительный индикатор уверенной речи
+    // (0..100, общая для приложения). Вся анимация — transform/
+    // opacity (compositor-слои, без пересчёта раскладки)
+    .speech-meter
+      .flex.items-baseline.justify-between(class="gap-2")
+        span.text-xs(class="text-base-content/55")
+          span.font-semibold {{ t('practice.speakMeter') }}
+          span.mx-1(class="text-base-content/30") ·
+          span.speech-meter-level.font-medium.text-success(
+            :key="levelKey"
+            class="align-middle"
+            :class="{ 'speech-meter-level--pop': levelPop }"
+          ) {{ t('practice.speakLevel' + (speakLevel + 1)) }}
+        span.text-xs.font-bold(class="tabular-nums text-base-content/70") {{ speakMeter }}%
+      .speech-meter-track.mt-1
+        .speech-meter-fill(
+          :style="{ transform: 'scaleX(' + speakMeter / 100 + ')' }"
+          :class="speakMeter >= 100 ? 'speech-meter-fill--gold' : fx === 'down' ? 'speech-meter-fill--down' : ''"
+        )
+        .speech-meter-shimmer(v-if="shimmerOn" :key="'shimmer-' + deltaSeq")
+      .speech-meter-pill(
+        v-if="lastDelta !== null"
+        :key="'delta-' + deltaSeq"
+        :class="lastDelta > 0 ? 'speech-meter-pill--up' : 'speech-meter-pill--down'"
+      ) {{ lastDelta > 0 ? '+' : '' }}{{ lastDelta }}%
+
     // Промпт: что сказать (подсказки в скобках — серым)
     .text-center
       p(class="text-sm text-base-content/60") {{ t('practice.sayTask') }}
@@ -204,10 +321,13 @@ onMounted(() => {
             button.btn.btn-xs.btn-outline(@click="retrySpeech()") {{ t('practice.micRetry') }}
             button.btn.btn-xs.btn-success(@click="selfAccept()") {{ t('practice.sayAccept') }}
             button.btn.btn-xs.btn-ghost(@click="revealWrong()") {{ t('practice.sayShow') }}
-        // Эталон послушать (пока не говорим и не распознали)
+        // Эталон послушать (пока не говорим и не распознали).
+        // Клик по эталону = «повтор за диктором» → награда +1 вместо
+        // +3: запоминаем прослушивание (capture — раньше кнопки)
         .flex.items-center.justify-center.gap-2(v-if="!speechListening && !heard")
           span.text-xs(class="text-base-content/40") {{ t('practice.micPlayRef') }}
-          SpeakButton(:text="answerEs")
+          span(@click.capture="refListened = true")
+            SpeakButton(:text="answerEs")
       // Итог попытки
       .text-center(v-else)
         p.text-2xl.font-bold(class="animate-feedback" :class="result === 'correct' ? 'text-success' : 'text-error'")

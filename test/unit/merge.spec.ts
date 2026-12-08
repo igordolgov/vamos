@@ -94,4 +94,16 @@ describe('mergeProgress — монотонность знаний', () => {
     const merged = mergeProgress(local, remote)
     expect(merged.answers).toEqual({ correct: 30, wrong: 2 })
   })
+
+  it('шкала говорения — максимум по обеим сторонам, без двойного учёта', () => {
+    const local = emptyProgress()
+    local.speech = { meter: 18, streak: 1 }
+    const remote = emptyProgress()
+    remote.speech = { meter: 9, streak: 2 }
+    const merged = mergeProgress(local, remote)
+    expect(merged.speech).toEqual({ meter: 18, streak: 2 })
+    // пустая сторона не затирает шкалу другой
+    const only = mergeProgress(local, emptyProgress())
+    expect(only.speech).toEqual({ meter: 18, streak: 1 })
+  })
 })

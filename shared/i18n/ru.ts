@@ -132,6 +132,13 @@ export const RU = {
   'practice.sayTypedHint': 'Наберите фразу по-испански',
   'practice.saySwitchTyped': 'Набрать ответ',
   'practice.saySwitchMic': 'Сказать голосом',
+  // Шкала говорения («Скажи вслух»): уровни 0–24–50–75–100
+  'practice.speakMeter': 'Говорение',
+  'practice.speakLevel1': 'Разминка',
+  'practice.speakLevel2': 'Разогрев',
+  'practice.speakLevel3': 'Уверенно',
+  'practice.speakLevel4': 'В потоке',
+  'practice.speakLevel5': 'Мастер говорения',
   'practice.source': 'Источник слов',
   'practice.staged': 'Слова по шагам',
   'practice.stagedHint': 'Сложный режим «Сборки фразы»: слова открываются по одному шагу, рядом с похожими (cómo среди qué и cuál, llamas среди llamo и llamar)',

@@ -26,6 +26,12 @@ import type { Exercise } from '#shared/practice'
 import { touchStreak } from '#shared/streak'
 import { bumpDaily, dailyGoal } from '#shared/daily'
 import { srsReviewWord } from '#shared/progress-core'
+import {
+  applySpeechOutcome as applySpeechMeterOutcome,
+  SPEECH_METER_MAX,
+  type SpeechOutcome,
+  type SpeechMeterResult,
+} from '#shared/speech-meter'
 import { authHeaders } from './useAuth'
 
 const LS_KEY = 'vamos.progress'
@@ -133,6 +139,17 @@ export function mergeProgress(local: Progress, remote: Progress): Progress {
       spoken[key] = Math.max(spoken[key] ?? 0, count)
     }
     merged.spokenPhrases = spoken
+  }
+  // Шкала говорения: максимум по обеим сторонам (монотонно, без
+  // двойного счёта — практика на двух устройствах не удваивает шкалу)
+  if (local.speech || remote.speech) {
+    merged.speech = {
+      meter: Math.min(
+        SPEECH_METER_MAX,
+        Math.max(local.speech?.meter ?? 0, remote.speech?.meter ?? 0),
+      ),
+      streak: Math.max(local.speech?.streak ?? 0, remote.speech?.streak ?? 0),
+    }
   }
   // Карточки «Повторения»: уровень — максимум (карточка не может
   // «откатиться» при синке); при равных уровнях — более ранний срок
@@ -354,6 +371,23 @@ export async function bumpSpokenKey(key: string): Promise<void> {
 }
 
 /**
+ * Шкала говорения («Скажи вслух»): применить исход упражнения
+ * (верно сам / за эталоном / самооценка / набор / сдался).
+ * Возвращает { meter, delta, levelUp } — для полосы и анимации.
+ * См. shared/speech-meter.ts — правила начисления.
+ */
+export function applySpeechOutcome(outcome: SpeechOutcome): SpeechMeterResult {
+  const next: Progress = JSON.parse(JSON.stringify(progressState.value))
+  const res = applySpeechMeterOutcome(next.speech, outcome)
+  next.speech = res.meter
+  next.updatedAt = Date.now()
+  progressState.value = next
+  lsSet(next)
+  scheduleSync()
+  return res
+}
+
+/**
  * «Не нравится»: скрыть фразу упражнения из практики.
  * Возвращает ключ фразы (или null). Счётчики не меняются.
  */
@@ -497,6 +531,7 @@ export function useProgress() {
     dislikeExercise,
     speakExercise,
     bumpSpokenKey,
+    applySpeechOutcome,
     exportProgressJson,
     exportFileName,
     importProgressJson,
