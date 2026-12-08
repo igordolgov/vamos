@@ -128,6 +128,26 @@ describe('DialoguePlayer', () => {
     expect(w.emitted('done')!.length).toBe(1) // новый круг ещё не завершён
   })
 
+  it('свайп справа налево по пройденному диалогу = «Ещё раз»; посреди диалога жест не работает', async () => {
+    const w = mount(DialoguePlayer, { props: { dialogue: DIALOGUE } })
+    // посреди диалога ход выбирается вариантом, не листанием
+    await w.trigger('pointerdown', { clientX: 250, clientY: 100 })
+    await w.trigger('pointerup', { clientX: 150, clientY: 104 })
+    expect(optionButtons(w).length).toBe(3)
+    expect(w.emitted('done')).toBeUndefined()
+    // доходим до конца: появляется итог с подсказкой жеста
+    await optionButtons(w).find((b) => b.text() === 'Bien, gracias')!.trigger('click')
+    await optionButtons(w).find((b) => b.text() === 'Hasta luego')!.trigger('click')
+    expect(w.emitted('done')).toBeTruthy()
+    expect(w.text()).toContain('Свайп справа налево')
+    // свайп = «Ещё раз»: снова первый ход
+    await w.trigger('pointerdown', { clientX: 250, clientY: 100 })
+    await w.trigger('pointerup', { clientX: 150, clientY: 104 })
+    expect(w.text()).not.toContain('Попрощайся.')
+    expect(optionButtons(w).length).toBe(3)
+    expect(w.emitted('done')!.length).toBe(1)
+  })
+
   it('варианты формулировок: random=0 — базовый текст, random→1 — альтернативный', () => {
     const WITH_ALT: Dialogue = {
       id: 'd-alt',

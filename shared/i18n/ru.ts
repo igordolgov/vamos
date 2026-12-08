@@ -168,6 +168,7 @@ export const RU = {
   'practice.resultWrong': 'ошибок',
   'practice.newWords': 'Новых слов выучено: {n}',
   'practice.again': 'Ещё сессия',
+  'practice.swipeHint': 'Свайп справа налево — «Ещё сессия»',
   'practice.toDashboard': 'На главную',
   'practice.needWords': 'Сначала изучите слова в уроках — практика появится сразу после',
 
@@ -188,6 +189,7 @@ export const RU = {
   'review.swipeHint': 'Свайп: влево — «Знаю», вправо — «Учить ещё» (или клавиши ← →)',
   'review.done': 'Карточки повторены!',
   'review.again': 'Ещё карточки',
+  'review.swipeAgain': 'Свайп справа налево — «Ещё карточки»',
   'review.toMenu': 'К списку',
   'review.weakTitle': 'Слабые слова',
   'review.weakHint': 'Слова, где были ошибки. Потренируйте их отдельной сессией',
@@ -276,6 +278,7 @@ export const RU = {
   'dlg.noMistakes': 'Без единой ошибки!',
   'dlg.mistakes': 'Ошибок при выборе: {n}',
   'dlg.retry': 'Ещё раз',
+  'dlg.swipeHint': 'Свайп справа налево — «Ещё раз»',
 
   // Переводчик мыслей (волна 3)
   'nav.thoughts': 'Переводчик',

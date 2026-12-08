@@ -17,6 +17,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { useProgress, applySrsReview } from '~/composables/useProgress'
 import { unlockSpeech } from '~/composables/useSpeech'
+import { useSwipeActions } from '~/composables/useSwipe'
 import { srsQueue } from '#shared/srs-queue'
 import { srsDueCount, SRS_SESSION_LIMIT } from '#shared/srs'
 import { weakWords, knownWordsCount } from '#shared/stats'
@@ -95,6 +96,15 @@ function finish() {
   mode.value = 'done'
 }
 
+// Свайп справа налево по карточке итогов = «Ещё карточки» —
+// если есть что повторять (due > 0). Внутри сессии жеста нет:
+// оценка («Знаю»/«Учить ещё») — решение, а не листание, и листается
+// самой карточкой (Flashcard: влево «Знаю», вправо «Учить ещё»)
+const { onSwipeStart, onSwipeEnd, onSwipeCancel } = useSwipeActions({
+  onLeft: () => start(),
+  guard: () => mode.value === 'done' && due.value > 0,
+})
+
 // ============================================================
 // Слабые слова
 // ============================================================
@@ -140,8 +150,14 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-else-if="mode =
     button.btn.btn-ghost.btn-xs(@click="finish()") {{ t('practice.finish') }}
   Flashcard(v-if="current" :key="seq" :word="current" @rate="rate")
 
-// Итоги сессии
-.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-else)
+// Итоги сессии: свайп справа налево = «Ещё карточки» (когда есть что повторять)
+.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(
+  v-else
+  class="touch-pan-y select-none"
+  @pointerdown.passive="onSwipeStart"
+  @pointerup.passive="onSwipeEnd"
+  @pointercancel.passive="onSwipeCancel"
+)
   .card-body.items-center(class="p-4 gap-1")
     h2.card-title.text-lg {{ t('review.done') }}
     p.font-medium
@@ -150,6 +166,7 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-else-if="mode =
       span.text-error.ml-1 ✗ {{ unknownCount }}
     button.btn.btn-primary.mt-1(v-if="due > 0" @click="start()") {{ t('review.again') }}
     button.btn.btn-ghost(@click="mode = 'menu'") {{ t('review.toMenu') }}
+    p(v-if="due > 0" class="mt-1 text-xs text-base-content/45") {{ t('review.swipeAgain') }}
 
 // Слабые слова: слова с ошибками + практика по ним (скелетон —
 // до загрузки прогресса hasKnown неизвестен и раздел «прыгал»)

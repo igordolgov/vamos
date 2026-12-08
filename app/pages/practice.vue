@@ -9,6 +9,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { speakEs, unlockSpeech } from '~/composables/useSpeech'
 import { useProgress, applyAnswer, markAlreadyKnown, likeExercise, dislikeExercise, speakExercise } from '~/composables/useProgress'
+import { useSwipeActions } from '~/composables/useSwipe'
 import { levelMaxLesson, type LevelId } from '#shared/data/lessons'
 import type { Exercise, ExerciseKind } from '#shared/practice'
 import QuizChoice from '~/components/QuizChoice.vue'
@@ -312,30 +313,16 @@ function markKnown() {
 
 // ============================================================
 // Свайп-жест: после ответа горизонтальный свайп по экрану = «Дальше»
-// (кнопка тоже работает — жест лишь ускоряет привычный путь)
+// (кнопка тоже работает — жест лишь ускоряет привычный путь).
+// Основное направление — справа налево; слева направо — тоже «Дальше»
+// (как было). Pointer Events: работает и пальцем, и мышью —
+// раньше (тач-события) на десктопе жест не приходил вовсе.
 // ============================================================
-let touchStart: { x: number; y: number } | null = null
-
-function onTouchStart(e: TouchEvent) {
-  if (lastCorrect.value === null) return
-  const t = e.changedTouches[0]
-  touchStart = { x: t.clientX, y: t.clientY }
-}
-
-function onTouchEnd(e: TouchEvent) {
-  if (!touchStart || lastCorrect.value === null) return
-  const t = e.changedTouches[0]
-  const dx = t.clientX - touchStart.x
-  const dy = t.clientY - touchStart.y
-  touchStart = null
-  // только явный горизонтальный свайп ≥ 60px — не путаем с прокруткой страницы
-  if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-    // лёгкая отдача (виброотклик): Android/Chrome — короткая вибрация,
-    // iOS Safari не поддерживает Vibration API и молча игнорирует вызов
-    try { navigator.vibrate?.(10) } catch { /* нет поддержки — без отдачи */ }
-    goNext()
-  }
-}
+const { onSwipeStart, onSwipeEnd, onSwipeCancel } = useSwipeActions({
+  onLeft: goNext,
+  onRight: goNext,
+  guard: () => lastCorrect.value !== null,
+})
 </script>
 
 <template lang="pug">
@@ -410,11 +397,16 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
     .skeleton.h-5.w-36
     .skeleton.h-3.w-72
 
-// Сессия: свайп после ответа листает к следующему упражнению
+// Сессия: свайп после ответа листает к следующему упражнению.
+// touch-pan-y — вертикальную прокрутку ведёт браузер, горизонталь — жест;
+// select-none — drag мышью не выделяет текст (и не срабатывает как свайп
+// из-за выделения); поля ввода остаются выделяемыми (правило в main.css)
 .max-w-xl.mx-auto(
   v-else-if="mode === 'session'"
-  @touchstart.passive="onTouchStart"
-  @touchend.passive="onTouchEnd"
+  class="touch-pan-y select-none"
+  @pointerdown.passive="onSwipeStart"
+  @pointerup.passive="onSwipeEnd"
+  @pointercancel.passive="onSwipeCancel"
 )
   // Одна строка: прогресс слева, реакция на фразу в центре, счёт справа —
   // экономит вертикальное место, чтобы сессия помещалась на один экран.

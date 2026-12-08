@@ -136,9 +136,16 @@ export const DETERMINERS: Word[] = [
   d('d-unas', 'unas', ['несколько (артикль ж.р.)'], 2, { gender: 'f', number: 'pl', indefinite: true }, { ruHint: 'неопределённый артикль женского рода, мн. ч.' }),
 
   // Количество: согласуются как прилагательные
+  // ruHint у определителей служит ВОПРОСОМ упражнений RU→ES
+  // (choice/active) — поэтому начинается с русского перевода,
+  // примеры — в скобках (splitRuPrompt рендерит их серым).
+  // Примеры — только КОСВЕННЫЕ формы (mucha/muchos), не сама
+  // форма-ответ «mucho»: иначе ответ виден в тексте вопроса.
+  // Голые испанские примеры без перевода («mucho trabajo…»)
+  // как вопрос непонятны: не ясно, что именно выбирать
   d('d-mucho', 'mucho', ['много'], 2, { quantity: true }, {
     adj: { m: 'mucho', f: 'mucha', mp: 'muchos', fp: 'muchas' },
-    ruHint: 'mucho trabajo, mucha gente, muchos libros',
+    ruHint: 'много (mucha gente, muchos libros)',
   }),
   d('d-poco', 'poco', ['мало'], 2, { quantity: true }, {
     adj: { m: 'poco', f: 'poca', mp: 'pocos', fp: 'pocas' },

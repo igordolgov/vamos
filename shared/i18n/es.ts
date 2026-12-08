@@ -165,6 +165,7 @@ export const ES: Dict = {
   'practice.resultWrong': 'errores',
   'practice.newWords': 'Palabras nuevas aprendidas: {n}',
   'practice.again': 'Otra sesión',
+  'practice.swipeHint': 'Desliza a la izquierda — «Otra sesión»',
   'practice.toDashboard': 'Al inicio',
   'practice.needWords': 'Primero aprende palabras en las lecciones — la práctica aparecerá enseguida',
 
@@ -185,6 +186,7 @@ export const ES: Dict = {
   'review.swipeHint': 'Desliza: izquierda — «Lo sé», derecha — «Estudiar más»',
   'review.done': '¡Tarjetas repasadas!',
   'review.again': 'Más tarjetas',
+  'review.swipeAgain': 'Desliza a la izquierda — «Más tarjetas»',
   'review.toMenu': 'A la lista',
   'review.weakTitle': 'Palabras débiles',
   'review.weakHint': 'Palabras con errores. Repásalas en una sesión aparte',
@@ -270,6 +272,7 @@ export const ES: Dict = {
   'dlg.noMistakes': '¡Sin un solo error!',
   'dlg.mistakes': 'Respuestas incorrectas: {n}',
   'dlg.retry': 'Otra vez',
+  'dlg.swipeHint': 'Desliza a la izquierda — «Otra vez»',
 
   // Traductor de ideas (onda 3)
   'nav.thoughts': 'Traductor',

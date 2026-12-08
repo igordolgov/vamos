@@ -3,6 +3,7 @@
 // SessionResult.vue — итог тренировочной сессии.
 // ============================================================
 import { useT } from '~/composables/useI18n'
+import { useSwipeActions } from '~/composables/useSwipe'
 import SpeakButton from './SpeakButton.vue'
 
 const props = defineProps<{
@@ -16,10 +17,22 @@ const emit = defineEmits<{ again: []; finish: [] }>()
 const t = useT()
 const total = props.correct + props.wrong
 const percent = total > 0 ? Math.round((props.correct / total) * 100) : 0
+
+// Свайп справа налево по карточке итогов = «Ещё сессия» — дубль
+// основной кнопки: сессия пролистана свайпом до конца, тем же
+// жестом и повторяется (кнопка остаётся запасным способом)
+const { onSwipeStart, onSwipeEnd, onSwipeCancel } = useSwipeActions({
+  onLeft: () => emit('again'),
+})
 </script>
 
 <template lang="pug">
-.card.bg-base-100.shadow-lg.border.border-base-300.w-full.max-w-md.mx-auto
+.card.bg-base-100.shadow-lg.border.border-base-300.w-full.max-w-md.mx-auto(
+  class="touch-pan-y select-none"
+  @pointerdown.passive="onSwipeStart"
+  @pointerup.passive="onSwipeEnd"
+  @pointercancel.passive="onSwipeCancel"
+)
   .card-body(class="p-4 sm:p-5 gap-3 sm:gap-4 items-center text-center")
     h2.text-2xl.font-bold.text-primary {{ t('practice.result') }}
 
@@ -47,4 +60,7 @@ const percent = total > 0 ? Math.round((props.correct / total) * 100) : 0
     .flex.gap-2(class="mt-1.5")
       button.btn.btn-primary(@click="emit('again')") {{ t('practice.again') }}
       button.btn.btn-ghost(@click="emit('finish')") {{ t('practice.toDashboard') }}
+
+    // Подсказка жеста: свайп обнаруживается плохо — честно показываем
+    p(class="text-xs text-base-content/45") {{ t('practice.swipeHint') }}
 </template>

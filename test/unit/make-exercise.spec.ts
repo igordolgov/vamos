@@ -7,7 +7,7 @@
 import { describe, it, expect } from 'vitest'
 import { emptyProgress } from '../../shared/types'
 import { ALL_WORDS, getWord } from '../../shared/data/words'
-import { makeExercise, hasPracticeMaterial, normalizePhraseKey, lessonPool, type Exercise } from '../../shared/practice'
+import { makeExercise, hasPracticeMaterial, normalizePhraseKey, lessonPool, wordChoiceExercise, activeExercise, type Exercise } from '../../shared/practice'
 
 /** Прогресс со словами первых 13 уроков (correct = 2 — «выучено») */
 function richProgress() {
@@ -255,5 +255,30 @@ describe('makeExercise', () => {
     // во фразе урока есть слово урока или изученное — но не будущее
     const lessonWords = lessonPool(13).map((w) => w.id)
     expect(ex!.wordIds.some((id) => lessonWords.includes(id))).toBe(true)
+  })
+})
+
+// ============================================================
+// Вопрос определителя количества (жалоба: в практике урока 2
+// «выберите ответ на "mucho trabajo, mucha gente, muchos libros"»
+// — непонятно, что выбирать). Вопросом RU→ES у определителей
+// служит ruHint: он обязан начинаться с русского перевода,
+// примеры — в скобках (рендерятся серым), и не содержать
+// формы-ответа («mucho» не должен быть виден в вопросе)
+// ============================================================
+describe('d-mucho: вопрос упражнений RU→ES', () => {
+  it('ruHint начинается с «много», примеры — косвенные формы в скобках', () => {
+    const w = getWord('d-mucho')
+    expect(w.ruHint).toMatch(/^много \(/)
+    expect(w.ruHint).not.toMatch(/\bmucho\b/) // форма-ответ не светится в вопросе
+  })
+
+  it('choice RU→ES и active берут вопрос из ruHint', () => {
+    const w = getWord('d-mucho')
+    const ex = wordChoiceExercise(w, ALL_WORDS, 'ru-es', Math.random)
+    expect(ex.kind).toBe('choice')
+    expect(ex.questionRu).toBe('много (mucha gente, muchos libros)')
+    const act = activeExercise(w)
+    expect(act.questionRu).toBe('много (mucha gente, muchos libros)')
   })
 })

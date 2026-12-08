@@ -23,6 +23,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { speakEs } from '~/composables/useSpeech'
+import { useSwipeActions } from '~/composables/useSwipe'
 import type { Dialogue, DialogueOption } from '#shared/dialogues'
 import SpeakButton from './SpeakButton.vue'
 
@@ -147,6 +148,14 @@ function reset() {
   stamp(activeIdx.value)
 }
 
+// Свайп справа налево по пройденному диалогу = «Ещё раз» (дубль
+// кнопки в итоговой панели). Посреди диалога жест не работает —
+// ход выбирается вариантом, а не листанием
+const { onSwipeStart, onSwipeEnd, onSwipeCancel } = useSwipeActions({
+  onLeft: () => reset(),
+  guard: () => done.value,
+})
+
 // ---------- Оформление чата ----------
 
 /** Цвет аватара партнёра — детерминированно по id диалога */
@@ -192,7 +201,12 @@ watch(
 </script>
 
 <template lang="pug">
-.wa-phone.w-full
+.wa-phone.w-full(
+  class="touch-pan-y select-none"
+  @pointerdown.passive="onSwipeStart"
+  @pointerup.passive="onSwipeEnd"
+  @pointercancel.passive="onSwipeCancel"
+)
   // Шапка чата: аватар-контакт, имя, статус
   .wa-header
     .wa-avatar(:style="{ background: avatarColor }") {{ avatarLetter }}
@@ -260,4 +274,6 @@ watch(
         h3.font-bold {{ t('dlg.done') }}
         p.text-sm {{ mistakes === 0 ? t('dlg.noMistakes') : t('dlg.mistakes', { n: mistakes }) }}
       button.btn.btn-sm.btn-success(@click="reset()") {{ t('dlg.retry') }}
+    // Подсказка жеста: «Ещё раз» можно и свайпом по чату
+    p(class="mt-1 text-xs text-base-content/45 text-center") {{ t('dlg.swipeHint') }}
 </template>
