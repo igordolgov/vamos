@@ -218,9 +218,10 @@ watch(
   .wa-chat(ref="chatEl")
     .wa-day {{ t('dlg.today') }}
     template(v-for="(turn, i) in visibleTurns" :key="i")
-      // Партнёр: слева, белая реплика + перевод + 🔊
+      // Партнёр: слева, белая реплика + перевод + 🔊.
+      // Пузыри влетают с той стороны, откуда «пришло сообщение»
       .wa-row-in(v-if="turn.who === 'partner'")
-        .wa-bubble-in
+        .wa-bubble-in.anim-wa-in
           .flex.items-center.gap-1
             span.font-semibold {{ turn.text }}
             SpeakButton(:text="turn.text")
@@ -232,7 +233,7 @@ watch(
       // (turn.correct): раньше пузырь рендерился пустым — «мои
       // сообщения» были не видны (жалоба пользователя)
       .wa-row-out(v-else)
-        .wa-bubble-out
+        .wa-bubble-out.anim-wa-out
           .flex.items-center.gap-1
             span.font-semibold {{ turn.correct.text }}
             SpeakButton(:text="turn.correct.text")
@@ -258,9 +259,10 @@ watch(
     p.text-sm(class="text-base-content/60") {{ t('dlg.youTask') }}
     p.font-semibold {{ activeTurn.task }}
     .flex.flex-col(class="gap-1.5 dlg-options mt-1")
-      button.btn.btn-outline.justify-start.text-left.normal-case.h-auto.py-2(
+      button.btn.btn-outline.justify-start.text-left.normal-case.h-auto.py-2.anim-pop(
         v-for="(o, i) in options"
         :key="i"
+        :style="{ '--anim-i': Math.min(i, 2) }"
         :class="pickedWrong?.text === o.text ? 'btn-error btn-outline text-error' : ''"
         @click="pick(o)"
       ) {{ o.text }}

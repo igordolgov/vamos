@@ -357,22 +357,24 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
   .alert.mb-2(v-else-if="engineReady && !hasMaterial" class="bg-primary/10 py-2 border border-primary/40")
     span.text-sm {{ t('practice.needLesson') }}
   .grid.grid-cols-2.w-full.max-w-3xl(class="gap-2.5 sm:gap-3 sm:grid-cols-3 lg:grid-cols-3 mx-auto")
-    button.glass-card.glass-card--success(type="button" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('choice')")
+    // Каскад появления: только fade — transform с backdrop-blur
+    // («стекло») заставил бы пересчитывать размытие на каждый кадр
+    button.glass-card.glass-card--success.anim-fade(type="button" :style="{ '--anim-i': 0 }" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('choice')")
       AppIcon(name="circle-check" class="glass-card-icon")
       span.glass-card-label {{ t('practice.choice') }}
-    button.glass-card.glass-card--accent(type="button" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('build')")
+    button.glass-card.glass-card--accent.anim-fade(type="button" :style="{ '--anim-i': 1 }" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('build')")
       AppIcon(name="puzzle" class="glass-card-icon")
       span.glass-card-label {{ t('practice.build') }}
-    button.glass-card.glass-card--info(type="button" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('audio')")
+    button.glass-card.glass-card--info.anim-fade(type="button" :style="{ '--anim-i': 2 }" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('audio')")
       AppIcon(name="volume-2" class="glass-card-icon")
       span.glass-card-label {{ t('practice.audio') }}
-    button.glass-card.glass-card--primary(type="button" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('mixed')")
+    button.glass-card.glass-card--primary.anim-fade(type="button" :style="{ '--anim-i': 3 }" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('mixed')")
       AppIcon(name="dices" class="glass-card-icon")
       span.glass-card-label {{ t('practice.mixed') }}
-    button.glass-card(type="button" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('active')")
+    button.glass-card.anim-fade(type="button" :style="{ '--anim-i': 4 }" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('active')")
       AppIcon(name="keyboard" class="glass-card-icon")
       span.glass-card-label {{ t('practice.active') }}
-    button.glass-card.glass-card--success(type="button" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('say')")
+    button.glass-card.glass-card--success.anim-fade(type="button" :style="{ '--anim-i': 5 }" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('say')")
       AppIcon(name="mic" class="glass-card-icon")
       span.glass-card-label {{ t('practice.say') }}
 
@@ -466,7 +468,9 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
     //-   span(class="ml-2 font-bold text-error") {{ wrongCount }} ✗
 
   template(v-if="current")
-    QuizChoice(
+    // Вход упражнения: карточка подъезжает снизу при каждой смене
+    // (ключ seq — компонент перемонтируется с чистым состоянием)
+    QuizChoice.anim-rise(
       v-if="current.kind === 'choice'"
       :key="seq"
       :question-es="current.questionEs"
@@ -480,7 +484,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       @next="goNext"
     )
 
-    QuizBuild(
+    QuizBuild.anim-rise(
       v-else-if="current.kind === 'build'"
       :key="seq"
       :tiles="current.tiles ?? []"
@@ -496,7 +500,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
     )
 
     // Активный перевод (RU → ES): вспомнить слово и ввести
-    QuizActive(
+    QuizActive.anim-rise(
       v-else-if="current.kind === 'active'"
       :key="seq"
       :question-ru="current.questionRu ?? ''"
@@ -508,7 +512,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
     )
 
     // Скажи то же самое: произнести фразу голосом (RU → ES голосом)
-    QuizSay(
+    QuizSay.anim-rise(
       v-else-if="current.kind === 'say'"
       :key="seq"
       :question-ru="current.questionRu ?? ''"
@@ -525,7 +529,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
     // Аудио: озвучка + выбор перевода. Компактная карточка — на мобильном
     // нужно уместить вместе с вариантами и микрофоном
     template(v-else-if="current.kind === 'audio'")
-      .card.bg-base-100.shadow-lg.border.border-base-300.w-full.mb-2
+      .card.bg-base-100.shadow-lg.border.border-base-300.w-full.mb-2.anim-rise
         .card-body.p-3.items-center(class="gap-1.5")
           //- p(class="text-sm text-base-content/60") {{ t('practice.listen') }}
           // Белая иконка на зелёном: рупор + две звуковые волны
@@ -558,7 +562,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
             // Микрофон: записать себя и сравнить с эталоном
             MicCompare(v-if="lastCorrect !== null && current.speak" :reference="current.speak")
 
-      QuizChoice(
+      QuizChoice.anim-rise(
         :key="'audio-' + seq"
         :options="current.options"
         :answer-index="current.answerIndex"

@@ -144,8 +144,9 @@ function onKey(e: KeyboardEvent) {
 
 <template lang="pug">
 div
-  // Лицо карточки: вспомнить испанское слово и перевернуть
-  .card.bg-base-100.shadow-lg.border.border-base-300.w-full.cursor-pointer.select-none(
+  // Лицо карточки: вспомнить испанское слово и перевернуть.
+  // Новая карточка «выпрыгивает» (перемонт по seq в review.vue)
+  .card.bg-base-100.shadow-lg.border.border-base-300.w-full.cursor-pointer.select-none.anim-pop(
     v-if="!flipped"
     role="button"
     tabindex="0"
@@ -179,7 +180,7 @@ div
       :style="{ opacity: learnGlow }"
     )
       span.badge.badge-error.badge-lg.font-semibold {{ t('review.dontKnow') }} ↻
-    .card.items-center.justify-center.bg-base-100.shadow-lg.border.w-full.select-none.touch-pan-y(
+    .card.items-center.justify-center.bg-base-100.shadow-lg.border.w-full.select-none.touch-pan-y.anim-pop(
       tabindex="0"
       class="border-primary/40 min-h-44 cursor-grab active:cursor-grabbing"
       :aria-label="t('review.swipeHint')"

@@ -70,18 +70,20 @@ div(v-if="progressReady && keys.length" class="mb-4")
   h2.text-lg.font-bold(class="mb-1") {{ t('opps.keys') }}
   p(class="text-sm text-base-content/60 mb-2") {{ t('opps.keysHint') }}
   .grid.grid-cols-1(class="md:grid-cols-2 xl:grid-cols-3 gap-2 lg:gap-3")
-    UnlockKeyCard(
+    UnlockKeyCard.anim-rise(
       v-for="(k, ki) in keys"
       :key="k.words.map((w) => w.id).join('+')"
+      :style="{ '--anim-i': Math.min(ki, 8) }"
       :unlock="k"
       :examples="keyExamples[ki]"
     )
 
 // Топ-слова по открытым фразам
 .grid.grid-cols-1(v-if="progressReady" class="md:grid-cols-2 xl:grid-cols-3 gap-2 lg:gap-3 mb-4")
-  OpportunityCard(
-    v-for="opp in list"
+  OpportunityCard.anim-rise(
+    v-for="(opp, i) in list"
     :key="opp.word.id"
+    :style="{ '--anim-i': Math.min(i, 8) }"
     :word="opp.word"
     :new-phrases="opp.newPhrases"
     :total-after="opp.totalAfter"
@@ -99,7 +101,7 @@ div(v-if="progressReady && keys.length" class="mb-4")
 EmptyState(v-if="progressReady && list.length === 0" text="¡Felicidades! Все слова выучены" icon="crown")
 
 // Групповые проекции
-.card.bg-base-100.shadow-sm.border.border-base-300(v-if="progressReady")
+.card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(v-if="progressReady")
   .card-body.p-4
     h2.card-title.text-lg {{ t('opps.group') }}
     p(class="text-sm text-base-content/60") {{ t('opps.groupHint') }}

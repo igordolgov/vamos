@@ -56,9 +56,10 @@ div
   // Список диалогов — в порядке полезности и сложности
   div(v-if="!current")
     .grid.grid-cols-1(class="gap-2 sm:grid-cols-2")
-      button.card.bg-base-100.shadow-sm.border.border-base-300.text-left.w-full.cursor-pointer(
+      button.card.bg-base-100.shadow-sm.border.border-base-300.text-left.w-full.cursor-pointer.anim-rise(
         v-for="(d, i) in DIALOGUES"
         :key="d.id"
+        :style="{ '--anim-i': Math.min(i, 8) }"
         class="hover:border-primary hover:shadow-md transition-colors"
         @click="open(d)"
       )
@@ -78,5 +79,5 @@ div
         h2.card-title.text-lg {{ current.title }}
         p.text-sm(class="text-base-content/60") {{ current.scene }}
       NuxtLink.btn.btn-ghost.btn-sm(to="/dialogues" class="shrink-0") {{ t('dlg.back') }}
-    DialoguePlayer(:key="attempt" :dialogue="current")
+    DialoguePlayer.anim-rise(:key="attempt" :dialogue="current")
 </template>

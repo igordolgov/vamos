@@ -101,9 +101,10 @@ template(v-else-if="lesson")
   // Карточки слов — после чтения прогресса: статусы «новое / в процессе /
   // выучено» иначе меняются после загрузки и разметка прыгает
   .grid.grid-cols-1(v-if="progressReady" class="gap-2 lg:gap-3 md:grid-cols-2 lg:grid-cols-3")
-    WordCard(
-      v-for="card in cards"
+    WordCard.anim-rise(
+      v-for="(card, i) in cards"
       :key="card.word.id"
+      :style="{ '--anim-i': Math.min(i, 8) }"
       :word="card.word"
       :status="card.status"
       :unlock="card.unlock"

@@ -34,10 +34,10 @@ const { onSwipeStart, onSwipeEnd, onSwipeCancel } = useSwipeActions({
   @pointercancel.passive="onSwipeCancel"
 )
   .card-body(class="p-4 sm:p-5 gap-3 sm:gap-4 items-center text-center")
-    h2.text-2xl.font-bold.text-primary {{ t('practice.result') }}
+    h2.text-2xl.font-bold.text-primary.anim-pop {{ t('practice.result') }}
 
-    .radial-progress.text-primary.font-semibold(
-      :style="{ '--value': percent, '--size': '6rem', '--thickness': '0.5rem' }"
+    .radial-progress.text-primary.font-semibold.anim-pop(
+      :style="{ '--value': percent, '--size': '6rem', '--thickness': '0.5rem', '--anim-i': 1 }"
       role="progressbar"
       :aria-valuenow="percent"
     )
@@ -49,11 +49,12 @@ const { onSwipeStart, onSwipeEnd, onSwipeCancel } = useSwipeActions({
 
     // Новые выученные слова
     .w-full(v-if="newWords.length")
-      p.text-success.font-semibold {{ t('practice.newWords', { n: newWords.length }) }}
+      p.text-success.font-semibold.anim-pop {{ t('practice.newWords', { n: newWords.length }) }}
       .flex.flex-wrap.gap-1.justify-center(class="mt-1.5")
-        span.badge.badge-success.badge-outline(
-          v-for="w in newWords"
+        span.badge.badge-success.badge-outline.anim-pop(
+          v-for="(w, i) in newWords"
           :key="w.es"
+          :style="{ '--anim-i': Math.min(i, 8) + 2 }"
         )
           | {{ w.es }} — {{ w.ru[0] }}
 

@@ -155,7 +155,7 @@ function onReset() {
 h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
 
 // Интерфейс, тема и размер шрифта
-.card.bg-base-100.shadow-sm.border.border-base-300.mb-2
+.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
   .card-body(class="gap-2 sm:gap-3 p-3 sm:p-4")
     .grid.grid-cols-2(class="gap-3 sm:gap-3 sm:grid-cols-2 lg:grid-cols-3")
       label.form-control
@@ -185,7 +185,7 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
     p(class="mt-0.5 text-xs text-base-content/50") {{ t('set.dailyGoalHint') }}
 
 // Импорт/экспорт прогресса: перенос между устройствами файлом JSON
-.card.bg-base-100.shadow-sm.border.border-base-300.mb-2
+.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
   .card-body(class="gap-2 p-3 sm:p-4")
     h2.card-title.text-lg
       AppIcon(name="save" class="inline-block mr-1 align-[-0.15em]")
@@ -209,7 +209,7 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
 // iOS Safari — системного диалога НЕТ, показываем инструкцию
 // «Поделиться» → «На экран “Домой”». Уже установленное приложение
 // (standalone) карточку не показывает
-.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-if="canInstall || (isIOS && !isStandalone)")
+.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise(v-if="canInstall || (isIOS && !isStandalone)")
   .card-body(class="gap-2 p-3 sm:p-4")
     h2.card-title.text-lg {{ t('set.install') }}
     p(class="text-sm text-base-content/60" v-if="canInstall") {{ t('set.installHint') }}

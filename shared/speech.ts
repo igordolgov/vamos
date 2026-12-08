@@ -283,6 +283,23 @@ const PRONOUNS: Record<'es' | 'ru', ReadonlySet<string>> = {
   ru: new Set(['я', 'ты', 'он', 'она', 'оно', 'мы', 'вы', 'они']),
 }
 
+/**
+ * Местоимения с ОДНОЗНАЧНОЙ формой — прощаются в ЛЮБОЙ позиции фразы:
+ * «¿Dónde está ella?» → «¿Dónde está?», «¿Dónde vive usted?» →
+ * «¿Dónde vive?», по-русски «Где он работает?» → «Где работает?»
+ * (и наоборот: местоимение добавлено лишним). «el» (él ↔ артикль el)
+ * и «tu» (tú ↔ притяжательное tu) сюда НЕ входят: опущенный артикль
+ * или притяжательное меняет смысл, а в первой позиции они и так
+ * прощаются (см. ниже) — там ошибка распознавания вероятнее.
+ */
+const PRONOUNS_ANYWHERE: Record<'es' | 'ru', ReadonlySet<string>> = {
+  es: new Set([
+    'yo', 'ella', 'usted', 'nosotros', 'nosotras',
+    'vosotros', 'vosotras', 'ustedes', 'ellos', 'ellas',
+  ]),
+  ru: new Set(['я', 'ты', 'он', 'она', 'оно', 'мы', 'вы', 'они']),
+}
+
 /** Токены совпали: равенство ИЛИ похожие по звуку слова (ahí/allí,
  *  uno/una) ИЛИ одна ошибка в длинном слове — распознавание часто
  *  теряет ударение или окончание («escrivo») */
@@ -297,7 +314,9 @@ function tokenMatches(a: string, b: string): boolean {
  * Возвращает совпавший ответ (строкой, как передан) или null.
  *
  * Терпимость: пунктуация и диакритика не важны; местоимение-подлежащее
- * добавлено/опущено; одна ошибка распознавания в слове ≥ 5 букв.
+ * добавлено/опущено (первая позиция — любая форма, остальные —
+ * однозначные: ella/usted/… без él/tú, сливающихся с артиклем и
+ * притяжательным); одна ошибка распознавания в слове ≥ 5 букв.
  * НЕ прощается: неверный артикль/предлог («el» vs «los»), неверная
  * форма короткого слова, перестановка слов, лишнее/пропущенное слово.
  */
@@ -322,8 +341,19 @@ export function spokenMatchesAnswer(
     // Местоимение: произнесено лишним первым словом или опущено
     if (st.length === ct.length + 1 && pronouns.has(st[0]!)) st.shift()
     if (ct.length === st.length + 1 && pronouns.has(ct[0]!)) ct.shift()
-    if (st.length !== ct.length || st.length === 0) continue
-    if (st.every((tok, i) => tokenMatches(tok, ct[i]!))) return cand
+    if (st.length === ct.length && st.length > 0 && st.every((tok, i) => tokenMatches(tok, ct[i]!))) {
+      return cand
+    }
+    // Однозначные местоимения в ЛЮБОЙ позиции: опущены («¿Dónde está?»
+    // против «¿Dónde está ella?») или добавлены («где он работает?»
+    // против «где работает?»). Неоднозначные «el»/«tu» (артикль/
+    // притяжательное) не прощаются — опущенный артикль это ошибка
+    const pronAny = PRONOUNS_ANYWHERE[lang]
+    const sP = st.filter((tok) => !pronAny.has(tok))
+    const cP = ct.filter((tok) => !pronAny.has(tok))
+    if (sP.length > 0 && sP.length === cP.length && sP.every((tok, i) => tokenMatches(tok, cP[i]!))) {
+      return cand
+    }
   }
   return null
 }

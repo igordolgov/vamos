@@ -137,11 +137,12 @@ p(class="mb-2 text-base-content/60") {{ t('reference.subtitle') }}
     AppIcon(name="search" class="text-base-content/50")
     input(type="search" :placeholder="t('reference.search')" v-model="query" class="w-full")
 
-// Сетка тем
+// Сетка тем — каскад появления
 .grid.grid-cols-1(class="gap-2 lg:gap-3 md:grid-cols-2 lg:grid-cols-3" v-if="topics.length")
-  .card.bg-base-100.shadow-sm.border.border-base-300(
-    v-for="topic in topics"
+  .card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(
+    v-for="(topic, i) in topics"
     :key="topic.id"
+    :style="{ '--anim-i': Math.min(i, 8) }"
     :class="{ 'border-primary/50': openId === topic.id }"
   )
     button.card-body.text-left.w-full.cursor-pointer(class="gap-1.5 p-3 sm:p-4" @click="toggle(topic.id)")

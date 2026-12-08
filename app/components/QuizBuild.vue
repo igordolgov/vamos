@@ -400,9 +400,12 @@ const hintParts = computed(() => splitRuPrompt(props.hint ?? ''))
     // (stretch по умолчанию при h-auto у плитки)
     .relative.min-h-24.flex.flex-wrap.gap-1.justify-center.items-start.content-start
       template(v-if="!staged")
-        button(
+        // Плитки «выпрыгивают» каскадом при новом упражнении;
+        // собранная фраза без анимаций — там перетаскивание
+        button.anim-pop(
           v-for="(tile, i) in tiles"
           :key="i"
+          :style="{ '--anim-i': Math.min(i, 8) }"
           :class="poolTileClass(i)"
           :disabled="revealed || selected.includes(i)"
           @click="pick(i)"
@@ -416,9 +419,10 @@ const hintParts = computed(() => splitRuPrompt(props.hint ?? ''))
           v-if="!revealed && stagePicked.length < answerTiles.length"
           class="text-base-content/50 select-none"
         ) {{ t('practice.stagedStep', { n: stagePicked.length + 1, total: answerTiles.length }) }}
-        button(
+        button.anim-pop(
           v-for="(tile, i) in currentStage"
           :key="stagePicked.length + '-' + i"
+          :style="{ '--anim-i': Math.min(i, 8) }"
           :class="poolTileClass(i, tile)"
           :disabled="revealed"
           @click="pick(i)"

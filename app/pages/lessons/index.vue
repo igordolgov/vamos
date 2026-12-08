@@ -65,9 +65,10 @@ p(class="text-base-content/60 mb-2") {{ shownLevel === 'a1' ? t('lessons.subtitl
 // Сетка уроков: карточки с прогрессом — только после чтения прогресса,
 // иначе SSR рисует нулевые проценты, а после загрузки они «прыгают»
 .grid.grid-cols-2(v-if="progressReady" class="lg:grid-cols-3 xl:grid-cols-4 gap-2 lg:gap-3")
-  LessonCard(
-    v-for="lesson in lessonsMeta"
+  LessonCard.anim-rise(
+    v-for="(lesson, i) in lessonsMeta"
     :key="lesson.number"
+    :style="{ '--anim-i': Math.min(i, 8) }"
     :number="lesson.number"
     :title-ru="lesson.titleRu"
     :title-es="lesson.titleEs"

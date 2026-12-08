@@ -98,9 +98,10 @@ p(class="text-base-content/60 mb-2") {{ t('words.subtitle', { n: ALL_WORDS.lengt
 // Карточки: статусы зависят от прогресса — рисуем после загрузки,
 // до того — скелетон той же сетки
 .grid.grid-cols-1(v-if="progressReady" class="md:grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3")
-  WordCard(
-    v-for="card in cards"
+  WordCard.anim-rise(
+    v-for="(card, i) in cards"
     :key="card.word.id"
+    :style="{ '--anim-i': Math.min(i, 8) }"
     :word="card.word"
     :status="card.status"
     :unlock="card.unlock"

@@ -116,7 +116,7 @@ const recentBadges = computed(() => {
 // ============================================================
 div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-3")
   // Приветствие и кнопка продолжения
-  section.hero.bg-base-100.rounded-2xl.shadow-sm.border.border-base-300.mb-2(class="lg:col-span-2")
+  section.hero.bg-base-100.rounded-2xl.shadow-sm.border.border-base-300.mb-2.anim-rise(class="lg:col-span-2")
     .hero-content.p-3.w-full.text-left.justify-between.flex-col(class="lg:flex-row lg:items-center lg:gap-6 sm:p-4")
       // Левая колонка: приветствие, статистика, кнопка — по левому
       // краю (w-full гасит центрирование hero-content на мобиле)
@@ -154,6 +154,7 @@ div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-3")
           // (и на 0/20 — кольцо само мотивирует заняться сегодня)
           GoalRing(
             v-if="progressReady"
+            class="anim-pop"
             :count="todayAnswers"
             :goal="goal"
             :label="goalDone ? t('dash.goalDone') : t('dash.goal')"
@@ -165,19 +166,19 @@ div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-3")
         // «1 день подряд» на первый день выглядит странно. До того
         // место занято (invisible внутри виджета): кольцо цели не
         // сдвигается, когда бейдж появляется
-        StreakWidget(v-if="progressReady" :streak="streak")
+        StreakWidget(v-if="progressReady" class="anim-pop" :style="{ '--anim-i': 1 }" :streak="streak")
         .skeleton.h-11.w-36.rounded-xl.shrink-0(v-else)
 
   div(class="lg:items-center lg:content-start lg:grid lg:grid-cols-1")
     template(v-if="progressReady")
       // Повторение: слова «в процессе» — карточка только когда есть что повторять
-      NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.block(to="/practice" v-if="reviewCount > 0")
+      NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.block.anim-rise(to="/practice" :style="{ '--anim-i': 1 }" v-if="reviewCount > 0")
         .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4")
           h2.card-title.text-sm {{ t('dash.review', { n: reviewCount, w: reviewWord }) }}
           span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
 
       // Карточки «Повторения» (SRS): к показу сегодня — просроченные и новые
-      NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.block(to="/review" v-if="srsDue > 0")
+      NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.block.anim-rise(to="/review" :style="{ '--anim-i': 2 }" v-if="srsDue > 0")
         .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4")
           h2.card-title.text-sm {{ t('dash.srsDue', { n: srsDue }) }}
           span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
@@ -194,14 +195,16 @@ div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-3")
 // Статистика: кольца (на десктопе — все 11 в один ряд). Заголовок
 // статичный; ячейки — слот: настоящие кольца после heavy-чанка,
 // плейсхолдеры той же высоты до него
-section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2
+section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
   .card-body(class="p-3 sm:p-4")
     h2.card-title.text-lg {{ t('dash.progressByPos') }}
     .grid.grid-cols-3(class="gap-x-2 gap-y-3 lg:gap-y-2 sm:grid-cols-6 lg:grid-cols-11 mt-1")
       template(v-if="heavy")
         StatRing(
-          v-for="p in posProgress.slice(0, 12)"
+          v-for="(p, i) in posProgress.slice(0, 12)"
           :key="p.pos"
+          class="anim-pop"
+          :style="{ '--anim-i': Math.min(i, 8) + 1 }"
           :value="p.known"
           :total="p.total"
           :label="locale === 'es' ? p.label.es : p.label.ru"
@@ -218,15 +221,17 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2
           .skeleton.h-4.w-12
 
 // Возможности «выучишь — будешь знать»
-section.mb-2
+section.mb-2.anim-rise
   .flex.items-center.justify-between.mb-1
     h2.text-lg.font-semibold {{ t('dash.opportunities') }}
     NuxtLink.btn.btn-ghost.btn-sm(to="/opportunities") {{ t('dash.opportunitiesMore') }}
   .grid.grid-cols-1(class="gap-2 md:grid-cols-3")
     template(v-if="heavy")
       OpportunityCard(
-        v-for="opp in opps"
+        v-for="(opp, i) in opps"
         :key="opp.word.id"
+        class="anim-rise"
+        :style="{ '--anim-i': Math.min(i, 8) }"
         :word="opp.word"
         :new-phrases="opp.newPhrases"
         :total-after="opp.totalAfter"
@@ -239,7 +244,7 @@ section.mb-2
           .skeleton.h-4(class="w-1/2")
 
 // Практика речи (волна 3): диалоги и переводчик мыслей
-section.mb-2
+section.mb-2.anim-rise
   h2.text-lg.font-semibold.mb-1 {{ t('dash.speakTitle') }}
   .grid.grid-cols-1(class="gap-2 md:grid-cols-2")
     NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block(
@@ -262,15 +267,17 @@ section.mb-2
           p.text-xs(class="text-base-content/60") {{ t('dash.thoughtsHint') }}
 
 // Достижения + установка PWA
-section
+section.anim-rise
   .flex.items-center.justify-between.mb-1
     h2.text-lg.font-semibold {{ t('dash.badges') }}
     NuxtLink.btn.btn-ghost.btn-sm(to="/achievements") {{ t('dash.badgesAll') }}
   .grid.grid-cols-2(class="gap-2 sm:grid-cols-4")
     template(v-if="heavy")
       BadgeCard(
-        v-for="a in recentBadges"
+        v-for="(a, i) in recentBadges"
         :key="a.id"
+        class="anim-pop"
+        :style="{ '--anim-i': Math.min(i, 8) + 1 }"
         :achievement="a"
         :unlocked="true"
         compact=""

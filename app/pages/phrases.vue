@@ -174,9 +174,10 @@ template(v-if="tab === 'mine'")
       | {{ t('phrases.mineTotal', { n: mine.length, m: fmt(spokenCount) }) }}
 
     .flex.flex-col(class="gap-1.5")
-      .card.bg-base-100.shadow-sm.border.border-base-300(
-        v-for="p in mine"
+      .card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(
+        v-for="(p, i) in mine"
         :key="p.key"
+        :style="{ '--anim-i': Math.min(i, 8) }"
         class="p-2.5"
         :class="p.spoken > 0 ? 'border-success/40' : ''"
       )
@@ -247,9 +248,10 @@ template(v-else)
 
     // Страница фраз
     .flex.flex-col(class="gap-1.5")
-      PhraseRow(
-        v-for="p in pageData.phrases"
+      PhraseRow.anim-rise(
+        v-for="(p, i) in pageData.phrases"
         :key="p.key"
+        :style="{ '--anim-i': Math.min(i, 8) }"
         :es="p.es"
         :ru="p.ru"
         :kind="p.kind"

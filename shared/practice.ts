@@ -538,15 +538,35 @@ export function buildDistractors(
 }
 
 /**
- * Подлежащее-местоимение можно опустить, если у глагола форма,
- * не совпадающая ни с чьей другой: soy (только yo), eres (только tú),
- * somos (только nosotros). Формы es/son у usted/él/ella и
- * ustedes/ellos совпадают — там местоимение обязательно.
+ * Подлежащие, опустимые В ПИСЬМЕ: у глагола форма, не совпадающая
+ * ни с чьей другой — soy (только yo), eres (только tú), somos
+ * (только nosotros). Формы es/son у usted/él/ella и ustedes/ellos
+ * совпадают — в письме местоимение обязательно (в речи опущение
+ * прощается — см. pronounDroppedVariants).
  */
 const DROPPABLE_SUBJECTS = new Set(['p-yo', 'p-tu', 'p-nosotros'])
 
-/** Варианты фразы с опущенным подлежащим-местоимением («Eres alto») */
-function pronounDroppedVariants(fill: Fill, answerTiles: string[]): string[] {
+/** Первое вхождение каждой строки (порядок сохранён): вариант без
+ *  местоимения и alt-вариант шаблона могут совпасть — дубликат в
+ *  списке кандидатов безвреден, но лишний */
+function dedupeStable(arr: string[]): string[] {
+  return [...new Set(arr)]
+}
+
+/**
+ * Варианты фразы с опущенным подлежащим-местоимением («Eres alto»).
+ *
+ * Обычный режим (набор с клавиатуры, сборка из плиток) — только
+ * однозначные формы: soy/eres/somos не совпадают ни с чьей другой.
+ * Формы es/son у él/ella/usted и ustedes/ellos омонимичны — в ПИСЬМЕ
+ * вариант не даётся, чтобы не поощрять пропуск местоимения.
+ *
+ * Режим speech (микрофон «Скажи вслух») — ЛЮБОЕ подлежащее: в живой
+ * речи по-испански местоимение опускается свободно, смысл ясен из
+ * формы глагола и русского промпта («¿Dónde está él?» → «¿Dónde
+ * está?»); пропущенное местоимение не должно отменять верный ответ.
+ */
+function pronounDroppedVariants(fill: Fill, answerTiles: string[], speech = false): string[] {
   const out: string[] = []
   for (const val of Object.values(fill)) {
     const w = val as Word
@@ -555,7 +575,7 @@ function pronounDroppedVariants(fill: Fill, answerTiles: string[]): string[] {
       typeof w !== 'object' ||
       !('id' in w) ||
       w.pronoun?.role !== 'subject' ||
-      !DROPPABLE_SUBJECTS.has(w.id)
+      (!speech && !DROPPABLE_SUBJECTS.has(w.id))
     ) {
       continue
     }
@@ -810,7 +830,16 @@ export function sayExercise(
     .filter((v): v is Word => !!v && typeof v === 'object' && 'id' in v)
     .map((w) => w.id)
   const templateAlts = (t.altEs?.(fill, kind) ?? []).map((a) => stripPunct(a).join(' ').toLowerCase())
-  const altAnswers = [...pronounDroppedVariants(fill, answerTiles), ...templateAlts]
+  // Микрофон: опущенным может быть ЛЮБОЕ подлежащее (см. режим speech
+  // у pronounDroppedVariants) — пропущенное местоимение не отменяет
+  // верный ответ: «¿Dónde está él?» и «¿Dónde está?» звучат одинаково
+  const altAnswers = dedupeStable([
+    ...pronounDroppedVariants(fill, answerTiles, true),
+    ...templateAlts,
+  ])
+  // Набор с клавиатуры: только однозначные формы (как раньше) —
+  // «es alto» в письме не поощряем, в речи прощаем
+  const altTypeAnswers = dedupeStable([...pronounDroppedVariants(fill, answerTiles), ...templateAlts])
   return {
     kind: 'say',
     questionRu: t.ru(fill, kind),
@@ -818,7 +847,7 @@ export function sayExercise(
     altAnswers: altAnswers.length ? altAnswers : undefined,
     // запасной путь без микрофона: набрать ответ (как в active)
     typeAnswer: answerTiles.join(' ').toLowerCase(),
-    ...(altAnswers.length ? { altTypeAnswers: altAnswers } : {}),
+    ...(altTypeAnswers.length ? { altTypeAnswers } : {}),
     hint: t.ru(fill, kind),
     options: [],
     answerIndex: -1,

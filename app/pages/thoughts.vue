@@ -153,10 +153,11 @@ div.max-w-2xl
   template(v-if="searched && queryWords.length > 1")
     p.text-xs(class="text-base-content/50 mb-1") {{ t('th.chipsHint') }}
     .flex.flex-wrap.gap-2.mb-3
-      button.btn.btn-xs(
-        v-for="w in queryWords"
+      button.btn.btn-xs.anim-pop(
+        v-for="(w, i) in queryWords"
         :key="w"
         type="button"
+        :style="{ '--anim-i': Math.min(i, 6) }"
         :class="excluded.has(w) ? 'btn-ghost line-through opacity-50' : 'btn-outline btn-primary'"
         :aria-pressed="!excluded.has(w)"
         @click="toggleWord(w)"
@@ -166,13 +167,14 @@ div.max-w-2xl
   .alert.mb-2(v-if="searching" class="bg-info/10 py-2 border border-info/40")
     span.text-sm {{ t('th.searching') }}
 
-  // Результаты
+  // Результаты — каскадом, максимум 9 шагов задержки
   template(v-else-if="results.length")
     p.font-semibold.mb-2 {{ t('th.results') }}
     .flex.flex-col.gap-2
-      .card.bg-base-100.shadow-sm.border.border-base-300(
-        v-for="h in results"
+      .card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(
+        v-for="(h, i) in results"
         :key="h.es + h.ru"
+        :style="{ '--anim-i': Math.min(i, 8) }"
       )
         .card-body(class="gap-1 p-3")
           .flex.items-center.gap-2.flex-wrap

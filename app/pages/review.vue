@@ -122,7 +122,7 @@ p(class="text-base-content/60 mb-2") {{ t('review.subtitle') }}
 // Карточки: меню сессии. Пока прогресс не прочитан — скелетон той же
 // высоты: из-за SSR с пустым прогрессом карточка «схлопывается» в
 // EmptyState, а после загрузки прыгает до настоящей
-section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-if="mode === 'menu' && progressReady")
+section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise(v-if="mode === 'menu' && progressReady")
   .card-body(class="p-3 sm:p-4 gap-2")
     .flex.items-center.justify-between(class="gap-2")
       h2.card-title.text-base
@@ -151,7 +151,7 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-else-if="mode =
   Flashcard(v-if="current" :key="seq" :word="current" @rate="rate")
 
 // Итоги сессии: свайп справа налево = «Ещё карточки» (когда есть что повторять)
-.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(
+.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-pop(
   v-else
   class="touch-pan-y select-none"
   @pointerdown.passive="onSwipeStart"
@@ -176,7 +176,7 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-if="mode === 'm
     .skeleton.h-3(class="w-2/3")
     .skeleton.h-5(class="w-1/2")
     .skeleton.h-10.w-40.rounded-full
-section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-else-if="mode === 'menu' && hasKnown")
+section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise(v-else-if="mode === 'menu' && hasKnown")
   .card-body(class="p-3 sm:p-4 gap-2")
     h2.card-title.text-base
       AppIcon(name="dumbbell" class="mr-1.5 inline-block align-[-0.15em]")

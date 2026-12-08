@@ -924,3 +924,188 @@ textarea {
     transform: none;
   }
 }
+
+/* ============================================================
+   Анимации появления — волна 4 («красиво и стильно по всей
+   программе, но без вреда производительности»). Правила:
+   — ТОЛЬКО transform и opacity: слои compositor'а, раскладка
+     и перерисовка текста не пересчитываются;
+   — fill-mode backwards (не forwards): после анимации элемент
+     возвращается к своим inline-стилям — перетаскивание карточек,
+     следование за пальцем и улёт продолжают работать;
+   — каскад через --anim-i (индекс элемента), шаг 45 мс; в шаблонах
+     индекс ограничен Math.min(i, 8) — хвост длинного списка
+     не ждёт секунду;
+   — элементы с backdrop-filter («стекло» практики) — только
+     fade: transform заставил бы пересчитывать размытие.
+   ============================================================ */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Пузыри переписки: слева — от партнёра, справа — свой ответ */
+@keyframes wa-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes wa-out {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.anim-rise,
+.anim-pop,
+.anim-fade,
+.anim-wa-in,
+.anim-wa-out {
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: backwards;
+  animation-delay: calc(var(--anim-i, 0) * 45ms);
+}
+
+.anim-rise {
+  animation-name: rise-in;
+  animation-duration: 400ms;
+}
+
+.anim-pop {
+  animation-name: pop-in;
+  animation-duration: 320ms;
+}
+
+.anim-fade {
+  animation-name: fade-in;
+  animation-duration: 450ms;
+}
+
+.anim-wa-in {
+  animation-name: wa-in;
+  animation-duration: 240ms;
+}
+
+.anim-wa-out {
+  animation-name: wa-out;
+  animation-duration: 240ms;
+}
+
+/* ============================================================
+   Смена страниц (Nuxt pageTransition, mode out-in): новый экран
+   подъезжает снизу, старый мгновенно тает. Имена классов задаёт
+   name: 'page' в nuxt.config.ts
+   ============================================================ */
+.page-enter-active {
+  transition:
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.page-leave-active {
+  transition: opacity 120ms ease;
+}
+
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.page-leave-to {
+  opacity: 0;
+}
+
+/* ============================================================
+   Тосты: влетают сверху, к концу жизни (4 с — таймер в
+   AppToasts) тают. Одна анимация и на вход, и на выход
+   ============================================================ */
+.toast-life {
+  animation: toast-life 4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes toast-life {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  7% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  86% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* ============================================================
+   Нажатие кнопки: лёгкое сжатие — тактильный отклик на тап
+   везде, где класс .btn. transform уже в transition-property
+   DaisyUI (цвета не трогаем, ничего не перекрываем)
+   ============================================================ */
+.btn:active {
+  transform: scale(0.96);
+  transition-duration: 0.1s;
+}
+
+/* Уважаем системную настройку «меньше движения»: появления,
+   переходы страниц и тосты — мгновенные; нажатие .btn остаётся
+   (это отклик на действие, а не развлечение) */
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise,
+  .anim-pop,
+  .anim-fade,
+  .anim-wa-in,
+  .anim-wa-out,
+  .toast-life {
+    animation: none;
+  }
+  .page-enter-active,
+  .page-leave-active {
+    transition: none;
+  }
+  .page-enter-from {
+    transform: none;
+  }
+}

@@ -29,9 +29,10 @@ div(class="text-base-content/60 mb-2" v-else='')
   .skeleton.h-4.w-64
 
 .grid.grid-cols-2(v-if="progressReady" class="sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7 gap-2 lg:gap-3")
-  BadgeCard(
-    v-for="b in badges"
+  BadgeCard.anim-pop(
+    v-for="(b, i) in badges"
     :key="b.achievement.id"
+    :style="{ '--anim-i': Math.min(i, 8) }"
     :achievement="b.achievement"
     :unlocked="b.unlocked"
   )

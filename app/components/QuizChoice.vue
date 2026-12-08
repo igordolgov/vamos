@@ -92,10 +92,12 @@ const questionParts = computed(() => splitRuPrompt(props.questionRu ?? ''))
     // Варианты — 2 колонки (и на мобильных, и на десктопе);
     // компактные на мобильном (py-1.5/text-base), на sm+ — крупнее
     .grid.grid-cols-2(class="gap-1.5 sm:gap-2")
-      button.btn.justify-start.text-left.normal-case(
+      // Каскад появления вариантов (только transform/opacity)
+      button.btn.justify-start.text-left.normal-case.anim-pop(
         class="p-1.5 sm:py-3 h-auto"
         v-for="(option, i) in options"
         :key="i"
+        :style="{ '--anim-i': Math.min(i, 3) }"
         :class="btnClass(i)"
         :disabled="revealed && i !== answerIndex && i !== selected"
         @click="choose(i)"

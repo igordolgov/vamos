@@ -60,7 +60,7 @@ onUnmounted(clearIntervalFn)
 
 <template lang="pug">
 .toast.toast-top.toast-center.z-50(class="[&>div]:mb-1")
-  .alert.bg-primary.text-primary-content.shadow-lg(
+  .alert.bg-primary.text-primary-content.shadow-lg.toast-life(
     v-for="toast in toasts"
     :key="toast.id"
   )

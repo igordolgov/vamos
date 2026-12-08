@@ -50,13 +50,38 @@ describe('spokenMatchesAnswer — принятые фразы', () => {
     expect(spokenMatchesAnswer('tu eres alto', ['eres alto'])).toBe('eres alto')
   })
 
+  it('местоимение-подлежащее опущено НЕ в первой позиции (жалоба: «не засчитывается, если не сказал местоимение — а по смыслу всё понятно»)', () => {
+    // однозначные формы прощаются в любой позиции
+    expect(spokenMatchesAnswer('¿Dónde está?', ['¿Dónde está ella?'])).toBe('¿Dónde está ella?')
+    expect(spokenMatchesAnswer('¿Dónde trabaja?', ['¿Dónde trabaja usted?'])).toBe('¿Dónde trabaja usted?')
+    expect(spokenMatchesAnswer('¿Dónde viven?', ['¿Dónde viven ustedes?'])).toBe('¿Dónde viven ustedes?')
+    // и добавлены лишним в середине
+    expect(spokenMatchesAnswer('¿Dónde ella vive?', ['¿Dónde vive?'])).toBe('¿Dónde vive?')
+  })
+
+  it('местоимение ± в любой позиции по-русски (lang=ru)', () => {
+    expect(spokenMatchesAnswer('где работает?', ['Где он работает?'], 'ru')).toBe('Где он работает?')
+    expect(spokenMatchesAnswer('где она живёт?', ['где живёт'], 'ru')).toBe('где живёт')
+    expect(spokenMatchesAnswer('работаю здесь', ['я работаю здесь'], 'ru')).toBe('я работаю здесь')
+  })
+
+  it('артикль и притяжательное в середине НЕ прощаются (омонимы él/tú)', () => {
+    // «el» в первой позиции прощается, в середине — нет: опущенный
+    // артикль (или «tu» — притяжательное) меняет смысл
+    expect(spokenMatchesAnswer('quiero pan', ['quiero el pan'])).toBeNull()
+    expect(spokenMatchesAnswer('donde esta casa', ['¿Dónde está tu casa?'])).toBeNull()
+  })
+
   it('одна ошибка распознавания в слове от 5 букв («escrivo»)', () => {
     expect(spokenMatchesAnswer('los sábados escrivo', ANSWER)).toBe('los sábados escribo')
   })
 
-  it('совпадение с alt-вариантом', () => {
+  it('лишнее местоимение в середине матчит эталон (alt-вариант больше не обязателен)', () => {
     const cands = ['los sábados escribo', 'los sábados yo escribo']
-    expect(spokenMatchesAnswer('los sábados yo escribo', cands)).toBe('los sábados yo escribo')
+    // «yo» в середине — однозначное местоимение: прощается в любой позиции
+    expect(spokenMatchesAnswer('los sábados yo escribo', cands)).toBe('los sábados escribo')
+    // не-местоимение в середине по-прежнему не прощается
+    expect(spokenMatchesAnswer('los sábados muy escribo', cands)).toBeNull()
   })
 
   it('русский язык: местоимение ± (lang=ru)', () => {
