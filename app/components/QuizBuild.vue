@@ -24,7 +24,7 @@
 // держит ДВЕ строки плиток (min-h-[94px] на мобильном): фраза дорастает
 // с одной строки до двух без сдвига кнопки — карточка не меняет размер.
 // ============================================================
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
 import type { WordTip } from '#shared/data/word-tips'
 import { splitRuPrompt } from '#shared/phrases/ru'
@@ -138,7 +138,9 @@ function poolTileClass(i: number, tile?: string): string {
   if (staged.value) {
     return revealed.value ? `${base} invisible pointer-events-none` : base
   }
-  return revealed.value || selected.value.includes(i)
+  // landingPool: плитка вернулась в пул и невидима, пока летит клон —
+  // иначе слово видно дважды (реальная плитка + летящий клон)
+  return revealed.value || selected.value.includes(i) || landingPool.value.includes(i)
     ? `${base} invisible pointer-events-none`
     : base
 }
@@ -148,15 +150,24 @@ function pick(index: number) {
   if (staged.value) {
     const tile = currentStage.value[index]
     if (tile === undefined) return
+    const src = tileSnapshot(poolTileEl(index))
     stagePicked.value = [...stagePicked.value, tile]
+    flyIntoBuilt(src, stagePicked.value.length - 1, tile)
     return
   }
+  const src = tileSnapshot(poolTileEl(index))
   selected.value = [...selected.value, index]
+  flyIntoBuilt(src, selected.value.length - 1, props.tiles[index] ?? '')
 }
 
 function undo(index: number) {
   if (revealed.value) return
+  const pos = selected.value.indexOf(index)
+  if (pos < 0) return
+  const src = tileSnapshot(builtTileEl(pos))
+  const before = captureBuiltRects()
   selected.value = selected.value.filter((i) => i !== index)
+  flyBackToPool(src, index, props.tiles[index] ?? '', before, pos)
 }
 
 /** Убрать слово из собранной фразы по позиции. В поэтапном режиме это
@@ -165,7 +176,10 @@ function undo(index: number) {
 function undoPos(pos: number) {
   if (revealed.value) return
   if (staged.value) {
+    const before = captureBuiltRects()
     stagePicked.value = stagePicked.value.filter((_, i) => i !== pos)
+    // Шаг назад: оставшиеся плитки доезжают на освободившееся место
+    if (!reducedMotion()) void nextTick(() => slideBuiltAfter(before, pos))
     return
   }
   undo(selected.value[pos]!)
@@ -277,12 +291,23 @@ const built = computed(() => builtWords.value.join(' '))
  *  СОВПАЛ (matchedTiles): принятый без местоимения «Busco teléfono»
  *  не красит плитки красным при «Correcto» (жалоба пользователя) */
 function builtClass(pos: number): string {
-  const word = builtWords.value[pos] ?? ''
+  const word = (demo.value ? demoWords.value : builtWords.value)[pos] ?? ''
   const base = `${TILE} word-tile`
-  if (!revealed.value) return `${base} ${posClass(word) || 'word-tile--plain'}`
+  // Плитка в полёте: место занято (раскладка финальная с первого кадра),
+  // сама плитка появляется в момент прилёта клона
+  const hidden = landingBuilt.value.includes(pos) ? ' invisible pointer-events-none' : ''
+  if (!revealed.value) return `${base} ${posClass(word) || 'word-tile--plain'}${hidden}`
+  if (demo.value) {
+    // Демо порядка: на верных позициях зелёный, на неверных красный;
+    // после перестановки (фаза right) — всё зелёное
+    const ok =
+      demoPhase.value === 'right' ||
+      word.toLowerCase() === (demoTarget.value[pos] ?? '').toLowerCase()
+    return `${base} ${ok ? 'btn-success' : 'btn-error'}${hidden}`
+  }
   const ref = matchedTiles.value ?? props.answerTiles
   const expected = ref[pos]?.toLowerCase()
-  return `${base} ${word.toLowerCase() === expected ? 'btn-success' : 'btn-error'}`
+  return `${base} ${word.toLowerCase() === expected ? 'btn-success' : 'btn-error'}${hidden}`
 }
 
 /** Легенда цветного режима: какой цвет что обозначает. Показывается
@@ -322,9 +347,339 @@ const matchedTiles = computed<string[] | null>(() => {
   return null
 })
 
+// ============================================================
+// ПЕРЕЛЁТ ПЛИТОК: слово не «прыгает» из пула в строку сборки, а
+// перелетает — клон плитки (ghost) плывёт от исходного места к
+// целевому, реальная плитка появляется в момент прилёта (до того
+// она стоит на месте, но невидима — раскладка финальная с первого
+// кадра, ничего не прыгает). Обратный полёт — из строки сборки в
+// свой пустой слот пула. Только transform (композитор) — раскладка
+// не пересчитывается. prefers-reduced-motion и нулевые rect
+// (скрытый экран/тестовое окружение) — без полёта, плитка
+// появляется сразу.
+// ============================================================
+interface Ghost {
+  id: number
+  text: string
+  cls: string
+  x: number
+  y: number
+  w: number
+  h: number
+  dx: number
+  dy: number
+  moving: boolean
+  builtPos: number // позиция собранной фразы, скрытая до прилёта (-1)
+  poolIdx: number // индекс плитки пула, скрытой до прилёта (-1)
+}
+
+const FLIGHT_MS = 260
+const ghosts = ref<Ghost[]>([])
+let ghostSeq = 0
+let flightTimers: number[] = []
+/** Позиции собранной фразы, чьи плитки скрыты до прилёта клона */
+const landingBuilt = ref<number[]>([])
+/** Индексы пула, чьи плитки скрыты до прилёта клона (возврат слова) */
+const landingPool = ref<number[]>([])
+
+const poolZone = ref<HTMLElement | null>(null)
+
+const reducedMotion = (): boolean =>
+  typeof window !== 'undefined' &&
+  !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+function poolTileEl(i: number): HTMLElement | null {
+  return poolZone.value?.querySelectorAll<HTMLElement>('button.word-tile')[i] ?? null
+}
+
+function builtTileEl(pos: number): HTMLElement | null {
+  return buildZone.value?.querySelector<HTMLElement>(`[data-pos="${pos}"]`) ?? null
+}
+
+function clearFlights() {
+  for (const id of flightTimers) window.clearTimeout(id)
+  flightTimers = []
+  ghosts.value = []
+  landingBuilt.value = []
+  landingPool.value = []
+}
+
+/** Снимок плитки ДО коммита состояния: rect и класс (после коммита
+ *  Vue перекрасит/скроет исходную плитку — клон обязан выглядеть так,
+ *  как она выглядела в момент тапа, и лететь из её настоящей позиции) */
+interface TileSnapshot {
+  rect: DOMRect
+  cls: string
+}
+
+function tileSnapshot(el: HTMLElement | null): TileSnapshot | null {
+  if (!el) return null
+  return { rect: el.getBoundingClientRect(), cls: el.className }
+}
+
+/** Клон плитки: стартует на месте исходной (снимок до коммита),
+ *  доезжает сдвигом (translate) до целевого слота. false — полёт
+ *  невозможен (нулевые rect) */
+function spawnGhost(
+  from: TileSnapshot | null,
+  to: HTMLElement | null,
+  text: string,
+  land: { builtPos?: number; poolIdx?: number },
+): boolean {
+  if (!from || !from.rect.width) return false
+  const r0 = from.rect
+  const r1 = to?.getBoundingClientRect()
+  if (!r1 || !r1.width) return false
+  // Класс клона — класс исходной плитки без анимации появления
+  // (anim-pop перебивал бы полётный transform) и без скрытия
+  const cls = from.cls
+    .replace(/\b(?:anim-pop|invisible|pointer-events-none)\b/g, '')
+    .trim()
+  const g: Ghost = {
+    id: ++ghostSeq,
+    text,
+    cls,
+    x: r0.left,
+    y: r0.top,
+    w: r0.width,
+    h: r0.height,
+    dx: r1.left - r0.left,
+    dy: r1.top - r0.top,
+    moving: false,
+    builtPos: land.builtPos ?? -1,
+    poolIdx: land.poolIdx ?? -1,
+  }
+  ghosts.value = [...ghosts.value, g]
+  // Двойной rAF: сначала отрисовка стартовой позиции, потом включение
+  // перехода — иначе transform применяется без анимации; таймер —
+  // страховка на случай, когда rAF не приходит (фоновая вкладка)
+  requestAnimationFrame(() => requestAnimationFrame(() => (g.moving = true)))
+  flightTimers.push(window.setTimeout(() => (g.moving = true), 80))
+  flightTimers.push(window.setTimeout(() => endGhost(g.id), FLIGHT_MS + 60))
+  return true
+}
+
+function endGhost(id: number) {
+  const g = ghosts.value.find((x) => x.id === id)
+  ghosts.value = ghosts.value.filter((x) => x.id !== id)
+  if (!g) return
+  if (g.builtPos >= 0) landingBuilt.value = landingBuilt.value.filter((p) => p !== g.builtPos)
+  if (g.poolIdx >= 0) landingPool.value = landingPool.value.filter((p) => p !== g.poolIdx)
+}
+
+function ghostStyle(g: Ghost): Record<string, string> {
+  return {
+    left: `${g.x}px`,
+    top: `${g.y}px`,
+    width: `${g.w}px`,
+    height: `${g.h}px`,
+    transform: g.moving ? `translate(${g.dx}px, ${g.dy}px)` : 'translate(0, 0)',
+  }
+}
+
+/** Прямоугольники текущих плиток собранной фразы (до перестановки) */
+function captureBuiltRects(): Map<number, DOMRect> {
+  const m = new Map<number, DOMRect>()
+  for (const el of buildZone.value?.querySelectorAll<HTMLElement>('[data-pos]') ?? []) {
+    m.set(Number(el.dataset.pos), el.getBoundingClientRect())
+  }
+  return m
+}
+
+/** Довезти плитки собранной фразы после вставки/удаления (FLIP):
+ *  только transform, раскладка не трогается. removedPos — позиция
+ *  удалённой плитки (undo): узлы после неё переиспользованы с новым
+ *  словом (ключ узла — позиция), поэтому такая плитка стартует из
+ *  СВОЕГО старого слота (q+1), а не из слота узла */
+function slideBuiltAfter(before: Map<number, DOMRect>, removedPos: number | null) {
+  for (const el of buildZone.value?.querySelectorAll<HTMLElement>('[data-pos]') ?? []) {
+    const q = Number(el.dataset.pos)
+    const start =
+      q < (removedPos ?? Number.MAX_SAFE_INTEGER) ? before.get(q) : before.get(q + 1)
+    if (!start) continue
+    const r1 = el.getBoundingClientRect()
+    const dx = start.left - r1.left
+    const dy = start.top - r1.top
+    if (!dx && !dy) continue
+    el.style.transition = 'none'
+    el.style.transform = `translate(${dx}px, ${dy}px)`
+    void el.offsetWidth // фиксация стартовой позиции до включения перехода
+    el.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)'
+    el.style.transform = 'translate(0, 0)'
+    window.setTimeout(() => {
+      el.style.transition = ''
+      el.style.transform = ''
+    }, 220)
+  }
+}
+
+/** Полёт плитки ИЗ пула В собранную фразу (снимок — до коммита) */
+function flyIntoBuilt(src: TileSnapshot | null, pos: number, text: string) {
+  if (revealed.value || reducedMotion()) return
+  const before = captureBuiltRects()
+  landingBuilt.value = [...landingBuilt.value, pos]
+  void nextTick(() => {
+    slideBuiltAfter(before, null)
+    const ok = spawnGhost(src, builtTileEl(pos), text, { builtPos: pos })
+    if (!ok) landingBuilt.value = landingBuilt.value.filter((p) => p !== pos)
+  })
+}
+
+/** Полёт плитки ИЗ собранной фразы В пул (к своему пустому слоту;
+ *  снимок — до коммита) */
+function flyBackToPool(
+  src: TileSnapshot | null,
+  poolIdx: number,
+  text: string,
+  before: Map<number, DOMRect>,
+  removedPos: number,
+) {
+  if (reducedMotion()) return
+  landingPool.value = [...landingPool.value, poolIdx]
+  void nextTick(() => {
+    slideBuiltAfter(before, removedPos)
+    const ok = spawnGhost(src, poolTileEl(poolIdx), text, { poolIdx })
+    if (!ok) landingPool.value = landingPool.value.filter((p) => p !== poolIdx)
+  })
+}
+
+// ============================================================
+// ДЕМО ПРАВИЛЬНОГО ПОРЯДКА: все слова верные, но порядок другой.
+// После проверки показываем, как неверный порядок плавно
+// переставляется в верный: неверные позиции красные → плитки
+// доезжают на свои места (FLIP по узлам, ключ = слово+вхождение)
+// → всё зелёное. Через 2 секунды показ повторяется — глаз
+// фиксирует правильный порядок. Цикл живёт, пока открыт ответ
+// (до «Дальше»/перемонтажа упражнения).
+// ============================================================
+const demo = ref(false)
+/** Текущий порядок показа (его переставляет FLIP) */
+const demoWords = ref<string[]>([])
+/** Верный порядок — цель перестановки */
+const demoTarget = ref<string[]>([])
+/** Порядок, собранный пользователем (начало каждого показа) */
+const demoUserOrder = ref<string[]>([])
+const demoPhase = ref<'wrong' | 'right'>('wrong')
+let demoTimers: number[] = []
+
+const DEMO_WRONG_MS = 1100 // сколько висит неверный порядок (красный)
+const DEMO_FLIP_MS = 480 // перестановка в верный порядок
+const DEMO_HOLD_MS = 2000 // пауза перед повтором показа
+const DEMO_BACK_MS = 380 // возврат в неверный порядок для повтора
+
+function demoSchedule(ms: number, fn: () => void) {
+  demoTimers.push(window.setTimeout(fn, ms))
+}
+
+function clearDemo() {
+  for (const id of demoTimers) window.clearTimeout(id)
+  demoTimers = []
+}
+
+function sameMultiset(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false
+  const counts = new Map<string, number>()
+  for (const w of a) {
+    const k = w.toLowerCase()
+    counts.set(k, (counts.get(k) ?? 0) + 1)
+  }
+  for (const w of b) {
+    const k = w.toLowerCase()
+    const c = counts.get(k) ?? 0
+    if (c <= 0) return false
+    counts.set(k, c - 1)
+  }
+  return true
+}
+
+/** Запуск демо при проверке: слова совпадают с эталоном как
+ *  множества, но порядок другой */
+function startOrderDemo() {
+  if (isCorrect.value) return
+  const target = props.answerTiles
+  if (target.length === 0 || !sameMultiset(builtWords.value, target)) return
+  demo.value = true
+  demoTarget.value = [...target]
+  demoUserOrder.value = [...builtWords.value]
+  demoWords.value = [...builtWords.value]
+  demoPhase.value = 'wrong'
+  if (reducedMotion()) {
+    // Минимум движения: один показ — неверный порядок (красный),
+    // через секунду верный — без перестановки и без повтора
+    demoSchedule(1000, () => {
+      demoWords.value = [...demoTarget.value]
+      demoPhase.value = 'right'
+    })
+    return
+  }
+  demoCycle()
+}
+
+/** Один показ: красный неверный порядок → перестановка в верный
+ *  (зелёный) → пауза 2 с → возврат в неверный → повтор */
+function demoCycle() {
+  demoSchedule(DEMO_WRONG_MS, () => {
+    flipDemoTo(demoTarget.value, DEMO_FLIP_MS, () => {
+      demoPhase.value = 'right'
+      demoSchedule(DEMO_HOLD_MS, () => {
+        flipDemoTo(demoUserOrder.value, DEMO_BACK_MS, () => {
+          demoPhase.value = 'wrong'
+          demoCycle()
+        })
+      })
+    })
+  })
+}
+
+/** FLIP-перестановка плиток демо: ключ узла = слово+вхождение
+ *  (узлы переживают перестановку) — снимаем rect до, меняем порядок,
+ *  сдвигаем назад и отпускаем */
+function flipDemoTo(order: string[], ms: number, done: () => void) {
+  const before = new Map<string, DOMRect>()
+  for (const el of buildZone.value?.querySelectorAll<HTMLElement>('[data-demo-key]') ?? []) {
+    if (el.dataset.demoKey) before.set(el.dataset.demoKey, el.getBoundingClientRect())
+  }
+  demoWords.value = order
+  void nextTick(() => {
+    for (const el of buildZone.value?.querySelectorAll<HTMLElement>('[data-demo-key]') ?? []) {
+      const r0 = el.dataset.demoKey ? before.get(el.dataset.demoKey) : undefined
+      if (!r0) continue
+      const r1 = el.getBoundingClientRect()
+      const dx = r0.left - r1.left
+      const dy = r0.top - r1.top
+      if (!dx && !dy) continue
+      el.style.transition = 'none'
+      el.style.transform = `translate(${dx}px, ${dy}px)`
+      void el.offsetWidth
+      el.style.transition = `transform ${ms}ms cubic-bezier(0.22, 1, 0.36, 1)`
+      el.style.transform = 'translate(0, 0)'
+    }
+    demoSchedule(ms + 40, () => {
+      for (const el of buildZone.value?.querySelectorAll<HTMLElement>('[data-demo-key]') ?? []) {
+        el.style.transition = ''
+        el.style.transform = ''
+      }
+      done()
+    })
+  })
+}
+
+/** Ключ плитки демо: слово + номер вхождения (дубли «el el que que»
+ *  получают разные ключи, узлы не слипаются) */
+function demoKey(w: string, pos: number): string {
+  const k = w.toLowerCase()
+  let occ = 0
+  for (let i = 0; i < pos; i++) {
+    if ((demoWords.value[i] ?? '').toLowerCase() === k) occ++
+  }
+  return `${k}#${occ}`
+}
+
 function check() {
   if (revealed.value || builtWords.value.length === 0) return
   revealed.value = true
+  clearFlights()
+  startOrderDemo()
   // Без автоматической озвучки после ответа — только ручные кнопки 🔊
   emit('answered', isCorrect.value)
 }
@@ -345,6 +700,11 @@ const focusHint = computed<string | null>(() => {
 // В обеих темах приглушённый цвет различим, но не спорит с заданием.
 // ============================================================
 const hintParts = computed(() => splitRuPrompt(props.hint ?? ''))
+
+onBeforeUnmount(() => {
+  clearFlights()
+  clearDemo()
+})
 </script>
 
 <template lang="pug">
@@ -368,16 +728,19 @@ const hintParts = computed(() => splitRuPrompt(props.hint ?? ''))
     // touch-none на плитках: вертикальное движение пальца — это
     // перетаскивание, а не прокрутка страницы (тащим в обе стороны).
     // Ключ = позиция: при перестановке DOM-узлы остаются на местах
-    // (меняется содержимое) — pointer-capture перетаскивания не рвётся
+    // (меняется содержимое) — pointer-capture перетаскивания не рвётся.
+    // В ДЕМО порядка (после проверки, перетаскивание выключено) —
+    // ключ = слово+вхождение: узлы ПЕРЕСТАВЛЯЮТСЯ и доезжают FLIP-ом
     .border.border-dashed.border-base-300.rounded-2xl.p-2.flex.flex-wrap.gap-1.items-center(
       class="bg-base-200/50 min-h-[94px] sm:min-h-[102px]"
       aria-label="Собранная фраза"
       ref="buildZone"
     )
       button(
-        v-for="(w, pos) in builtWords"
-        :key="pos"
+        v-for="(w, pos) in demo ? demoWords : builtWords"
+        :key="demo ? demoKey(w, pos) : pos"
         :data-pos="pos"
+        :data-demo-key="demo ? demoKey(w, pos) : undefined"
         :class="[builtClass(pos), dragPos === pos ? 'opacity-50 ring-2 ring-primary' : '']"
         class="touch-none select-none"
         @pointerdown="onBuiltPointerDown($event, pos)"
@@ -387,7 +750,7 @@ const hintParts = computed(() => splitRuPrompt(props.hint ?? ''))
         @click="onBuiltClick(pos)"
       )
         | {{ w }}
-      span(class="text-sm text-base-content/30" v-if="builtWords.length === 0") …
+      span(class="text-sm text-base-content/30" v-if="builtWords.length === 0 && !demo") …
 
     // Пул плиток. Обычный режим — весь пул сразу. Поэтапный («Слова
     // по шагам») — только кандидаты ТЕКУЩЕГО шага: верное слово среди
@@ -398,7 +761,9 @@ const hintParts = computed(() => splitRuPrompt(props.hint ?? ''))
     // «Верный ответ:» и ответом на отдельных строках (до 2 строк текста).
     // items/content-start: плитки не растягиваются по высоте контейнера
     // (stretch по умолчанию при h-auto у плитки)
-    .relative.min-h-24.flex.flex-wrap.gap-1.justify-center.items-start.content-start
+    .relative.min-h-24.flex.flex-wrap.gap-1.justify-center.items-start.content-start(
+      ref="poolZone"
+    )
       template(v-if="!staged")
         // Плитки «выпрыгивают» каскадом при новом упражнении;
         // собранная фраза без анимаций — там перетаскивание
@@ -482,4 +847,16 @@ const hintParts = computed(() => splitRuPrompt(props.hint ?? ''))
       span.flex.items-center.gap-1(v-for="c in LEGEND" :key="c.key")
         span.legend-dot(:class="c.cls" aria-hidden="true")
         | {{ t(c.key) }}
+
+  // Клоны плиток в полёте (перелёт пул ↔ строка сборки): fixed поверх
+  // всего, только transform — композитор, раскладку не трогает.
+  // pointer-events:none — клики проходят сквозь клон
+  template(v-if="ghosts.length")
+    span.tile-ghost(
+      v-for="g in ghosts"
+      :key="g.id"
+      :class="g.cls"
+      :style="ghostStyle(g)"
+      aria-hidden="true"
+    ) {{ g.text }}
 </template>

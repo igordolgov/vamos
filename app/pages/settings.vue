@@ -9,6 +9,7 @@ import { onMounted, ref } from 'vue'
 import { useT, setLocale, useLocale } from '~/composables/useI18n'
 import { setTheme, useTheme, readTheme } from '~/composables/useTheme'
 import { applyFontSize, setProgressSetting, useProgress } from '~/composables/useProgress'
+import { useSound } from '~/composables/useSound'
 import { pluralRu } from '#shared/i18n/plural'
 import { useInstall } from '~/composables/useInstall'
 import type { Locale } from '#shared/i18n'
@@ -128,6 +129,16 @@ function onFontSize(e: Event) {
   applyFontSize()
 }
 
+// Звуки отклика на ответ: короткий аккорд при верном, мягкий сигнал
+// при ошибке (useSound синтезирует их Web Audio API — без файлов).
+// Переключатель читается композаблом при каждом воспроизведении,
+// поэтому изменение действует сразу
+const { soundOn } = useSound()
+
+function onSound(e: Event) {
+  setProgressSetting('soundOn', (e.target as HTMLInputElement).checked)
+}
+
 // Дневная цель: ответов в день (кольцо на главной). Select хранит строки
 const dailyGoal = ref<number>(20)
 const GOAL_OPTIONS = [10, 20, 30, 50, 100]
@@ -182,6 +193,11 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
           span.label-text {{ t('set.dailyGoal') }}
         select.select.select-bordered.select-sm(v-model="dailyGoal" @change="onDailyGoal")
           option(v-for="n in GOAL_OPTIONS" :key="n" :value="n") {{ goalOption(n) }}
+    // Звуки ответов: переключатель (по умолчанию включены)
+    label.flex.items-center.gap-2.cursor-pointer.select-none.mt-1
+      input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="soundOn" @change="onSound($event)")
+      span.text-sm.font-medium {{ t('set.sound') }}
+    p(class="-mt-1 text-xs text-base-content/50") {{ t('set.soundHint') }}
     p(class="mt-0.5 text-xs text-base-content/50") {{ t('set.dailyGoalHint') }}
 
 // Импорт/экспорт прогресса: перенос между устройствами файлом JSON

@@ -1,0 +1,104 @@
+// ============================================================
+// app/composables/useSound.ts — короткие звуки отклика на ответ
+// (верно/неверно), синтезируемые Web Audio API на лету.
+//
+// Без аудиофайлов: несколько нот генерируют осцилляторы —
+// ноль килобайт в бандле, ноль сетевых запросов, воспроизведение
+// мгновенное (не ждёт загрузки). AudioContext создаётся лениво
+// при первом ответе — ответ всегда случается из жеста клика,
+// автоплей-политика браузеров не мешает. Для iOS первый контекст
+// открывается заранее (unlockSound в клике «Практика»), поэтому
+// звук приходит и на результаты микрофона — они приходят вне
+// жеста (ответ распознавания асинхронный).
+//
+// Переключатель — Настройки → «Звуки ответов» (settings.soundOn,
+// по умолчанию включены). Читается при каждом воспроизведении:
+// переключение действует сразу, без перезагрузки.
+// ============================================================
+import { computed } from 'vue'
+import { useProgress } from './useProgress'
+
+let ctx: AudioContext | null = null
+
+/** Ленивый AudioContext (создаётся/будится в жесте пользователя) */
+function ensureCtx(): AudioContext | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const AC =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!AC) return null
+    if (!ctx) ctx = new AC()
+    if (ctx.state === 'suspended') void ctx.resume()
+    return ctx
+  } catch {
+    return null
+  }
+}
+
+/** Заранее создать/будить контекст в жесте (клик «Практика») —
+ *  чтобы звук работал и на асинхронных событиях (микрофон) */
+export function unlockSound(): void {
+  ensureCtx()
+}
+
+/** Одна нота: осциллятор + огибающая громкости (атака 8 мс,
+ *  экспоненциальное затухание) */
+function tone(
+  ac: AudioContext,
+  freq: number,
+  at: number,
+  dur: number,
+  type: OscillatorType,
+  vol: number,
+) {
+  const t0 = ac.currentTime + at
+  const osc = ac.createOscillator()
+  osc.type = type
+  osc.frequency.setValueAtTime(freq, t0)
+  const gain = ac.createGain()
+  gain.gain.setValueAtTime(0.0001, t0)
+  gain.gain.linearRampToValueAtTime(vol, t0 + 0.008)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+  osc.connect(gain)
+  gain.connect(ac.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.02)
+}
+
+export function useSound() {
+  const { progress } = useProgress()
+  /** Переключатель «Настройки → Звуки ответов» (по умолчанию включены) */
+  const soundOn = computed(() => progress.value.settings.soundOn ?? true)
+
+  /** Верный ответ: мягкий восходящий колокольчик-аккорд
+   *  (до–ми–соль второй октавы, синус + тихая верхушка) */
+  function playCorrect() {
+    if (!soundOn.value) return
+    const ac = ensureCtx()
+    if (!ac) return
+    tone(ac, 523.25, 0, 0.5, 'sine', 0.16)
+    tone(ac, 659.25, 0.09, 0.5, 'sine', 0.16)
+    tone(ac, 783.99, 0.18, 0.6, 'sine', 0.14)
+    tone(ac, 1046.5, 0.18, 0.35, 'triangle', 0.05)
+  }
+
+  /** Неверный ответ: приглушённый нисходящий «ду-дун»
+   *  (мягкая треугольная волна, низкие ноты — без жужжания и
+   *  резкости: ошибка не должна пугать) */
+  function playWrong() {
+    if (!soundOn.value) return
+    const ac = ensureCtx()
+    if (!ac) return
+    tone(ac, 311.13, 0, 0.22, 'triangle', 0.13)
+    tone(ac, 233.08, 0.12, 0.3, 'triangle', 0.13)
+  }
+
+  /** Звук по факту ответа упражнения */
+  function playAnswer(correct: boolean) {
+    if (correct) playCorrect()
+    else playWrong()
+  }
+
+  return { soundOn, playCorrect, playWrong, playAnswer }
+}

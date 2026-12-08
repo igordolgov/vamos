@@ -9,6 +9,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { speakEs, unlockSpeech } from '~/composables/useSpeech'
 import { useProgress, applyAnswer, markAlreadyKnown, likeExercise, dislikeExercise, speakExercise } from '~/composables/useProgress'
+import { unlockSound, useSound } from '~/composables/useSound'
 import { useSwipeActions } from '~/composables/useSwipe'
 import { levelMaxLesson, type LevelId } from '#shared/data/lessons'
 import type { Exercise, ExerciseKind } from '#shared/practice'
@@ -24,6 +25,9 @@ const route = useRoute()
 const router = useRouter()
 const t = useT()
 const {progress, progressReady, ensureLoaded, setProgressSetting} = useProgress()
+// Звуки отклика на ответ (верно/неверно): синтез Web Audio,
+// переключатель «Настройки → Звуки ответов»
+const { playAnswer } = useSound()
 onMounted(() => {
   void ensureLoaded()
   // Перезагрузка внутри сессии: ?mode=… в URL остался, а состояние сессии
@@ -157,6 +161,9 @@ function startWith(k: ExerciseKind | 'mixed') {
   // iOS/Safari: разблокировка речи обязана случиться в жесте клика —
   // поэтому вызываем синхронно здесь, до возможного await навигации
   unlockSpeech()
+  // Тем же жестом открываем AudioContext для звуков отклика —
+  // тогда звук сработает и на асинхронных результатах микрофона
+  unlockSound()
   // Пул общей практики ещё пуст (новичок): первый сеанс — по словам
   // входного урока (pickPool урока принимает и не встречавшиеся слова).
   // ?lesson добавляем в URL и ждём завершения навигации, чтобы
@@ -264,6 +271,8 @@ function nextExercise() {
 
 async function onAnswered(correct: boolean) {
   if (!current.value || lastCorrect.value !== null) return
+  // Звук отклика — мгновенно, до записи прогресса: отклик важнее
+  playAnswer(correct)
   lastCorrect.value = correct
   // applyAnswer лениво подтягивает движок и достижения (динамический
   // импорт): отклик интерфейса не ждёт сеть — «Дальше» доступно сразу

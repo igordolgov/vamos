@@ -225,6 +225,8 @@ export const ES: Dict = {
   'set.theme.light': 'Claro',
   'set.theme.dark': 'Oscuro',
   'set.fontSize': 'Tamaño de letra',
+  'set.sound': 'Sonidos de las respuestas',
+  'set.soundHint': 'Acorde breve al acertar y señal suave al fallar',
   'set.fontSize.s': 'Pequeño',
   'set.fontSize.m': 'Normal',
   'set.fontSize.l': 'Grande',

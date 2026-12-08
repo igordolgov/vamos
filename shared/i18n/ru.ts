@@ -231,6 +231,8 @@ export const RU = {
   'set.theme.light': 'Светлая',
   'set.theme.dark': 'Тёмная',
   'set.fontSize': 'Размер шрифта',
+  'set.sound': 'Звуки ответов',
+  'set.soundHint': 'Короткий аккорд при верном ответе, мягкий сигнал при ошибке',
   'set.fontSize.s': 'Мелкий',
   'set.fontSize.m': 'Обычный',
   'set.fontSize.l': 'Крупный',
