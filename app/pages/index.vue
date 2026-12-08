@@ -6,7 +6,6 @@
 import { computed, onMounted } from 'vue'
 import { useT, useLocale } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
-import { useInstall } from '~/composables/useInstall'
 import { inProgressWords, srsDueCount } from '#shared/progress-core'
 import { currentStreak } from '#shared/streak'
 import { dailyAnswers, dailyGoal } from '#shared/daily'
@@ -21,7 +20,6 @@ import BadgeCard from '~/components/BadgeCard.vue'
 const t = useT()
 const locale = useLocale()
 const {progress, progressReady, ensureLoaded} = useProgress()
-const {canInstall, isIOS, isStandalone, install} = useInstall()
 onMounted(() => {
   void ensureLoaded()
   // Тяжёлая статистика (словарь + шаблоны фраз + достижения) —
@@ -288,14 +286,6 @@ section.anim-rise
           .skeleton.rounded-full.size-9
           .skeleton.h-5(class="w-3/4")
           .skeleton.h-5.w-16.rounded-full
-  // Установка PWA: кнопка системного диалога (Chromium/Android);
-  // на iOS системного диалога нет — короткая подсказка
-  .alert.mt-3(class="bg-info/10 py-2 border border-info/40" v-if="isIOS && !isStandalone")
-    span.text-sm {{ t('set.installIosHint') }}
-  button.btn.btn-outline.btn-wide.mt-3(
-    v-if="canInstall"
-    @click="install()"
-  )
-    AppIcon(name="smartphone" class="inline-block mr-1 align-[-0.15em]")
-    | {{ t('dash.install') }}
+  // Установка PWA: предложение и инструкции — в плавающем баннере
+  // AppPwaNotices (макет, все страницы): здесь дубли не нужны
 </template>

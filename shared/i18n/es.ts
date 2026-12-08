@@ -264,6 +264,19 @@ export const ES: Dict = {
   'set.installIosStep1': 'En Safari abre el menú «Compartir» (el cuadrado con la flecha hacia arriba)',
   'set.installIosStep2': 'Elige «Añadir a pantalla de inicio»: el icono aparecerá junto a las apps, se abre sin barra de direcciones y funciona sin conexión',
 
+  // Notificaciones PWA (banner flotante AppPwaNotices)
+  'pwa.update.title': 'Hay una versión nueva de la aplicación',
+  'pwa.update.desc': 'La actualización se aplicará al recargar la página',
+  'pwa.update.apply': 'Actualizar',
+  'pwa.update.later': 'Después',
+  'pwa.install.title': 'Instalar la aplicación',
+  'pwa.install.desc': 'Acceso desde la pantalla de inicio y funcionamiento sin conexión',
+  'pwa.install.accept': 'Instalar',
+  'pwa.install.later': 'Ahora no',
+  'pwa.install.ios': 'iPhone/iPad: Safari → «Compartir» → «Añadir a pantalla de inicio»',
+  'pwa.install.macos': 'Mac: Safari → menú «Archivo» → «Añadir al Dock»',
+  'pwa.close': 'Ocultar',
+
   // Diálogos (onda 3)
   'nav.dialogues': 'Diálogos',
   'dlg.title': 'Diálogos',

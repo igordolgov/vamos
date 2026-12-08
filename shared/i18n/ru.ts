@@ -270,6 +270,19 @@ export const RU = {
   'set.installIosStep1': 'В Safari откройте меню «Поделиться» (квадрат со стрелкой вверх)',
   'set.installIosStep2': 'Выберите «На экран “Домой”» — иконка появится рядом с приложениями, открытие без адресной строки, работает офлайн',
 
+  // PWA-уведомления (плавающий баннер AppPwaNotices)
+  'pwa.update.title': 'Доступна новая версия приложения',
+  'pwa.update.desc': 'Обновление применится сразу после перезагрузки страницы',
+  'pwa.update.apply': 'Обновить',
+  'pwa.update.later': 'Позже',
+  'pwa.install.title': 'Установить приложение',
+  'pwa.install.desc': 'Запуск с домашнего экрана и работа офлайн',
+  'pwa.install.accept': 'Установить',
+  'pwa.install.later': 'Не сейчас',
+  'pwa.install.ios': 'iPhone/iPad: Safari → «Поделиться» → «На экран “Домой”»',
+  'pwa.install.macos': 'Mac: Safari → меню «Файл» → «Добавить в Dock»',
+  'pwa.close': 'Скрыть',
+
   // Диалоги (волна 3)
   'nav.dialogues': 'Диалоги',
   'dlg.title': 'Диалоги',

@@ -6,6 +6,7 @@
 import { onMounted } from 'vue'
 import AppHeader from '~/components/AppHeader.vue'
 import AppToasts from '~/components/AppToasts.vue'
+import AppPwaNotices from '~/components/AppPwaNotices.vue'
 import { useT } from '~/composables/useI18n'
 import { ensureLoaded, applyFontSize } from '~/composables/useProgress'
 import { warmUpVoices } from '~/composables/useSpeech'
@@ -73,6 +74,10 @@ const mobileNav = [
       )
         AppIcon(:name="item.icon" stroke-width="1.8" class="mb-0.5 w-6 h-6")
         span {{ t(item.key) }}
+
+  // PWA-уведомления: новая версия (service worker ждёт активации)
+  // и предложение установки — над нижней навигацией
+  AppPwaNotices
 
   AppToasts
 </template>

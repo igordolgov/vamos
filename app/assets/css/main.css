@@ -1136,3 +1136,32 @@ textarea {
   }
 }
 
+/* ============================================================
+   PWA-баннеры (AppPwaNotices): подъезд снизу и таяние.
+   Только transform/opacity — раскладка не пересчитывается
+   ============================================================ */
+.notice-enter-active,
+.notice-leave-active {
+  transition:
+    opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.notice-enter-from,
+.notice-leave-to {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice-enter-active,
+  .notice-leave-active {
+    transition: none;
+  }
+  .notice-enter-from,
+  .notice-leave-to {
+    transform: none;
+  }
+}
+
+

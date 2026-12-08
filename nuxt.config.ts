@@ -179,6 +179,12 @@ export default defineNuxtConfig({
     client: {
       // Кнопка «Установить приложение» внутри интерфейса
       installPrompt: true,
+      // Часовая проверка sw.js (fetch без кеша + registration.update())
+      // при открытой вкладке: долгие сессии узнают о новой версии
+      // без перезагрузки страницы, баннер «Доступна новая версия»
+      // появляется сам. На смене страниц браузер проверяет sw.js
+      // и без этого (раз в сутки)
+      periodicSyncForUpdates: 3600,
     },
   },
 
@@ -207,6 +213,11 @@ export default defineNuxtConfig({
       link: [
         { rel: 'icon', type: 'image/png', href: '/favicon.png' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        // МАНИФЕСТ: без ссылки в head браузер не считает страницу
+        // устанавливаемой PWA — модуль манифест по адресу
+        // /manifest.webmanifest отдаёт, но link не вставляет,
+        // поэтому предложение установки не появлялось никогда
+        { rel: 'manifest', href: '/manifest.webmanifest' },
       ],
       script: [
         {
