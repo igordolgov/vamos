@@ -18,6 +18,9 @@ import { ALL_WORDS, getWord, wordsByLesson } from './data/words'
 import { LESSONS } from './data/lessons'
 import { allTemplates } from './phrases/templates'
 import { sampleFill, countTemplate } from './phrases/engine'
+// Формы, которые шаблоны строят на лету (pastOf/futureOf/imperfectOf/
+// gerundOf) — нужны индексу форм, чтобы плитки этих форм раскрашивались
+import { pastOf, imperfectOf, futureOf, gerundOf } from './phrases/es'
 import { knownSet, normalizePhraseKey } from './progress-core'
 import { phraseKey } from './phrases/schema'
 import { WORD_TIPS, PHRASE_TIPS } from './data/word-tips'
@@ -184,10 +187,12 @@ export function shuffle<T>(arr: T[], rand: () => number = Math.random): T[] {
   return a
 }
 
-/** Убрать пунктуацию для плиток сборки фразы */
+/** Убрать пунктуацию для плиток сборки фразы. Запятые тоже: шаблоны
+ *  перечислений («pan, queso y huevo») оставляли их на плитках —
+ *  «pan,» стояла отдельной плиткой (аудит фраз) */
 function stripPunct(s: string): string[] {
   return s
-    .replace(/[¿?¡!.]/g, '')
+    .replace(/[¿?¡!.,;:]/g, '')
     .split(/\s+/)
     .filter(Boolean)
 }
@@ -603,15 +608,38 @@ function pronounDroppedVariants(fill: Fill, answerTiles: string[], speech = fals
 
 /** Все испанские формы слова в нижнем регистре: базовая форма,
  *  варианты написания, спряжения глагола, род/число прилагательного,
- *  множественное число существительного */
-function wordForms(w: Word): string[] {
+ *  множественное число существительного. Экспортирована для тестов
+ *  поэтапного режима (проверка «отвлекающие — формы того же слова») */
+export function wordForms(w: Word): string[] {
   const out = [w.es, ...(w.esAlt ?? [])]
-  if (w.verb) out.push(...Object.values(w.verb.forms))
+  if (w.verb) {
+    out.push(...Object.values(w.verb.forms))
+    // Императив (уроки 33+): impT/impNeg/impU живут отдельными полями —
+    // без них плитки «pon», «ven», «esperes» оставались серыми и не
+    // раскрашивались как глаголы (аудит фраз)
+    if (w.verb.impT) out.push(w.verb.impT)
+    if (w.verb.impNeg) out.push(w.verb.impNeg)
+    if (w.verb.impU) out.push(w.verb.impU)
+    // Формы, которые шаблоны строят функциями: прошедшее, будущее,
+    // имперфект, герундий. Без них в индексе плитки «fue», «estaré»,
+    // «comiendo», «compraba» не находили своё слово и стояли серыми
+    for (const p of ['1s', '2s', '3s', '1p', '2p', '3p'] as const) {
+      out.push(pastOf(w, p), imperfectOf(w, p), futureOf(w, p))
+    }
+    out.push(gerundOf(w))
+  }
   if (w.adj) out.push(w.adj.m, w.adj.f, w.adj.mp, w.adj.fp)
   if (w.pronoun?.forms)
     out.push(w.pronoun.forms.m, w.pronoun.forms.f, w.pronoun.forms.mp, w.pronoun.forms.fp)
   if (w.nounPlural) out.push(w.nounPlural)
-  return out.map((s) => s.toLowerCase()).filter(Boolean)
+  // impT/impNeg/impU у большинства глаголов пусты — отфильтровать ДО map
+  const lowered = out.filter((s): s is string => !!s).map((s) => s.toLowerCase())
+  // Вариант БЕЗ ударений: шаблоны пишут «Deme» без акцента, а в данных
+  // «déme» — без варианта плитка не находила своё слово (аудит фраз).
+  // Точный вид всё равно приоритетнее (resolve сравнивает базовую
+  // форму сначала), так что «sí»/«si», «él»/«el» не путаются
+  const noAccent = lowered.map((s) => s.normalize('NFD').replace(/\p{M}/gu, ''))
+  return [...new Set([...lowered, ...noAccent])]
 }
 
 /** Индекс «форма слова → слова»: для плиток без слова в заполнении
@@ -726,6 +754,38 @@ export function buildStages(
  * отвлекающие — по индексу форм всего словаря (формIndex).
  * Возвращает undefined, если ни одна плитка не распознана.
  */
+
+/** Роли плиток, у которых НЕТ своего слова в словаре: склейки и
+ *  захардкоженные слова шаблонов. Без них они стояли серыми посреди
+ *  цветной фразы (аудит фраз) */
+const TILE_POS_OVERRIDES: Record<string, PartOfSpeech> = {
+  al: 'preposition', // склейка a + el
+  se: 'pronoun', // возвратная частица возвратных глаголов
+  tan: 'adverb', // «tan alto como»
+  favor: 'noun', // por favor
+  buen: 'adjective', // усечённое bueno
+  pasado: 'adverb', // «la/el semana/año pasado» — в записи наречия
+  pasada: 'adverb',
+  luego: 'adverb',
+  salud: 'noun',
+  punto: 'noun',
+  estados: 'noun', // Estados Unidos
+  unidos: 'noun',
+  duele: 'verb', // t-duele: у «doler» нет слова в словаре, формы в шаблоне
+  duelen: 'verb',
+  siento: 'verb', // «Lo siento» — 1-е лицо sentir
+  tal: 'adverb', // «¿Qué tal?»
+}
+
+/** Вежливые императивы урока 33 (cstr-*): красятся как глаголы —
+ *  «déme», «oiga», «espere» это повелительное наклонение (аудит фраз).
+ *  Остальные fixed-конструкции (hola, gracias, buenos días…) —
+ *  междометия, остаются нейтральными серыми */
+const CSTR_VERB_IDS = new Set([
+  'cstr-dame', 'cstr-dime', 'cstr-mira', 'cstr-oye', 'cstr-espera',
+  'cstr-deme', 'cstr-digame', 'cstr-mire', 'cstr-oiga', 'cstr-espere',
+])
+
 function tilePosMap(
   answerTiles: string[],
   distractors: string[],
@@ -743,13 +803,23 @@ function tilePosMap(
       claimed.add(free.id)
       return free
     }
-    return formIndex().get(key)?.[0]
+    const list = formIndex().get(key)
+    // Совпадение по БАЗОВОЙ форме важнее случайного совпадения формы:
+    // «sal» — соль (базовая форма n-sal), а не императив salir
+    return list?.find((w) => w.es.toLowerCase() === key) ?? list?.[0]
   }
   for (const tile of [...answerTiles, ...distractors]) {
     const key = tile.toLowerCase()
     if (map[key]) continue
     const w = resolve(tile)
-    if (w) map[key] = w.pos
+    // Вежливый императив (cstr урока 33) — это глагол: «Deme», «Oiga»
+    // красятся как «espera», «ven». Прочие fixed-конструкции — нет
+    const pos =
+      w && w.pos === 'construction' && CSTR_VERB_IDS.has(w.id) ? 'verb' : w?.pos
+    // Нераспознанная плитка остаётся без роли (серая обводка), если это
+    // не склейка/хардкод из TILE_POS_OVERRIDES
+    const final = pos ?? TILE_POS_OVERRIDES[key]
+    if (final) map[key] = final
   }
   return Object.keys(map).length ? map : undefined
 }

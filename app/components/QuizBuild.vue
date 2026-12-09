@@ -97,13 +97,18 @@ const TILE = 'btn normal-case h-9 px-2.5 leading-none text-base sm:h-10 sm:px-3 
 
 // ============================================================
 // Цветовое кодирование: плитка окрашена по РОЛИ слова —
-// глагол красный, существительное синее, предлог/артикль серый,
-// местоимение янтарное, наречие зелёное (.word-tile--* в main.css).
-// Так фраза учит структуре: кто? → что делает? → что/где.
+// глагол красный, существительное синее, прилагательное фиолетовое,
+// предлог/артикль серый, местоимение янтарное, наречие зелёное
+// (.word-tile--* в main.css). Императив (impT/impU) и вежливые
+// формы урока 33 (déme, oiga) — те же глаголы, красные (уточнение
+// роли в tilePosMap); фиксированные фразы-междометия (hola,
+// gracias) остаются нейтральными серыми. Так фраза учит
+// структуре: кто? → что делает? → что/где.
 // ============================================================
 const POS_COLOR: Partial<Record<PartOfSpeech, string>> = {
   verb: 'verb',
   noun: 'noun',
+  adjective: 'adj',
   preposition: 'prep',
   determiner: 'prep',
   pronoun: 'pronoun',
@@ -129,7 +134,7 @@ function posClass(tile: string): string {
  *  место её размера. В поэтапном режиме выбранные плитки пул не
  *  покидают: шаг сменился — весь набор сменился, прятать нечего.
  *  Нераскрашенная плитка (цветной режим выключен или роль неизвестна —
- *  прилагательные, вопросительные, числительные, союзы…) получает
+ *  вопросительные, числительные, союзы…) получает
  *  СЕРУЮ обводку .word-tile--none — просьба пользователя: бесцветные
  *  слова стоят в общем нейтральном сером ряду */
 function poolTileClass(i: number, tile?: string): string {
@@ -318,6 +323,7 @@ function builtClass(pos: number): string {
 const LEGEND: Array<{ cls: string; key: string }> = [
   { cls: 'legend-dot--verb', key: 'practice.legendVerb' },
   { cls: 'legend-dot--noun', key: 'practice.legendNoun' },
+  { cls: 'legend-dot--adj', key: 'practice.legendAdj' },
   { cls: 'legend-dot--pronoun', key: 'practice.legendPronoun' },
   { cls: 'legend-dot--adverb', key: 'practice.legendAdverb' },
   { cls: 'legend-dot--prep', key: 'practice.legendPrep' },

@@ -13,7 +13,7 @@ import { describe, it, expect } from 'vitest'
 import { emptyProgress } from '../../shared/types'
 import { ALL_WORDS, getWord } from '../../shared/data/words'
 import type { Fill } from '../../shared/phrases/schema'
-import { buildStages, buildExercise, makeExercise } from '../../shared/practice'
+import { buildStages, buildExercise, makeExercise, wordForms } from '../../shared/practice'
 
 const KNOWN = new Set(ALL_WORDS.map((w) => w.id))
 
@@ -80,8 +80,11 @@ describe('buildStages — «¿Cómo te llamas?» (пример пользова�
   it('шаг 3: llamas среди форм того же глагола llamar', () => {
     const stages = buildStages(answer, fill, 32, Math.random, KNOWN)
     expectValidStage(stages[2]!, 'llamas')
-    const siblingForms = ['llamo', 'llama', 'llamamos', 'llaman', 'llamar']
-    const siblings = stages[2]!.filter((w) => siblingForms.includes(w))
+    // Отвлекающие — формы того же глагола (пул форм llamar теперь
+    // полный: presente + императив + pasado/imperfecto/futuro + герундий,
+    // поэтому проверяем через wordForms, а не фиксированный список)
+    const llamarForms = new Set(wordForms(getWord('v-llamar')))
+    const siblings = stages[2]!.filter((w) => w !== 'llamas' && llamarForms.has(w))
     expect(siblings.length, stages[2]!.join(', ')).toBeGreaterThanOrEqual(2)
     // использованные «cómo»/«te» дальше не нужны — не предлагаются
     expect(stages[2]).not.toContain('cómo')
@@ -107,9 +110,11 @@ describe('buildExercise с staged', () => {
     expectValidStage(ex.stages![0]!, 'tú')
     expectValidStage(ex.stages![1]!, 'eres')
     expectValidStage(ex.stages![2]!, 'alto')
-    // eres: отвлекающие — формы того же глагола ser
-    const serForms = ['soy', 'es', 'somos', 'son', 'ser']
-    expect(ex.stages![1]!.some((w) => serForms.includes(w)), ex.stages![1]!.join(', ')).toBe(true)
+    // eres: отвлекающие — формы того же глагола ser (пул форм полный:
+    // presente + императив + pasado/imperfecto/futuro + герундий)
+    const serForms = new Set(wordForms(getWord('v-ser')))
+    const serSiblings = ex.stages![1]!.filter((w) => w !== 'eres' && serForms.has(w))
+    expect(serSiblings.length, ex.stages![1]!.join(', ')).toBeGreaterThanOrEqual(2)
     // прилагательное: формы рода/числа того же слова
     const altoForms = ['alta', 'altos', 'altas']
     expect(ex.stages![2]!.some((w) => altoForms.includes(w)), ex.stages![2]!.join(', ')).toBe(true)

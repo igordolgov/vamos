@@ -1040,6 +1040,14 @@ const RU_GO_FORMS: Record<string, string> = {
   'p-nosotros': 'едем', 'p-ustedes': 'едете', 'p-ellos': 'едут', 'p-ellas': 'едут',
 }
 
+/** Русские формы «плыть» для корабля: «плыву на корабле» — «еду на
+ *  корабле» звучит менее естественно (предпочтение пользователя).
+ *  В испанском остаётся ir: «Voy en barco» — норма */
+const RU_SWIM_FORMS: Record<string, string> = {
+  'p-yo': 'плыву', 'p-tu': 'плывёшь', 'p-usted': 'плывёте', 'p-el': 'плывёт', 'p-ella': 'плывёт',
+  'p-nosotros': 'плывём', 'p-ustedes': 'плывёте', 'p-ellos': 'плывут', 'p-ellas': 'плывут',
+}
+
 // ============================================================
 // A2: ПОГОДА В ПРОШЕДШЕМ (урок 40)
 // ============================================================
@@ -3933,7 +3941,9 @@ export const TEMPLATES: Template[] = [
     ru: (fill, kind) => {
       const p = fill.s as Word
       const noun = fill['o#noun'] as Word
-      const go = RU_GO_FORMS[p.id] ?? ruVerbP(getWord('v-ir'), p)
+      // корабль/лодка — «плыву», остальной транспорт — «еду»
+      const forms = noun.id === 'n-barco' ? RU_SWIM_FORMS : RU_GO_FORMS
+      const go = forms[p.id] ?? ruVerbP(getWord('v-ir'), p)
       const by = noun.ruCases?.en ?? `на ${ruNounPhrase(noun)}`
       const core = `${capitalize(ruPron(p))} ${go} ${by}`
       return kind === 'yesno' ? `${core}?` : core
