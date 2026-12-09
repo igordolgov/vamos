@@ -121,6 +121,16 @@ const a2Done = computed(() => {
 // «Следующий уровень» (за ним есть уроки) или «Ты выучил все слова»
 const posDoneTitle = computed(() => (a2Done.value ? t('dash.posAllDone') : t('dash.posNextLevel')))
 
+// Секция «Выучите слово — откроются фразы»: скрывается, когда текущий
+// уровень выучен (учить слова уровня больше нечего — остаётся практика
+// фраз) и когда проекций нет вовсе (весь словарь выучен — заголовок не
+// висит над пустой сеткой; жалоба: «при выучивании всех слов фразы
+// открываются, а „Выучите слово“ остаётся»). До готовности heavy —
+// показываем, как раньше: у большинства проекции есть
+const oppsVisible = computed(
+  () => !levelDone.value && (heavy.value === null || opps.value.length > 0),
+)
+
 // Последние полученные достижения
 const recentBadges = computed(() => {
   if (!heavy.value) return []
@@ -270,8 +280,11 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
               size="size-20 lg:size-16"
             )
 
-// Возможности «выучишь — будешь знать»
-section.mb-2.anim-rise
+// Возможности «выучишь — будешь знать»: скрываются при выученном
+// уровне — вместо «выучите слово» остаётся практика фраз (карточка
+// ниже); проекций нет — секция исчезает, заголовок не висит над
+// пустой сеткой
+section.mb-2.anim-rise(v-if="oppsVisible")
   .flex.items-center.justify-between.mb-1
     h2.text-lg.font-semibold {{ t('dash.opportunities') }}
     NuxtLink.btn.btn-ghost.btn-sm(to="/opportunities") {{ t('dash.opportunitiesMore') }}
@@ -292,6 +305,16 @@ section.mb-2.anim-rise
           .skeleton.h-7(class="w-3/4")
           .skeleton.h-5.w-full
           .skeleton.h-4(class="w-1/2")
+
+// Все слова выучены (A1+A2): вместо «Выучите слово — откроются фразы»
+// — карточка-призыв к практике фраз: при выучивании всех слов фразы
+// открыты, учить больше нечего
+NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.block.anim-rise(to="/practice" v-if="a2Done")
+  .card-body(class="flex-row items-center justify-between gap-2 p-3 sm:p-4")
+    .min-w-0
+      h2.card-title.text-sm {{ t('dash.phrasesOpen') }}
+      p.text-xs(class="text-base-content/60") {{ t('dash.phrasesOpenHint') }}
+    span.btn.btn-primary.btn-sm.shrink-0 {{ t('dash.phrasesOpenCta') }}
 
 // Практика речи (волна 3): диалоги и переводчик мыслей
 section.mb-2.anim-rise
