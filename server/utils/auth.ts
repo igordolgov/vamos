@@ -93,13 +93,24 @@ export function loginProfile(db: DatabaseSync, name: string, pin: string): AuthR
   return { profileId: row.id, name: row.name, token }
 }
 
-/** Выдать токен сессии */
+/** Срок жизни сессии: год. При следующем входе токены старше года
+ *  удаляются — таблица tokens не растёт бесконечно (каждый вход
+ *  добавляет строку, отзыв был только при logout). Активные
+ *  устройства не затронуты: их токены моложе года */
+const TOKEN_TTL_MS = 365 * 24 * 60 * 60 * 1000
+
+/** Выдать токен сессии (заодно удаляет протухшие токены профиля) */
 export function issueToken(db: DatabaseSync, profileId: number): string {
   const token = randomBytes(32).toString('hex')
+  const now = Date.now()
   db.prepare('INSERT INTO tokens (token, profile_id, created_at) VALUES (?, ?, ?)').run(
     token,
     profileId,
-    Date.now(),
+    now,
+  )
+  db.prepare('DELETE FROM tokens WHERE profile_id = ? AND created_at < ?').run(
+    profileId,
+    now - TOKEN_TTL_MS,
   )
   return token
 }

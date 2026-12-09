@@ -34,6 +34,10 @@ let recorder: MediaRecorder | null = null
 let chunks: Blob[] = []
 let stream: MediaStream | null = null
 let audioEl: HTMLAudioElement | null = null
+/** Компонент размонтирован: асинхронный onstop больше не пишет в ref.
+ *  Без флага unmount посреди записи создавал бы blob-URL, который
+ *  некому отозвать — он жил бы до перезагрузки страницы */
+let disposed = false
 
 async function startRecording() {
   if (!available.value || recording.value) return
@@ -47,8 +51,16 @@ async function startRecording() {
     }
     recorder.onstop = () => {
       const blob = new Blob(chunks, { type: recorder?.mimeType || 'audio/webm' })
+      chunks = []
+      const url = URL.createObjectURL(blob)
+      if (disposed) {
+        // Экран уже сменился: запись никому не нужна — отзываем сразу
+        URL.revokeObjectURL(url)
+        cleanupStream()
+        return
+      }
       if (recordingUrl.value) URL.revokeObjectURL(recordingUrl.value)
-      recordingUrl.value = URL.createObjectURL(blob)
+      recordingUrl.value = url
       cleanupStream()
     }
     recorder.start()
@@ -94,9 +106,11 @@ function cleanupStream() {
 }
 
 onBeforeUnmount(() => {
+  disposed = true
   if (recording.value) stopRecording()
   cleanupStream()
   if (recordingUrl.value) URL.revokeObjectURL(recordingUrl.value)
+  recordingUrl.value = null
 })
 </script>
 

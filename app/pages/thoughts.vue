@@ -16,7 +16,7 @@
 // браузеру между группами шаблонов), к первому запросу обычно
 // уже готов; если пользователь опередил — ждём завершения.
 // ============================================================
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useT } from '~/composables/useI18n'
 import type { ThoughtHit, ThoughtIndex } from '#shared/thought-search'
 import SpeakButton from '~/components/SpeakButton.vue'
@@ -116,7 +116,8 @@ function toggleWord(w: string) {
 }
 
 // Автопоиск при вводе (debounce 300 мс); новый текст запроса —
-// старые исключения неуместны
+// старые исключения неуместны. Таймер снимается при уходе со
+// страницы — иначе отложенный поиск стартовал бы уже после размонтирования
 let timer: ReturnType<typeof setTimeout> | null = null
 watch(query, () => {
   if (timer) clearTimeout(timer)
@@ -124,6 +125,10 @@ watch(query, () => {
     excluded.value = new Set()
     void doSearch()
   }, 300)
+})
+
+onUnmounted(() => {
+  if (timer) clearTimeout(timer)
 })
 </script>
 
