@@ -58,7 +58,7 @@ export const LESSONS: Lesson[] = [
   { number: 30, titleRu: 'Дополнения: lo, la, todo', titleEs: 'Los complementos', hintRu: 'lo veo, algo, nada, todo...' },
   { number: 31, titleRu: 'Абстрактные понятия', titleEs: 'Ideas', hintRu: 'vida, mundo, pregunta, verdad...' },
   { number: 32, titleRu: 'Конструкции и языки', titleEs: 'Construcciones e idiomas', hintRu: 'acabar de, hace... + español, ruso...', unlocksFrom: 'Урок 32: «¿Hablas español?»' },
-  { number: 33, titleRu: 'Спасательные фразы', titleEs: 'Frases de rescate', hintRu: 'dame, dime, mira, oye, espera — попроси и останови' },
+  { number: 33, titleRu: 'Спасательные фразы', titleEs: 'Frases de rescate', hintRu: 'dame, déme, pon, prende, apaga — просьбы: и на «ты», и на «вы»' },
   { number: 34, titleRu: 'Числа 11–100', titleEs: 'Números 11–100', hintRu: 'once, veinte, veintidós, treinta, cien — до сотни', unlocksFrom: 'Урок 37: «Cuesta veinte pesos»' },
   { number: 35, titleRu: 'Дни недели', titleEs: 'Días de la semana', hintRu: 'lunes, martes… — el lunes = в понедельник, los lunes = по понедельникам', unlocksFrom: 'Урок 35: «El lunes trabajo»' },
   { number: 36, titleRu: 'Месяцы', titleEs: 'Los meses', hintRu: 'enero… diciembre + cumpleaños — en mayo = в мае', unlocksFrom: 'Урок 36: «Mi cumpleaños es en mayo»' },

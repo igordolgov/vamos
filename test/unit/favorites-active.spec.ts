@@ -173,7 +173,13 @@ describe('Речевые достижения', () => {
 
   it('новый урок 33 «Спасательные фразы» попал в словарь', () => {
     const words = ALL_WORDS.filter((w) => w.lesson === 33)
-    expect(words.map((w) => w.es).sort()).toEqual(['dame', 'dime', 'espera', 'mira', 'oye'])
-    expect(ALL_WORDS.length).toBe(842) // 837 + conmigo/contigo + médica (урок 23) + cepillarse/lavarse (урок 48)
+    // 5 «ты»-конструкций + 5 «вы»-конструкций + prender/apagar + luz
+    // (television уже в уроке 61 — шаблон «включи/выключи» доберёт её сам)
+    expect(words.map((w) => w.es).sort()).toEqual([
+      'apagar', 'dame', 'dime', 'déme', 'dígame', 'espera', 'espere',
+      'luz', 'mira', 'mire', 'oiga', 'oye', 'prender',
+    ])
+    // 842 + déme/dígame/mire/oiga/espere + prender/apagar + luz (урок 33)
+    expect(ALL_WORDS.length).toBe(850)
   })
 })

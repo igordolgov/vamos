@@ -427,7 +427,7 @@ const NOUNS_SPORT: Word[] = withRuMeta([
   n('n-vacaciones', 'vacaciones', 'f', 'vacaciones', ['каникулы', 'отпуск'], 61, 'abstract', { ruHint: 'las vacaciones — каникулы (только мн.ч.)' }),
   n('n-juguete', 'juguete', 'm', 'juguetes', ['игрушка'], 61, 'thing'),
   n('n-radio', 'radio', 'f', 'radios', ['радио'], 61, 'thing'),
-  n('n-television', 'televisión', 'f', 'televisions', ['телевизор'], 61, 'thing', { esAlt: ['televisor'] }),
+  n('n-television', 'televisión', 'f', 'televisiones', ['телевизор'], 61, 'thing', { esAlt: ['televisor'] }),
   n('n-camara', 'cámara', 'f', 'cámaras', ['фотоаппарат'], 61, 'thing'),
 ])
 

@@ -257,4 +257,35 @@ export const CONSTRUCTIONS: Word[] = [
     fixedEs: 'Espera aquí',
     fixedRu: 'Подожди здесь',
   }),
+  // --- Те же просьбы на «вы» (usted): незнакомый, старший, чиновник ---
+  cstr('cstr-deme', 'déme', ['дайте'], 33, {
+    pattern: 'fixed',
+    ru: 'Вежливо попросите нужное: Deme el teléfono — Дайте телефон',
+    fixedEs: 'Deme el teléfono, por favor',
+    fixedRu: 'Дайте телефон, пожалуйста',
+  }),
+  cstr('cstr-digame', 'dígame', ['скажите'], 33, {
+    pattern: 'fixed',
+    ru: 'Вежливо попросите сказать: Dígame la verdad — Скажите правду',
+    fixedEs: 'Dígame la verdad',
+    fixedRu: 'Скажите правду',
+  }),
+  cstr('cstr-mire', 'mire', ['посмотрите'], 33, {
+    pattern: 'fixed',
+    ru: 'Вежливо направьте внимание: Mire la ventana — Посмотрите в окно',
+    fixedEs: 'Mire la ventana',
+    fixedRu: 'Посмотрите в окно',
+  }),
+  cstr('cstr-oiga', 'oiga', ['послушайте'], 33, {
+    pattern: 'fixed',
+    ru: 'Вежливо начните разговор: Oiga, ¿qué pasa? — Послушайте, что происходит?',
+    fixedEs: 'Oiga, ¿qué pasa?',
+    fixedRu: 'Послушайте, что происходит?',
+  }),
+  cstr('cstr-espere', 'espere', ['подождите'], 33, {
+    pattern: 'fixed',
+    ru: 'Вежливо остановите момент: Espere aquí — Подождите здесь',
+    fixedEs: 'Espere aquí',
+    fixedRu: 'Подождите здесь',
+  }),
 ]

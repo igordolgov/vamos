@@ -248,13 +248,20 @@ describe('makeExercise', () => {
   })
 
   it('say — практикуется по уроку, как build', () => {
+    // Жребий LESSON_BUILD_SHARE (0.9) отправляет ~10% вызовов в «обзор» —
+    // один вызов с Math.random флейкал; проверяем статистически, как у build
     const p = richProgress()
-    const ex = makeExercise('say', p, Math.random, { lesson: 13 })
-    expect(ex).not.toBeNull()
-    expect(ex!.kind).toBe('say')
-    // во фразе урока есть слово урока или изученное — но не будущее
-    const lessonWords = lessonPool(13).map((w) => w.id)
-    expect(ex!.wordIds.some((id) => lessonWords.includes(id))).toBe(true)
+    const lesson13 = new Set(lessonPool(13).map((w) => w.id))
+    let withLessonWord = 0
+    for (let i = 0; i < 60; i++) {
+      const ex = makeExercise('say', p, Math.random, { lesson: 13 })
+      expect(ex).not.toBeNull()
+      expect(ex!.kind).toBe('say')
+      if (ex!.wordIds.some((id) => lesson13.has(id))) withLessonWord++
+    }
+    // «урочность» в коридоре LESSON_BUILD_SHARE: большинство фраз — со
+    // словами урока (при доле 0.9 ждём ~54 из 60)
+    expect(withLessonWord).toBeGreaterThanOrEqual(45)
   })
 })
 

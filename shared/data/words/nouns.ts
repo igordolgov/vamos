@@ -300,6 +300,11 @@ export const NOUNS: Word[] = withRuMeta([
   n('n-ruso', 'ruso', 'm', 'rusos', ['русский язык'], 32, 'language'),
   n('n-ingles', 'inglés', 'm', 'ingleses', ['английский язык'], 32, 'language'),
 
+  // ===== Урок 33: бытовые слова для просьб (спасательные фразы) =====
+  n('n-luz', 'luz', 'f', 'luces', ['свет'], 33, 'thing', {
+    ruHint: 'Prende la luz — Включи свет; No hay luz — Нет света',
+  }),
+
   // ===== Урок 35: дни недели (с маленькой буквы; el lunes = в понедельник) =====
   n('n-lunes', 'lunes', 'm', 'lunes', ['понедельник'], 35, 'abstract', {
     ruHint: 'el lunes — в понедельник; los lunes — по понедельникам',

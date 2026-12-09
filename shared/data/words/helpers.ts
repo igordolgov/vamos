@@ -93,6 +93,9 @@ export function v(
       impNeg: opts.impNeg,
       ruImp: opts.ruImp,
       ruImpNeg: opts.ruImpNeg,
+      impU: opts.impU,
+      ruImpU: opts.ruImpU,
+      ruImpNegU: opts.ruImpNegU,
     },
     ...extra,
   }

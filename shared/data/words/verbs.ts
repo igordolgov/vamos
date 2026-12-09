@@ -47,6 +47,9 @@ export const VERBS: Word[] = [
     impT: 'habla',
     impNeg: 'hables',
     ruImp: 'говори',
+    impU: 'hable',
+    ruImpU: 'говорите',
+    ruImpNegU: 'говорите',
   }, { ruHint: 'hablo español — говорю по-испански (язык без предлога)' }),
 
   v('v-comer', 'comer', ['есть'], 4, {
@@ -58,6 +61,9 @@ export const VERBS: Word[] = [
     impT: 'come',
     impNeg: 'comas',
     ruImp: 'ешь',
+    impU: 'coma',
+    ruImpU: 'ешьте',
+    ruImpNegU: 'ешьте',
   }),
 
   v('v-vivir', 'vivir', ['жить'], 4, {
@@ -86,6 +92,9 @@ export const VERBS: Word[] = [
     impT: 'estudia',
     impNeg: 'estudies',
     ruImp: 'учись',
+    impU: 'estudie',
+    ruImpU: 'учитесь',
+    ruImpNegU: 'учитесь',
   }),
 
   v('v-aprender', 'aprender', ['учить (что-то), усваивать'], 4, {
@@ -108,6 +117,9 @@ export const VERBS: Word[] = [
     impT: 'lee',
     impNeg: 'leas',
     ruImp: 'читай',
+    impU: 'lea',
+    ruImpU: 'читайте',
+    ruImpNegU: 'читайте',
   }),
 
   v('v-escribir', 'escribir', ['писать'], 4, {
@@ -146,6 +158,9 @@ export const VERBS: Word[] = [
     impT: 'haz',
     impNeg: 'hagas',
     ruImp: 'делай',
+    impU: 'haga',
+    ruImpU: 'сделайте',
+    ruImpNegU: 'делайте',
   }),
 
   v('v-ir', 'ir', ['идти', 'ехать'], 5, {
@@ -255,6 +270,9 @@ export const VERBS: Word[] = [
     impT: 'abre',
     impNeg: 'abras',
     ruImp: 'открой',
+    impU: 'abra',
+    ruImpU: 'откройте',
+    ruImpNegU: 'открывайте',
   }),
 
   v('v-cerrar', 'cerrar', ['закрывать'], 27, {
@@ -265,6 +283,12 @@ export const VERBS: Word[] = [
     objClasses: ['thing'],
     ruInf: 'закрывать',
     ruForms: ['закрываю', 'закрываешь', 'закрывает', 'закрываем', 'закрываете', 'закрывают'],
+    impT: 'cierra',
+    impNeg: 'cierres',
+    ruImp: 'закрой',
+    impU: 'cierre',
+    ruImpU: 'закройте',
+    ruImpNegU: 'закрывайте',
   }, { ruHint: 'e → ie: cierra la puerta' }),
 
   v('v-empezar', 'empezar', ['начинать'], 27, {
@@ -337,6 +361,11 @@ export const VERBS: Word[] = [
     impT: 'espera',
     impNeg: 'esperes',
     ruImp: 'жди',
+    // вежливое утверждение — совершенный вид («подождите»), запрет —
+    // несовершенный («не ждите»): «Не подождите» по-русски не говорят
+    impU: 'espere',
+    ruImpU: 'подождите',
+    ruImpNegU: 'ждите',
   }),
 
   // ===== Урок 28: частотные глаголы III =====
@@ -426,6 +455,9 @@ export const VERBS: Word[] = [
     impT: 'llama',
     impNeg: 'llames',
     ruImp: 'звони',
+    impU: 'llame',
+    ruImpU: 'позвоните',
+    ruImpNegU: 'звоните',
   }, { ruHint: 'Llamo a mi amigo — звоню другу' }),
 
   // ===== Урок 29: неправильные глаголы =====
@@ -458,6 +490,9 @@ export const VERBS: Word[] = [
     impNeg: 'vengas',
     ruImp: 'иди',
     ruImpNeg: 'приходи',
+    impU: 'venga',
+    ruImpU: 'приходите',
+    ruImpNegU: 'приходите',
   }),
 
   v('v-poner', 'poner', ['класть', 'ставить'], 29, {
@@ -473,6 +508,9 @@ export const VERBS: Word[] = [
     impT: 'pon',
     impNeg: 'pongas',
     ruImp: 'положи',
+    impU: 'ponga',
+    ruImpU: 'положите',
+    ruImpNegU: 'кладите',
   }),
 
   v('v-dormir', 'dormir', ['спать'], 29, {
@@ -486,7 +524,45 @@ export const VERBS: Word[] = [
     impT: 'duerme',
     impNeg: 'duermas',
     ruImp: 'спи',
+    impU: 'duerma',
+    ruImpU: 'спите',
+    ruImpNegU: 'спите',
   }, { ruHint: 'o → ue: duermo' }),
+
+  // ===== Урок 33: бытовые просьбы (спасательные фразы) =====
+  // prender — «включать» по-латиноамерикански (в Испании чаще enciende —
+  // тоже верно, понимают везде); правильный глагол -er
+  v('v-prender', 'prender', ['включать'], 33, {
+    ruPast: ruPast('включил', 'включила', 'включили'),
+    ruFut: ['включу', 'включишь', 'включит', 'включим', 'включите', 'включат'],
+    transitive: true,
+    objClasses: ['thing'],
+    ruInf: 'включать',
+    ruForms: ['включаю', 'включаешь', 'включает', 'включаем', 'включаете', 'включают'],
+    impT: 'prende',
+    impNeg: 'prendas',
+    ruImp: 'включи',
+    impU: 'prenda',
+    ruImpU: 'включите',
+    ruImpNegU: 'включайте',
+  }, { ruHint: 'Prende la luz — Включи свет (в Испании: enciende — то же самое)' }),
+
+  // apagar — «выключать»; орфография: g → gu перед e (apagué)
+  v('v-apagar', 'apagar', ['выключать'], 33, {
+    past: forms(['apagué', 'apagaste', 'apagó', 'apagamos', 'apagasteis', 'apagaron']),
+    ruPast: ruPast('выключил', 'выключила', 'выключили'),
+    ruFut: ['выключу', 'выключишь', 'выключит', 'выключим', 'выключите', 'выключат'],
+    transitive: true,
+    objClasses: ['thing'],
+    ruInf: 'выключать',
+    ruForms: ['выключаю', 'выключаешь', 'выключает', 'выключаем', 'выключаете', 'выключают'],
+    impT: 'apaga',
+    impNeg: 'apagues',
+    ruImp: 'выключи',
+    impU: 'apague',
+    ruImpU: 'выключите',
+    ruImpNegU: 'выключайте',
+  }, { ruHint: 'Apaga la luz — Выключи свет' }),
 
   v('v-pedir', 'pedir', ['просить', 'заказывать'], 29, {
     forms: forms(['pido', 'pides', 'pide', 'pedimos', 'pedís', 'piden']),

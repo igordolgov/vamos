@@ -459,6 +459,37 @@ export const DO_VERBS: Word[] = ['v-ver', 'v-conocer', 'v-esperar', 'v-buscar'].
 /** «Dime la verdad» — речь, которую просят: абстрактные с определённым артиклем */
 export const DIME_NOUNS: Word[] = ['n-verdad', 'n-nombre', 'n-respuesta', 'n-palabra', 'n-pregunta'].map(getWord)
 
+// ============================================================
+// ВЕЖЛИВЫЙ ИМПЕРАТИВ (урок 33): формы impU/ruImpU/ruImpNegU —
+// в данных глаголов. Пулы параллельны «ты»-пулам выше
+// ============================================================
+
+/** Вежливый императив с обстоятельством места: «Espere aquí», «Venga aquí» */
+export const IMPU_PLACE_VERBS: Word[] = ['v-esperar', 'v-venir'].map(getWord)
+
+/** Вежливый императив с образом действия: «Hable despacio, por favor» */
+export const IMPU_MANNER_VERBS: Word[] = ['v-hablar', 'v-comer'].map(getWord)
+
+/** Открой/закрой: двери и окна — «Abre la puerta», «Cierra la ventana» */
+export const IMP_DOOR_VERBS: Word[] = ['v-abrir', 'v-cerrar'].map(getWord)
+export const IMP_DOOR_NOUNS: Word[] = ['n-puerta', 'n-ventana'].map(getWord)
+
+/** Включи/выключи: свет, экраны и приборы — «Prende la luz», «Apaga la tele» */
+export const IMP_POWER_VERBS: Word[] = ['v-prender', 'v-apagar'].map(getWord)
+export const IMP_POWER_NOUNS: Word[] = ['n-luz', 'n-computadora', 'n-television'].map(getWord)
+
+/** Положить ЧТО и КУДА: переносимые вещи и поверхности («Pon el libro en la mesa») */
+export const PON_OBJ_NOUNS: Word[] = ['n-libro', 'n-ropa', 'n-llave', 'n-telefono', 'n-dinero'].map(getWord)
+export const PON_PLACE_NOUNS: Word[] = ['n-mesa', 'n-silla', 'n-cama'].map(getWord)
+
+/** Русский «куда» для поверхностей: положи НА стол (направление),
+ *  а не «на столе» (место, как в ruCases) */
+const PON_PLACE_RU: Record<string, string> = {
+  'n-mesa': 'на стол',
+  'n-silla': 'на стул',
+  'n-cama': 'на кровать',
+}
+
 /** Прилагательные состояния: для людей (с краткой формой) и для предметов */
 export const STATE_ADJ_PEOPLE: Word[] = ALL_WORDS.filter((w) => w.adjState && !!w.ruShort)
 export const STATE_ADJ_THINGS: Word[] = ALL_WORDS.filter((w) => w.adjState && !w.ruShort)
@@ -4538,6 +4569,262 @@ export const TEMPLATES: Template[] = [
     variants: ['aff'],
     render: (fill) => `Dime ${npEs(fill, 'o')}`,
     ru: (fill) => `Скажи мне ${npRuAcc(fill, 'o', true)}`,
+  },
+
+  // ==========================================================
+  // ВЕЖЛИВЫЕ СПАСАТЕЛЬНЫЕ ФРАЗЫ (урок 33): те же просьбы на «вы»
+  // (usted) — к незнакомому, старшему, чиновнику. Формы impU/
+  // ruImpU/ruImpNegU — в данных глаголов
+  // ==========================================================
+  {
+    // «Deme un café, por favor» — вежливый заказ в кафе и магазине
+    id: 't-deme-np',
+    lesson: 33,
+    group: 'спасательные фразы',
+    requires: ['cstr-deme'],
+    units: [
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: CAFE_ORDER_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.indefinite,
+      },
+    ],
+    variants: ['aff'],
+    render: (fill) => `Deme ${npEs(fill, 'o')}, por favor`,
+    ru: (fill) => `Дайте мне ${npRuAcc(fill, 'o', true)}, пожалуйста`,
+  },
+  {
+    // «Dígame la verdad» — вежливая просьба о речи (определённый артикль)
+    id: 't-digame-np',
+    lesson: 33,
+    group: 'спасательные фразы',
+    requires: ['cstr-digame'],
+    units: [
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: DIME_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.definite,
+      },
+    ],
+    variants: ['aff'],
+    render: (fill) => `Dígame ${npEs(fill, 'o')}`,
+    ru: (fill) => `Скажите мне ${npRuAcc(fill, 'o', true)}`,
+  },
+  {
+    // «Espere aquí», «Venga aquí» + вежливый запрет «No espere aquí»:
+    // usted-аналог t-imp-place, русское «место» — из той же карты
+    id: 't-impU-place',
+    lesson: 33,
+    group: 'спасательные фразы',
+    requires: ['v-esperar'],
+    units: [
+      { kind: 'free', role: 'v', words: IMPU_PLACE_VERBS },
+      { kind: 'free', role: 'a', words: PLACE_ADVERBS },
+    ],
+    variants: ['aff', 'neg'],
+    render: (fill, kind) => {
+      const v = fill.v as Word
+      const a = fill.a as Word
+      return kind === 'neg' ? `No ${v.verb!.impU!} ${a.es}` : capitalize(`${v.verb!.impU!} ${a.es}`)
+    },
+    ru: (fill, kind) => {
+      const v = fill.v as Word
+      const a = fill.a as Word
+      const place = IMP_PLACE_RU[v.id]?.[a.id] ?? a.ru[0] ?? 'здесь'
+      const imp = kind === 'neg' ? (v.verb!.ruImpNegU ?? v.verb!.ruImpU!) : v.verb!.ruImpU!
+      return kind === 'neg' ? `Не ${imp} ${place}` : capitalize(`${imp} ${place}`)
+    },
+  },
+  {
+    // «Hable despacio, por favor» — вежливая фраза выживания
+    id: 't-impU-manner',
+    lesson: 33,
+    group: 'спасательные фразы',
+    requires: ['v-hablar', 'adv-despacio'],
+    units: [
+      { kind: 'free', role: 'v', words: IMPU_MANNER_VERBS },
+      { kind: 'free', role: 'a', words: ['adv-despacio'].map(getWord) },
+    ],
+    variants: ['aff'],
+    render: (fill) => `${capitalize((fill.v as Word).verb!.impU!)} ${(fill.a as Word).es}, por favor`,
+    ru: (fill) => {
+      const v = fill.v as Word
+      const advRu = v.id === 'v-hablar' ? 'медленнее' : (IMP_MANNER_RU[v.id] ?? 'медленно')
+      return `${capitalize(v.verb!.ruImpU!)} ${advRu}, пожалуйста`
+    },
+  },
+
+  // ==========================================================
+  // БЫТОВЫЕ ПРОСЬБЫ (урок 33): положи, открой, закрой, включи,
+  // выключи. Каждая семья глаголов — своя пара «ты»/«вы»-шаблонов
+  // с точной комбинаторикой (без зависимых осей)
+  // ==========================================================
+  {
+    // «Abre la puerta», «Cierra la ventana» — на «ты»
+    id: 't-abre-obj',
+    lesson: 33,
+    group: 'спасательные фразы',
+    requires: ['v-abrir'],
+    units: [
+      { kind: 'free', role: 'v', words: IMP_DOOR_VERBS },
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: IMP_DOOR_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.definite,
+      },
+    ],
+    variants: ['aff'],
+    render: (fill) => `${capitalize((fill.v as Word).verb!.impT!)} ${npEs(fill, 'o')}`,
+    ru: (fill) => `${capitalize((fill.v as Word).verb!.ruImp!)} ${npRuAcc(fill, 'o', true)}`,
+  },
+  {
+    // «Abra la puerta», «Cierre la ventana» — то же на «вы»
+    id: 't-abre-objU',
+    lesson: 33,
+    group: 'спасательные фразы',
+    requires: ['v-abrir'],
+    units: [
+      { kind: 'free', role: 'v', words: IMP_DOOR_VERBS },
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: IMP_DOOR_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.definite,
+      },
+    ],
+    variants: ['aff'],
+    render: (fill) => `${capitalize((fill.v as Word).verb!.impU!)} ${npEs(fill, 'o')}`,
+    ru: (fill) => `${capitalize((fill.v as Word).verb!.ruImpU!)} ${npRuAcc(fill, 'o', true)}`,
+  },
+  {
+    // «Prende la luz», «Apaga la computadora» — на «ты»
+    id: 't-prende-obj',
+    lesson: 33,
+    group: 'спасательные фразы',
+    requires: ['v-prender'],
+    units: [
+      { kind: 'free', role: 'v', words: IMP_POWER_VERBS },
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: IMP_POWER_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.definite,
+      },
+    ],
+    variants: ['aff'],
+    render: (fill) => `${capitalize((fill.v as Word).verb!.impT!)} ${npEs(fill, 'o')}`,
+    ru: (fill) => `${capitalize((fill.v as Word).verb!.ruImp!)} ${npRuAcc(fill, 'o', true)}`,
+  },
+  {
+    // «Prenda la luz», «Apague la computadora» — то же на «вы»
+    id: 't-prende-objU',
+    lesson: 33,
+    group: 'спасательные фразы',
+    requires: ['v-prender'],
+    units: [
+      { kind: 'free', role: 'v', words: IMP_POWER_VERBS },
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: IMP_POWER_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.definite,
+      },
+    ],
+    variants: ['aff'],
+    render: (fill) => `${capitalize((fill.v as Word).verb!.impU!)} ${npEs(fill, 'o')}`,
+    ru: (fill) => `${capitalize((fill.v as Word).verb!.ruImpU!)} ${npRuAcc(fill, 'o', true)}`,
+  },
+  {
+    // «Pon el libro en la mesa» — что и куда положить, на «ты».
+    // Русское «куда» — направление («на стол»), не место («на столе»)
+    id: 't-pon-place',
+    lesson: 33,
+    group: 'спасательные фразы',
+    requires: ['v-poner', 'prep-en'],
+    units: [
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: PON_OBJ_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.definite,
+      },
+      {
+        kind: 'np',
+        role: 'l',
+        nouns: PON_PLACE_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.definite,
+      },
+    ],
+    variants: ['aff'],
+    render: (fill) => `Pon ${npEs(fill, 'o')} en ${npEs(fill, 'l')}`,
+    ru: (fill) => `Положи ${npRuAcc(fill, 'o', true)} ${PON_PLACE_RU[(fill['l#noun'] as Word).id] ?? ''}`,
+  },
+  {
+    // «Ponga el libro en la mesa» — то же на «вы»
+    id: 't-pon-placeU',
+    lesson: 33,
+    group: 'спасательные фразы',
+    requires: ['v-poner', 'prep-en'],
+    units: [
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: PON_OBJ_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.definite,
+      },
+      {
+        kind: 'np',
+        role: 'l',
+        nouns: PON_PLACE_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.definite,
+      },
+    ],
+    variants: ['aff'],
+    render: (fill) => `Ponga ${npEs(fill, 'o')} en ${npEs(fill, 'l')}`,
+    ru: (fill) => `Положите ${npRuAcc(fill, 'o', true)} ${PON_PLACE_RU[(fill['l#noun'] as Word).id] ?? ''}`,
   },
 
   // ==========================================================

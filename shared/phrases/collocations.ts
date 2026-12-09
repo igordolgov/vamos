@@ -501,6 +501,9 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
   'v-dibujar': { classes: [], nouns: ['n-casa', 'n-arbol', 'n-flor', 'n-perro', 'n-gato', 'n-pajaro', 'n-carro', 'n-sol', 'n-luna', 'n-mesa', 'n-pajaro'] },
   // готовить: продукты — «готовит мёд/соль/перец-специю» нет
   'v-cocinar': { classes: [], nouns: ['n-arroz', 'n-carne', 'n-pollo', 'n-pescado', 'n-huevo', 'n-papa', 'n-malanga', 'n-boniato', 'n-yuca', 'n-calabaza', 'n-repollo', 'n-cebolla', 'n-ajo', 'n-tomate', 'n-lechuga', 'n-sopa', 'n-ensalada', 'n-pastel', 'n-pan', 'n-salchicha', 'n-langosta', 'n-camaron', 'n-cangrejo', 'n-calamar', 'n-pulpo', 'n-platano', 'n-fresa'] },
+  // включать/выключать: свет, экраны и приборы — «включает книгу» нет
+  'v-prender': { classes: [], nouns: ['n-luz', 'n-computadora', 'n-television'] },
+  'v-apagar': { classes: [], nouns: ['n-luz', 'n-computadora', 'n-television'] },
 }
 
 /** Существительные, допустимые в роли дополнения глагола */

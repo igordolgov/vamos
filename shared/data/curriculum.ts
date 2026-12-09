@@ -169,9 +169,14 @@ export const LESSON_WORDS: string[][] = [
     'cstr-acabar-de', 'cstr-hace-tiempo', 'cstr-estar-gerundio',
     'n-espanol', 'n-ruso', 'n-ingles',
   ],
-  // 33. Спасательные фразы: попросить и остановить — dame, dime, mira, oye, espera
+  // 33. Спасательные фразы: попросить и остановить — dame, dime, mira, oye, espera;
+  // те же просьбы на «вы» (deme, dígame, mire, oiga, espere);
+  // бытовые просьбы: prender/apagar (включи/выключи) + luz
+  // (televisión уже в уроке 61 — шаблон «включи/выключи» доберёт её сам)
   [
     'cstr-dame', 'cstr-dime', 'cstr-mira', 'cstr-oye', 'cstr-espera',
+    'cstr-deme', 'cstr-digame', 'cstr-mire', 'cstr-oiga', 'cstr-espere',
+    'v-prender', 'v-apagar', 'n-luz',
   ],
   // 34. Числа 11–100: 21–29 — одно слово (veintidós), дальше десяток + y + единица
   [
