@@ -90,11 +90,12 @@ const questionParts = computed(() => splitRuPrompt(props.questionRu ?? ''))
         SpeakButton(:text="questionEs")
 
     // Варианты — 2 колонки (и на мобильных, и на десктопе);
-    // компактные на мобильном (py-1.5/text-base), на sm+ — крупнее
+    // на телефоне высота кнопки ~44px (минимальный тап-таргет),
+    // на sm+ — крупнее и просторнее
     .grid.grid-cols-2(class="gap-1.5 sm:gap-2")
       // Каскад появления вариантов (только transform/opacity)
       button.btn.justify-start.text-left.normal-case.anim-pop(
-        class="p-1.5 sm:py-3 h-auto"
+        class="py-2.5 px-2 sm:p-3 h-auto"
         v-for="(option, i) in options"
         :key="i"
         :style="{ '--anim-i': Math.min(i, 3) }"

@@ -36,12 +36,19 @@ const { onSwipeStart, onSwipeEnd, onSwipeCancel } = useSwipeActions({
   .card-body(class="p-4 sm:p-5 gap-3 sm:gap-4 items-center text-center")
     h2.text-2xl.font-bold.text-primary.anim-pop {{ t('practice.result') }}
 
-    .radial-progress.text-primary.font-semibold.anim-pop(
-      :style="{ '--value': percent, '--size': '6rem', '--thickness': '0.5rem', '--anim-i': 1 }"
-      role="progressbar"
-      :aria-valuenow="percent"
-    )
-      span.text-lg {{ percent }}%
+    // Кольцо результата на «шкале»: трек (--value 100, приглушённый)
+    // виден и при 0%, дуги совпадают по геометрии
+    .relative.h-24.w-24
+      .radial-progress.absolute.inset-0(
+        style="--value: 100; --thickness: 0.5rem; --size: 100%; opacity: 0.14"
+        aria-hidden="true"
+      )
+      .radial-progress.absolute.inset-0.text-primary.font-semibold.anim-pop(
+        :style="{ '--value': percent, '--thickness': '0.5rem', '--size': '100%', '--anim-i': 1 }"
+        role="progressbar"
+        :aria-valuenow="percent"
+      )
+        span.text-lg {{ percent }}%
 
     p(class="text-base-content/70")
       | {{ t('practice.resultCorrect') }}: {{ correct }} ·

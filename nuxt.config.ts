@@ -206,7 +206,10 @@ export default defineNuxtConfig({
       title: '¡Vamos! — учим латиноамериканский испанский',
       meta: [
         { charset: 'utf-8' },
-        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        // viewport-fit=cover: в установленном PWA на iPhone контент
+        // заходит под «уши» и хоум-бар — шапка добирает отступ сверху
+        // (safe-area-inset-top), нижняя навигация — снизу (уже есть)
+        { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
         { name: 'description', content: 'Латиноамериканский испанский: слова, фразы, статистика и проекции «выучишь — будешь знать».' },
         { name: 'theme-color', content: '#c25a3a' },
       ],

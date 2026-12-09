@@ -25,7 +25,8 @@ function onToggle() {
 </script>
 
 <template lang="pug">
-button.btn.btn-ghost.btn-circle.btn-sm(
+// Тап-таргет 36px: btn-sm по умолчанию даёт 32px — маловато для пальца
+button.btn.btn-ghost.btn-circle.btn-sm.h-9.w-9(
   :aria-label="t('set.theme')"
   :title="theme === 'dark' ? t('set.theme.light') : t('set.theme.dark')"
   @click="onToggle"

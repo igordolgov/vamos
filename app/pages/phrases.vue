@@ -224,10 +224,10 @@ template(v-if="tab === 'mine'")
 template(v-else)
   // Фильтры
   .flex.flex-wrap.gap-2.mb-2
-    select.select.select-bordered.select-sm.w-52(v-model="groupFilter")
+    select.select.select-bordered.select-sm.w-full(class="sm:w-52" v-model="groupFilter")
       option(value="all") {{ t('phrases.groupAll') }}
       option(v-for="g in PHRASE_GROUPS" :key="g" :value="g") {{ g }}
-    select.select.select-bordered.select-sm.w-48(v-model="kindFilter")
+    select.select.select-bordered.select-sm.w-full(class="sm:w-48" v-model="kindFilter")
       option(v-for="k in kinds" :key="k" :value="k") {{ kindLabel(k) }}
 
   // Скелетон списка фраз: активный шаблон и его счётчик зависят от

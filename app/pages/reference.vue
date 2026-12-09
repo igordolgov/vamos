@@ -133,7 +133,7 @@ p(class="mb-2 text-base-content/60") {{ t('reference.subtitle') }}
       :disabled="lv === 'a2' && userLevel !== 'a2'"
       @click="levelFilter = lv"
     ) {{ levelLabel(lv) }}
-  label.input.input-sm.input-bordered.flex.items-center.gap-2.w-56
+  label.input.input-sm.input-bordered.flex.items-center.gap-2.w-full(class="sm:w-56")
     AppIcon(name="search" class="text-base-content/50")
     input(type="search" :placeholder="t('reference.search')" v-model="query" class="w-full")
 

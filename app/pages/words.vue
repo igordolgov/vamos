@@ -84,14 +84,11 @@ function toggleStar(id: string, starred: boolean) {
 h1.text-2xl.font-bold.text-primary {{ t('words.title') }}
 p(class="text-base-content/60 mb-2") {{ t('words.subtitle', { n: ALL_WORDS.length }) }}
 
-// Фильтры
-.flex.flex-wrap.gap-2.mb-2
-  input.input.input-bordered.input-sm.w-40(
-    v-model="search"
-    :placeholder="t('words.search')"
-    type="search"
-  )
-  select.select.select-bordered.select-sm.w-56(v-model="posFilter")
+// Фильтры: на телефоне во всю ширину (44px тап-таргет, легко попасть),
+// на десктопе — компактные исходные ширины
+.flex.flex-wrap.gap-2.mb-2(class="sm:flex-nowrap")
+  input.input.input-bordered.input-sm.w-full(class="sm:w-40" v-model="search" :placeholder="t('words.search')" type="search")
+  select.select.select-bordered.select-sm.w-full(class="sm:w-56" v-model="posFilter")
     option(value="all") {{ t('words.filterAll') }}
     option(v-for="o in posOptions" :key="o.pos" :value="o.pos") {{ o.label }}
 

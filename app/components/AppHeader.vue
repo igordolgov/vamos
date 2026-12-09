@@ -11,8 +11,10 @@ const t = useT()
 
 <template lang="pug">
 // Компактная шапка: переопределяем высоту .navbar (по умолчанию 4rem);
-// полупрозрачный фон + блюр при прокрутке
-header.navbar.shadow-sm.sticky.top-0.z-40(class="bg-base-200/90 backdrop-blur-md px-2 sm:px-4 min-h-10! sm:min-h-12!")
+// полупрозрачный фон + блюр при прокрутке. Высота 44px на телефоне
+// (минимальный тап-таргет) + safe-area сверху — в установленном PWA
+// на iPhone контент заходит под «уши» (viewport-fit=cover)
+header.navbar.shadow-sm.sticky.top-0.z-40(class="bg-base-200/90 backdrop-blur-md px-2 sm:px-4 min-h-11! sm:min-h-12! pt-[env(safe-area-inset-top)]")
   // Логотип
   .navbar-start
     NuxtLink.btn.btn-ghost.btn-sm.px-2.text-base.font-bold.text-primary(class="sm:px-3 sm:text-lg" to="/")
@@ -43,9 +45,10 @@ header.navbar.shadow-sm.sticky.top-0.z-40(class="bg-base-200/90 backdrop-blur-md
 
   // Переключатели (правая часть). Настройки — иконка в правом углу:
   // видна и на мобильном, и на десктопе (раньше были только в нижней
-  // навигации, которая на десктопе скрыта, — на ПК их не было достать)
+  // навигации, которая на десктопе скрыта, — на ПК их не было достать).
+  // Тап-таргет иконок 36px: btn-sm даёт 32px — маловато для пальца
   .navbar-end(class="gap-0.5")
-    NuxtLink.btn.btn-ghost.btn-circle.btn-sm(
+    NuxtLink.btn.btn-ghost.btn-circle.btn-sm.h-9.w-9(
       to="/settings"
       :aria-label="t('nav.settings')"
       :title="t('nav.settings')"

@@ -25,16 +25,25 @@ const done = computed(() => props.count >= props.goal)
 
 <template lang="pug">
 .flex.flex-col.items-center(class="gap-0.5")
-  .radial-progress.font-semibold(
-    :class="done ? 'text-success' : 'text-primary'"
-    :style="{ '--value': percent, '--thickness': '0.4rem', '--size': '4.5rem' }"
-    role="progressbar"
-    :aria-valuenow="percent"
-    aria-valuemin="0"
-    aria-valuemax="100"
-    :aria-label="label"
-  )
-    span.text-xs.font-bold {{ count }}/{{ goal }}
+  // Кольцо на «шкале»: под дугой ВСЕГДА лежит серый трек (то же
+  // кольцо с --value 100 и низкой прозрачностью). Без него при 0%
+  // вместо кольца видна крошечная точка — дашборд новичка выглядит
+  // сломанным. Геометрия та же (тот же класс), дуги совпадают точно
+  .relative(class="h-[4.5rem] w-[4.5rem]")
+    .radial-progress.absolute.inset-0(
+      style="--value: 100; --thickness: 0.4rem; --size: 100%; opacity: 0.14"
+      aria-hidden="true"
+    )
+    .radial-progress.absolute.inset-0.font-semibold(
+      :class="done ? 'text-success' : 'text-primary'"
+      :style="{ '--value': percent, '--thickness': '0.4rem', '--size': '100%' }"
+      role="progressbar"
+      :aria-valuenow="percent"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      :aria-label="label"
+    )
+      span.text-xs.font-bold {{ count }}/{{ goal }}
   .text-xs.text-center.font-medium.leading-tight.whitespace-nowrap(
     :class="done ? 'text-success' : 'text-base-content/80'"
   )

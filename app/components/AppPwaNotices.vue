@@ -15,8 +15,14 @@
 //
 // Приоритет: обновление перекрывает установку — два баннера
 // одновременно не показываем. Анимация только transform/opacity.
+// Установочные баннеры скрыты во время активной сессии (практика
+// с ?mode=…, диалог с ?d=…): карточка баннера перекрывала нижние
+// интерактивные зоны (варианты ответа в диалоге, кнопки практики).
+// Баннер ОБНОВЛЕНИЯ не скрывается никогда — новая версия важнее,
+// а промис установки не теряется: событие уже поймано в useInstall
 // ============================================================
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useT } from '~/composables/useI18n'
 import {
   useInstall,
@@ -35,6 +41,10 @@ interface PwaUpdateState {
 
 const t = useT()
 const { canInstall, isStandalone, isIOS, install } = useInstall()
+const route = useRoute()
+
+// Активная сессия: практика (?mode=…) или открытый диалог (?d=…)
+const inSession = computed(() => route.query.mode != null || route.query.d != null)
 
 // --- Обновление: состояние из $pwa (плагин модуля параллельный,
 //     состояние может появиться на несколько тиков позже — биндим
@@ -138,7 +148,8 @@ const showInstall = computed(
     canInstall.value &&
     !isStandalone.value &&
     !needRefresh.value &&
-    !installDeclined.value,
+    !installDeclined.value &&
+    !inSession.value,
 )
 const showHint = computed(
   () =>
@@ -147,6 +158,7 @@ const showHint = computed(
     !showInstall.value &&
     !installDeclined.value &&
     !hintDeclined.value &&
+    !inSession.value &&
     (isIOS.value || isMacSafari.value),
 )
 </script>
@@ -172,11 +184,8 @@ const showHint = computed(
             p.text-sm.font-semibold.leading-snug {{ t('pwa.update.title') }}
             p(class="text-xs text-base-content/60 mt-0.5") {{ t('pwa.update.desc') }}
         .flex.gap-2.justify-end.mt-2
-          button.btn.btn-ghost.btn-xs(
-            @click="postponeUpdate"
-            :disabled="updating"
-          ) {{ t('pwa.update.later') }}
-          button.btn.btn-primary.btn-xs(@click="applyUpdate" :disabled="updating")
+          button.btn.btn-ghost(class="btn-sm sm:btn-xs" @click="postponeUpdate" :disabled="updating") {{ t('pwa.update.later') }}
+          button.btn.btn-primary(class="btn-sm sm:btn-xs" @click="applyUpdate" :disabled="updating")
             span.loading.loading-xs(v-if="updating")
             | {{ t('pwa.update.apply') }}
 
@@ -192,8 +201,8 @@ const showHint = computed(
             p.text-sm.font-semibold.leading-snug {{ t('pwa.install.title') }}
             p(class="text-xs text-base-content/60 mt-0.5") {{ t('pwa.install.desc') }}
         .flex.gap-2.justify-end.mt-2
-          button.btn.btn-ghost.btn-xs(@click="declineInstall") {{ t('pwa.install.later') }}
-          button.btn.btn-primary.btn-xs(@click="acceptInstall") {{ t('pwa.install.accept') }}
+          button.btn.btn-ghost(class="btn-sm sm:btn-xs" @click="declineInstall") {{ t('pwa.install.later') }}
+          button.btn.btn-primary(class="btn-sm sm:btn-xs" @click="acceptInstall") {{ t('pwa.install.accept') }}
 
     // 3 — Ручная установка (iOS/iPadOS и macOS Safari)
     Transition(name="notice")
@@ -206,7 +215,7 @@ const showHint = computed(
           p.flex-1.min-w-0.text-sm.leading-snug
             template(v-if="isIOS") {{ t('pwa.install.ios') }}
             template(v-else) {{ t('pwa.install.macos') }}
-          button.btn.btn-ghost.btn-xs.btn-circle(
+          button.btn.btn-ghost.btn-sm.btn-circle(
             @click="declineHint"
             :aria-label="t('pwa.close')"
           )
