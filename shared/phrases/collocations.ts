@@ -47,7 +47,9 @@ import type { NounClass, Word } from '../types'
  *  Пустой список = только существительные из ADJ_NOUN_EXCEPTIONS. */
 export const ADJ_NOUN_CLASSES: Record<string, readonly NounClass[]> = {
   // скучный — вещи и события (книга/фильм/урок), не еда («скучный салат» нет)
-  'a-aburrido': ['thing'],
+  // скучный — только произведения и занятия (книга/фильм/матч/работа),
+  // не вещи: «скучный стол/дверь» — нет (аудит сочетаемости 2026-12)
+  'a-aburrido': [],
   // Состояния человека (estar): только одушевлённые
   'a-cansado': ['person', 'family'],
   'a-contento': ['person', 'family'],
@@ -92,9 +94,12 @@ export const ADJ_NOUN_CLASSES: Record<string, readonly NounClass[]> = {
   // только исключения ниже
   'a-lleno': [],
   'a-vacio': [],
-  'a-abierto': ['thing', 'place'],
-  'a-cerrado': ['thing', 'place'],
-  'a-comodo': ['thing', 'place'],
+  // открытый/закрытый — двери, окна, книги и заведения: «открытый
+  // телефон/карандаш» — нет (аудит сочетаемости)
+  'a-abierto': [],
+  'a-cerrado': [],
+  // удобный — мебель, обувь, машина, жильё: «удобное окно/телефон» — нет
+  'a-comodo': [],
   // опасный — улица, животные, вода/глубина: «опасное платье/ключ» — нет
   'a-peligroso': [],
   'a-seco': ['thing'],
@@ -105,7 +110,6 @@ export const ADJ_NOUN_CLASSES: Record<string, readonly NounClass[]> = {
   'a-sorprendido': ['person', 'family'],
   'a-enamorado': ['person', 'family'],
   'a-tonto': ['person', 'family'],
-  // aburrido — универсальное (человек «скучает», предмет «скучный»)
   // Рост (высокий/низкий): только люди и КРУПНОЕ осязаемое из исключений —
   // «высокий карандаш», «высокая школа», «высокие часы» — не генерируем
   'a-alto': ['person', 'family'],
@@ -174,6 +178,14 @@ export const ADJ_NOUN_CLASSES: Record<string, readonly NounClass[]> = {
 
 /** Отдельные существительные, разрешённые поверх классов */
 export const ADJ_NOUN_EXCEPTIONS: Record<string, readonly string[]> = {
+  // скучный — произведения и занятия: «скучный фильм/матч/работа»,
+  // не «скучный стол/дверь» (аудит сочетаемости)
+  'a-aburrido': ['n-libro', 'n-pelicula', 'n-video', 'n-cancion', 'n-historia', 'n-trabajo', 'n-partido', 'n-concierto', 'n-dia', 'n-juego', 'n-leccion'],
+  // открытый/закрытый — двери, окна, книги, сумки и заведения
+  'a-abierto': ['n-puerta', 'n-ventana', 'n-libro', 'n-bolsa', 'n-carta', 'n-tienda', 'n-restaurante', 'n-cafe', 'n-cine', 'n-teatro', 'n-mercado', 'n-museo', 'n-banco', 'n-escuela'],
+  'a-cerrado': ['n-puerta', 'n-ventana', 'n-libro', 'n-bolsa', 'n-carta', 'n-tienda', 'n-restaurante', 'n-cafe', 'n-cine', 'n-teatro', 'n-mercado', 'n-museo', 'n-banco', 'n-escuela'],
+  // удобный — мебель, обувь, машина и жильё: «удобное кресло/диван/кровать»
+  'a-comodo': ['n-silla', 'n-sofa', 'n-cama', 'n-carro', 'n-zapato', 'n-bota', 'n-casa', 'n-cuarto'],
   // лёгкий/трудный — только задачи, языки и понятия: «лёгкая кровать»,
   // «трудное молоко», «деньги лёгкие» — не генерируем
   'a-facil': ['n-problema', 'n-pregunta', 'n-respuesta', 'n-espanol', 'n-ruso', 'n-ingles', 'n-historia', 'n-palabra', 'n-dia'],
@@ -238,9 +250,8 @@ export const ADJ_NOUN_DENY: Record<string, readonly string[]> = {
   // и длительности: «маленькая минута», «большой час», «маленькая неделя»
   'a-pequeno': ['n-sal', 'n-carne', 'n-minuto', 'n-hora', 'n-momento', 'n-manana', 'n-tarde', 'n-noche', 'n-tiempo', 'n-ano', 'n-mes', 'n-semana', 'n-dia'],
   'a-grande': ['n-minuto', 'n-hora', 'n-momento', 'n-manana', 'n-tarde', 'n-noche', 'n-tiempo', 'n-ano', 'n-mes', 'n-semana'],
-  // «новая минута», «старое время», «новая правда», «новая причина» — нет
-  'a-nuevo': ['n-minuto', 'n-hora', 'n-momento', 'n-manana', 'n-tarde', 'n-noche', 'n-tiempo', 'n-verdad', 'n-razon'],
-  'a-viejo': ['n-minuto', 'n-hora', 'n-momento', 'n-manana', 'n-tarde', 'n-noche', 'n-tiempo', 'n-verdad', 'n-razon'],
+  // «новая минута», «старое время», «новая правда», «новый дождь», «старая боль» — нет
+  // (полный список — в конце ADJ_NOUN_DENY)
   // «важная минута», «важная ночь», «важная музыка», «важный месяц» — нет
   'a-importante': ['n-minuto', 'n-hora', 'n-noche', 'n-manana', 'n-tarde', 'n-mes', 'n-musica', 'n-cancion', 'n-mundo'],
   // «интересная дверь» исключена классами; время и деньги — deny
@@ -256,10 +267,17 @@ export const ADJ_NOUN_DENY: Record<string, readonly string[]> = {
   'a-rico': ['n-sal'],
   // крепкий/слабый — не про воду, молоко и газировку: «крепкая вода» — нет
   // (напитки разрешены классом; «сильная боль» осталась в исключениях)
-  'a-fuerte': ['n-agua', 'n-leche', 'n-refresco', 'n-batido'],
-  'a-debil': ['n-agua', 'n-leche', 'n-refresco', 'n-batido'],
+  'a-fuerte': ['n-agua', 'n-leche', 'n-refresco', 'n-batido', 'n-jugo'],
+  'a-debil': ['n-agua', 'n-leche', 'n-refresco', 'n-batido', 'n-jugo'],
   // «спокойная проблема», «спокойное имя», «спокойный способ» — нет
   'a-tranquilo': ['n-minuto', 'n-hora', 'n-tiempo', 'n-dinero', 'n-problema', 'n-pregunta', 'n-respuesta', 'n-idea', 'n-razon', 'n-manera', 'n-verdad', 'n-parte', 'n-nombre', 'n-historia'],
+  // длина — не про двери и окна: «короткая дверь», «длинное окно» — нет
+  // (аудит сочетаемости; про них говорят «высокая», не «длинная»)
+  'a-largo': ['n-puerta', 'n-ventana'],
+  'a-corto': ['n-puerta', 'n-ventana'],
+  // новизна/старость — не про погоду и боль: «новый дождь», «старая боль» — нет
+  'a-nuevo': ['n-minuto', 'n-hora', 'n-momento', 'n-manana', 'n-tarde', 'n-noche', 'n-tiempo', 'n-verdad', 'n-razon', 'n-lluvia', 'n-nieve', 'n-dolor'],
+  'a-viejo': ['n-minuto', 'n-hora', 'n-momento', 'n-manana', 'n-tarde', 'n-noche', 'n-tiempo', 'n-verdad', 'n-razon', 'n-lluvia', 'n-nieve', 'n-dolor'],
 }
 
 /** Прилагательное семантически сочетается с существительным? */
@@ -434,9 +452,17 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
   'v-dejar': { classes: [], nouns: ['n-libro', 'n-llave', 'n-bolsa', 'n-carta', 'n-regalo', 'n-papel', 'n-dinero', 'n-telefono', 'n-lapiz', 'n-pluma', 'n-comida'] },
   'v-abrir': { classes: [], nouns: ['n-puerta', 'n-ventana', 'n-libro', 'n-bolsa', 'n-carta'] },
   'v-cerrar': { classes: [], nouns: ['n-puerta', 'n-ventana', 'n-libro', 'n-bolsa', 'n-carta'] },
+  // терять: только теряемое — ключи, телефон, деньги, документы, время;
+  // «теряет стол/дверь» — нет (аудит сочетаемости; матч — «проигрывает»,
+  // не «теряет», поэтому partido тоже не здесь)
+  'v-perder': { classes: [], nouns: ['n-llave', 'n-telefono', 'n-dinero', 'n-pasaporte', 'n-maleta', 'n-bolsa', 'n-reloj', 'n-tiempo'] },
+  // мыть: посуду, одежду (стирка), машину, пол и окна, руки/волосы;
+  // «моет дверь/книгу/стол» — нет (аудит сочетаемости)
+  'v-lavar': { classes: [], nouns: ['n-plato', 'n-vaso', 'n-taza', 'n-olla', 'n-sarten', 'n-copa', 'n-jarra', 'n-cuchillo', 'n-tenedor', 'n-cuchara', 'n-ropa', 'n-camisa', 'n-camiseta', 'n-pantalon', 'n-vestido', 'n-carro', 'n-moto', 'n-bicicleta', 'n-mano', 'n-cara', 'n-pelo', 'n-suelo', 'n-espejo', 'n-ventana'] },
 
   // ---------- начинать/заканчивать/изучать/есть: «ем воду», «начинаю жизнь» — нет ----------
-  'v-comer': { classes: ['food'], nouns: [] }, // напитки — только beber
+  // напитки — только beber; соль и масло не «едят» (аудит сочетаемости)
+  'v-comer': { classes: ['food'], deny: ['n-sal', 'n-aceite'], nouns: [] },
   'v-empezar': { classes: [], nouns: ['n-libro', 'n-trabajo', 'n-historia', 'n-pelicula'] },
   'v-terminar': { classes: [], nouns: ['n-libro', 'n-trabajo', 'n-historia', 'n-pelicula'] },
   'v-estudiar': { classes: ['language'], nouns: ['n-palabra', 'n-historia'] },
@@ -450,14 +476,19 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
   'v-oir': { classes: [], nouns: ['n-telefono', 'n-musica', 'n-cancion', 'n-radio', 'n-historia', 'n-palabra', 'n-concierto', 'n-verdad'] },
   // смотреть: то, что смотрят — «смотрит стул/шарф» нет; люди — в шаблоне с личным «a»
   'v-mirar': { classes: [], nouns: ['n-pelicula', 'n-video', 'n-foto', 'n-mapa', 'n-partido', 'n-concierto', 'n-juego', 'n-cielo', 'n-mar', 'n-libro'] },
-  // чистить щёткой: зубы, обувь, машину, зеркало, посуду —
-  // «чистит сироп/письмо/видео» нет (аудит фраз)
-  'v-cepillar': { classes: ['body'], nouns: ['n-diente', 'n-bota', 'n-zapato', 'n-mashina', 'n-espejo', 'n-plato', 'n-tenedor', 'n-cuchara', 'n-cuchillo'] },
-  // красить: помещения — «красит фотоаппарат/пижаму» нет
-  'v-pintar': { classes: ['place'], nouns: ['n-casa', 'n-cocina', 'n-cuarto', 'n-bano'] },
+  // чистить щёткой: зубы, волосы, обувь, машину, зеркало, посуду —
+  // «чистит спину/глаз/ногу» нет (аудит сочетаемости: класс body пускал
+  // все части тела; расчёсывание волос — cepillarse el pelo)
+  'v-cepillar': { classes: [], nouns: ['n-diente', 'n-pelo', 'n-bota', 'n-zapato', 'n-mashina', 'n-espejo', 'n-plato', 'n-tenedor', 'n-cuchara', 'n-cuchillo'] },
+  // красить: жильё, комнаты, дверь и окно — «красит улицу/город/школу» нет
+  // (аудит сочетаемости: класс place пускал все места)
+  'v-pintar': { classes: [], nouns: ['n-casa', 'n-cocina', 'n-cuarto', 'n-bano', 'n-puerta', 'n-ventana'] },
   'v-manejar': { classes: [], nouns: ['n-carro', 'n-moto', 'n-bicicleta', 'n-camion', 'n-taxi'] },
   'v-gastar': { classes: [], nouns: ['n-dinero', 'n-tiempo', 'n-sueldo'] },
   'v-tomar': { classes: ['food', 'drink'], nouns: ['n-medicina', 'n-pastilla', 'n-foto'] },
+  // просить: + счёт/меню/помощь — первые фразы выживания
+  // («Pide la cuenta / pide ayuda» — аудиат сочетаемости)
+  'v-pedir': { classes: ['food', 'drink'], nouns: ['n-cuenta', 'n-menu', 'n-ayuda'] },
   // забывать: только конкретное забываемое — класс abstract пускал
   // «забывает месяц/половину/помощь» (аудит фраз)
   'v-olvidar': { classes: [], nouns: ['n-nombre', 'n-libro', 'n-llave', 'n-telefono', 'n-palabra', 'n-cumpleanos', 'n-cita'] },
@@ -467,10 +498,15 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
   // целовать/обнимать: семья, пара и близкие — «целую студентку/начальника» нет
   'v-besar': { classes: [], nouns: ['n-madre', 'n-padre', 'n-hermano', 'n-hermana', 'n-abuelo', 'n-abuela', 'n-hijo', 'n-hija', 'n-esposo', 'n-esposa', 'n-novio', 'n-novia', 'n-amigo', 'n-amiga'] },
   'v-abrazar': { classes: [], nouns: ['n-madre', 'n-padre', 'n-hermano', 'n-hermana', 'n-abuelo', 'n-abuela', 'n-hijo', 'n-hija', 'n-esposo', 'n-esposa', 'n-novio', 'n-novia', 'n-amigo', 'n-amiga'] },
+  // посещать: люди (классы) + места, которые посещают: музей, парк,
+  // пляж, город, больница… «посещает кухню/ванную/рынок» — нет
+  // (аудит сочетаемости: класс place пускал все места)
+  'v-visitar': { classes: ['person', 'family'], nouns: ['n-museo', 'n-parque', 'n-playa', 'n-ciudad', 'n-hospital', 'n-universidad', 'n-iglesia', 'n-escuela'] },
   'v-alquilar': { classes: [], nouns: ['n-casa', 'n-carro', 'n-apartamento', 'n-bicicleta', 'n-moto', 'n-maleta'] },
   // querer: + животные — «Quiero un perro» (данные objClasses не включают animal);
-  // «хочу танец/сообщение» нет (deny — точечный запрет внутри thing)
-  'v-querer': { classes: ['thing', 'food', 'drink'], deny: ['n-baile', 'n-mensaje'], nouns: ['n-tiempo', 'n-dinero', 'n-perro', 'n-gato', 'n-pajaro', 'n-caballo', 'n-tortuga', 'n-conejo', 'n-loro', 'n-pato', 'n-langosta', 'n-camaron'] },
+  // «хочу танец/сообщение/дверь/окно/стену» нет (deny — точечный запрет внутри
+  // thing; дверь и окно не «хотят» — аудит сочетаемости)
+  'v-querer': { classes: ['thing', 'food', 'drink'], deny: ['n-baile', 'n-mensaje', 'n-puerta', 'n-ventana', 'n-pared'], nouns: ['n-tiempo', 'n-dinero', 'n-perro', 'n-gato', 'n-pajaro', 'n-caballo', 'n-tortuga', 'n-conejo', 'n-loro', 'n-pato', 'n-langosta', 'n-camaron'] },
   // ---------- уборка: limpiar — только о ПОМЕЩЕНИЯХ ----------
   // «Учитель убирает карандаш» — не говорят: limpiar — об уборке
   // (жалоба пользователя), а убирают дом/кухню/комнату, не вещи.
