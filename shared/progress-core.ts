@@ -12,6 +12,7 @@
 import type { Progress, SrsCard } from './types'
 import { isWordKnown } from './types'
 import type { Exercise } from './practice'
+import { todayIso } from './streak'
 
 // ============================================================
 // Известные слова
@@ -195,6 +196,40 @@ export const SRS_MAX_BOX = 5
 
 export const SRS_SESSION_LIMIT = 20
 
+/** Новых карточек в день: порция, которой вводятся выученные слова,
+ *  ещё не имеющие карточки. Без лимита все свежие карточки (у давнего
+ *  пользователя — сотни) считались «к повторению» разом: сессия
+ *  разгребала 20 из 400, и счётчик на дашборде «не уменьшался».
+ *  С лимитом счётчик честен: столько, сколько реально можно пройти
+ *  сегодня, после сессии он доходит до нуля до завтра */
+
+export const SRS_NEW_PER_DAY = 10
+
+/** Сколько новых карточек уже введено сегодня (0 — если запись вчерашняя) */
+
+export function srsNewUsed(progress: Progress, now: Date = new Date()): number {
+  return progress.srsNew?.date === todayIso(now) ? progress.srsNew.count : 0
+}
+
+/** Остаток дневной квоты новых карточек */
+
+export function srsNewQuotaLeft(progress: Progress, now: Date = new Date()): number {
+  return Math.max(0, SRS_NEW_PER_DAY - srsNewUsed(progress, now))
+}
+
+/** Засчитать введение одной новой карточки сегодня (как bumpDaily:
+ *  смена дня сбрасывает счётчик). Вызывается, когда карточка слова
+ *  создаётся впервые */
+
+export function bumpSrsNew(
+  current: Progress['srsNew'],
+  now: Date = new Date(),
+): NonNullable<Progress['srsNew']> {
+  const today = todayIso(now)
+  if (!current || current.date !== today) return { date: today, count: 1 }
+  return { date: today, count: current.count + 1 }
+}
+
 /**
  * Интервал (в днях) до следующего показа после верного ответа —
  * по НОВОМУ уровню карточки: 1 → 1 день, 2 → 2, 3 → 4, 4 → 8,
@@ -238,15 +273,19 @@ export function srsReviewWord(
 
 /**
  * Сколько карточек к повторению прямо сейчас: просроченные + новые
- * (выученные слова без карточки). Для бейджа на дашборде.
+ * (выученные слова без карточки) — но новые только в пределах дневной
+ * квоты SRS_NEW_PER_DAY. Для бейджа на дашборде: после сессии счётчик
+ * доходит до нуля, а не упирается в сотни «свежих» карточек
  */
 export function srsDueCount(progress: Progress, now: number): number {
   const known = knownSet(progress)
   const srs = progress.srs ?? {}
-  let count = 0
+  let due = 0
+  let fresh = 0
   for (const id of known) {
     const card = srs[id]
-    if (!card || card.due <= now) count++
+    if (!card) fresh++
+    else if (card.due <= now) due++
   }
-  return count
+  return due + Math.min(fresh, srsNewQuotaLeft(progress, new Date(now)))
 }

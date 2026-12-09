@@ -1375,8 +1375,16 @@ export function recordAnswer(
   const newlyKnown: Word[] = []
   for (const id of ex.wordIds) {
     const wp = progress.words[id] ?? { correct: 0, wrong: 0 }
-    if (correct) wp.correct++
-    else wp.wrong++
+    if (correct) {
+      wp.correct++
+      // Верный ответ гасит одну ошибку: слово перестаёт быть «слабым»,
+      // когда пользователь последовательно отвечает верно (иначе один
+      // давний промах держал слово в списке слабых навсегда — жалоба:
+      // «прошёл Закрепление слабых слов, но их количество не
+      // уменьшилось»). Суммарный answers.wrong не трогаем — он
+      // исторический
+      if (wp.wrong > 0) wp.wrong--
+    } else wp.wrong++
     // Верный ответ фиксирует «известность»; неверный не сбрасывает её
     if (correct && wp.correct >= KNOWN_THRESHOLD && !wp.knownAt) {
       wp.knownAt = now

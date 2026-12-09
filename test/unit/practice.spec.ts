@@ -321,6 +321,20 @@ describe('Запись ответов', () => {
     expect(p.answers.wrong).toBe(1)
   })
 
+  it('верный ответ гасит одну ошибку: слово выходит из «слабых»', () => {
+    const p = emptyProgress()
+    const ex = { kind: 'choice', options: [], answerIndex: 0, wordIds: ['v-ser'] } as const
+    recordAnswer(p as never, ex as never, false)
+    recordAnswer(p as never, ex as never, false)
+    expect(p.words['v-ser'].wrong).toBe(2)
+    recordAnswer(p as never, ex as never, true)
+    expect(p.words['v-ser'].wrong).toBe(1) // верный ответ погасил одну ошибку
+    recordAnswer(p as never, ex as never, true)
+    expect(p.words['v-ser'].wrong).toBe(0) // ошибок больше нет — слово не «слабое»
+    recordAnswer(p as never, ex as never, true)
+    expect(p.words['v-ser'].wrong).toBe(0) // ниже нуля не уходит
+  })
+
   it('фразы: практика записывается по ключу', () => {
     const p = emptyProgress()
     const ex = { kind: 'choice', options: [], answerIndex: 0, wordIds: ['v-ser'], phraseKey: 't-x|a|aff' } as const

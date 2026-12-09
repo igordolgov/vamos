@@ -12,8 +12,12 @@
 export {
   SRS_MAX_BOX,
   SRS_SESSION_LIMIT,
+  SRS_NEW_PER_DAY,
   srsIntervalDays,
   srsNext,
   srsReviewWord,
   srsDueCount,
+  srsNewUsed,
+  srsNewQuotaLeft,
+  bumpSrsNew,
 } from './progress-core'

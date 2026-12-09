@@ -25,7 +25,7 @@ import type { Achievement } from '#shared/achievements'
 import type { Exercise } from '#shared/practice'
 import { touchStreak } from '#shared/streak'
 import { bumpDaily, dailyGoal } from '#shared/daily'
-import { srsReviewWord } from '#shared/progress-core'
+import { srsReviewWord, bumpSrsNew } from '#shared/progress-core'
 import {
   applySpeechOutcome as applySpeechMeterOutcome,
   SPEECH_METER_MAX,
@@ -175,6 +175,15 @@ export function mergeProgress(local: Progress, remote: Progress): Progress {
     else if (ld.date === rd.date) merged.daily = { date: ld.date, count: Math.max(ld.count, rd.count) }
     else merged.daily = ld.date > rd.date ? ld : rd
   }
+  // Дневная квота новых карточек — по тем же правилам, что и daily
+  const lsnew = local.srsNew
+  const rsnew = remote.srsNew
+  if (lsnew || rsnew) {
+    if (!lsnew) merged.srsNew = rsnew
+    else if (!rsnew) merged.srsNew = lsnew
+    else if (lsnew.date === rsnew.date) merged.srsNew = { date: lsnew.date, count: Math.max(lsnew.count, rsnew.count) }
+    else merged.srsNew = lsnew.date > rsnew.date ? lsnew : rsnew
+  }
   // Счётчики ответов: берём максимум (консервативно, без двойного счёта)
   merged.answers.correct = Math.max(local.answers.correct, remote.answers.correct)
   merged.answers.wrong = Math.max(local.answers.wrong, remote.answers.wrong)
@@ -309,7 +318,11 @@ export function markAlreadyKnown(ex: Exercise): void {
 export function applySrsReview(wordId: string, ok: boolean): void {
   const now = Date.now()
   const next: Progress = JSON.parse(JSON.stringify(progressState.value))
+  // Новая карточка (у слова её ещё не было) — тратит одну единицу
+  // дневной квоты SRS_NEW_PER_DAY: порция новых карточек в день
+  const isNewCard = !(next.srs ?? {})[wordId]
   next.srs = srsReviewWord(next.srs ?? {}, wordId, ok, now)
+  if (isNewCard) next.srsNew = bumpSrsNew(next.srsNew, new Date(now))
   next.streakDates = touchStreak(next, new Date(now))
   next.daily = bumpDaily(next.daily, new Date(now))
   next.updatedAt = now

@@ -5,7 +5,7 @@
 // ============================================================
 
 import type { Progress, Word } from './types'
-import { knownSet, SRS_SESSION_LIMIT } from './progress-core'
+import { knownSet, SRS_SESSION_LIMIT, srsNewQuotaLeft } from './progress-core'
 import { findWord } from './data/words'
 
 /**
@@ -29,5 +29,24 @@ export function srsQueue(progress: Progress, now: number, limit = SRS_SESSION_LI
   }
   due.sort((a, b) => (srs[a.id]!.due - srs[b.id]!.due) || a.id.localeCompare(b.id))
   fresh.sort((a, b) => a.lesson - b.lesson || a.id.localeCompare(b.id))
-  return [...due, ...fresh].slice(0, limit)
+  // Новые карточки вводятся порцией за день (остаток квоты
+  // SRS_NEW_PER_DAY): иначе сотни «свежих» карточек выученных слов
+  // разгребались бы по 20 за сессию, и счётчик «к повторению» не таял
+  const freshToday = fresh.slice(0, srsNewQuotaLeft(progress, new Date(now)))
+  return [...due, ...freshToday].slice(0, limit)
+}
+
+/**
+ * Сколько новых карточек ждёт за пределами сегодняшней квоты
+ * (выученные слова без карточки минус остаток SRS_NEW_PER_DAY).
+ * Для подсказки на странице «Повторение»: очередь вводится порциями.
+ */
+export function srsFreshWaiting(progress: Progress, now: number): number {
+  const known = knownSet(progress)
+  const srs = progress.srs ?? {}
+  let fresh = 0
+  for (const id of known) {
+    if (!srs[id] && findWord(id)) fresh++
+  }
+  return Math.max(0, fresh - srsNewQuotaLeft(progress, new Date(now)))
 }
