@@ -21,6 +21,7 @@ export const ES: Dict = {
 
   'dash.greeting': '¡Hola! ¿Seguimos?',
   'dash.continue': 'Seguir aprendiendo',
+  'dash.continuePhrases': 'Practicar frases',
   'dash.start': 'Empezar a aprender',
   'dash.nextLesson': 'Próxima lección',
   'dash.stats.words': 'aprendidas: {n}',
@@ -41,9 +42,6 @@ export const ES: Dict = {
   'dash.posNextLevelCta': 'Abrir las lecciones A2',
   'dash.opportunities': 'Aprendes una palabra — se abren frases',
   'dash.opportunitiesMore': 'Todas las oportunidades →',
-  'dash.phrasesOpen': 'Frases abiertas',
-  'dash.phrasesOpenHint': 'Ya sabes todas las palabras — practícalas en frases vivas',
-  'dash.phrasesOpenCta': 'Abrir la Práctica',
   'dash.badges': 'Últimos logros',
   'dash.badgesAll': 'Todos los logros →',
   'dash.install': 'Instalar la aplicación',

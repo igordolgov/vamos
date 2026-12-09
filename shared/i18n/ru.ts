@@ -20,6 +20,7 @@ export const RU = {
   // Дашборд
   'dash.greeting': '¡Hola! Продолжим?',
   'dash.continue': 'Продолжить учёбу',
+  'dash.continuePhrases': 'Тренировать фразы',
   'dash.start': 'Начать учёбу',
   'dash.nextLesson': 'Следующий урок',
   'dash.stats.words': 'выучено слов: {n}',
@@ -40,9 +41,6 @@ export const RU = {
   'dash.posNextLevelCta': 'Включить уроки A2',
   'dash.opportunities': 'Выучите слово — откроются фразы',
   'dash.opportunitiesMore': 'Все возможности →',
-  'dash.phrasesOpen': 'Фразы открыты',
-  'dash.phrasesOpenHint': 'Ты выучил все слова — тренируй их в живых фразах',
-  'dash.phrasesOpenCta': 'Открыть Практику',
   'dash.badges': 'Последние достижения',
   'dash.badgesAll': 'Все достижения →',
   'dash.install': 'Установить приложение',
