@@ -4271,7 +4271,13 @@ export const TEMPLATES: Template[] = [
       // будущее несовершенного вида: «буду работать»
       const ruV = ruFutForm(v, p)
       if (kind === 'neg') return `${mRu} ${ruPron(p)} не ${ruV}`
-      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruV} ${mRu.toLowerCase()}?`
+      // «скоро» в конце вопроса по-русски не говорят — оставляем впереди
+      // (согласовано с davai: «скоро» не переносим)
+      if (kind === 'yesno') {
+        return m.id === 'adv-pronto'
+          ? `${mRu} ${capitalize(ruPron(p))} ${ruV}?`
+          : `${capitalize(ruPron(p))} ${ruV} ${mRu.toLowerCase()}?`
+      }
       return `${mRu} ${ruPron(p)} ${ruV}`
     },
   },
@@ -4308,7 +4314,12 @@ export const TEMPLATES: Template[] = [
       const ruV = ruFutForm(v, p)
       const np = ruObjNP(v, npRuAcc(fill, 'o', true))
       if (kind === 'neg') return `${mRu} ${ruPron(p)} не ${ruV} ${np}`
-      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruV} ${np} ${mRu.toLowerCase()}?`
+      // «скоро» в конце вопроса не говорят — оставляем впереди
+      if (kind === 'yesno') {
+        return m.id === 'adv-pronto'
+          ? `${mRu} ${capitalize(ruPron(p))} ${ruV} ${np}?`
+          : `${capitalize(ruPron(p))} ${ruV} ${np} ${mRu.toLowerCase()}?`
+      }
       return `${mRu} ${ruPron(p)} ${ruV} ${np}`
     },
   },
@@ -4344,9 +4355,17 @@ export const TEMPLATES: Template[] = [
         ? noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`
         : ruNounCaseWithDet(noun, ruPossSwap(fill, 'o', detO), 'en', noun.ruCases?.en ?? `в ${ruNounPhrase(noun)}`)
       const mRu = FUT_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
-      if (kind === 'neg') return `${mRu} ${ruPron(p)} не буду ${loc}`
-      if (kind === 'yesno') return `${capitalize(ruPron(p))} буду ${loc} ${mRu.toLowerCase()}?`
-      return `${mRu} ${ruPron(p)} буду ${loc}`
+      // «буду» по лицу подлежащего: «Ты будешь…», не «Ты буду»
+      // (жалоба пользователя); «он/она» — «будет» (см. ruFuture)
+      const be = ruFuture(p)
+      if (kind === 'neg') return `${mRu} ${ruPron(p)} не ${be} ${loc}`
+      // «скоро» в конце вопроса не говорят: «Скоро ты будешь в той комнате?»
+      if (kind === 'yesno') {
+        return m.id === 'adv-pronto'
+          ? `${mRu} ${capitalize(ruPron(p))} ${be} ${loc}?`
+          : `${capitalize(ruPron(p))} ${be} ${loc} ${mRu.toLowerCase()}?`
+      }
+      return `${mRu} ${ruPron(p)} ${be} ${loc}`
     },
   },
   {
@@ -4423,7 +4442,12 @@ export const TEMPLATES: Template[] = [
       const inf = v2.verb?.ruInf ?? v2.ru[0]
       const ruV = ruFutForm(getWord('v-poder'), p)
       if (kind === 'neg') return `${mRu} ${ruPron(p)} не ${ruV} ${inf}`
-      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruV} ${inf} ${mRu.toLowerCase()}?`
+      // «скоро» в конце вопроса не говорят — оставляем впереди
+      if (kind === 'yesno') {
+        return m.id === 'adv-pronto'
+          ? `${mRu} ${capitalize(ruPron(p))} ${ruV} ${inf}?`
+          : `${capitalize(ruPron(p))} ${ruV} ${inf} ${mRu.toLowerCase()}?`
+      }
       return `${mRu} ${ruPron(p)} ${ruV} ${inf}`
     },
   },
@@ -4448,6 +4472,8 @@ export const TEMPLATES: Template[] = [
       const m = fill.m as Word
       const p = fill.s as Word
       const mRu = FUT_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+      // «скоро» — не в конце: «Что ты скоро будешь делать?»
+      if (m.id === 'adv-pronto') return `Что ${ruPron(p).toLowerCase()} скоро ${ruFutForm(getWord('v-hacer'), p)}?`
       return `Что ${ruPron(p).toLowerCase()} ${ruFutForm(getWord('v-hacer'), p)} ${mRu.toLowerCase()}?`
     },
   },
