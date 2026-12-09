@@ -49,3 +49,15 @@ const done = computed(() => props.count >= props.goal)
   )
     span {{ label }}
 </template>
+
+<style scoped>
+/* «Шляпка» конца дуги у daisyui рисуется через ::after и позиционируется
+   translate(calc(var(--size) / 2 - 50%)). Проценты в translate считаются
+   от самого псевдоэлемента (его ширина = --thickness), поэтому при
+   --size: 100% сдвиг равен нулю: точка остаётся в центре кольца и
+   накрывает цифры «N/M». Прячем её — дугу рисует ::before, круглая
+   точка на 12 часах (начало дуги) сохраняется */
+.radial-progress::after {
+  display: none;
+}
+</style>
