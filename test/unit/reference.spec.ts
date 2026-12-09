@@ -63,6 +63,38 @@ describe('справочник: структура', () => {
   })
 })
 
+describe('справочник: алфавит и правила чтения', () => {
+  const letters =
+    getRefTopic('ref-alphabet')?.blocks.flatMap((b) => (b.kind === 'letters' ? b.items : [])) ?? []
+
+  it('алфавит: 27 букв + диграфы ll/rr, включая ñ', () => {
+    const singles = letters.filter((l) => l.letter.length === 1).map((l) => l.letter)
+    expect(singles.length, 'односимвольных букв').toBe(27)
+    expect(new Set(singles)).toEqual(new Set('abcdefghijklmnñopqrstuvwxyz'.split('')))
+    for (const digraph of ['ll', 'rr']) {
+      expect(letters.some((l) => l.letter === digraph), digraph).toBe(true)
+    }
+    expect(letters.length).toBe(29)
+  })
+
+  it('у каждой буквы есть название, подсказка и озвучиваемый пример', () => {
+    for (const l of letters) {
+      expect(l.name.length, l.letter).toBeGreaterThan(0)
+      expect(l.hint.length, l.letter).toBeGreaterThan(0)
+      expect(l.example.length, l.letter).toBeGreaterThan(1)
+      // «yo = я», «web = сайт» — короткие переводы допустимы
+      expect(l.exampleTr.length, l.letter).toBeGreaterThan(0)
+    }
+  })
+
+  it('темы чтения идут первыми и на своих уровнях', () => {
+    expect(REFERENCE_TOPICS[0].id).toBe('ref-alphabet')
+    expect(getRefTopic('ref-acentos')?.level).toBe('a1')
+    expect(getRefTopic('ref-letras')?.level).toBe('a1')
+    expect(getRefTopic('ref-diptongos')?.level).toBe('a2')
+  })
+})
+
 describe('теория уроков', () => {
   it('покрывает все 50 уроков', () => {
     for (const l of LESSONS) {

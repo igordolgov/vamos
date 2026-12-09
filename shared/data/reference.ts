@@ -14,12 +14,27 @@ export interface RefExample {
   ru: string
 }
 
+/** Буква алфавита: тапабельная карточка с озвучкой */
+export interface RefLetter {
+  /** Символ буквы («h», «ñ», «ll») */
+  letter: string
+  /** Название буквы — озвучивается («hache») */
+  name: string
+  /** Короткая подсказка про звук («молчит», «к или с») */
+  hint: string
+  /** Слово-пример — озвучивается */
+  example: string
+  /** Перевод слова-примера */
+  exampleTr: string
+}
+
 /** Блок темы справочника */
 export type RefBlock =
   | { kind: 'text'; text: string }
   | { kind: 'points'; items: string[] }
   | { kind: 'table'; head: string[]; rows: string[][] }
   | { kind: 'examples'; items: RefExample[] }
+  | { kind: 'letters'; items: RefLetter[] }
 
 /** Тема справочника */
 export interface RefTopic {
@@ -33,6 +48,170 @@ export interface RefTopic {
   /** Однострочная сводка для карточки в сетке тем */
   summary: string
   blocks: RefBlock[]
+}
+
+// ============================================================
+// АЛФАВИТ И ПРАВИЛА ЧТЕНИЯ
+// ============================================================
+
+/** Испанский алфавит (27 букв RAE + диграфы ll, rr) */
+const ALPHABET: RefLetter[] = [
+  { letter: 'a', name: 'a', hint: 'всегда «а»', example: 'amigo', exampleTr: 'друг' },
+  { letter: 'b', name: 'be', hint: 'звучит как v', example: 'bien', exampleTr: 'хорошо' },
+  { letter: 'c', name: 'ce', hint: '«к», а перед e/i — «с»', example: 'casa', exampleTr: 'дом' },
+  { letter: 'd', name: 'de', hint: 'как «д»', example: 'dedo', exampleTr: 'палец' },
+  { letter: 'e', name: 'e', hint: 'всегда «э»', example: 'mesa', exampleTr: 'стол' },
+  { letter: 'f', name: 'efe', hint: 'как «ф»', example: 'foto', exampleTr: 'фото' },
+  { letter: 'g', name: 'ge', hint: '«г», а перед e/i — «х»', example: 'gato', exampleTr: 'кот' },
+  { letter: 'h', name: 'hache', hint: 'молчит!', example: 'hola', exampleTr: 'привет' },
+  { letter: 'i', name: 'i', hint: 'всегда «и»', example: 'chica', exampleTr: 'девочка' },
+  { letter: 'j', name: 'jota', hint: 'всегда «х»', example: 'hijo', exampleTr: 'сын' },
+  { letter: 'k', name: 'ka', hint: 'только заимствования', example: 'kilo', exampleTr: 'килограмм' },
+  { letter: 'l', name: 'ele', hint: 'как «л»', example: 'libro', exampleTr: 'книга' },
+  { letter: 'll', name: 'elle', hint: '«й»', example: 'llave', exampleTr: 'ключ' },
+  { letter: 'm', name: 'eme', hint: 'как «м»', example: 'mesa', exampleTr: 'стол' },
+  { letter: 'n', name: 'ene', hint: 'как «н»', example: 'noche', exampleTr: 'ночь' },
+  { letter: 'ñ', name: 'eñe', hint: '«нь» — визитка!', example: 'niño', exampleTr: 'ребёнок' },
+  { letter: 'o', name: 'o', hint: 'всегда «о»', example: 'ojo', exampleTr: 'глаз' },
+  { letter: 'p', name: 'pe', hint: '«п» без придыхания', example: 'perro', exampleTr: 'собака' },
+  { letter: 'q', name: 'cu', hint: '«к», u молчит', example: 'queso', exampleTr: 'сыр' },
+  { letter: 'r', name: 'erre', hint: '«р»', example: 'pero', exampleTr: 'но' },
+  { letter: 'rr', name: 'erre doble', hint: 'раскат «ррр»', example: 'perro', exampleTr: 'пёс' },
+  { letter: 's', name: 'ese', hint: 'чистое «с»', example: 'sol', exampleTr: 'солнце' },
+  { letter: 't', name: 'te', hint: '«т» у зубов', example: 'tres', exampleTr: 'три' },
+  { letter: 'u', name: 'u', hint: 'всегда «у»', example: 'uno', exampleTr: 'один' },
+  { letter: 'v', name: 'uve', hint: 'звучит как b!', example: 'vino', exampleTr: 'вино' },
+  { letter: 'w', name: 'uve doble', hint: 'только иностранное', example: 'web', exampleTr: 'сайт' },
+  { letter: 'x', name: 'equis', hint: '«кс», а в México — «х»', example: 'taxi', exampleTr: 'такси' },
+  { letter: 'y', name: 'ye', hint: '«й» или «и»', example: 'yo', exampleTr: 'я' },
+  { letter: 'z', name: 'zeta', hint: '«с» (в Испании — th)', example: 'zapato', exampleTr: 'обувь' },
+]
+
+const refAlphabet: RefTopic = {
+  id: 'ref-alphabet',
+  title: 'Алфавит и звуки',
+  titleEs: 'El abecedario',
+  level: 'a1',
+  summary: '27 букв + ll/rr с озвучкой: тапни по букве — услышишь её название и слово-пример',
+  blocks: [
+    { kind: 'text', text: 'Испанский читается почти как пишется — главная радость для новичка. Выучите 27 букв и несколько «звуковых масок» (h, j, g, c, ll, v) — и прочитаете вслух любое слово. Тапайте по буквам: услышите название и слово-пример.' },
+    { kind: 'letters', items: ALPHABET },
+    { kind: 'points', items: [
+      'Гласные — 5 звуков, которые никогда не меняются: a, e, i, o, u звучат одинаково в любом слове. Никаких английских «эй» и «ай»: e = «э», i = «и».',
+      'Лайфхак «призрак h»: h не звучит никогда. hola = «Ола», ahora = «аОра», hijo = «Ихо». Молчит — и точка.',
+      'Лайфхак «близнецы b/v»: на слух одинаковы — что-то между «б» и «в». vino и bino для испанца звучат одинаково: «бино».',
+      'Лайфхак «русский х»: j, ge и gi — это наше «х»: hijo = «Ихо», gente = «ХЭНте», José = «ХоСЭ».',
+      'Тильда (á é í ó ú) звук не меняет — только показывает ударение: música = «МУсика», café = «каФЭ».',
+    ] },
+  ],
+}
+
+const refAcentos: RefTopic = {
+  id: 'ref-acentos',
+  title: 'Ударение и тильды',
+  titleEs: 'La tilde y el acento',
+  level: 'a1',
+  summary: 'два правила закрывают 90% слов: гласная/n/s → предпоследний слог, иначе → последний',
+  blocks: [
+    { kind: 'text', text: 'Ударение в испанском можно вычислить — в этом он дружелюбнее русского. Два правила закрывают почти все слова, а тильда — кнопка «перебить правило».' },
+    {
+      kind: 'table',
+      head: ['Слово кончается на…', 'Ударение падает', 'Примеры'],
+      rows: [
+        ['гласную, n или s', 'предпоследний слог', 'casa «КАса», come «КОме», hablan «АБлан»'],
+        ['согласную (кроме n, s)', 'последний слог', 'comer «комЭР», usted «усТЭД», ciudad «сьюДАД»'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Видите тильду — правило отключается: ударение там, где тильда. café = «каФЭ», música = «МУсика», corazón = «кораСОН», jamás = «хаМАС».',
+      'Тильда не меняет звук: é — тот же звук «э», просто под ударением. Без тильды слово не «сломается» — уедет только ударение.',
+      'Лайфхак «пакет вопросов»: слова-вопросы qué, dónde, cómo, cuándo, quién всегда с тильдой — запомните их одним пакетом.',
+      'Лайфхак «тренировка ушами»: тапните примеры ниже и повторяйте вслух — ударение в испанском запоминается мелодией, а не правилом.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Un café, por favor', ru: 'Один кофе, пожалуйста' },
+      { es: '¿Dónde está el baño?', ru: 'Где туалет?' },
+      { es: 'La música es mi vida', ru: 'Музыка — моя жизнь' },
+    ] },
+  ],
+}
+
+const refLetras: RefTopic = {
+  id: 'ref-letras',
+  title: 'Буквы-обманщики',
+  titleEs: 'Letras tramposas',
+  level: 'a1',
+  summary: 'h молчит, j = «х», ce/ci = «с», qu = «к», ll = «й», v = «б» — все звуковые маски в одной таблице',
+  blocks: [
+    { kind: 'text', text: 'Половина букв испанского читается «как в русском», но у восьми есть маски. Вот они — все в одной таблице. Прочитайте её один раз, а дальше возвращайтесь как в шпаргалку.' },
+    {
+      kind: 'table',
+      head: ['Пишем', 'Звучит', 'Примеры'],
+      rows: [
+        ['h', 'молчит', 'hola «Ола», ahora «аОра»'],
+        ['j', '«х»', 'hijo «Ихо», joven «ХОвэн»'],
+        ['g + e/i', '«х»', 'gente «ХЭНте», gimnasio «химНАсио»'],
+        ['g + a/o/u', '«г»', 'gato «ГАто», gusta «ГУста»'],
+        ['gu + e/i', '«г» (u молчит)', 'guitarra «гиТАрра», guerra «ГЭРра»'],
+        ['gü + e/i', '«гв»', 'pingüino «пинГИно»'],
+        ['qu + e/i', '«к» (u молчит)', 'que «кэ», queso «КЭсо»'],
+        ['c + e/i', '«с» (Лат. Америка)', 'cena «СЭна», cine «СИне»'],
+        ['c + a/o/u', '«к»', 'casa «КАса», color «колОР»'],
+        ['z', '«с» (Лат. Америка)', 'zapato «саПАто»'],
+        ['ll', '«й»', 'llave «ЙАве», calle «КАйе»'],
+        ['v', '«б» (как b)', 'vino «БИно» = bino'],
+        ['x', '«кс», иногда «х»', 'taxi «ТАкси», México «МЕхико»'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Лайфхак «гений = хенте»: запомните одно слово gente («ХЭНте») — и правило g+e/i само всплывёт в голове.',
+      'ch, ll, rr — официально уже не буквы (с 2010 это диграфы), но звучат по-старому: ch = «ч» (chico), ll = «й» (llave), rr — раскат «ррр» (perro).',
+      'Лайфхак «раскат по позиции»: одиночная r в начале слова или после n/l/s звучит как rr: rojo = «РРОхо», alrededor.',
+      'Мы учим латиноамериканское произношение: z и c+e/i = «с». В Испании это английское th (thin): zapato = «ТАпо».',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Hasta luego', ru: 'До скорого' },
+      { es: 'Gracias, señora', ru: 'Спасибо, сеньора' },
+      { es: 'Mi hermana llama a su hijo', ru: 'Моя сестра зовёт своего сына' },
+    ] },
+  ],
+}
+
+const refDiptongos: RefTopic = {
+  id: 'ref-diptongos',
+  title: 'Дифтонги: два гласных — один слог',
+  titleEs: 'Los diptongos',
+  level: 'a2',
+  summary: 'ai = «ай», ue = «уэ»: гласные склеиваются в один слог, ударение на сильную',
+  blocks: [
+    { kind: 'text', text: 'Когда две гласные стоят рядом, они склеиваются в один слог — дифтонг. Сильные гласные (a, e, o) держат ударение, слабые (i, u) примыкают к ним.' },
+    {
+      kind: 'table',
+      head: ['Сочетание', 'Звук', 'Примеры'],
+      rows: [
+        ['ai / ay', '«ай»', 'aire «АЙре», hay «ай»'],
+        ['au', '«ау»', 'auto «АУто»'],
+        ['ei', '«эй»', 'seis «сэйс»'],
+        ['eu', '«эу»', 'Europa «эуРОпа»'],
+        ['ia', '«йа»', 'piano «ПЬАно»'],
+        ['ie', '«йэ»', 'bien «бьен»'],
+        ['io', '«йо»', 'radio «РАдио»'],
+        ['oi / oy', '«ой»', 'hoy «ой»'],
+        ['ua', '«уа»', 'cuatro «КУАтро»'],
+        ['ue', '«уэ»', 'bueno «БУэно»'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Лайфхак «правило бумеранга»: если тильда стоит на слабой гласной (í, ú) — дифтонг разбивается на два слога: día = «ДИ-а», país = «па-ИС», baúl = «ба-УЛЬ».',
+      'ü — самый редкий знак: две точки возвращают «у» силу после g: pingüino = «пин-ГИ-но».',
+      'Buenos días = «БУЭнос ДИас» — два дифтонга в одном приветствии. Идеальная тренировка.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Buenos días, ¿qué tal?', ru: 'Добрый день, как дела?' },
+      { es: 'Hoy tengo un buen auto', ru: 'Сегодня у меня хорошая машина' },
+      { es: 'Ese país es muy pequeño', ru: 'Эта страна очень маленькая' },
+    ] },
+  ],
 }
 
 // ============================================================
@@ -924,6 +1103,10 @@ const refPorPara: RefTopic = {
 
 /** Все темы справочника (порядок = порядок уровней и уроков) */
 export const REFERENCE_TOPICS: RefTopic[] = [
+  // Алфавит и чтение — фундамент, в начале списка
+  refAlphabet,
+  refAcentos,
+  refLetras,
   refPronombres,
   refArticulos,
   refPlural,
@@ -944,6 +1127,7 @@ export const REFERENCE_TOPICS: RefTopic[] = [
   refAdverbios,
   refRescate,
   // A2
+  refDiptongos,
   refIndefinido,
   refComparaciones,
   refReflexivos,

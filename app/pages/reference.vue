@@ -12,6 +12,7 @@ import { useProgress } from '~/composables/useProgress'
 import { REFERENCE_TOPICS } from '#shared/data/reference'
 import type { RefBlock, RefTopic } from '#shared/data/reference'
 import { lessonLevel, type LevelId } from '#shared/data/lessons'
+import { speakEs } from '~/composables/useSpeech'
 import EmptyState from '~/components/EmptyState.vue'
 import RefTopicBody from '~/components/RefTopicBody.vue'
 
@@ -82,6 +83,7 @@ function blocksText(blocks: RefBlock[]): string[] {
     if (b.kind === 'text') out.push(b.text)
     else if (b.kind === 'points') out.push(...b.items)
     else if (b.kind === 'table') out.push(...b.rows.flat())
+    else if (b.kind === 'letters') out.push(...b.items.flatMap((l) => [l.letter, l.name, l.hint, l.example, l.exampleTr]))
     else out.push(...b.items.flatMap((ex) => [ex.es, ex.ru]))
   }
   return out
@@ -158,7 +160,7 @@ p(class="mb-2 text-base-content/60") {{ t('reference.subtitle') }}
 
     // Раскрытое содержимое темы — только мобильный (на десктопе модалка)
     .px-3.pb-3(class="flex flex-col gap-3 sm:px-4 pt-0 sm:pb-4" v-if="openId === topic.id && !isDesktop")
-      RefTopicBody(:blocks="topic.blocks" lang="es")
+      RefTopicBody(:blocks="topic.blocks" lang="es" :speak="speakEs" :tap-hint="t('reference.tapToHear')")
 
 EmptyState(v-else :text="t('reference.empty')" icon="library")
 
@@ -179,7 +181,7 @@ dialog.modal(ref="modalEl" @close="onModalClose")
       )
         AppIcon(name="x" class="text-base")
     .flex.flex-col.gap-3(v-if="openedTopic")
-      RefTopicBody(:blocks="openedTopic.blocks" lang="es")
+      RefTopicBody(:blocks="openedTopic.blocks" lang="es" :speak="speakEs" :tap-hint="t('reference.tapToHear')")
       p.text-xs(class="text-base-content/50" v-if="openedTopic.lesson") {{ t('reference.lesson') }} {{ openedTopic.lesson }}
   form(method="dialog").modal-backdrop
     button(:aria-label="t('common.close')")

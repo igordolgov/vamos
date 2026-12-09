@@ -65,6 +65,7 @@ export const RU = {
   'reference.search': 'Найти правило…',
   'reference.lesson': 'урок',
   'reference.empty': 'Ничего не нашлось — попробуйте другое слово',
+  'reference.tapToHear': 'Тапни по букве — услышишь её название и слово-пример',
 
   // Слова
   'words.title': 'Словарь',
