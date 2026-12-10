@@ -307,7 +307,6 @@ export const RU = {
   'dlg.noMistakes': 'Без единой ошибки!',
   'dlg.mistakes': 'Ошибок при выборе: {n}',
   'dlg.retry': 'Ещё раз',
-  'dlg.swipeHint': 'Свайп справа налево — «Ещё раз»',
 
   // Переводчик мыслей (волна 3)
   'nav.thoughts': 'Переводчик',

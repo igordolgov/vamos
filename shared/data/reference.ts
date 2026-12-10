@@ -18,8 +18,11 @@ export interface RefExample {
 export interface RefLetter {
   /** Символ буквы («h», «ñ», «ll») */
   letter: string
-  /** Название буквы — озвучивается («hache») */
+  /** Название буквы («hache») — показывается в title/aria-подсказке плитки */
   name: string
+  /** Озвучка названия вместо name: TTS-движки читают короткие слоги-не-слова
+   *  по словарям чужих языков («be» — как англ. «би», «elle» — как франц.) */
+  say?: string
   /** Короткая подсказка про звук («молчит», «к или с») */
   hint: string
   /** Слово-пример — озвучивается */
@@ -57,7 +60,7 @@ export interface RefTopic {
 /** Испанский алфавит (27 букв RAE + диграфы ll, rr) */
 const ALPHABET: RefLetter[] = [
   { letter: 'a', name: 'a', hint: 'всегда «а»', example: 'amigo', exampleTr: 'друг' },
-  { letter: 'b', name: 'be', hint: 'звучит как v', example: 'bien', exampleTr: 'хорошо' },
+  { letter: 'b', name: 'be', say: 'bé', hint: 'звучит как v', example: 'bien', exampleTr: 'хорошо' },
   { letter: 'c', name: 'ce', hint: '«к», а перед e/i — «с»', example: 'casa', exampleTr: 'дом' },
   { letter: 'd', name: 'de', hint: 'как «д»', example: 'dedo', exampleTr: 'палец' },
   { letter: 'e', name: 'e', hint: 'всегда «э»', example: 'mesa', exampleTr: 'стол' },
@@ -68,7 +71,7 @@ const ALPHABET: RefLetter[] = [
   { letter: 'j', name: 'jota', hint: 'всегда «х»', example: 'hijo', exampleTr: 'сын' },
   { letter: 'k', name: 'ka', hint: 'только заимствования', example: 'kilo', exampleTr: 'килограмм' },
   { letter: 'l', name: 'ele', hint: 'как «л»', example: 'libro', exampleTr: 'книга' },
-  { letter: 'll', name: 'elle', hint: '«й»', example: 'llave', exampleTr: 'ключ' },
+  { letter: 'll', name: 'elle', say: 'doble ele', hint: '«й»', example: 'llave', exampleTr: 'ключ' },
   { letter: 'm', name: 'eme', hint: 'как «м»', example: 'mesa', exampleTr: 'стол' },
   { letter: 'n', name: 'ene', hint: 'как «н»', example: 'noche', exampleTr: 'ночь' },
   { letter: 'ñ', name: 'eñe', hint: '«нь» — визитка!', example: 'niño', exampleTr: 'ребёнок' },
@@ -83,7 +86,7 @@ const ALPHABET: RefLetter[] = [
   { letter: 'v', name: 'uve', hint: 'звучит как b!', example: 'vino', exampleTr: 'вино' },
   { letter: 'w', name: 'uve doble', hint: 'только иностранное', example: 'web', exampleTr: 'сайт' },
   { letter: 'x', name: 'equis', hint: '«кс», а в México — «х»', example: 'taxi', exampleTr: 'такси' },
-  { letter: 'y', name: 'ye', hint: '«й» или «и»', example: 'yo', exampleTr: 'я' },
+  { letter: 'y', name: 'ye', say: 'i griega', hint: '«й» или «и»', example: 'yo', exampleTr: 'я' },
   { letter: 'z', name: 'zeta', hint: '«с» (в Испании — th)', example: 'zapato', exampleTr: 'обувь' },
 ]
 

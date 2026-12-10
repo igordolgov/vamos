@@ -30,9 +30,10 @@ onMounted(() => {
   canSpeak.value = speechAvailable()
 })
 
-/** Тап по букве: название буквы + слово-пример одной фразой */
+/** Тап по букве: название буквы + слово-пример одной фразой.
+ *  say — TTS-надёжное написание названия, если оно есть (см. RefLetter.say) */
 function playLetter(l: RefLetter): void {
-  props.speak?.(`${l.name}. ${l.example}`)
+  props.speak?.(`${l.say ?? l.name}. ${l.example}`)
 }
 </script>
 

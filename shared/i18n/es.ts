@@ -301,7 +301,6 @@ export const ES: Dict = {
   'dlg.noMistakes': '¡Sin un solo error!',
   'dlg.mistakes': 'Respuestas incorrectas: {n}',
   'dlg.retry': 'Otra vez',
-  'dlg.swipeHint': 'Desliza a la izquierda — «Otra vez»',
 
   // Traductor de ideas (onda 3)
   'nav.thoughts': 'Traductor',

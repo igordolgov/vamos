@@ -276,6 +276,4 @@ watch(
         h3.font-bold {{ t('dlg.done') }}
         p.text-sm {{ mistakes === 0 ? t('dlg.noMistakes') : t('dlg.mistakes', { n: mistakes }) }}
       button.btn.btn-sm.btn-success(@click="reset()") {{ t('dlg.retry') }}
-    // Подсказка жеста: «Ещё раз» можно и свайпом по чату
-    p(class="mt-1 text-xs text-base-content/45 text-center") {{ t('dlg.swipeHint') }}
 </template>

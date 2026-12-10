@@ -87,6 +87,15 @@ describe('справочник: алфавит и правила чтения', 
     }
   })
 
+  it('у TTS-капризных букв есть надёжная озвучка названия (say)', () => {
+    // Короткие слоги-не-слова TTS читает по словарям чужих языков:
+    // «be» — как англ. «би», «elle» — как франц., «ye» — как англ. «йи»
+    const byLetter = new Map(letters.map((l) => [l.letter, l]))
+    expect(byLetter.get('b')?.say).toBe('bé')
+    expect(byLetter.get('ll')?.say).toBe('doble ele')
+    expect(byLetter.get('y')?.say).toBe('i griega')
+  })
+
   it('темы чтения идут первыми и на своих уровнях', () => {
     expect(REFERENCE_TOPICS[0].id).toBe('ref-alphabet')
     expect(getRefTopic('ref-acentos')?.level).toBe('a1')
