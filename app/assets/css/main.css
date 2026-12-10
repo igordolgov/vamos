@@ -105,10 +105,18 @@
    Глобальная UX-полировка
    ============================================================ */
 
-/* Без вспышки при тапе на мобильных, плавная прокрутка */
+/* Без вспышки при тапе на мобильных, плавная прокрутка.
+   При prefers-reduced-motion — мгновенная: анимация прокрутки
+   вызывает укачивание (та же политика, что у anim-* классов) */
 html {
   -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {

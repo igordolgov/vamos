@@ -6,7 +6,7 @@
 // (lg+): статья открывается в модальном окне — длинные темы
 // не растягивают сетку, контент скроллится внутри модалки.
 // ============================================================
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
 import { REFERENCE_TOPICS } from '#shared/data/reference'
@@ -89,13 +89,40 @@ function blocksText(blocks: RefBlock[]): string[] {
   return out
 }
 
+// DOM-узлы карточек тем — для прокрутки раскрытой статьи под шапку.
+// Функциональные ref: при размонтировании карточки (фильтр/поиск)
+// Vue вызывает с null — убираем из карты
+const cardEls = new Map<string, HTMLElement>()
+function setCardRef(id: string, el: unknown) {
+  if (el) cardEls.set(id, el as HTMLElement)
+  else cardEls.delete(id)
+}
+
+/** Мобильный: раскрытая статья уезжает под шапку — плавно. Высоту шапки
+ *  измеряем в рантайме (44px + safe-area «ушей» в установленном PWA);
+ *  при prefers-reduced-motion — «instant»: глобальный scroll-behavior:smooth
+ *  из main.css иначе перебивает «auto» и анимация всё равно играет */
+function scrollToTopic(id: string) {
+  const el = cardEls.get(id)
+  const header = document.querySelector('header')
+  if (!el || !header) return
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const top = el.getBoundingClientRect().top + window.scrollY - header.offsetHeight - 8
+  window.scrollTo({ top: Math.max(top, 0), behavior: reduced ? 'instant' : 'smooth' })
+}
+
 function toggle(id: string) {
   if (openId.value === id) {
     closeModal()
     return
   }
   openId.value = id
-  if (isDesktop.value) openModal()
+  if (isDesktop.value) {
+    openModal()
+    return
+  }
+  // Прокрутка после отрисовки раскрытого тела темы (nextTick — DOM уже пересчитан)
+  void nextTick(() => scrollToTopic(id))
 }
 
 function openModal() {
@@ -144,6 +171,7 @@ p(class="mb-2 text-base-content/60") {{ t('reference.subtitle') }}
   .card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(
     v-for="(topic, i) in topics"
     :key="topic.id"
+    :ref="(el) => setCardRef(topic.id, el)"
     :style="{ '--anim-i': Math.min(i, 8) }"
     :class="{ 'border-primary/50': openId === topic.id }"
   )
