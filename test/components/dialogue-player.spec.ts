@@ -135,13 +135,14 @@ describe('DialoguePlayer', () => {
     await w.trigger('pointerup', { clientX: 150, clientY: 104 })
     expect(optionButtons(w).length).toBe(3)
     expect(w.emitted('done')).toBeUndefined()
-    // доходим до конца: появляется итог; видимой подсказки свайпа больше
-    // нет (удалена — есть кнопка «Ещё раз»), жест остался скрытым дублем
+    // доходим до конца: итоговый блок, кнопка «Ещё раз»;
+    // подсказка о свайпе УДАЛЕНА (дубль кнопки — просьба пользователя)
     await optionButtons(w).find((b) => b.text() === 'Bien, gracias')!.trigger('click')
     await optionButtons(w).find((b) => b.text() === 'Hasta luego')!.trigger('click')
     expect(w.emitted('done')).toBeTruthy()
     expect(w.text()).not.toContain('Свайп справа налево')
-    // свайп = «Ещё раз»: снова первый ход
+    expect(w.findAll('button').some((b) => b.text() === 'Ещё раз')).toBe(true)
+    // свайп = «Ещё раз»: снова первый ход (жест остался скрытым дублем)
     await w.trigger('pointerdown', { clientX: 250, clientY: 100 })
     await w.trigger('pointerup', { clientX: 150, clientY: 104 })
     expect(w.text()).not.toContain('Попрощайся.')

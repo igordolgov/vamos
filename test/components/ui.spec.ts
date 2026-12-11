@@ -611,8 +611,9 @@ describe('QuizBuild — сборка фразы из плиток', () => {
   }) as DOMRect
 
   it('перетаскивание плитки меняет порядок собранной фразы — неверный порядок исправляется', async () => {
-    // attachTo: события жеста (pointermove/up) ловятся НА WINDOW —
-    // нужно всплытие от плитки до window (в отсоединённом DOM его нет)
+    // attachTo: document.body — события жеста ловятся НА WINDOW
+    // (pointer capture может рваться), без подключения к документу
+    // пузырёк до window не доходит
     const wrapper = mount(QuizBuild, {
       props: { tiles: TILES, answerTiles: ANSWER, hint: 'Я хочу говорить' },
       attachTo: document.body,
@@ -639,11 +640,13 @@ describe('QuizBuild — сборка фразы из плиток', () => {
     // порядок теперь верный → «Проверить» даёт answered(true)
     await checkBtn(wrapper).trigger('click')
     expect(wrapper.emitted('answered')![0]).toEqual([true])
+    wrapper.unmount()
   })
 
   it('короткий тап (без движения) по-прежнему убирает слово в пул', async () => {
     const wrapper = mount(QuizBuild, {
       props: { tiles: TILES, answerTiles: ANSWER, hint: 'x' },
+      attachTo: document.body,
     })
     await tileBtn(wrapper, 'Yo').trigger('click')
     await tileBtn(wrapper, 'quiero').trigger('click')
@@ -658,6 +661,7 @@ describe('QuizBuild — сборка фразы из плиток', () => {
     await built[0]!.trigger('pointerup', { pointerId: 1 })
     await built[0]!.trigger('click')
     expect(area.findAll('button').map((b) => b.text())).toEqual(['quiero'])
+    wrapper.unmount()
   })
 
   it('плитки собранной фразы готовы к touch-перетаскиванию (touch-action: none)', async () => {
