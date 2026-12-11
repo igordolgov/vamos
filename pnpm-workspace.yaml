@@ -6,3 +6,5 @@ minimumReleaseAgeExclude:
   - '@vitest/spy@5.1.2'
   - vitest@5.1.2
   - '@vitejs/plugin-vue@6.1.0'
+  - vue-router@5.7.0
+  - '@nuxt/test-utils@4.5.0'
