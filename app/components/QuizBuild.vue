@@ -859,12 +859,17 @@ const built = computed(() => builtWords.value.join(' '))
  *  СОВПАЛ (matchedTiles): принятый без местоимения «Busco teléfono»
  *  не красит плитки красным при «Correcto» (жалоба пользователя) */
 function builtClass(pos: number): string {
-  const word = (demo.value ? demoWords.value : builtWords.value)[pos] ?? ''
+  const word = demoList.value[pos]?.w ?? ''
   const base = `${TILE} word-tile`
   // Плитка в полёте видна сразу: полёт делает сама плитка (FLIP),
   // место в раскладке занято с первого кадра
   if (!revealed.value) return `${base} ${posClass(word) || 'word-tile--plain'}`
   if (demo.value) {
+    if (demoKind.value === 'missing') {
+      // Демо «не хватает слова»: собранные плитки верные и стоят на
+      // своих местах — зелёные; недостающие слова — фантомы (шаблон)
+      return `${base} btn-success`
+    }
     // Демо порядка: на верных позициях зелёный, на неверных красный;
     // после перестановки (фаза right) — всё зелёное
     const ok =
@@ -1104,6 +1109,148 @@ function clearDemo() {
   demoTimers = []
 }
 
+// ============================================================
+// ДЕМО «НЕ ХВАТАЕТ СЛОВА»: собранная фраза состоит только из верных
+// слов, но часть ответа отсутствует (проверили фразу раньше времени
+// или заменили слово другим верным). После проверки в строке
+// сборки на СВОИХ местах плавно появляются плитки недостающих слов —
+// в том же стиле, что окно вставки при перетаскивании (полупрозрачные,
+// пунктирная обводка). Фантом виден ~2,5 с (глаз фиксирует слово),
+// плавно гаснет и после паузы появляется снова — цикл живёт, пока
+// открыт ответ (до «Дальше»/перемонтажа упражнения), как у демо
+// порядка. Собранные плитки при этом ЗЕЛЁНЫЕ: если их порядок был
+// неверен, они один раз доезжают в верный (тот же FLIP, что у демо
+// порядка) — показывается и порядок, и дырки
+// ============================================================
+/** Что показывать в демо: 'order' — перестановка в верный порядок,
+ *  'missing' — появление недостающих слов */
+const demoKind = ref<'order' | 'missing'>('order')
+/** Список демо «не хватает слова»: ghost — недостающее слово (плитка-
+ *  фантом), остальные — собранные плитки в верном порядке */
+const missingWords = ref<Array<{ w: string; ghost: boolean }>>([])
+/** Фантомы видимы (плавный переход opacity делает CSS) */
+const ghostsOn = ref(false)
+let missingTimers: number[] = []
+
+const GHOST_IN_MS = 420 // появление фантомов
+const GHOST_HOLD_MS = 2600 // сколько висят (запрос: «через две-три секунды»)
+const GHOST_OUT_MS = 420 // исчезание
+const GHOST_PAUSE_MS = 900 // пауза перед повтором показа
+
+function missingSchedule(ms: number, fn: () => void) {
+  missingTimers.push(window.setTimeout(fn, ms))
+}
+
+function clearMissing() {
+  for (const id of missingTimers) window.clearTimeout(id)
+  missingTimers = []
+}
+
+/** Единый список показа зоны сборки: обычный режим — собранная фраза;
+ *  демо порядка — переставляемый порядок; демо «не хватает слова» —
+ *  фраза с фантомами недостающих */
+const demoList = computed<Array<{ w: string; ghost: boolean }>>(() => {
+  if (!demo.value) return builtWords.value.map((w) => ({ w, ghost: false }))
+  if (demoKind.value === 'missing') return missingWords.value
+  return demoWords.value.map((w) => ({ w, ghost: false }))
+})
+
+/** Собранная фраза — подмножество эталона (все слова верные, кратности
+ *  не превышены, но слов меньше); через normTile: «Madre» и «madre» —
+ *  одна сущность */
+function isSubsetOf(built: string[], target: string[]): boolean {
+  if (built.length >= target.length) return false
+  const counts = new Map<string, number>()
+  for (const w of target) {
+    const k = normTile(w)
+    counts.set(k, (counts.get(k) ?? 0) + 1)
+  }
+  for (const w of built) {
+    const k = normTile(w)
+    const c = counts.get(k) ?? 0
+    if (c <= 0) return false
+    counts.set(k, c - 1)
+  }
+  return true
+}
+
+/** Запуск демо при проверке: все собранные слова верные, но часть
+ *  ответа отсутствует. Эталон — первый кандидат (основной или alt),
+ *  содержащий собранное как подмножество */
+function startMissingDemo() {
+  if (isCorrect.value || demo.value) return
+  const built = builtWords.value
+  if (built.length === 0) return
+  const candidates = [props.answerTiles, ...(props.altAnswers ?? []).map((a) => a.split(' '))]
+  const target = candidates.find((c) => isSubsetOf(built, c))
+  if (!target) return
+  // Список показа: идём по эталону и «разбираем» собранное — слово
+  // доступно → плитка (стоит на своём месте эталона), недоступно →
+  // фантом. В типичном случае (собирали слева направо) порядок
+  // подмножества совпадает с эталоном — плитки не двигаются вовсе,
+  // фантомы появляются между ними
+  const avail = new Map<string, number>()
+  for (const w of built) {
+    const k = normTile(w)
+    avail.set(k, (avail.get(k) ?? 0) + 1)
+  }
+  const list = target.map((w) => {
+    const k = normTile(w)
+    const c = avail.get(k) ?? 0
+    if (c > 0) {
+      avail.set(k, c - 1)
+      return { w, ghost: false }
+    }
+    return { w, ghost: true }
+  })
+  demo.value = true
+  demoKind.value = 'missing'
+  missingWords.value = list
+  ghostsOn.value = false
+  if (reducedMotion()) {
+    // Минимум движения: фантомы видны сразу и остаются до «Дальше»
+    ghostsOn.value = true
+    return
+  }
+  // Раскладка ДО переключения на список демо: узлы [data-pos] —
+  // пользовательский порядок; ключ = слово+вхождение — совпадает
+  // с ключами узлов демо, перестановка достроит FLIP по тем же узлам
+  const before = new Map<string, DOMRect>()
+  const occ = new Map<string, number>()
+  builtWords.value.forEach((w, pos) => {
+    const k = normTile(w)
+    const key = `${k}#${occ.get(k) ?? 0}`
+    occ.set(k, (occ.get(k) ?? 0) + 1)
+    const el = builtTileEl(pos)
+    if (el) before.set(key, el.getBoundingClientRect())
+  })
+  void nextTick(() => {
+    // Один закрашенный кадр с прозрачными фантомами — затем класс:
+    // иначе переход opacity не сработает (стиль «появления» стал бы
+    // начальным). reflow фиксирует начальный стиль до смены класса
+    const ghost = buildZone.value?.querySelector<HTMLElement>('.ghost-tile')
+    if (ghost) void ghost.offsetWidth
+    ghostsOn.value = true
+  })
+  // Плитки доезжают на свои места одновременно с появлением фантомов:
+  // при верном порядке подмножества сдвиги нулевые — FLIP ничего не
+  // делает, при неверном — тот же доезд, что у демо порядка
+  flipDemoNodes(before, DEMO_FLIP_MS, undefined, missingSchedule)
+  missingCycle()
+}
+
+/** Цикл показа: фантомы висят → плавно гаснут → пауза → появляются
+ *  снова (сами плитки больше не двигаются — список не меняется) */
+function missingCycle() {
+  missingSchedule(GHOST_IN_MS + GHOST_HOLD_MS, () => {
+    ghostsOn.value = false
+    missingSchedule(GHOST_OUT_MS + GHOST_PAUSE_MS, () => {
+      ghostsOn.value = true
+      missingCycle()
+    })
+  })
+}
+
 function sameMultiset(a: string[], b: string[]): boolean {
   if (a.length !== b.length) return false
   const counts = new Map<string, number>()
@@ -1127,6 +1274,7 @@ function startOrderDemo() {
   const target = props.answerTiles
   if (target.length === 0 || !sameMultiset(builtWords.value, target)) return
   demo.value = true
+  demoKind.value = 'order'
   demoTarget.value = [...target]
   demoUserOrder.value = [...builtWords.value]
   demoWords.value = [...builtWords.value]
@@ -1168,6 +1316,21 @@ function flipDemoTo(order: string[], ms: number, done: () => void) {
     if (el.dataset.demoKey) before.set(el.dataset.demoKey, el.getBoundingClientRect())
   }
   demoWords.value = order
+  flipDemoNodes(before, ms, done, demoSchedule)
+}
+
+/** FLIP-доезд узлов демо по снимку раскладки: before — карта «ключ
+ *  узла → rect ДО смены списка» (ключ = слово+вхождение — узлы
+ *  переживают перестановку; у новых узлов снимка нет — они не едут).
+ *  Общая для обоих демо: перестановки порядка и «не хватает слова»
+ *  (schedule — пул таймеров своего демо). Фантомы без data-demo-key
+ *  в выборку не попадают — появляются на месте через opacity */
+function flipDemoNodes(
+  before: Map<string, DOMRect>,
+  ms: number,
+  done: (() => void) | undefined,
+  schedule: (ms: number, fn: () => void) => void,
+) {
   void nextTick(() => {
     for (const el of buildZone.value?.querySelectorAll<HTMLElement>('[data-demo-key]') ?? []) {
       const r0 = el.dataset.demoKey ? before.get(el.dataset.demoKey) : undefined
@@ -1182,12 +1345,12 @@ function flipDemoTo(order: string[], ms: number, done: () => void) {
       el.style.transition = `transform ${ms}ms cubic-bezier(0.22, 1, 0.36, 1)`
       el.style.transform = 'translate(0, 0)'
     }
-    demoSchedule(ms + 40, () => {
+    schedule(ms + 40, () => {
       for (const el of buildZone.value?.querySelectorAll<HTMLElement>('[data-demo-key]') ?? []) {
         el.style.transition = ''
         el.style.transform = ''
       }
-      done()
+      done?.()
     })
   })
 }
@@ -1195,10 +1358,10 @@ function flipDemoTo(order: string[], ms: number, done: () => void) {
 /** Ключ плитки демо: слово + номер вхождения (дубли «el el que que»
  *  получают разные ключи, узлы не слипаются) */
 function demoKey(w: string, pos: number): string {
-  const k = w.toLowerCase()
+  const k = normTile(w)
   let occ = 0
   for (let i = 0; i < pos; i++) {
-    if ((demoWords.value[i] ?? '').toLowerCase() === k) occ++
+    if (normTile(demoList.value[i]?.w ?? '') === k) occ++
   }
   return `${k}#${occ}`
 }
@@ -1208,6 +1371,7 @@ function check() {
   revealed.value = true
   clearFlights()
   startOrderDemo()
+  startMissingDemo()
   // Без автоматической озвучки после ответа — только ручные кнопки 🔊
   emit('answered', isCorrect.value)
 }
@@ -1234,6 +1398,7 @@ onBeforeUnmount(() => {
   window.clearTimeout(suppressClickTimer)
   clearFlights()
   clearDemo()
+  clearMissing()
 })
 </script>
 
@@ -1266,17 +1431,28 @@ onBeforeUnmount(() => {
       aria-label="Собранная фраза"
       ref="buildZone"
     )
-      button(
-        v-for="(w, pos) in demo ? demoWords : builtWords"
-        :key="demo ? demoKey(w, pos) : pos"
-        :data-pos="pos"
-        :data-demo-key="demo ? demoKey(w, pos) : undefined"
-        :class="[builtClass(pos), dragPos === pos ? 'relative z-30 shadow-lg ring-2 ring-primary cursor-grabbing' : '']"
-        class="touch-none select-none"
-        @pointerdown="onBuiltPointerDown($event, pos)"
-        @click="onBuiltClick(pos)"
-      )
-        | {{ w }}
+      template(v-for="(item, pos) in demoList" :key="demo ? demoKey(item.w, pos) : pos")
+        // Фантом недостающего слова: В ПОТОКЕ зоны сборки, той же
+        // геометрии, что плитка (строка не прыгает), полупрозрачный
+        // с пунктирной обводкой — как окно вставки при перетаскивании.
+        // Появляется и гаснет плавно (opacity-переход в CSS), место
+        // держит с первого кадра
+        span.ghost-tile(
+          v-if="item.ghost"
+          :class="ghostsOn ? 'ghost-tile--on' : ''"
+          class="inline-flex select-none items-center h-9 px-2.5 leading-none font-semibold text-base sm:h-10 sm:px-3 sm:text-lg text-base-content/55"
+          aria-hidden="true"
+        ) {{ item.w }}
+        button(
+          v-else
+          :data-pos="pos"
+          :data-demo-key="demo ? demoKey(item.w, pos) : undefined"
+          :class="[builtClass(pos), dragPos === pos ? 'relative z-30 shadow-lg ring-2 ring-primary cursor-grabbing' : '']"
+          class="touch-none select-none"
+          @pointerdown="onBuiltPointerDown($event, pos)"
+          @click="onBuiltClick(pos)"
+        )
+          | {{ item.w }}
       // Фантом-плитка: окно вставки посреди жеста — пустая
       // полупрозрачная плитка с пунктирной обводкой показывает,
       // куда встанет тащащая (до отпускания). absolute — раскладку
