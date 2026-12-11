@@ -611,8 +611,11 @@ describe('QuizBuild — сборка фразы из плиток', () => {
   }) as DOMRect
 
   it('перетаскивание плитки меняет порядок собранной фразы — неверный порядок исправляется', async () => {
+    // attachTo: события жеста (pointermove/up) ловятся НА WINDOW —
+    // нужно всплытие от плитки до window (в отсоединённом DOM его нет)
     const wrapper = mount(QuizBuild, {
       props: { tiles: TILES, answerTiles: ANSWER, hint: 'Я хочу говорить' },
+      attachTo: document.body,
     })
     // собрали в неверном порядке: hablar Yo quiero
     await tileBtn(wrapper, 'hablar').trigger('click')
