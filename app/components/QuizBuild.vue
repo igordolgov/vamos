@@ -7,7 +7,10 @@
 //
 // Собранные плитки можно ПЕРЕТАСКИВАТЬ до нажатия «Проверить»:
 // pointer-события (не HTML5 DnD) — работает и на сенсорном экране,
-// и мышью. Короткий тап по плитке по-прежнему возвращает её в пул.
+// и мышью. Плитка живо следует за пальцем (transform 1:1), соседние
+// слова плавно «расступаются» (FLIP 200 мс), при отпускании плитка
+// с лёгким пружинным доездом встаёт в свой слот. Короткий тап
+// по плитке по-прежнему возвращает её в пул.
 //
 // ПОЭТАПНЫЙ РЕЖИМ («Слова по шагам», prop stages): слова не видны
 // все сразу — для каждой позиции ответа показывается свой набор
@@ -80,6 +83,11 @@ const revealed = ref(false)
 const staged = computed(() => (props.stages?.length ?? 0) > 0)
 /** Выбранные слова по шагам */
 const stagePicked = ref<string[]>([])
+/** Инстанс-номер каждой взятой плитки (параллелен stagePicked):
+ *  источник стабильных ключей для живого перетаскивания — узел
+ *  плитки не пересоздаётся, когда слова меняются местами */
+const stageIds = ref<number[]>([])
+let stageSeq = 0
 /** Кандидаты текущего шага: для следующего (ещё не собранного) слова.
  *  Возврат плитки уменьшает stagePicked — шаг и набор вернутся сами */
 const currentStage = computed(() => props.stages?.[stagePicked.value.length] ?? [])
@@ -157,6 +165,7 @@ function pick(index: number) {
     if (tile === undefined) return
     const src = tileSnapshot(poolTileEl(index))
     stagePicked.value = [...stagePicked.value, tile]
+    stageIds.value = [...stageIds.value, ++stageSeq]
     flyIntoBuilt(src, stagePicked.value.length - 1)
     return
   }
@@ -183,6 +192,7 @@ function undoPos(pos: number) {
   if (staged.value) {
     const before = captureBuiltRects()
     stagePicked.value = stagePicked.value.filter((_, i) => i !== pos)
+    stageIds.value = stageIds.value.filter((_, i) => i !== pos)
     // Шаг назад: оставшиеся плитки доезжают на освободившееся место
     if (!reducedMotion()) void nextTick(() => slideBuiltAfter(before, pos))
     return
@@ -200,8 +210,17 @@ function undoPos(pos: number) {
 const buildZone = ref<HTMLElement | null>(null)
 /** Позиция тащимой плитки в selected — для подсветки (реактивно) */
 const dragPos = ref(-1)
-/** Нереактивное состояние жеста (обновляется на каждом движении) */
-let drag: { pos: number; startX: number; startY: number; moved: boolean } | null = null
+/** Нереактивное состояние жеста (обновляется на каждом движении).
+ *  el — DOM-узел тащимой плитки: ключи плиток инстансные (builtKeys),
+ *  узел при перестановках НЕ пересоздаётся — transform слежения за
+ *  пальцем и pointer-capture живут весь жест */
+let drag: {
+  pos: number
+  startX: number
+  startY: number
+  moved: boolean
+  el: HTMLElement | null
+} | null = null
 /** После перетаскивания браузер шлёт click на плитку — подавляем,
  *  чтобы слово не вернулось в пул. Тап (без движения) обрабатывает
  *  сам click — он же работает с клавиатуры (Enter/Space) */
@@ -210,7 +229,13 @@ let suppressClick = false
 function onBuiltPointerDown(e: PointerEvent, pos: number) {
   if (revealed.value) return
   suppressClick = false
-  drag = { pos, startX: e.clientX, startY: e.clientY, moved: false }
+  drag = {
+    pos,
+    startX: e.clientX,
+    startY: e.clientY,
+    moved: false,
+    el: (e.currentTarget as HTMLElement) ?? null,
+  }
   try {
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   } catch {
@@ -220,17 +245,43 @@ function onBuiltPointerDown(e: PointerEvent, pos: number) {
 
 function onBuiltPointerMove(e: PointerEvent) {
   if (!drag || revealed.value) return
+  const el = drag.el
   if (!drag.moved) {
     if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 8) return
     drag.moved = true
     dragPos.value = drag.pos
+    // Плитка «поднимается»: масштаб нарастает плавно (отдельное свойство
+    // scale — transform остаётся мгновенным для слежки за пальцем),
+    // тень и обводка — класс подсветки (dragPos)
+    if (el && !reducedMotion()) {
+      el.style.willChange = 'transform'
+      el.style.transition = 'scale 160ms cubic-bezier(0.22, 1, 0.36, 1)'
+      el.style.scale = '1.06'
+    }
+    buzz(10)
   }
+  // Живая слежка за пальцем: transform 1:1, без перехода
+  if (el) el.style.transform = `translate(${e.clientX - drag.startX}px, ${e.clientY - drag.startY}px)`
   reorderAt(e.clientX, e.clientY)
+}
+
+/** Тактильный отклик на сенсорных экранах: захват плитки и момент,
+ *  когда соседи «расступаются», ощущаются пальцем. Нет API/мотора —
+ *  молча пропускаем */
+function buzz(ms: number) {
+  try {
+    navigator.vibrate?.(ms)
+  } catch {
+    // вибромотор недоступен — не критично
+  }
 }
 
 /** Поставить тащимую плитку на позицию указателя: ищем плитку под
  *  пальцем и вставляем до/после неё в зависимости от половины.
- *  В поэтапном режиме переставляем строки stagePicked, в обычном —
+ *  Позиция коммитится только при переходе через середину соседней
+ *  плитки; в момент коммита соседние слова «расступаются» FLIP-ом
+ *  (slideBuiltFlip). В поэтапном режиме переставляем строки
+ *  stagePicked (вместе с инстанс-номерами stageIds), в обычном —
  *  индексы выбранного */
 function reorderAt(x: number, y: number) {
   if (!drag || !buildZone.value) return
@@ -241,32 +292,49 @@ function reorderAt(x: number, y: number) {
     if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue
     const hovered = pos > drag.pos ? pos - 1 : pos
     const at = x < r.left + r.width / 2 ? hovered : hovered + 1
+    if (at === drag.pos) return
+    // Снимки соседей ДО коммита — для FLIP-раздвигания. Снимки ПО
+    // ЭЛЕМЕНТАМ (не по слотам): ключи плиток инстансные, узлы
+    // переживают перестановку
+    const before = captureBuiltRectsByEl()
+    const skip = drag.el
     if (staged.value) {
       const arr = [...stagePicked.value]
       const [tile] = arr.splice(drag.pos, 1)
       arr.splice(at, 0, tile!)
       stagePicked.value = arr
-      drag.pos = at
-      dragPos.value = at
-      return
+      const ids = [...stageIds.value]
+      const [id] = ids.splice(drag.pos, 1)
+      ids.splice(at, 0, id!)
+      stageIds.value = ids
+    } else {
+      const arr = [...selected.value]
+      const [tile2] = arr.splice(drag.pos, 1)
+      arr.splice(at, 0, tile2!)
+      selected.value = arr
     }
-    const arr = [...selected.value]
-    const [tile2] = arr.splice(drag.pos, 1)
-    arr.splice(at, 0, tile2!)
-    selected.value = arr
     drag.pos = at
     dragPos.value = at
+    buzz(6)
+    void nextTick(() => slideBuiltFlip(before, skip))
     return
   }
 }
 
 function onBuiltPointerUp() {
-  if (drag?.moved) suppressClick = true
+  if (drag?.moved) {
+    suppressClick = true
+    settleDraggedTile(drag.el)
+    buzz(8)
+  }
   drag = null
   dragPos.value = -1
 }
 
 function onBuiltPointerCancel() {
+  // Жест прерван системой (управление взял браузер) — плитка доезжает
+  // в слот так же, как при отпускании
+  settleDraggedTile(drag?.el ?? null)
   drag = null
   dragPos.value = -1
 }
@@ -282,6 +350,16 @@ function onBuiltClick(pos: number) {
 /** Собранная фраза: слова по позициям (плитки обоих режимов) */
 const builtWords = computed<string[]>(() =>
   staged.value ? stagePicked.value : selected.value.map((i) => props.tiles[i]!),
+)
+
+/** Инстансные ключи плиток собранной фразы: у каждой ВЗЯТОЙ плитки
+ *  свой неизменный ключ (индекс в пуле / инстанс-номер шага). При
+ *  перестановке DOM-узлы переживают коммит — тащимая плитка едет за
+ *  пальцем одним узлом (transform + pointer-capture не рвётся), а
+ *  соседние FLIP-ом «расступаются». В демо порядка рендерятся СЛОВА
+ *  (не инстансы) — там остаются ключи «слово+вхождение» (demoKey) */
+const builtKeys = computed<string[]>(() =>
+  staged.value ? stageIds.value.map((id) => `s${id}`) : selected.value.map((i) => `p${i}`),
 )
 
 /** Собранная фраза (строкой) */
@@ -394,6 +472,7 @@ function clearFlights() {
     for (const el of zone?.querySelectorAll<HTMLElement>('button, [data-pos]') ?? []) {
       el.style.transition = ''
       el.style.transform = ''
+      el.style.scale = ''
       el.style.willChange = ''
     }
   }
@@ -471,6 +550,67 @@ function slideBuiltAfter(before: Map<number, DOMRect>, removedPos: number | null
       el.style.transform = ''
     }, 220)
   }
+}
+
+/** Снимки плиток собранной фразы ПО ЭЛЕМЕНТАМ: узлы при перестановке
+ *  переживают коммит (ключи инстансные) — сопоставление «было/стало»
+ *  по ссылке элемента надёжнее слотовых индексов */
+function captureBuiltRectsByEl(): Map<HTMLElement, DOMRect> {
+  const m = new Map<HTMLElement, DOMRect>()
+  for (const el of buildZone.value?.querySelectorAll<HTMLElement>('[data-pos]') ?? []) {
+    m.set(el, el.getBoundingClientRect())
+  }
+  return m
+}
+
+/** Раздвигание соседей при перетаскивании (FLIP по элементам): после
+ *  коммита перестановки каждая плитка, кроме тащимой (skip), доезжает
+ *  из своего старого места в новое — слова плавно «расступаются» под
+ *  палец. reduced-motion — сосед сдвигается мгновенно, без анимации */
+function slideBuiltFlip(before: Map<HTMLElement, DOMRect>, skip: HTMLElement | null) {
+  if (reducedMotion()) return
+  for (const [el, r0] of before) {
+    if (el === skip || !el.isConnected) continue
+    const r1 = el.getBoundingClientRect()
+    const dx = r0.left - r1.left
+    const dy = r0.top - r1.top
+    if (!dx && !dy) continue
+    el.style.transition = 'none'
+    el.style.transform = `translate(${dx}px, ${dy}px)`
+    void el.offsetWidth // фиксация стартовой позиции до включения перехода
+    el.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)'
+    el.style.transform = 'translate(0, 0)'
+    window.setTimeout(() => {
+      el.style.transition = ''
+      el.style.transform = ''
+    }, 220)
+  }
+}
+
+/** Плитка доезжает из-под пальца в свой слот: transform → 0 с лёгким
+ *  пружинным перелётом, масштаб обратно в 1. reduced-motion —
+ *  мгновенный возврат без анимации */
+function settleDraggedTile(el: HTMLElement | null) {
+  if (!el) return
+  if (reducedMotion()) {
+    el.style.transition = ''
+    el.style.transform = ''
+    el.style.scale = ''
+    el.style.willChange = ''
+    return
+  }
+  el.style.transition =
+    'transform 220ms cubic-bezier(0.34, 1.4, 0.64, 1), scale 180ms ease-out'
+  el.style.transform = 'translate(0px, 0px)'
+  el.style.scale = '1'
+  flightTimers.push(
+    window.setTimeout(() => {
+      el.style.transition = ''
+      el.style.transform = ''
+      el.style.scale = ''
+      el.style.willChange = ''
+    }, 260),
+  )
 }
 
 /** Полёт плитки ИЗ пула В собранную фразу: плитка стоит в строке
@@ -686,8 +826,9 @@ onBeforeUnmount(() => {
     // карточка не меняет размер.
     // touch-none на плитках: вертикальное движение пальца — это
     // перетаскивание, а не прокрутка страницы (тащим в обе стороны).
-    // Ключ = позиция: при перестановке DOM-узлы остаются на местах
-    // (меняется содержимое) — pointer-capture перетаскивания не рвётся.
+    // Ключи плиток — ИНСТАНСНЫЕ (builtKeys): при перестановке узел
+    // тащимой плитки не пересоздаётся — transform слежения за пальцем
+    // и pointer-capture живут весь жест, соседи FLIP-ом расступаются.
     // В ДЕМО порядка (после проверки, перетаскивание выключено) —
     // ключ = слово+вхождение: узлы ПЕРЕСТАВЛЯЮТСЯ и доезжают FLIP-ом
     .border.border-dashed.border-base-300.rounded-2xl.p-2.flex.flex-wrap.gap-1.items-center(
@@ -697,10 +838,10 @@ onBeforeUnmount(() => {
     )
       button(
         v-for="(w, pos) in demo ? demoWords : builtWords"
-        :key="demo ? demoKey(w, pos) : pos"
+        :key="demo ? demoKey(w, pos) : builtKeys[pos]"
         :data-pos="pos"
         :data-demo-key="demo ? demoKey(w, pos) : undefined"
-        :class="[builtClass(pos), dragPos === pos ? 'opacity-50 ring-2 ring-primary' : '']"
+        :class="[builtClass(pos), dragPos === pos ? 'z-30 shadow-lg ring-2 ring-primary' : '']"
         class="touch-none select-none"
         @pointerdown="onBuiltPointerDown($event, pos)"
         @pointermove="onBuiltPointerMove"
