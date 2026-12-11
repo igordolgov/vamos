@@ -434,6 +434,16 @@ const IMP_PLACE_RU: Record<string, Record<string, string>> = {
   'v-venir': { 'adv-aqui': 'сюда', 'adv-alli': 'туда' },
 }
 
+/** Русское наречие при глаголах направления (dirAdv): движение —
+ *  СЮДА/ТУДА/НАВЕРХ/ВНИЗ, а не место «здесь/там» («Я возвращаюсь
+ *  сюда», «Я вхожу туда» — не «возвращаюсь здесь») */
+const DIR_ADV_RU: Record<string, string> = {
+  'adv-aqui': 'сюда',
+  'adv-alli': 'туда',
+  'adv-arriba': 'наверх',
+  'adv-abajo': 'вниз',
+}
+
 /** Императив с образом действия: «Habla despacio», «Come despacio» */
 export const IMP_MANNER_VERBS: Word[] = ['v-hablar', 'v-comer'].map(getWord)
 
@@ -611,6 +621,10 @@ const SIEMPRE_QW_BANNED = new Set(['v-ir', 'v-venir', 'v-entender', 'v-vivir'])
 /** Глаголы осей «всегда / когда / почему»: полный без дополнения
  *  И осмысленный без обстоятельства */
 export const SIEMPRE_QW_VERBS: Word[] = PRONOUN_CONJ_VERBS.filter((v) => !SIEMPRE_QW_BANNED.has(v.id))
+
+/** Существительные без множества вариантов — cuál к ним не задаётся:
+ *  «¿Cuál es la vida/el amor/el mundo?» не спрашивают (аудит вопросов) */
+const CUAL_NO_SET = new Set(['n-vida', 'n-amor', 'n-mundo'])
 
 /** Глаголы обстоятельств образа действия: «работаю быстро», «сплю плохо».
  *  Только полные без дополнения: conocer/ver/decir/hacer/recordar
@@ -2728,9 +2742,11 @@ export const TEMPLATES: Template[] = [
         if (kind === 'neg') return `${capitalize(ruPron(p))} не ${adv.ru[0]}`
         return kind === 'yesno' ? `${core}?` : core
       }
-      if (kind === 'neg') return `${capitalize(ruPron(p))} не ${ruVerbP(v, p)} ${adv.ru[0]}`
-      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruVerbP(v, p)} ${adv.ru[0]}?`
-      return `${capitalize(ruPron(p))} ${ruVerbP(v, p)} ${adv.ru[0]}`
+      // dirAdv: «возвращаюсь сюда», «вхожу туда» (не «здесь/там»)
+      const place = v.verb?.dirAdv ? (DIR_ADV_RU[adv.id] ?? adv.ru[0]) : adv.ru[0]
+      if (kind === 'neg') return `${capitalize(ruPron(p))} не ${ruVerbP(v, p)} ${place}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${ruVerbP(v, p)} ${place}?`
+      return `${capitalize(ruPron(p))} ${ruVerbP(v, p)} ${place}`
     },
   },
   {
@@ -3259,7 +3275,29 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   // pagar исключён: «¿Qué pagas?» без дополнения не звучит
   qwTemplate('t-qw-que', 'qw-que', 'что', TRANSITIVE_VERBS.filter((v) => v.id !== 'v-pagar')),
-  qwTemplate('t-qw-donde', 'qw-donde', 'где', PLACE_ADV_VERBS),
+  // «¿Dónde trabajas?» → «Где ты работаешь?», но у глаголов направления —
+  // adónde/куда: «¿Adónde regresas?» → «Куда ты возвращаешься?» (жалоба:
+  // «Где ты возвращаешься? (скорее всего Куда)»). entrar/regresar
+  // помечены dirAdv — вопрос подбирается по глаголу, не по слову «где»
+  {
+    id: 't-qw-donde',
+    lesson: 21,
+    group: 'вопросы',
+    requires: ['qw-donde'],
+    questionWord: getWord('qw-donde'),
+    units: [{ kind: 'free', role: 'v', words: PLACE_ADV_VERBS }],
+    variants: ['qw'],
+    render: (fill) => {
+      const v = fill.v as Word
+      return `¿${v.verb?.dirAdv ? 'Adónde' : 'Dónde'} ${v.verb!.forms['2s']}?`
+    },
+    ru: (fill) => {
+      const v = fill.v as Word
+      // estar → «Где ты?» (в русском без глагола)
+      if (v.id === 'v-estar') return 'Где ты?'
+      return `${v.verb?.dirAdv ? 'Куда' : 'Где'} ты ${ruVerbI(v, 1)}?`
+    },
+  },
   // «Когда/почему ты понимаешь/живёшь/идёшь?» — бессмыслица без
   // обстоятельства (жалоба «¿Por qué entiendes?»): ir/venir требуют
   // куда, entender спрашивают только с «не», vivir — где
@@ -3327,9 +3365,11 @@ export const TEMPLATES: Template[] = [
         bareAuto: false,
         withAdj: false,
         // «¿Cuál es la respuesta?» — да; «¿Cuál es una tarde?» — нет:
-        // только определённый артикль, без времени суток
+        // только определённый артикль, без времени суток;
+        // «¿Cuál es la vida/el amor/el mundo?» — нет: cuál спрашивает
+        // выбор из множества, у таких слов множества нет (аудит вопросов)
         detFilter: (d) => !!d.det?.definite,
-        nounFilter: (n) => notTimeNoun(n) && n.id !== 'n-tiempo',
+        nounFilter: (n) => notTimeNoun(n) && n.id !== 'n-tiempo' && !CUAL_NO_SET.has(n.id),
       },
     ],
     variants: ['qw'],
@@ -3340,8 +3380,10 @@ export const TEMPLATES: Template[] = [
       // plural-only русские переводы: «Какие деньги?», «Какие часы?»
       const num = noun.ruPluralOnly ? 'pl' : 'sg'
       // «¿Cuál es el carro?» — выбор из конкретных предметов: «Которая машина?»;
-      // для абстрактного («¿Cuál es la respuesta?») — «Какой ответ?»
-      const q = ruAdjForm(noun.nounClass === 'abstract' ? 'какой' : 'который', g, num)
+      // для абстрактного («¿Cuál es la respuesta?») и plural-only
+      // («¿Cuál es el reloj?» → часы) — «Какой ответ?»/«Какие часы?»
+      // («Которые часы?» без «из…» не говорят)
+      const q = ruAdjForm(noun.nounClass === 'abstract' || noun.ruPluralOnly ? 'какой' : 'который', g, num)
       return capitalize(`${q} ${npRu(fill, 'o')}?`)
     },
     // Короткая форма в «Сборке»: «Которая сумка?» → и «¿Cuál es la bolsa?»
@@ -5237,6 +5279,8 @@ function qwTemplate(id: string, qwId: string, ruQw: string, verbs: Word[]): Temp
       if (v.id === 'v-estar') return `${capitalize(ruQw)} ты?`
       // necesitar → «Что тебе нужно?» (не «Что ты нуждаешься?»)
       if (v.id === 'v-necesitar') return `${capitalize(ruQw)} тебе нужно?`
+      // tener → «Что у тебя есть?» (не «Что ты имеешь?» — калка с tener)
+      if (v.id === 'v-tener') return `${capitalize(ruQw)} у тебя есть?`
       // «¿Qué estudias?» — вопрос про дополнение: «Что ты изучаешь?»
       const form = qwId === 'qw-que' ? ruVerbObjI(v, 1) : ruVerbI(v, 1)
       return `${capitalize(ruQw)} ты ${form}?`

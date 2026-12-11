@@ -751,6 +751,7 @@ const VERBS_EXPANSION: Word[] = [
   v('v-entrar', 'entrar', ['входить'], 63, {
     transitive: false,
     placeAdv: true,
+    dirAdv: true,
     withPrep: ['prep-en'],
     ruPast: ruPast('вошёл', 'вошла', 'вошли'),
     ruFut: ['войду', 'войдёшь', 'войдёт', 'войдём', 'войдёте', 'войдут'],
@@ -826,6 +827,7 @@ const VERBS_EXPANSION: Word[] = [
   v('v-regresar', 'regresar', ['вернуться', 'возвращаться'], 64, {
     transitive: false,
     placeAdv: true,
+    dirAdv: true,
     ruPast: ruPast('вернулся', 'вернулась', 'вернулись'),
     ruFut: ['вернусь', 'вернёшься', 'вернётся', 'вернёмся', 'вернётесь', 'вернутся'],
     ruInf: 'возвращаться',

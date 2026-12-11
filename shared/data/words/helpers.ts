@@ -86,6 +86,7 @@ export function v(
       gerund: opts.gerund,
       modal: opts.modal,
       placeAdv: opts.placeAdv,
+      dirAdv: opts.dirAdv,
       special: opts.special,
       ruInf: opts.ruInf,
       ruForms: opts.ruForms,

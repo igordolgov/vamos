@@ -321,3 +321,54 @@ describe('аудит фраз 2 (жалоба: «была парень», «на
     expect(phs.some((ph) => /Где дом\?/.test(ph))).toBe(true)
   })
 })
+
+describe('аудит вопросов: вопросительное слово ↔ глагол/существительное', () => {
+  it('глаголы направления спрашивают adónde/куда (жалоба: «Где ты возвращаешься? (скорее всего Куда)»)', () => {
+    const t = T('t-qw-donde')
+    const reg = { v: getWord('v-regresar') } as unknown as Fill
+    expect(t.render(reg, 'qw')).toBe('¿Adónde regresas?')
+    expect(t.ru(reg, 'qw')).toBe('Куда ты возвращаешься?')
+    const entr = { v: getWord('v-entrar') } as unknown as Fill
+    expect(t.render(entr, 'qw')).toBe('¿Adónde entras?')
+    expect(t.ru(entr, 'qw')).toBe('Куда ты входишь?')
+    // место действия остаётся dónde/где
+    const viv = { v: getWord('v-vivir') } as unknown as Fill
+    expect(t.render(viv, 'qw')).toBe('¿Dónde vives?')
+    expect(t.ru(viv, 'qw')).toBe('Где ты живёшь?')
+    const est = { v: getWord('v-estar') } as unknown as Fill
+    expect(t.render(est, 'qw')).toBe('¿Dónde estás?')
+    expect(t.ru(est, 'qw')).toBe('Где ты?')
+  })
+
+  it('«¿Qué tienes?» → «Что у тебя есть?» (не «Что ты имеешь?»)', () => {
+    const t = T('t-qw-que')
+    const f = { v: getWord('v-tener') } as unknown as Fill
+    expect(t.render(f, 'qw')).toBe('¿Qué tienes?')
+    expect(t.ru(f, 'qw')).toBe('Что у тебя есть?')
+  })
+
+  it('«¿Cuál es el reloj?» → «Какие часы?» (plural-only — без «которые»)', () => {
+    const t = T('t-qw-cual-es')
+    const f = {
+      'o#noun': getWord('n-reloj'), 'o#num': 'sg', 'o#det': getWord('d-el'), 'o#adj': null,
+    } as unknown as Fill
+    expect(t.render(f, 'qw')).toBe('¿Cuál es el reloj?')
+    expect(t.ru(f, 'qw')).toBe('Какие часы?')
+    // «¿Cuál es la vida/el amor/el mundo?» — cuál без множества вариантов не спрашивают
+    for (const ph of phrasesOf('t-qw-cual-es')) {
+      expect(ph, ph).not.toMatch(/vida|amor|mundo/)
+    }
+  })
+
+  it('глаголы направления с наречием: «возвращаюсь сюда», «вхожу туда»', () => {
+    const t = T('t-pron-v-place-adv')
+    const reg = { s: getWord('p-yo'), v: getWord('v-regresar'), adv: getWord('adv-aqui') } as unknown as Fill
+    expect(t.render(reg, 'aff')).toBe('Yo regreso aquí')
+    expect(t.ru(reg, 'aff')).toBe('Я возвращаюсь сюда')
+    const entr = { s: getWord('p-yo'), v: getWord('v-entrar'), adv: getWord('adv-alli') } as unknown as Fill
+    expect(t.ru(entr, 'aff')).toBe('Я вхожу туда')
+    // у глаголов места — «здесь/там», как раньше
+    const trb = { s: getWord('p-yo'), v: getWord('v-trabajar'), adv: getWord('adv-aqui') } as unknown as Fill
+    expect(t.ru(trb, 'aff')).toBe('Я работаю здесь')
+  })
+})

@@ -97,6 +97,9 @@ export interface VerbData {
   modal?: boolean
   /** Сочетается с обстоятельством места aquí/allí: estar, vivir, trabajar */
   placeAdv?: boolean
+  /** Глагол направления среди placeAdv: вопрос adónde/куда, а не dónde/где
+   *  (regresar, entrar: «¿Adónde regresas?» → «Куда ты возвращаешься?») */
+  dirAdv?: boolean
   /** Особое поведение в шаблонах фраз */
   special?: 'gustar'
   /** Русский инфинитив для шаблонов с модальными глаголами (quiero comer → «хочу есть») */
