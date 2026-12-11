@@ -14,10 +14,20 @@
 //  (3) плитка следует за пальцем (transform = смещению пальца) и не
 //      покидает зону сборки (кламп рамками зоны);
 //  (4) отпускание у середины соседа — перестановка в окно;
-//  (5) отпускание на месте / blur / pointercancel — ничего не ломают,
+//  (5) ФАНТОМ в окне вставки: пустая полупрозрачная плитка с
+//      пунктиром (класс .drag-ghost) стоит в месте будущей посадки
+//      (фидбек: «чтобы в месте, в которое попадёт перемещаемая
+//      плитка, появлялась пустая полупрозрачная плитка»), исчезает
+//      при отпускании;
+//  (6) в конце жеста анимируется ТОЛЬКО тащащая плитка — плавно,
+//      ease-out без отскока (фидбек: «просто плавно становилась на
+//      своё место»); соседи, уже стоящие на целевых местах, не
+//      анимируются вовсе (фидбек: «плитка, которая встала на место
+//      ушедшей, не анимировалась в конце»);
+//  (7) отпускание на месте / blur / pointercancel — ничего не ломают,
 //      inline-стили очищены, «зависших» плиток нет;
-//  (6) тап по плитке возвращает слово в пул;
-//  (7) поэтапный режим: перетаскивание переставляет stagePicked.
+//  (8) тап по плитке возвращает слово в пул;
+//  (9) поэтапный режим: перетаскивание переставляет stagePicked.
 // Раскладка подменяется: зона 320×100, три плитки 50×36 в строке
 // с шагом 54 (плитка + зазор 4), паддинг зоны 8, граница 1.
 // ============================================================
@@ -210,6 +220,58 @@ describe('QuizBuild: перетаскивание собранных плито�
     built = w.findAll('[data-pos]')
     expect(built.map((b) => b.text())).toEqual(['agua', 'quiero', 'pan'])
     await vi.advanceTimersByTimeAsync(400)
+    w.unmount()
+  })
+
+  it('фантом в окне вставки; в конце тащащая доезжает плавно, соседи не анимируются', async () => {
+    vi.useFakeTimers()
+    installLayoutMocks()
+    const w = mountDrag({
+      tiles: ['quiero', 'agua', 'pan'],
+      answerTiles: ['quiero', 'agua', 'pan'],
+      hint: 'x',
+    })
+    let built = await buildThree(w)
+    await built[0]!.trigger('pointerdown', { clientX: 33, clientY: 28, pointerId: 1 })
+    // Окно открыто (палец за серединой соседа) — фантом виден:
+    // absolute-плитка размером тащащей (50×36) на месте будущей
+    // посадки. Позиция: contentLeft(8) + окно x=54 (agua+зазор)
+    // − рамка зоны 1 = 61; верх = верх строки (10) − рамка
+    // (в моке borderTopWidth не задан → 0)
+    await built[0]!.trigger('pointermove', { clientX: 100, clientY: 28, pointerId: 1 })
+    await nextTick()
+    const ghost = w.find('.drag-ghost')
+    expect(ghost.exists()).toBe(true)
+    const gs = ghost.attributes('style') ?? ''
+    expect(gs).toContain('width: 50px')
+    expect(gs).toContain('height: 36px')
+    expect(gs).toContain('left: 61px')
+    expect(gs).toContain('top: 10px')
+    // Отпускание: фантом исчезает, перестановка коммитится в окно
+    await built[0]!.trigger('pointerup', { clientX: 100, clientY: 28, pointerId: 1 })
+    await nextTick()
+    await nextTick()
+    expect(w.find('.drag-ghost').exists()).toBe(false)
+    built = w.findAll('[data-pos]')
+    expect(built.map((b) => b.text())).toEqual(['agua', 'quiero', 'pan'])
+    // Тащащая (quiero, теперь позиция 1) доезжает ПЛАВНО: ease-out
+    // без отскока (0.22, 1, 0.36, 1) + осадка масштаба 1.06 → 1
+    const sDragged = built[1]!.attributes('style') ?? ''
+    expect(sDragged).toContain('cubic-bezier(0.22, 1, 0.36, 1)')
+    expect(sDragged).toContain('scale 160ms ease-out')
+    // Соседи уже на целевых местах (дырка закрыта/окно открыто ещё
+    // в середине жеста) — в конце НЕ анимируются: transform'а нет,
+    // transition сброшен в 'none' (мгновенная фиксация раскладки —
+    // CSS-переход .btn иначе «стекал» бы сброс transform; реальный
+    // браузер разворачивает его в transition-property: none — это
+    // ловит E2E qa-build-drag)
+    for (const i of [0, 2]) {
+      const s = built[i]!.attributes('style') ?? ''
+      expect(s).not.toContain('transform')
+    }
+    // Посадка доиграла — inline-стили очищены
+    await vi.advanceTimersByTimeAsync(400)
+    expect((built[1]!.attributes('style') ?? '')).not.toContain('transform')
     w.unmount()
   })
 
