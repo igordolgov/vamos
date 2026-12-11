@@ -462,8 +462,11 @@ describe('QuizBuild — сборка фразы из плиток', () => {
     expect(builtBtns.length).toBe(2)
     expect(builtBtns.every((b) => b.classes().includes('btn-success'))).toBe(true)
     expect(builtBtns.some((b) => b.classes().includes('btn-error'))).toBe(false)
-    // Неверный ответ по-прежнему красит промахи: «alto eres» — «alto»
-    // не на своём месте (красная), «eres» совпал по позиции (зелёная)
+    // Неверный ПОРЯДОК («alto eres» — перестановка alt-варианта
+    // «eres alto»): слова верные, но фраза не принята — включается
+    // демо «не хватает слова» (собранное — подмножество «Tú eres
+    // alto»): плитки зелёные (они верные и встанут на места эталона),
+    // недостающее слово показывается фантомом, красной подсветки нет
     const wrong = mount(QuizBuild, {
       props: {
         tiles: ['tú', 'eres', 'alto', 'en'],
@@ -477,8 +480,30 @@ describe('QuizBuild — сборка фразы из плиток', () => {
     await checkBtn(wrong).trigger('click')
     expect(wrong.emitted('answered')![0]).toEqual([false])
     const wrongBtns = wrong.findAll('[aria-label="Собранная фраза"] button')
-    expect(wrongBtns.some((b) => b.classes().includes('btn-error'))).toBe(true)
-    expect(wrongBtns.some((b) => b.classes().includes('btn-success'))).toBe(true)
+    expect(wrongBtns.length).toBe(2)
+    expect(wrongBtns.every((b) => b.classes().includes('btn-success'))).toBe(true)
+    expect(wrongBtns.some((b) => b.classes().includes('btn-error'))).toBe(false)
+    // Не те слова (лишнее «en») — демо не запускается, обычный фидбек:
+    // верные позиции зелёные («tú», «eres», «alto»), лишняя плитка
+    // («en») красная
+    const alien = mount(QuizBuild, {
+      props: {
+        tiles: ['tú', 'eres', 'alto', 'en'],
+        answerTiles: ['Tú', 'eres', 'alto'],
+        altAnswers: ['eres alto'],
+        hint: 'Ты высокий',
+      },
+    })
+    await tileBtn(alien, 'tú').trigger('click')
+    await tileBtn(alien, 'eres').trigger('click')
+    await tileBtn(alien, 'alto').trigger('click')
+    await tileBtn(alien, 'en').trigger('click')
+    await checkBtn(alien).trigger('click')
+    expect(alien.emitted('answered')![0]).toEqual([false])
+    const alienBtns = alien.findAll('[aria-label="Собранная фраза"] button')
+    expect(alienBtns.length).toBe(4)
+    expect(alienBtns.some((b) => b.classes().includes('btn-error'))).toBe(true)
+    expect(alienBtns.some((b) => b.classes().includes('btn-success'))).toBe(true)
   })
 
   it('после проверки кнопка становится «Дальше» и emits next', async () => {
