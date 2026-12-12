@@ -114,6 +114,11 @@ const { onSwipeStart, onSwipeEnd, onSwipeCancel } = useSwipeActions({
 // ============================================================
 const weak = computed(() => weakWords(progress.value, 10))
 
+// Десктоп-разметка меню: колонка «слабых слов» видна, пока прогресс
+// не прочитан (скелетон) или если есть выученные слова. Без неё
+// карточка SRS растягивается на всю ширину (lg:col-span-12).
+const weakColumn = computed(() => !progressReady.value || hasKnown.value)
+
 function trainWeak() {
   void router.push('/practice?pool=weak')
 }
@@ -123,30 +128,66 @@ function trainWeak() {
 h1.text-2xl.font-bold.text-primary {{ t('review.title') }}
 p(class="text-base-content/60 mb-2") {{ t('review.subtitle') }}
 
-// Карточки: меню сессии. Пока прогресс не прочитан — скелетон той же
-// высоты: из-за SSR с пустым прогрессом карточка «схлопывается» в
-// EmptyState, а после загрузки прыгает до настоящей
-section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise(v-if="mode === 'menu' && progressReady")
-  .card-body(class="p-3 sm:p-4 gap-2")
-    .flex.items-center.justify-between(class="gap-2")
-      h2.card-title.text-base
-        AppIcon(name="repeat" class="mr-1.5 inline-block align-[-0.15em]")
-        | {{ t('review.cardsTitle') }}
-      span.badge.badge-primary.font-medium(v-if="due > 0") {{ t('review.dueToday', { n: due, w: dueWord }) }}
-    p(class="text-xs text-base-content/55") {{ t('review.intervals') }}
-    p(class="text-xs text-base-content/45" v-if="freshWaiting > 0") {{ t('review.newPace', { n: SRS_NEW_PER_DAY }) }}
-    button.btn.btn-primary.btn-wide(v-if="due > 0" @click="start()")
-      | {{ t('review.start') }} · {{ due }}
-    p(class="text-sm text-base-content/60" v-else-if="hasKnown") {{ t('review.allDone') }}
-    EmptyState(v-else :text="t('review.empty')" icon="repeat")
+// Меню: на десктопе (lg+) — две колонки: слева карточки SRS (5/12),
+// справа слабые слова (7/12) со строками в два столбца — обе секции
+// целиком в одном экране. Мобильный/планшет — столбиком, как раньше.
+// Пока прогресс не прочитан — скелетоны в тех же колонках:
+// раскладка не прыгает при загрузке
+div(v-if="mode === 'menu'" :class="weakColumn ? 'lg:grid lg:grid-cols-12 lg:gap-2' : ''")
+  div(:class="weakColumn ? 'lg:col-span-5' : 'lg:col-span-12'")
+    // Карточки: меню сессии. Пока прогресс не прочитан — скелетон той же
+    // высоты: из-за SSR с пустым прогрессом карточка «схлопывается» в
+    // EmptyState, а после загрузки прыгает до настоящей
+    section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise(v-if="progressReady")
+      .card-body(class="p-3 sm:p-4 gap-2")
+        .flex.items-center.justify-between(class="gap-2")
+          h2.card-title.text-base
+            AppIcon(name="repeat" class="mr-1.5 inline-block align-[-0.15em]")
+            | {{ t('review.cardsTitle') }}
+          span.badge.badge-primary.font-medium(v-if="due > 0") {{ t('review.dueToday', { n: due, w: dueWord }) }}
+        p(class="text-xs text-base-content/55") {{ t('review.intervals') }}
+        p(class="text-xs text-base-content/45" v-if="freshWaiting > 0") {{ t('review.newPace', { n: SRS_NEW_PER_DAY }) }}
+        button.btn.btn-primary.btn-wide(v-if="due > 0" @click="start()")
+          | {{ t('review.start') }} · {{ due }}
+        p(class="text-sm text-base-content/60" v-else-if="hasKnown") {{ t('review.allDone') }}
+        EmptyState(v-else :text="t('review.empty')" icon="repeat")
 
-section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
-  .card-body(class="p-3 sm:p-4 gap-2")
-    .flex.items-center.justify-between(class="gap-2")
-      .skeleton.h-6.w-44
-      .skeleton.h-6.w-24.rounded-full
-    .skeleton.h-3(class="w-2/3")
-    .skeleton.h-10.w-full.rounded-full
+    section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-else aria-busy="true")
+      .card-body(class="p-3 sm:p-4 gap-2")
+        .flex.items-center.justify-between(class="gap-2")
+          .skeleton.h-6.w-44
+          .skeleton.h-6.w-24.rounded-full
+        .skeleton.h-3(class="w-2/3")
+        .skeleton.h-10.w-full.rounded-full
+
+  div(v-if="weakColumn" class="lg:col-span-7")
+    // Слабые слова: слова с ошибками + практика по ним (скелетон —
+    // до загрузки прогресса hasKnown неизвестен и раздел «прыгал»)
+    section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-if="!progressReady" aria-busy="true")
+      .card-body(class="p-3 sm:p-4 gap-2")
+        .skeleton.h-6.w-40
+        .skeleton.h-3(class="w-2/3")
+        .skeleton.h-5(class="w-1/2")
+        .skeleton.h-10.w-40.rounded-full
+    section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise(v-else-if="hasKnown")
+      .card-body(class="p-3 sm:p-4 gap-2")
+        h2.card-title.text-base
+          AppIcon(name="dumbbell" class="mr-1.5 inline-block align-[-0.15em]")
+          | {{ t('review.weakTitle') }}
+        p(class="text-xs text-base-content/55") {{ t('review.weakHint') }}
+        // На десктопе строки в два столбца (10 слов → 5×2): карточка
+        // вдвое ниже; дивиденды убираются, строка-«чип» держит свой
+        // ряд сама. На мобильном — прежний список с разделителями
+        .divide-y(v-if="weak.length" class="lg:grid lg:grid-cols-2 lg:gap-x-4 lg:gap-y-1 lg:divide-y-0")
+          .flex.items-center.gap-2(v-for="w in weak" :key="w.word.id" class="py-1.5 lg:bg-base-200/50 lg:rounded-lg lg:px-2.5")
+            span.font-semibold.text-primary {{ w.word.es }}
+            span.truncate(class="text-sm text-base-content/60") {{ w.word.ru[0] }}
+            span.badge.badge-error.badge-outline.badge-sm.ml-auto.shrink-0 {{ t('review.weakErrors', { n: w.wrong }) }}
+            SpeakButton(:text="w.word.es")
+        EmptyState(v-else :text="t('review.weakEmpty')" icon="party-popper")
+        button.btn.btn-primary.btn-sm(v-if="weak.length" @click="trainWeak()")
+          AppIcon(name="target" class="mr-1.5 inline-block align-[-0.15em]")
+          | {{ t('review.weakTrain') }}
 
 // Сессия: карточка + самооценка
 .max-w-xl.mx-auto.w-full(v-else-if="mode === 'session'")
@@ -172,29 +213,4 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-else-if="mode =
     button.btn.btn-primary.mt-1(v-if="due > 0" @click="start()") {{ t('review.again') }}
     button.btn.btn-ghost(@click="mode = 'menu'") {{ t('review.toMenu') }}
     p(v-if="due > 0" class="mt-1 text-xs text-base-content/45") {{ t('review.swipeAgain') }}
-
-// Слабые слова: слова с ошибками + практика по ним (скелетон —
-// до загрузки прогресса hasKnown неизвестен и раздел «прыгал»)
-section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-if="mode === 'menu' && !progressReady" aria-busy="true")
-  .card-body(class="p-3 sm:p-4 gap-2")
-    .skeleton.h-6.w-40
-    .skeleton.h-3(class="w-2/3")
-    .skeleton.h-5(class="w-1/2")
-    .skeleton.h-10.w-40.rounded-full
-section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise(v-else-if="mode === 'menu' && hasKnown")
-  .card-body(class="p-3 sm:p-4 gap-2")
-    h2.card-title.text-base
-      AppIcon(name="dumbbell" class="mr-1.5 inline-block align-[-0.15em]")
-      | {{ t('review.weakTitle') }}
-    p(class="text-xs text-base-content/55") {{ t('review.weakHint') }}
-    .divide-y(v-if="weak.length")
-      .flex.items-center.gap-2(v-for="w in weak" :key="w.word.id" class="py-1.5")
-        span.font-semibold.text-primary {{ w.word.es }}
-        span.truncate(class="text-sm text-base-content/60") {{ w.word.ru[0] }}
-        span.badge.badge-error.badge-outline.badge-sm.ml-auto.shrink-0 {{ t('review.weakErrors', { n: w.wrong }) }}
-        SpeakButton(:text="w.word.es")
-    EmptyState(v-else :text="t('review.weakEmpty')" icon="party-popper")
-    button.btn.btn-primary.btn-sm(v-if="weak.length" @click="trainWeak()")
-      AppIcon(name="target" class="mr-1.5 inline-block align-[-0.15em]")
-      | {{ t('review.weakTrain') }}
 </template>
