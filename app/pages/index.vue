@@ -174,12 +174,13 @@ const recentBadges = computed(() => {
 div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-3")
   // Приветствие и кнопка продолжения
   section.hero.bg-base-100.rounded-2xl.shadow-sm.border.border-base-300.mb-2.anim-rise(class="lg:col-span-2")
-    .hero-content.p-3.w-full.text-left.justify-between.flex-col(class="lg:flex-row lg:items-center lg:gap-6 sm:p-4")
+    // Один экран на десктопе: компактные внутренние поля героя (lg:p-3)
+    .hero-content.p-3.w-full.text-left.justify-between.flex-col(class="lg:flex-row lg:items-center lg:gap-6 lg:p-3 sm:p-4")
       // Левая колонка: приветствие, статистика, кнопка — по левому
       // краю (w-full гасит центрирование hero-content на мобиле)
       .flex-1.w-full
         template(v-if="progressReady")
-          h1.font-bold.text-primary(class="text-2xl sm:text-3xl") {{ t('dash.greeting') }}
+          h1.font-bold.text-primary(class="text-2xl sm:text-3xl lg:text-2xl") {{ t('dash.greeting') }}
           p.mt-1(class="text-base-content/60 lg:whitespace-nowrap")
             | {{ t('dash.stats.wordsTotal', { n: levelWordCount }) }} ·
             | {{ t('dash.stats.phrasesTotal', { n: phrases.total.toLocaleString('ru-RU') }) }}
@@ -230,22 +231,22 @@ div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-3")
     template(v-if="progressReady")
       // Повторение: слова «в процессе» — карточка только когда есть что повторять
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.block.anim-rise(to="/practice" :style="{ '--anim-i': 1 }" v-if="reviewCount > 0")
-        .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4")
+        .card-body(class="flex-row justify-between items-center gap-2 p-3 lg:p-2.5 sm:p-4")
           h2.card-title.text-sm {{ t('dash.review', { n: reviewCount, w: reviewWord }) }}
           span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
 
       // Карточки «Повторения» (SRS): к показу сегодня — просроченные и новые
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.block.anim-rise(to="/review" :style="{ '--anim-i': 2 }" v-if="srsDue > 0")
-        .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4")
+        .card-body(class="flex-row justify-between items-center gap-2 p-3 lg:p-2.5 sm:p-4")
           h2.card-title.text-sm {{ t('dash.srsDue', { n: srsDue }) }}
           span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
     template(v-else)
       .card.bg-base-100.shadow-sm.border.border-base-300.mb-2
-        .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4")
+        .card-body(class="flex-row justify-between items-center gap-2 p-3 lg:p-2.5 sm:p-4")
           .skeleton.h-5.w-40
           .skeleton.h-8.w-28.rounded-full.shrink-0
       .card.bg-base-100.shadow-sm.border.border-base-300.mb-2
-        .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4")
+        .card-body(class="flex-row justify-between items-center gap-2 p-3 lg:p-2.5 sm:p-4")
           .skeleton.h-5.w-36
           .skeleton.h-8.w-28.rounded-full.shrink-0
 
@@ -254,10 +255,12 @@ div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-3")
 // все слова» / «Следующий уровень»), а кольца уходят под спойлер —
 // их можно открыть, но они не занимают пол-экрана без дела
 section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
-  .card-body(class="p-3 sm:p-4")
+  // Один экран на десктопе: компактный ряд колец — узкие поля,
+  // заголовок text-sm, кольца 56px (size-14) вместо 64px
+  .card-body(class="p-3 sm:p-4 lg:p-2.5")
     template(v-if="!levelDone")
-      h2.card-title.text-lg {{ t('dash.progressByPos') }}
-      .grid.grid-cols-3(class="gap-x-2 gap-y-3 lg:gap-y-2 sm:grid-cols-6 lg:grid-cols-11 mt-1")
+      h2.card-title.text-lg(class="lg:text-sm") {{ t('dash.progressByPos') }}
+      .grid.grid-cols-3(class="gap-x-2 gap-y-3 lg:gap-y-2 sm:grid-cols-6 lg:grid-cols-11 lg:mt-0.5 mt-1")
         template(v-if="heavy")
           StatRing(
             v-for="(p, i) in posProgress.slice(0, 12)"
@@ -267,15 +270,15 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
             :value="p.known"
             :total="p.total"
             :label="locale === 'es' ? p.label.es : p.label.ru"
-            size="size-20 lg:size-16"
+            size="size-20 lg:size-14"
           )
         template(v-else)
           .flex.flex-col.items-center.gap-1.w-full.rounded-xl.border.border-base-300.bg-base-100.shadow-sm(
             v-for="i in 11"
             :key="`pos-ph-${i}`"
-            class="px-1 py-2 lg:py-2.5"
+            class="px-1 py-2 lg:py-1.5"
           )
-            .skeleton.rounded-full.size-20(class="lg:size-16")
+            .skeleton.rounded-full.size-20(class="lg:size-14")
             .skeleton.h-4.w-14
             .skeleton.h-4.w-12
     template(v-else)
@@ -297,80 +300,90 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
               :value="p.known"
               :total="p.total"
               :label="locale === 'es' ? p.label.es : p.label.ru"
-              size="size-20 lg:size-16"
+              size="size-20 lg:size-14"
             )
 
-// Возможности «выучишь — будешь знать»: скрываются при выученном
-// уровне — вместо «выучите слово» остаётся практика фраз (карточка
-// ниже); проекций нет — секция исчезает, заголовок не висит над
-// пустой сеткой
-section.mb-2.anim-rise(v-if="oppsVisible")
-  .flex.items-center.justify-between.mb-1
-    h2.text-lg.font-semibold {{ t('dash.opportunities') }}
-    NuxtLink.btn.btn-ghost.btn-sm(to="/opportunities") {{ t('dash.opportunitiesMore') }}
-  .grid.grid-cols-1(class="gap-2 md:grid-cols-3")
-    template(v-if="heavy")
-      OpportunityCard(
-        v-for="(opp, i) in opps"
-        :key="opp.word.id"
-        class="anim-rise"
-        :style="{ '--anim-i': Math.min(i, 8) }"
-        :word="opp.word"
-        :new-phrases="opp.newPhrases"
-        :total-after="opp.totalAfter"
-      )
-    template(v-else)
-      .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 3" :key="`opp-ph-${i}`")
-        .card-body.p-3.gap-1
-          .skeleton.h-7(class="w-3/4")
-          .skeleton.h-5.w-full
-          .skeleton.h-4(class="w-1/2")
+// ============================================================
+// Нижняя зона дашборда: на десктопе (lg+) три колонки в один ряд —
+// «выучите слово» (5/12), практика (3/12), достижения (4/12).
+// Так весь дашборд помещается в один экран: кольца частей речи
+// выше идут компактным рядом, секции не наслаиваются столбиком.
+// Если проекций нет (уровень выучен) — колонка исчезает, практика
+// и достижения делят её ширину (5/12 и 7/12). На мобильном — стек.
+// ============================================================
+div(class="lg:grid lg:grid-cols-12 lg:gap-2")
+  // Возможности «выучишь — будешь знать»: скрываются при выученном
+  // уровне — вместо «выучите слово» остаётся практика фраз (карточка
+  // ниже); проекций нет — секция исчезает, заголовок не висит над
+  // пустой сеткой
+  section.mb-2.anim-rise(v-if="oppsVisible" class="lg:col-span-5 lg:mb-0")
+    .flex.items-center.justify-between.mb-1
+      h2.text-lg.font-semibold(class="lg:text-sm") {{ t('dash.opportunities') }}
+      NuxtLink.btn.btn-ghost.btn-sm(to="/opportunities") {{ t('dash.opportunitiesMore') }}
+    .grid.grid-cols-1(class="gap-2 md:grid-cols-3 lg:grid-cols-1")
+      template(v-if="heavy")
+        OpportunityCard(
+          v-for="(opp, i) in opps"
+          :key="opp.word.id"
+          class="anim-rise"
+          :style="{ '--anim-i': Math.min(i, 8) }"
+          :word="opp.word"
+          :new-phrases="opp.newPhrases"
+          :total-after="opp.totalAfter"
+          compact=""
+        )
+      template(v-else)
+        .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 3" :key="`opp-ph-${i}`")
+          .card-body.p-3.gap-1
+            .skeleton.h-7(class="w-3/4")
+            .skeleton.h-5.w-full
+            .skeleton.h-4(class="w-1/2")
 
-// Практика речи (волна 3): диалоги и переводчик мыслей
-section.mb-2.anim-rise
-  h2.text-lg.font-semibold.mb-1 {{ t('dash.speakTitle') }}
-  .grid.grid-cols-1(class="gap-2 md:grid-cols-2")
-    NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block(
-      to="/dialogues"
-      class="hover:border-primary hover:shadow-md transition-colors"
-    )
-      .card-body(class="flex-row items-center gap-3 p-3")
-        AppIcon(name="messages-square" class="text-2xl text-primary shrink-0")
-        div
-          h3.font-semibold.text-sm {{ t('dash.dialogues') }}
-          p.text-xs(class="text-base-content/60") {{ t('dash.dialoguesHint') }}
-    NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block(
-      to="/thoughts"
-      class="hover:border-primary hover:shadow-md transition-colors"
-    )
-      .card-body(class="flex-row items-center gap-3 p-3")
-        AppIcon(name="languages" class="text-2xl text-primary shrink-0")
-        div
-          h3.font-semibold.text-sm {{ t('dash.thoughts') }}
-          p.text-xs(class="text-base-content/60") {{ t('dash.thoughtsHint') }}
-
-// Достижения + установка PWA
-section.anim-rise
-  .flex.items-center.justify-between.mb-1
-    h2.text-lg.font-semibold {{ t('dash.badges') }}
-    NuxtLink.btn.btn-ghost.btn-sm(to="/achievements") {{ t('dash.badgesAll') }}
-  .grid.grid-cols-2(class="gap-2 sm:grid-cols-4")
-    template(v-if="heavy")
-      BadgeCard(
-        v-for="(a, i) in recentBadges"
-        :key="a.id"
-        class="anim-pop"
-        :style="{ '--anim-i': Math.min(i, 8) + 1 }"
-        :achievement="a"
-        :unlocked="true"
-        compact=""
+  // Практика речи (волна 3): диалоги и переводчик мыслей
+  section.mb-2.anim-rise(:class="oppsVisible ? 'lg:col-span-3 lg:mb-0' : 'lg:col-span-5 lg:mb-0'")
+    h2.text-lg.font-semibold.mb-1(class="lg:text-sm") {{ t('dash.speakTitle') }}
+    .grid.grid-cols-1(class="gap-2 md:grid-cols-2 lg:grid-cols-1")
+      NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block(
+        to="/dialogues"
+        class="hover:border-primary hover:shadow-md transition-colors"
       )
-    template(v-else)
-      .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 4" :key="`badge-ph-${i}`")
-        .card-body.gap-1.items-center.text-center(class="p-2.5")
-          .skeleton.rounded-full.size-9
-          .skeleton.h-5(class="w-3/4")
-          .skeleton.h-5.w-16.rounded-full
-  // Установка PWA: предложение и инструкции — в плавающем баннере
-  // AppPwaNotices (макет, все страницы): здесь дубли не нужны
+        .card-body(class="flex-row items-center gap-3 p-3")
+          AppIcon(name="messages-square" class="text-2xl text-primary shrink-0")
+          div
+            h3.font-semibold.text-sm {{ t('dash.dialogues') }}
+            p.text-xs(class="text-base-content/60") {{ t('dash.dialoguesHint') }}
+      NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block(
+        to="/thoughts"
+        class="hover:border-primary hover:shadow-md transition-colors"
+      )
+        .card-body(class="flex-row items-center gap-3 p-3")
+          AppIcon(name="languages" class="text-2xl text-primary shrink-0")
+          div
+            h3.font-semibold.text-sm {{ t('dash.thoughts') }}
+            p.text-xs(class="text-base-content/60") {{ t('dash.thoughtsHint') }}
+
+  // Достижения + установка PWA
+  section.anim-rise(:class="oppsVisible ? 'lg:col-span-4' : 'lg:col-span-7'")
+    .flex.items-center.justify-between.mb-1
+      h2.text-lg.font-semibold(class="lg:text-sm") {{ t('dash.badges') }}
+      NuxtLink.btn.btn-ghost.btn-sm(to="/achievements") {{ t('dash.badgesAll') }}
+    .grid.grid-cols-2(class="gap-2 sm:grid-cols-4 lg:grid-cols-2")
+      template(v-if="heavy")
+        BadgeCard(
+          v-for="(a, i) in recentBadges"
+          :key="a.id"
+          class="anim-pop"
+          :style="{ '--anim-i': Math.min(i, 8) + 1 }"
+          :achievement="a"
+          :unlocked="true"
+          compact=""
+        )
+      template(v-else)
+        .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 4" :key="`badge-ph-${i}`")
+          .card-body.gap-1.items-center.text-center(class="p-2.5")
+            .skeleton.rounded-full.size-9
+            .skeleton.h-5(class="w-3/4")
+            .skeleton.h-5.w-16.rounded-full
+    // Установка PWA: предложение и инструкции — в плавающем баннере
+    // AppPwaNotices (макет, все страницы): здесь дубли не нужны
 </template>

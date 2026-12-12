@@ -19,7 +19,7 @@ const sizeClass = computed(() => props.size ?? 'size-24')
 <template lang="pug">
 // Карточка: обводка + тень (используется в «Прогресс по частям речи»)
 .flex.flex-col.items-center.gap-1.w-full.rounded-xl.border.border-base-300.bg-base-100.shadow-sm(
-  class="px-1 py-2 lg:py-2.5"
+  class="px-1 py-2 lg:py-1.5"
 )
   // Кольцо на «шкале»: серый трек под дугой — при 0% видна шкала,
   // а не крошечная точка. Размер задаёт обёртка (sizeClass)

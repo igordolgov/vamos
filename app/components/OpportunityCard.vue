@@ -19,6 +19,10 @@ const props = defineProps<{
   totalAfter: number
   /** Живые примеры новых фраз с этим словом (0–3; пусто — не рисуем) */
   examples?: EnumeratedPhrase[]
+  /** Компактный режим (дашборд, колонка 5/12): без строки
+   *  «будет доступно фраз: N» — карточка в два ряда, три штуки
+   *  помещаются в колонку нижней зоны одного экрана */
+  compact?: boolean
 }>()
 
 const t = useT()
@@ -40,7 +44,7 @@ NuxtLink.block(:to="'/lessons/' + word.lesson")
         | {{ t('opps.learn', { es: word.es }) }}
         span.text-success.font-bold
           |  — {{ t('opps.newPhrases', { n: newPhrases.toLocaleString('ru-RU'), w: phrasesWord(newPhrases, locale) }) }}
-      p.text-xs(class="text-base-content/50")
+      p.text-xs(class="text-base-content/50" v-if="!compact")
         | {{ t('opps.willKnow', { n: totalAfter.toLocaleString('ru-RU') }) }}
       // Живые примеры: «выучишь X → сможешь сказать …»
       template(v-if="examples && examples.length")
