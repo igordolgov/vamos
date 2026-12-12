@@ -43,6 +43,23 @@ export function detWords(set: 'subject' | 'object'): Word[] {
 }
 const detWordsCache = new Map<'subject' | 'object', Word[]>()
 
+/** Указательный определитель? (este/ese — «этот/тот») */
+export function isDemoDet(d: Word | null | undefined): boolean {
+  return !!d && d.pronoun?.role === 'demonstrative'
+}
+
+/** Заблокированы ли указательные определители юнита: на оси
+ *  notDemonstrativeAs уже выбран указательный — «Этот кубинец ищет
+ *  этого сына», «Этот мужчина покупает этот телефон» — два «этот/тот»
+ *  в одном предложении по-русски не говорят (жалоба пользователя).
+ *  Ось-источник перечисляется раньше (проверка по уже заполненному det) */
+function demoBlocked(unit: { notDemonstrativeAs?: string }, chosen: Fill): boolean {
+  if (!unit.notDemonstrativeAs) return false
+  const det = chosen[`${unit.notDemonstrativeAs}#det`]
+  if (!det || typeof det !== 'object' || !('id' in det)) return false
+  return isDemoDet(det)
+}
+
 /**
  * Совместимо ли определитель с существительным (род/число/семантика).
  * Притяжательные и указательные (mi, tu, su, nuestro, este, ese) —
@@ -241,8 +258,19 @@ function npWaysPerNoun(
   noun: Word,
   number: GramNumber,
   known: Set<string>,
+  demoBlocked = false,
 ): number {
-  return npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, number, known, unit.withAdj, unit.detFilter)
+  return npWaysPerNounFor(
+    unit.detSet,
+    unit.bareAuto,
+    noun,
+    number,
+    known,
+    unit.withAdj,
+    demoBlocked
+      ? (d, n) => (unit.detFilter ? unit.detFilter(d, n) : true) && !isDemoDet(d)
+      : unit.detFilter,
+  )
 }
 
 /** Число определителей, сочетающихся с прилагательным (без quantity) */
@@ -332,6 +360,7 @@ export function unitWays(unit: Unit, known: Set<string>, chosen: Fill): number {
       return countWords(freeWords(unit, chosen), known)
     case 'np': {
       let ways = 0
+      const blocked = demoBlocked(unit, chosen)
       for (const noun of unit.nouns) {
         if (unit.nounFilter && !unit.nounFilter(noun)) continue
         if (npNounBlocked(unit, noun, chosen)) continue
@@ -339,7 +368,7 @@ export function unitWays(unit: Unit, known: Set<string>, chosen: Fill): number {
         if (!known.has(noun.id)) continue
         const numbers: GramNumber[] = unitNumbers(noun, unit.number)
         for (const num of numbers) {
-          ways += npWaysPerNoun(unit, noun, num, known)
+          ways += npWaysPerNoun(unit, noun, num, known, blocked)
         }
       }
       return ways
@@ -423,10 +452,10 @@ function npWaysPerNounFor(
 }
 
 /** Способы заполнения одной np-оси конкретным существительным (все числа) */
-function npNounWays(unit: NPUnit, noun: Word, known: Set<string>): number {
+function npNounWays(unit: NPUnit, noun: Word, known: Set<string>, demoBlocked = false): number {
   const numbers: GramNumber[] = unitNumbers(noun, unit.number)
   let ways = 0
-  for (const num of numbers) ways += npWaysPerNoun(unit, noun, num, known)
+  for (const num of numbers) ways += npWaysPerNoun(unit, noun, num, known, demoBlocked)
   return ways
 }
 
@@ -444,13 +473,25 @@ function objNounWays(
   unit: VerbObjUnit,
   known: Set<string>,
   chosen: Fill = {},
+  forceBlocked = false,
 ): number {
+  const blocked = forceBlocked || demoBlocked(unit, chosen)
   let ways = 0
   for (const noun of verbCompatibleNouns(verb, unit.nouns)) {
     if (!known.has(noun.id)) continue
     const numbers: GramNumber[] = objNumbers(unit, verb, noun, chosen)
     for (const num of numbers) {
-      ways += npWaysPerNounFor(unit.detSet, unit.bareAuto, noun, num, known, unit.withAdj, undefined, objDetsForVerb(verb, unit.detSet), NO_BARE_OBJ_VERBS.has(verb.id))
+      ways += npWaysPerNounFor(
+        unit.detSet,
+        unit.bareAuto,
+        noun,
+        num,
+        known,
+        unit.withAdj,
+        blocked ? (d: Word) => !isDemoDet(d) : undefined,
+        objDetsForVerb(verb, unit.detSet),
+        NO_BARE_OBJ_VERBS.has(verb.id),
+      )
     }
   }
   return ways
@@ -534,18 +575,26 @@ export function templateReady(t: Template, known: Set<string>): boolean {
   return t.requires.every((id) => known.has(id))
 }
 
-/** Пара np-осей с запретом одинаковых существительных (notSameNounAs) */
+/** Пара np-осей с запретом одинаковых существительных (notSameNounAs);
+ *  источник — np или npDep (сравнения: «Книга лучше фильма») */
 function npExclusionPair(
   t: Template,
-): { src: NPUnit; dep: NPUnit; srcIdx: number; depIdx: number } | null {
+): { src: NPUnit | Extract<Unit, { kind: 'npDep' }>; dep: NPUnit; srcIdx: number; depIdx: number } | null {
   for (let i = 0; i < t.units.length; i++) {
     const u = t.units[i]!
     if (u.kind !== 'np' || !u.notSameNounAs) continue
     const srcIdx = t.units.findIndex(
-      (x) => x.kind === 'np' && x.role === u.notSameNounAs && !x.notSameNounAs,
+      (x) =>
+        ((x.kind === 'np' && x.role === u.notSameNounAs && !x.notSameNounAs) ||
+          (x.kind === 'npDep' && x.role === u.notSameNounAs)),
     )
     if (srcIdx >= 0 && srcIdx !== i) {
-      return { src: t.units[srcIdx] as NPUnit, dep: u, srcIdx, depIdx: i }
+      return {
+        src: t.units[srcIdx] as NPUnit | Extract<Unit, { kind: 'npDep' }>,
+        dep: u,
+        srcIdx,
+        depIdx: i,
+      }
     }
   }
   return null
@@ -586,6 +635,51 @@ function numberTiePair(
   return null
 }
 
+/** Пара «определитель-источник → ось без указательных» (notDemonstrativeAs):
+ *  «Этот кубинец ищет этого сына» исключены — точный подсчёт — сумма
+ *  по паре с расщеплением определителей источника на указательные/нет.
+ *  Оси с notSameNounAs/adjMatchAs считаются в своих обработчиках,
+ *  с matchNumberRole — в tie-пути (там тоже расщепление) */
+function demoExclusionPair(
+  t: Template,
+): {
+  src: NPUnit | Extract<Unit, { kind: 'npDep' }>
+  dep: NPUnit | VerbObjUnit
+  srcIdx: number
+  depIdx: number
+} | null {
+  for (let i = 0; i < t.units.length; i++) {
+    const u = t.units[i]!
+    if (u.kind !== 'np' && u.kind !== 'verbObj') continue
+    if (!u.notDemonstrativeAs) continue
+    if (u.kind === 'np' && (u.notSameNounAs || u.adjMatchAs)) continue
+    if (u.kind === 'verbObj' && u.matchNumberRole) continue
+    if (u.detSet === 'none') continue
+    const srcIdx = t.units.findIndex(
+      (x) => (x.kind === 'np' || x.kind === 'npDep') && x.role === u.notDemonstrativeAs && x.detSet !== 'none',
+    )
+    if (srcIdx >= 0 && srcIdx !== i) {
+      return {
+        src: t.units[srcIdx] as NPUnit | Extract<Unit, { kind: 'npDep' }>,
+        dep: u as NPUnit | VerbObjUnit,
+        srcIdx,
+        depIdx: i,
+      }
+    }
+  }
+  return null
+}
+
+/** Есть ли в шаблоне запрет двух указательных (для выбора brute-force
+ *  прироста: аналитика осей его не знает) */
+function hasDemoRule(t: Template): boolean {
+  return t.units.some((u) => {
+    if (u.kind !== 'np' && u.kind !== 'verbObj') return false
+    if (!u.notDemonstrativeAs) return false
+    return t.units.some((x) => (x.kind === 'np' || x.kind === 'npDep') && x.role === u.notDemonstrativeAs)
+  })
+}
+
 /**
  * Сколько фраз (с учётом вариантов) собирается из известных слов.
  * Аналитическая комбинаторика: произведение способов по юнитам × варианты.
@@ -604,33 +698,56 @@ export function countTemplate(t: Template, known: Set<string>): number {
       if (k !== srcIdx && k !== depIdx) rest *= unitWays(t.units[k]!, known, {})
     }
     let sum = 0
+    // запрет двух указательных на второй оси: расщепление определителей
+    // источника — с указательным второй член только без este/ese (жалоба:
+    // «этот автомобиль быстрее этой рубашки» не говорят)
+    const demoOn = dep.notDemonstrativeAs === src.role
     for (const s of src.nouns) {
       if (!known.has(s.id)) continue
       // способы «определитель × число» для подлежащего (без зависимого)
       let waysS = 0
+      let waysSDemo = 0
       for (const num of unitNumbers(s, src.number)) {
         waysS += npWaysPerNounFor(src.detSet, src.bareAuto, s, num, known, false, src.detFilter)
+        if (demoOn) {
+          waysSDemo += npWaysPerNounFor(
+            src.detSet,
+            src.bareAuto,
+            s,
+            num,
+            known,
+            false,
+            (d) => (src.detFilter ? src.detFilter(d, s) : true) && isDemoDet(d),
+          )
+        }
       }
       if (waysS === 0) continue
       const adjs = src.deps.filter((d) => known.has(d.id) && src.compat(s, d))
       if (adjs.length === 0) continue
       // сумма ПО КАЖДОМУ прилагательному (не объединение): объект, совместимый
       // с двумя прилагательными, даёт два разных заполнения
-      let adjSum = 0
+      let adjFull = 0
+      let adjNoDemo = 0
       for (const a of adjs) {
-        let wDep = 0
+        let wDepFull = 0
+        let wDepDemo = 0
         for (const o of dep.nouns) {
           if (dep.nounFilter && !dep.nounFilter(o)) continue
           if (dep.notSameNounAs && o.id === s.id) continue
           if (!known.has(o.id)) continue
           // объект должен уметь то же качество, что и подлежащее
           if (!adjSemCompatible(a, o)) continue
-          wDep += npNounWays(dep, o, known)
+          const oFull = npNounWays(dep, o, known)
+          wDepFull += oFull
+          if (demoOn) wDepDemo += oFull - npNounWays(dep, o, known, true)
         }
-        adjSum += wDep
+        adjFull += wDepFull
+        adjNoDemo += wDepFull - wDepDemo
       }
-      if (adjSum === 0) continue
-      sum += waysS * adjSum
+      if (adjFull === 0) continue
+      // способы подлежащего без указательных × все определители дополнения
+      // + подлежащее С указательным × дополнение без указательных
+      sum += (waysS - waysSDemo) * adjFull + waysSDemo * adjNoDemo
     }
     return rest * sum
   }
@@ -642,19 +759,117 @@ export function countTemplate(t: Template, known: Set<string>): number {
       if (k !== srcIdx && k !== depIdx) rest *= unitWays(t.units[k]!, known, {})
     }
     let sum = 0
+    // запрет двух указательных на дополнении (notDemonstrativeAs):
+    // расщепление определителей источника — с «этим кубинцем» сын
+    // только без «этого» (жалоба пользователя).
+    // wsNoDemo — способы источника БЕЗ указательных, wsDemoOnly — С ними
+    const demoOn = dep.notDemonstrativeAs === src.role
     for (const s of src.nouns) {
-      if (src.nounFilter && !src.nounFilter(s)) continue
+      if (src.kind === 'np' && src.nounFilter && !src.nounFilter(s)) continue
       if (!known.has(s.id)) continue
-      const ws = npNounWays(src, s, known)
-      if (ws === 0) continue
-      let wDep = 0
+      // зависимые npDep-источника (сравнения) умножают его способы
+      const depWays = src.kind === 'npDep'
+        ? src.deps.filter((d) => known.has(d.id) && src.compat(s, d)).length
+        : 1
+      if (depWays === 0) continue
+      let wsFull = 0
+      let wsNoDemo = 0
+      for (const num of unitNumbers(s, src.number)) {
+        wsFull +=
+          (src.kind === 'np'
+            ? npWaysPerNoun(src, s, num, known)
+            : npWaysPerNounFor(src.detSet, src.bareAuto, s, num, known, false, src.detFilter)) * depWays
+        if (demoOn) {
+          wsNoDemo +=
+            (src.kind === 'np'
+              ? npWaysPerNoun(src, s, num, known, true)
+              : npWaysPerNounFor(
+                src.detSet,
+                src.bareAuto,
+                s,
+                num,
+                known,
+                false,
+                (d) => (src.detFilter ? src.detFilter(d, s) : true) && !isDemoDet(d),
+              )) * depWays
+        }
+      }
+      if (wsFull === 0) continue
+      if (!demoOn) wsNoDemo = wsFull
+      const wsDemoOnly = wsFull - wsNoDemo
+      let wDepFull = 0
+      let wDepDemo = 0
       for (const o of dep.nouns) {
         if (dep.nounFilter && !dep.nounFilter(o)) continue
         if (o.id === s.id) continue
         if (!known.has(o.id)) continue
-        wDep += npNounWays(dep, o, known)
+        const oFull = npNounWays(dep, o, known)
+        wDepFull += oFull
+        if (demoOn) wDepDemo += oFull - npNounWays(dep, o, known, true)
       }
-      sum += ws * wDep
+      sum += wsNoDemo * wDepFull + wsDemoOnly * (wDepFull - wDepDemo)
+    }
+    return rest * sum
+  }
+  const demoPair = demoExclusionPair(t)
+  if (demoPair) {
+    const { src, dep, srcIdx, depIdx } = demoPair
+    let rest = t.variants.length
+    for (let k = 0; k < t.units.length; k++) {
+      if (k !== srcIdx && k !== depIdx) rest *= unitWays(t.units[k]!, known, {})
+    }
+    // способы дополнения: со всеми определителями и без указательных
+    let depFull = 0
+    let depNoDemo = 0
+    if (dep.kind === 'np') {
+      for (const o of dep.nouns) {
+        if (dep.nounFilter && !dep.nounFilter(o)) continue
+        if (!known.has(o.id)) continue
+        depFull += npNounWays(dep, o, known)
+        depNoDemo += npNounWays(dep, o, known, true)
+      }
+    } else {
+      for (const verb of dep.verbs) {
+        if (!known.has(verb.id)) continue
+        depFull += objNounWays(verb, dep, known)
+        depNoDemo += objNounWays(verb, dep, known, {}, true)
+      }
+    }
+    let sum = 0
+    if (src.kind === 'np') {
+      for (const s of src.nouns) {
+        if (src.nounFilter && !src.nounFilter(s)) continue
+        if (!known.has(s.id)) continue
+        const wsFull = npNounWays(src, s, known)
+        if (wsFull === 0) continue
+        // npNounWays(..., true) = способы БЕЗ указательных
+        const wsNoDemo = npNounWays(src, s, known, true)
+        const wsDemoOnly = wsFull - wsNoDemo
+        sum += wsNoDemo * depFull + wsDemoOnly * depNoDemo
+      }
+    } else {
+      // npDep-источник (сравнения): существительное × зависимый × определители
+      for (const s of src.nouns) {
+        if (!known.has(s.id)) continue
+        const depWays = src.deps.filter((d) => known.has(d.id) && src.compat(s, d)).length
+        if (depWays === 0) continue
+        let wsFull = 0
+        let wsDemo = 0
+        for (const num of unitNumbers(s, src.number)) {
+          wsFull += npWaysPerNounFor(src.detSet, src.bareAuto, s, num, known, false, src.detFilter) * depWays
+          wsDemo +=
+            npWaysPerNounFor(
+              src.detSet,
+              src.bareAuto,
+              s,
+              num,
+              known,
+              false,
+              (d) => (src.detFilter ? src.detFilter(d, s) : true) && isDemoDet(d),
+            ) * depWays
+        }
+        sum += (wsFull - wsDemo) * depFull + wsDemo * depNoDemo
+      }
     }
     return rest * sum
   }
@@ -665,24 +880,37 @@ export function countTemplate(t: Template, known: Set<string>): number {
     for (let k = 0; k < t.units.length; k++) {
       if (k !== srcIdx && k !== objIdx) rest *= unitWays(t.units[k]!, known, {})
     }
+    // запрет двух указательных на дополнении: расщепление и подлежащего
+    // (с указательным), и дополнения (без указательных) — «Этот мужчина
+    // несёт эту ручку» не генерируем (жалоба пользователя)
+    const demoTie = !!obj.notDemonstrativeAs
     // Способы дополнения: несогласованные пары — константа (их число не
     // зависит от подлежащего), согласованные — по числу подлежащего
     // (у согласованной пары число юнита может быть и «sg» — она
     // перечисляется в ОБОИХ числах, какие есть у существительного)
     let objRest = 0
+    let objRestNoDemo = 0
     const objAt: Record<GramNumber, number> = { sg: 0, pl: 0 }
+    const objAtNoDemo: Record<GramNumber, number> = { sg: 0, pl: 0 }
     for (const verb of obj.verbs) {
       if (!known.has(verb.id)) continue
       for (const noun of verbCompatibleNouns(verb, obj.nouns)) {
         if (!known.has(noun.id)) continue
         const detPool = objDetsForVerb(verb, obj.detSet)
+        const detPoolNoDemo = demoTie ? detPool.filter((d) => !isDemoDet(d)) : detPool
         const noBare = NO_BARE_OBJ_VERBS.has(verb.id)
-        const perNum = (num: GramNumber) =>
-          npWaysPerNounFor(obj.detSet, obj.bareAuto, noun, num, known, obj.withAdj, undefined, detPool, noBare)
+        const perNum = (num: GramNumber, pool: Word[]) =>
+          npWaysPerNounFor(obj.detSet, obj.bareAuto, noun, num, known, obj.withAdj, undefined, pool, noBare)
         if (obj.matchPairs && !obj.matchPairs.has(`${verb.id}|${noun.id}`)) {
-          for (const num of unitNumbers(noun, obj.number)) objRest += perNum(num)
+          for (const num of unitNumbers(noun, obj.number)) {
+            objRest += perNum(num, detPool)
+            if (demoTie) objRestNoDemo += perNum(num, detPoolNoDemo)
+          }
         } else {
-          for (const num of unitNumbers(noun, 'any')) objAt[num] += perNum(num)
+          for (const num of unitNumbers(noun, 'any')) {
+            objAt[num] += perNum(num, detPool)
+            if (demoTie) objAtNoDemo[num] += perNum(num, detPoolNoDemo)
+          }
         }
       }
     }
@@ -693,6 +921,7 @@ export function countTemplate(t: Template, known: Set<string>): number {
     if (src.kind === 'np' || src.kind === 'free') {
       let sNone = 0
       const sAt: Record<GramNumber, number> = { sg: 0, pl: 0 }
+      const sAtNoDemo: Record<GramNumber, number> = { sg: 0, pl: 0 }
       if (src.kind === 'free') {
         for (const w of freeWords(src, {})) {
           if (!known.has(w.id)) continue
@@ -706,11 +935,28 @@ export function countTemplate(t: Template, known: Set<string>): number {
           if (!known.has(noun.id)) continue
           for (const num of unitNumbers(noun, src.number)) {
             sAt[num] += npWaysPerNoun(src, noun, num, known)
+            if (demoTie) sAtNoDemo[num] += npWaysPerNoun(src, noun, num, known, true)
           }
         }
       }
-      const objFull = objRest + objAt.sg! + objAt.pl!
-      sum = sNone * objFull + sAt.sg! * (objRest + objAt.sg!) + sAt.pl! * (objRest + objAt.pl!)
+      if (!demoTie) {
+        const objFull = objRest + objAt.sg! + objAt.pl!
+        sum = sNone * objFull + sAt.sg! * (objRest + objAt.sg!) + sAt.pl! * (objRest + objAt.pl!)
+      } else {
+        // подлежащее БЕЗ указательных (sAtNoDemo) → дополнение с любыми
+        // определителями; подлежащее С указательным (sAt − sAtNoDemo) →
+        // дополнение без указательных (objRestNoDemo/objAtNoDemo)
+        const sDemoOnly: Record<GramNumber, number> = {
+          sg: sAt.sg! - sAtNoDemo.sg!,
+          pl: sAt.pl! - sAtNoDemo.pl!,
+        }
+        sum =
+          sNone * (objRest + objAt.sg! + objAt.pl!) +
+          sAtNoDemo.sg! * (objRest + objAt.sg!) +
+          sAtNoDemo.pl! * (objRest + objAt.pl!) +
+          sDemoOnly.sg! * (objRestNoDemo + objAtNoDemo.sg!) +
+          sDemoOnly.pl! * (objRestNoDemo + objAtNoDemo.pl!)
+      }
     } else {
       // Подлежащее не np/свободная ось — согласование не определено
       sum = unitWays(src, known, {}) * (objRest + objAt.sg! + objAt.pl!)
@@ -1137,6 +1383,10 @@ function bruteGainsFor(t: Template, known: Set<string>): Map<string, number> {
 export function gainsTemplate(t: Template, known: Set<string>): Map<string, number> {
   const result = new Map<string, number>()
   if (!templateReady(t, known)) return result
+  // Шаблоны с запретом двух указательных (notDemonstrativeAs): билинейная
+  // аналитика tie-пути и осей о запрете не знает — точный перебор
+  // (подсчёт у них дешёвый, как и у пар-ограничений ниже)
+  if (hasDemoRule(t)) return bruteGainsFor(t, known)
   const tie = numberTiePair(t)
   if (tie) return tieGains(t, known, tie)
   // Шаблоны с запретом одинаковых существительных: аналитика с
@@ -1545,6 +1795,7 @@ function unitOptionsWithIndexes(
     }
     case 'np': {
       let i = 0
+      const demoOff = demoBlocked(unit, chosen)
       for (const noun of unit.nouns) {
         if (unit.nounFilter && !unit.nounFilter(noun)) continue
         if (npNounBlocked(unit, noun, chosen)) continue
@@ -1560,6 +1811,7 @@ function unitOptionsWithIndexes(
             if (unit.bareAuto && bareAllowed(noun, num)) dets.push(null)
             for (const d of detWords(unit.detSet)) {
               if (known.has(d.id) && detCompatible(d, noun, num)) {
+                if (demoOff && isDemoDet(d)) continue
                 if (unit.detFilter && !unit.detFilter(d, noun)) continue
                 dets.push(d)
               }
@@ -1592,6 +1844,7 @@ function unitOptionsWithIndexes(
     }
     case 'verbObj': {
       let i = 0
+      const demoOff = demoBlocked(unit, chosen)
       for (const verb of unit.verbs) {
         if (!known.has(verb.id)) { i++; continue }
         for (const noun of verbCompatibleNouns(verb, unit.nouns)) {
@@ -1605,7 +1858,7 @@ function unitOptionsWithIndexes(
               // pagar исключает голое дополнение: «paga por el pan», не «paga por pan»
               if (unit.bareAuto && !NO_BARE_OBJ_VERBS.has(verb.id) && bareAllowed(noun, num)) dets.push(null)
               for (const d of objDetsForVerb(verb, unit.detSet)) {
-                if (known.has(d.id) && detCompatible(d, noun, num)) dets.push(d)
+                if (known.has(d.id) && detCompatible(d, noun, num) && !(demoOff && isDemoDet(d))) dets.push(d)
               }
             }
             if (thin) thinEnds(dets, thin === 1)

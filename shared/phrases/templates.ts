@@ -158,7 +158,18 @@ export const RELATIVE_NOUN_IDS: ReadonlySet<string> = new Set([
   'n-amigo', 'n-amiga',
   // семья II (урок 51): родные — «(какой-то) дедушка» — не говорят
   'n-abuelo', 'n-abuela', 'n-tio', 'n-tia', 'n-primo', 'n-prima', 'n-esposo', 'n-esposa',
-  'n-marido', 'n-nieto', 'n-nieta', 'n-sobrino', 'n-bebe',
+  // парные (novio/novia) — тоже родня: «Наша сестра — девушка»
+  // (es novia — «чья-то девушка», без обладателя не говорят — жалоба
+  // пользователя), «(какая-то) девушка» — una novia — тоже
+  'n-marido', 'n-novio', 'n-novia', 'n-nieto', 'n-nieta', 'n-sobrino', 'n-bebe',
+])
+
+/** Партнёрские (чья-то девушка/жена/муж): без притяжательного предикатом
+ *  не бывают — «Она — жена», «Наша сестра — девушка» не говорят (жалоба:
+ *  по-русски «она — девушка» значит и просто «молодая» — неоднозначно;
+ *  «novia» без обладателя по-испански тоже не говорят — «tiene novio») */
+export const PARTNER_NOUN_IDS: ReadonlySet<string> = new Set([
+  'n-novio', 'n-novia', 'n-esposo', 'n-esposa', 'n-marido',
 ])
 
 /** Фильтр определителей для юнитов с людьми: у родных нет un/una/unos/unas.
@@ -167,11 +178,28 @@ export function detNoIndefForRelatives(d: Word, noun?: Word): boolean {
   return !noun || !RELATIVE_NOUN_IDS.has(noun.id) || !d.det?.indefinite
 }
 
+/** Родные в ДОПОЛНЕНИИ без указательных: «ищет этого сына» — не говорят —
+ *  либо просто «сына», либо «своего/моего/твоего сына» (жалоба
+ *  пользователя). Включает запрет un/una (детNoIndefForRelatives).
+ *  Для подлежащих не применяется: «Этот кубинец» — нормально */
+export function detNoDemoForRelatives(d: Word, noun?: Word): boolean {
+  if (noun && RELATIVE_NOUN_IDS.has(noun.id) && d.pronoun?.role === 'demonstrative') return false
+  return detNoIndefForRelatives(d, noun)
+}
+
 /** persona без притяжательных: «hablar con mi persona» — роботический
  *  испанский; «с этим человеком» — можно (аудит фраз) */
 export function detNoPossForPersona(d: Word, noun?: Word): boolean {
   if (noun?.id === 'n-persona' && d.pronoun?.role === 'possessive') return false
   return detNoIndefForRelatives(d, noun)
+}
+
+/** То же + родные без указательных в дополнении: «с этой мамой» —
+ *  не говорят — либо «с мамой», либо «со своей/моей мамой» (жалоба
+ *  пользователя; детNoDemoForRelatives) */
+export function detNoPossNoDemoForPersona(d: Word, noun?: Word): boolean {
+  if (noun?.id === 'n-persona' && d.pronoun?.role === 'possessive') return false
+  return detNoDemoForRelatives(d, noun)
 }
 
 /** Лица с лексически заданным полом/статусом: «Сестра — не женщина»,
@@ -1306,7 +1334,11 @@ export const TEMPLATES: Template[] = [
         anchorRole: 's',
         anchors: SUBJECT_PRONOUNS,
         depRole: 'n',
-        deps: PROF_NOUNS.filter((n) => n.id !== 'n-gente'),
+        // партнёрские без притяжательного не говорят: «Ella es novia/esposa»
+        // — «чья-то девушка/жена», по-русски «Она — девушка» неоднозначно
+        // (жалоба пользователя); слово пары преподаётся в tener:
+        // «Tengo una novia» ↔ «У меня есть девушка»
+        deps: PROF_NOUNS.filter((n) => n.id !== 'n-gente' && !PARTNER_NOUN_IDS.has(n.id)),
         compat: (a, d) => !a.pronoun?.impliedGender || a.pronoun.impliedGender === d.gender,
       },
     ],
@@ -1526,7 +1558,7 @@ export const TEMPLATES: Template[] = [
     requires: ['v-estar', 'prep-en'],
     units: [
       { kind: 'np', role: 's', nouns: SURFACE_NOUNS, number: 'sg', detSet: 'subject', bareAuto: false, withAdj: false, detFilter: detNoIndefForRelatives },
-      { kind: 'np', role: 'o', nouns: HUMAN_PLACE_NOUNS, number: 'sg', detSet: 'subject', bareAuto: true, withAdj: false },
+      { kind: 'np', role: 'o', nouns: HUMAN_PLACE_NOUNS, number: 'sg', detSet: 'subject', bareAuto: true, withAdj: false, notDemonstrativeAs: 's' },
     ],
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
@@ -1985,7 +2017,7 @@ export const TEMPLATES: Template[] = [
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
       { kind: 'free', role: 'v', words: PERSON_VERBS },
-      { kind: 'np', role: 'o', nouns: PERSON_NOUNS, number: 'sg', detSet: 'subject', bareAuto: false, withAdj: false, detFilter: detNoIndefForRelatives },
+      { kind: 'np', role: 'o', nouns: PERSON_NOUNS, number: 'sg', detSet: 'subject', bareAuto: false, withAdj: false, detFilter: detNoDemoForRelatives },
     ],
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
@@ -2140,7 +2172,7 @@ export const TEMPLATES: Template[] = [
       // переносимое у llevar согласуется с подлежащим: «Sus padres llevan
       // esos boligrafos», не «Sus padres llevan ese boligrafo» (жалоба:
       // «Его отцы носят ту ручку — всё носят одну ручку?»)
-      { kind: 'verbObj', verbRole: 'v', verbs: TRANSITIVE_VERBS.filter((x) => x.id !== 'v-necesitar'), nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: false, matchNumberRole: 's', matchPairs: LLEVAR_TIE_PAIRS },
+      { kind: 'verbObj', verbRole: 'v', verbs: TRANSITIVE_VERBS.filter((x) => x.id !== 'v-necesitar'), nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: false, matchNumberRole: 's', matchPairs: LLEVAR_TIE_PAIRS, notDemonstrativeAs: 's' },
     ],
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
@@ -2196,7 +2228,7 @@ export const TEMPLATES: Template[] = [
     units: [
       { kind: 'np', role: 's', nouns: PERSON_NOUNS, number: 'sg', detSet: 'subject', bareAuto: false, withAdj: false, detFilter: detNoIndefForRelatives },
       // necesitar исключён — как в t-noun-v-do (нет дат. падежа подлежащего)
-      { kind: 'verbObj', verbRole: 'v', verbs: TRANSITIVE_VERBS.filter((x) => x.id !== 'v-necesitar'), nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: true },
+      { kind: 'verbObj', verbRole: 'v', verbs: TRANSITIVE_VERBS.filter((x) => x.id !== 'v-necesitar'), nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: true, notDemonstrativeAs: 's' },
     ],
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
@@ -2247,7 +2279,7 @@ export const TEMPLATES: Template[] = [
     units: [
       { kind: 'np', role: 's', nouns: PERSON_NOUNS, number: 'sg', detSet: 'subject', bareAuto: false, withAdj: false, detFilter: detNoIndefForRelatives },
       { kind: 'free', role: 'v', words: PERSON_VERBS },
-      { kind: 'np', role: 'o', nouns: PERSON_NOUNS, number: 'sg', detSet: 'subject', bareAuto: false, withAdj: false, notSameNounAs: 's', detFilter: detNoIndefForRelatives },
+      { kind: 'np', role: 'o', nouns: PERSON_NOUNS, number: 'sg', detSet: 'subject', bareAuto: false, withAdj: false, notSameNounAs: 's', detFilter: detNoDemoForRelatives, notDemonstrativeAs: 's' },
     ],
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
@@ -2270,7 +2302,10 @@ export const TEMPLATES: Template[] = [
       const caseForm =
         noun.ruCases?.[ruCaseKey] ?? (ruCaseKey === 'dat' ? ruDative(noun) : ruAccusative(noun))
       const ruNoun = ruNounCaseWithDet(noun, ruPossSwap(fill, 'o', detO), ruCaseKey, caseForm)
-      const ruForm = ruVerbI(v, 2)
+      // глагол согласуется с РУССКИМ числом подлежащего: «люди» — мн. ч.
+      // при исп. singular «La gente» («Люди не помогает» — нет, жалоба
+      // пользователя; как в t-noun-v-do)
+      const ruForm = ruVerbI(v, (fill['s#noun'] as Word).ruPluralOnly ? 5 : 2)
       if (kind === 'neg') return `${capitalize(np)} не ${ruForm} ${ruNoun}`
       if (kind === 'yesno') return `${capitalize(np)} ${ruForm} ${ruNoun}?`
       return `${capitalize(np)} ${ruForm} ${ruNoun}`
@@ -2287,7 +2322,7 @@ export const TEMPLATES: Template[] = [
     requires: [],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
-      { kind: 'verbPrep', verbRole: 'v', verbs: PREP_VERBS, prepRole: 'prep', preps: wordsByPos('preposition'), nounRole: 'o', nouns: GENERIC_NOUNS, number: 'sg', detFilter: detNoPossForPersona },
+      { kind: 'verbPrep', verbRole: 'v', verbs: PREP_VERBS, prepRole: 'prep', preps: wordsByPos('preposition'), nounRole: 'o', nouns: GENERIC_NOUNS, number: 'sg', detFilter: detNoPossNoDemoForPersona },
     ],
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
@@ -3736,6 +3771,7 @@ export const TEMPLATES: Template[] = [
         bareAuto: false,
         withAdj: false,
         notSameNounAs: 's',
+        notDemonstrativeAs: 's',
         // второй член сравнения должен уметь то же качество, что и первый:
         // «машина не менее быстрая, чем рубашка» — рубашка не бывает быстрой
         // (жалоба пользователя); «adj» — ключ заполнения npDep-оси выше
@@ -3806,6 +3842,7 @@ export const TEMPLATES: Template[] = [
         bareAuto: false,
         withAdj: false,
         notSameNounAs: 's',
+        notDemonstrativeAs: 's',
       },
     ],
     variants: ['aff', 'neg', 'yesno'],
@@ -3858,6 +3895,7 @@ export const TEMPLATES: Template[] = [
         bareAuto: false,
         withAdj: false,
         notSameNounAs: 's',
+        notDemonstrativeAs: 's',
         // «такой же быстрый, как» — второй член должен уметь то же качество
         adjMatchAs: 'adj',
       },
