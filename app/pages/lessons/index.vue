@@ -63,8 +63,10 @@ const lessonLevelOf = (n: number) => lessonLevel(n)
 p(class="text-base-content/60 mb-2") {{ shownLevel === 'a1' ? t('lessons.subtitle') : t('lessons.subtitleA2') }}
 
 // Сетка уроков: карточки с прогрессом — только после чтения прогресса,
-// иначе SSR рисует нулевые проценты, а после загрузки они «прыгают»
-.grid.grid-cols-2(v-if="progressReady" class="lg:grid-cols-3 xl:grid-cols-4 gap-2 lg:gap-3")
+// иначе SSR рисует нулевые проценты, а после загрузки они «прыгают».
+// На десктопе 5–8 колонок: уроков десятки (A1 — 39) — узкая сетка
+// растягивала страницу в длинный столбик и оставляла пустые поля
+.grid.grid-cols-2(v-if="progressReady" class="md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7 2xl:grid-cols-8 gap-2 lg:gap-2")
   LessonCard.anim-rise(
     v-for="(lesson, i) in lessonsMeta"
     :key="lesson.number"
@@ -78,7 +80,7 @@ p(class="text-base-content/60 mb-2") {{ shownLevel === 'a1' ? t('lessons.subtitl
   )
 
 // Скелетон сетки уроков — той же раскладки
-.grid.grid-cols-2(v-else='' aria-busy="true" class="lg:grid-cols-3 xl:grid-cols-4 gap-2 lg:gap-3")
+.grid.grid-cols-2(v-else='' aria-busy="true" class="md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7 2xl:grid-cols-8 gap-2 lg:gap-2")
   .card.bg-base-100.shadow-sm.border.border-base-300.h-full(v-for="i in 12" :key="i")
     .card-body.p-3(class="gap-1.5")
       .flex.items-center.justify-between

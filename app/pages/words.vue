@@ -93,8 +93,9 @@ p(class="text-base-content/60 mb-2") {{ t('words.subtitle', { n: ALL_WORDS.lengt
     option(v-for="o in posOptions" :key="o.pos" :value="o.pos") {{ o.label }}
 
 // Карточки: статусы зависят от прогресса — рисуем после загрузки,
-// до того — скелетон той же сетки
-.grid.grid-cols-1(v-if="progressReady" class="md:grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3")
+// до того — скелетон той же сетки. На десктопе 4–5 колонок —
+// словарь из сотен слов не растягивается в длинную узкую колонку
+.grid.grid-cols-1(v-if="progressReady" class="md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2 lg:gap-2")
   WordCard.anim-rise(
     v-for="(card, i) in cards"
     :key="card.word.id"
@@ -106,7 +107,7 @@ p(class="text-base-content/60 mb-2") {{ t('words.subtitle', { n: ALL_WORDS.lengt
     @toggle-star="toggleStar(card.word.id, !card.starred)"
   )
 
-.grid.grid-cols-1(v-else='' aria-busy="true" class="md:grid-cols-2 lg:grid-cols-3 gap-2 lg:gap-3")
+.grid.grid-cols-1(v-else='' aria-busy="true" class="md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2 lg:gap-2")
   .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 6" :key="i")
     .card-body.p-3(class="gap-1.5")
       .flex.items-center.gap-2

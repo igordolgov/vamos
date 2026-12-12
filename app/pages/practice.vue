@@ -365,7 +365,7 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
     NuxtLink.btn.btn-ghost.btn-xs(to="/lessons") {{ t('nav.lessons') }}
   .alert.mb-2(v-else-if="engineReady && !hasMaterial" class="bg-primary/10 py-2 border border-primary/40")
     span.text-sm {{ t('practice.needLesson') }}
-  .grid.grid-cols-2.w-full.max-w-3xl(class="gap-2.5 sm:gap-3 sm:grid-cols-3 lg:grid-cols-3 mx-auto")
+  .grid.grid-cols-2.w-full(class="gap-2.5 sm:gap-3 sm:grid-cols-3 lg:grid-cols-6")
     // Каскад появления: только fade — transform с backdrop-blur
     // («стекло») заставил бы пересчитывать размытие на каждый кадр
     button.glass-card.glass-card--success.anim-fade(type="button" :style="{ '--anim-i': 0 }" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('choice')")
@@ -402,8 +402,8 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
 // прыгают в рабочее состояние) — вместо этого та же сетка из плиток
 div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
   .skeleton.h-6.w-40.mb-2(class="sm:w-52")
-  .grid.grid-cols-2.w-full.max-w-3xl(class="gap-2.5 sm:gap-3 sm:grid-cols-3 lg:grid-cols-5 mx-auto")
-    .skeleton.w-full(v-for="i in 5" :key="i" class="aspect-[5/3] sm:aspect-square")
+  .grid.grid-cols-2.w-full(class="gap-2.5 sm:gap-3 sm:grid-cols-3 lg:grid-cols-6")
+    .skeleton.w-full(v-for="i in 6" :key="i" class="aspect-[5/3] sm:aspect-square")
   .flex.flex-col.items-center.gap-1.mt-3.mb-2(class="mx-auto max-w-2xl")
     .skeleton.h-5.w-36
     .skeleton.h-3.w-72

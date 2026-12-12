@@ -31,17 +31,18 @@ const kindBadge = computed(() => {
 </script>
 
 <template lang="pug">
-.card.bg-base-100.shadow-sm.border.border-base-300(class="p-2.5")
-  .flex.items-start.justify-between.gap-2
-    .min-w-0
-      .font-semibold.text-primary.flex.items-center.gap-2
-        span.break-words {{ es }}
-        SpeakButton(:text="es" :label="t('phrases.listen')")
-      .text-sm(class="mt-0.5 text-base-content/70")
-        span(
-          v-for="(p, i) in ruParts"
-          :key="i"
-          :class="p.hint ? 'font-normal text-base-content/45' : ''"
-        ) {{ p.text }}
-    span.badge.badge-sm(:class="kindBadge") {{ kindLabel[locale === 'es' ? 'es' : 'ru'] }}
+// Бейдж варианта — в строке фразы (ml-auto), а не напротив блока:
+// в узкой ячейке сетки (4 колонки) он не сжимает фразу в узкую
+// колонку, и строки не раздуваются на 3-4 линии
+.card.bg-base-100.shadow-sm.border.border-base-300(class="p-2.5 lg:p-2")
+  .flex.items-center.gap-2.flex-wrap
+    span.font-semibold.text-primary.min-w-0(class="break-words") {{ es }}
+    SpeakButton(:text="es" :label="t('phrases.listen')")
+    span.badge.badge-sm.ml-auto.shrink-0(:class="kindBadge") {{ kindLabel[locale === 'es' ? 'es' : 'ru'] }}
+  .text-sm(class="mt-0.5 text-base-content/70")
+    span(
+      v-for="(p, i) in ruParts"
+      :key="i"
+      :class="p.hint ? 'font-normal text-base-content/45' : ''"
+    ) {{ p.text }}
 </template>

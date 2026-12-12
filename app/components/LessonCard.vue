@@ -32,7 +32,9 @@ NuxtLink(:to="'/lessons/' + number")
           span(class="text-[10px]") {{ percent }}%
         span.text-xs.font-semibold(v-else class="text-base-content/40") 0%
       h3.font-semibold.text-base-content {{ locale === 'es' ? titleEs : titleRu }}
-      p.text-xs(class="text-base-content/60") {{ hintRu }}
+      //- clamp-1 на десктопе: 39 уроков в узкой карточке — подсказка в 2-3 строки
+      //- раздувала ряд; полный текст — на странице урока
+      p.text-xs(class="text-base-content/60 lg:line-clamp-1") {{ hintRu }}
       progress.progress.progress-primary.h-1(:value="known" :max="total" :aria-label="label")
       p.text-xs(class="text-base-content/50") {{ label }}
 </template>

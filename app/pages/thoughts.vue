@@ -133,7 +133,10 @@ onUnmounted(() => {
 </script>
 
 <template lang="pug">
-div.max-w-2xl
+// Десктоп: поиск на всю ширину контейнера, выдача — сеткой 3–4
+// колонки: узкая колонка max-w-2xl оставляла две трети ширины
+// пустыми, а результаты листались длинным столбиком
+div.max-w-2xl(class="lg:max-w-none")
   h1.text-2xl.font-bold.text-primary {{ t('th.title') }}
   p(class="text-base-content/60 mb-3") {{ t('th.subtitle') }}
 
@@ -172,10 +175,11 @@ div.max-w-2xl
   .alert.mb-2(v-if="searching" class="bg-info/10 py-2 border border-info/40")
     span.text-sm {{ t('th.searching') }}
 
-  // Результаты — каскадом, максимум 9 шагов задержки
+  // Результаты — каскадом, максимум 9 шагов задержки;
+  // на десктопе — сеткой 3–4 колонки
   template(v-else-if="results.length")
     p.font-semibold.mb-2 {{ t('th.results') }}
-    .flex.flex-col.gap-2
+    .flex.flex-col.gap-2(class="lg:grid lg:grid-cols-3 2xl:grid-cols-4 lg:gap-2")
       .card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(
         v-for="(h, i) in results"
         :key="h.es + h.ru"

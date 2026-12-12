@@ -166,8 +166,9 @@ p(class="mb-2 text-base-content/60") {{ t('reference.subtitle') }}
     AppIcon(name="search" class="text-base-content/50")
     input(type="search" :placeholder="t('reference.search')" v-model="query" class="w-full")
 
-// Сетка тем — каскад появления
-.grid.grid-cols-1(class="gap-2 lg:gap-3 md:grid-cols-2 lg:grid-cols-3" v-if="topics.length")
+// Сетка тем — каскад появления. На десктопе 4–5 колонок:
+// 26 тем в 3 колонки давали 9 рядов — низ уезжал за фолд
+.grid.grid-cols-1(class="gap-2 lg:gap-2 md:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5" v-if="topics.length")
   .card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(
     v-for="(topic, i) in topics"
     :key="topic.id"
@@ -175,11 +176,11 @@ p(class="mb-2 text-base-content/60") {{ t('reference.subtitle') }}
     :style="{ '--anim-i': Math.min(i, 8) }"
     :class="{ 'border-primary/50': openId === topic.id }"
   )
-    button.card-body.text-left.w-full.cursor-pointer(class="gap-1.5 p-3 sm:p-4" @click="toggle(topic.id)")
+    button.card-body.text-left.w-full.cursor-pointer(class="gap-1.5 p-3 lg:gap-1 lg:p-2.5" @click="toggle(topic.id)")
       .flex.items-start.justify-between.gap-2
         h2.card-title.text-base {{ topic.title }}
         .badge.badge-sm.badge-ghost.flex-shrink-0 {{ topic.level.toUpperCase() }}
-      p(class="text-sm text-base-content/60") {{ topic.summary }}
+      p(class="text-sm text-base-content/60 lg:line-clamp-2") {{ topic.summary }}
       .flex.items-center.gap-2(class="text-xs text-base-content/50")
         AppIcon(name="zap" class="inline-block")
         span {{ topic.titleEs }}
@@ -194,7 +195,7 @@ EmptyState(v-else :text="t('reference.empty')" icon="library")
 
 // Модалка статьи — десктоп (lg+)
 dialog.modal(ref="modalEl" @close="onModalClose")
-  .modal-box(class="max-w-3xl overflow-y-auto")
+  .modal-box(class="max-w-3xl overflow-y-auto lg:max-w-5xl")
     // Липкая шапка: заголовок и кнопка закрытия видны при скролле
     .sticky.top-0.z-10.flex.items-start.justify-between.gap-3(
       class="bg-base-100 pb-3 mb-3 border-b border-base-300"

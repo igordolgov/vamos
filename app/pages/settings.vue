@@ -5,7 +5,7 @@
 // Регистрация/вход убраны: прогресс хранится локально и не требует
 // профиля (панель AuthPanel удалена по просьбе пользователя)
 // ============================================================
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useT, setLocale, useLocale } from '~/composables/useI18n'
 import { setTheme, useTheme, readTheme } from '~/composables/useTheme'
 import { applyFontSize, setProgressSetting, useProgress } from '~/composables/useProgress'
@@ -20,6 +20,10 @@ const locale = useLocale()
 const theme = useTheme()
 const {progress, resetProgress, ensureLoaded, exportProgressJson, exportFileName, importProgressJson} = useProgress()
 const {canInstall, isIOS, isStandalone, install} = useInstall()
+// Карточка установки PWA видна не всем (Chromium-десктоп/Android/iOS);
+// рядом с ней «Импорт/экспорт» встаёт в 2 колонки на lg+, а когда
+// карточки нет — импорт/экспорт остаётся во всю ширину
+const installCard = computed(() => !!(canInstall.value || (isIOS.value && !isStandalone.value)))
 const confirmReset = ref(false)
 type FontSize = 's' | 'm' | 'l'
 const fontSize = ref<FontSize>('m')
@@ -200,42 +204,45 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
     p(class="-mt-1 text-xs text-base-content/50") {{ t('set.soundHint') }}
     p(class="mt-0.5 text-xs text-base-content/50") {{ t('set.dailyGoalHint') }}
 
-// Импорт/экспорт прогресса: перенос между устройствами файлом JSON
-.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
-  .card-body(class="gap-2 p-3 sm:p-4")
-    h2.card-title.text-lg
-      AppIcon(name="save" class="inline-block mr-1 align-[-0.15em]")
-      | {{ t('set.ioTitle') }}
-    p(class="text-sm text-base-content/60") {{ t('set.ioHint') }}
-    .flex.flex-wrap.gap-2
-      button.btn.btn-outline.btn-sm(@click="onExport")
-        AppIcon(name="download" class="inline-block mr-1 align-[-0.15em]")
-        | {{ t('set.export') }}
-      button.btn.btn-outline.btn-sm(@click="fileInput?.click()")
-        AppIcon(name="upload" class="inline-block mr-1 align-[-0.15em]")
-        | {{ t('set.import') }}
-      input(type="file" accept="application/json,.json" hidden ref="fileInput" @change="onFile")
-    template(v-if="confirmImport")
-      p(class="text-sm text-base-content/80") {{ t('set.importConfirm', { file: importName }) }}
-      .flex.gap-2
-        button.btn.btn-primary.btn-sm(@click="doImport") {{ t('common.yes') }}
-        button.btn.btn-ghost.btn-sm(@click="cancelImport") {{ t('common.cancel') }}
+// Импорт/экспорт прогресса: перенос между устройствами файлом JSON.
+// На десктопе встаёт рядом с карточкой установки PWA (если она есть)
+div(:class="installCard ? 'lg:grid lg:grid-cols-2 lg:gap-2 lg:items-start' : ''")
+  .card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
+    .card-body(class="gap-2 p-3 sm:p-4")
+      h2.card-title.text-lg
+        AppIcon(name="save" class="inline-block mr-1 align-[-0.15em]")
+        | {{ t('set.ioTitle') }}
+      p(class="text-sm text-base-content/60") {{ t('set.ioHint') }}
+      .flex.flex-wrap.gap-2
+        button.btn.btn-outline.btn-sm(@click="onExport")
+          AppIcon(name="download" class="inline-block mr-1 align-[-0.15em]")
+          | {{ t('set.export') }}
+        button.btn.btn-outline.btn-sm(@click="fileInput?.click()")
+          AppIcon(name="upload" class="inline-block mr-1 align-[-0.15em]")
+          | {{ t('set.import') }}
+        input(type="file" accept="application/json,.json" hidden ref="fileInput" @change="onFile")
+      template(v-if="confirmImport")
+        p(class="text-sm text-base-content/80") {{ t('set.importConfirm', { file: importName }) }}
+        .flex.gap-2
+          button.btn.btn-primary.btn-sm(@click="doImport") {{ t('common.yes') }}
+          button.btn.btn-ghost.btn-sm(@click="cancelImport") {{ t('common.cancel') }}
 
-// Установка PWA: Chromium/Android — кнопка системного диалога;
-// iOS Safari — системного диалога НЕТ, показываем инструкцию
-// «Поделиться» → «На экран “Домой”». Уже установленное приложение
-// (standalone) карточку не показывает
-.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise(v-if="canInstall || (isIOS && !isStandalone)")
-  .card-body(class="gap-2 p-3 sm:p-4")
-    h2.card-title.text-lg {{ t('set.install') }}
-    p(class="text-sm text-base-content/60" v-if="canInstall") {{ t('set.installHint') }}
-    p(class="text-sm text-base-content/60" v-else) {{ t('set.installIosHint') }}
-    button.btn.btn-primary.btn-sm.w-fit(v-if="canInstall" @click="install()")
-      AppIcon(name="smartphone" class="inline-block mr-1 align-[-0.15em]")
-      | {{ t('dash.install') }}
-    ol.text-sm(class="space-y-1 ml-5 text-base-content/80 list-decimal" v-else)
-      li {{ t('set.installIosStep1') }}
-      li {{ t('set.installIosStep2') }}
+  // Установка PWA: Chromium/Android — кнопка системного диалога;
+  // iOS Safari — системного диалога НЕТ, показываем инструкцию
+  // «Поделиться» → «На экран “Домой”». Уже установленное приложение
+  // (standalone) карточку не показывает. На десктопе — вторая колонка
+  // рядом с «Импорт/экспорт»
+  .card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise(v-if="installCard")
+    .card-body(class="gap-2 p-3 sm:p-4")
+      h2.card-title.text-lg {{ t('set.install') }}
+      p(class="text-sm text-base-content/60" v-if="canInstall") {{ t('set.installHint') }}
+      p(class="text-sm text-base-content/60" v-else) {{ t('set.installIosHint') }}
+      button.btn.btn-primary.btn-sm.w-fit(v-if="canInstall" @click="install()")
+        AppIcon(name="smartphone" class="inline-block mr-1 align-[-0.15em]")
+        | {{ t('dash.install') }}
+      ol.text-sm(class="space-y-1 ml-5 text-base-content/80 list-decimal" v-else)
+        li {{ t('set.installIosStep1') }}
+        li {{ t('set.installIosStep2') }}
 
 // Сброс прогресса + о приложении (в 2 колонки на десктопе)
 .grid.grid-cols-1(class="items-start gap-2 lg:grid-cols-2 mb-2")

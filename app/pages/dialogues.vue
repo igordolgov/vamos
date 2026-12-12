@@ -53,9 +53,12 @@ div
   h1.text-2xl.font-bold.text-primary {{ t('dlg.title') }}
   p(class="text-base-content/60 mb-3") {{ t('dlg.subtitle') }}
 
-  // Список диалогов — в порядке полезности и сложности
+  // Список диалогов — в порядке полезности и сложности.
+  // На десктопе 3–4 колонки: карточка сценки короткая, длинная
+  // колонка из двух столбцов оставляла правую половину страницы
+  // пустой и уводила низ за фолд
   div(v-if="!current")
-    .grid.grid-cols-1(class="gap-2 sm:grid-cols-2")
+    .grid.grid-cols-1(class="gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4")
       button.card.bg-base-100.shadow-sm.border.border-base-300.text-left.w-full.cursor-pointer.anim-rise(
         v-for="(d, i) in DIALOGUES"
         :key="d.id"

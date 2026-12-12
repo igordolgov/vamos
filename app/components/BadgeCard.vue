@@ -18,11 +18,13 @@ const locale = useLocale()
 
 <template lang="pug">
 .card(:class="unlocked ? 'bg-base-100 shadow-sm border border-accent/40' : 'bg-base-200 opacity-60'")
-  .card-body.gap-1.items-center.text-center(class="p-2.5")
-    AppIcon(:name="achievement.icon" class="text-4xl" :class="unlocked ? 'text-primary' : 'opacity-40 text-base-content/40'")
+  .card-body.gap-1.items-center.text-center(class="p-2.5 lg:p-1.5")
+    // На десктопе иконка и поля компактнее: бейджи сеткой 7×4
+    // должны умещаться в один экран (768px высоты)
+    AppIcon(:name="achievement.icon" class="text-4xl lg:text-2xl" :class="unlocked ? 'text-primary' : 'opacity-40 text-base-content/40'")
     h3.font-semibold.text-sm(:class="unlocked ? 'text-primary' : 'text-base-content/50'")
       | {{ locale === 'es' ? achievement.titleEs : achievement.titleRu }}
-    p.text-xs(v-if="!compact" class="text-base-content/60") {{ achievement.descRu }}
+    p.text-xs(v-if="!compact" class="text-base-content/60 lg:line-clamp-2") {{ achievement.descRu }}
     span.badge.badge-sm(:class="unlocked ? 'badge-success' : 'badge-ghost'")
       | {{ unlocked ? t('ach.unlocked') : t('ach.locked') }}
 </template>

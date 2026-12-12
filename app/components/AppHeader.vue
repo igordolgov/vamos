@@ -19,7 +19,9 @@ header.navbar.shadow-sm.sticky.top-0.z-40(class="bg-base-200/90 backdrop-blur-md
   .navbar-start
     NuxtLink.btn.btn-ghost.btn-sm.px-2.text-base.font-bold.text-primary(class="sm:px-3 sm:text-lg" to="/")
       | {{ t('app.name') }}
-    span.hidden(class="md:inline ml-1 text-xs sm:text-sm text-base-content/60")
+    // Слоган — только от xl: на 1024–1279 он выталкивал правые кнопки
+    // за край окна (навигация из 8 пунктов + логотип уже занимают ширину)
+    span.hidden(class="xl:inline ml-1 text-xs sm:text-sm text-base-content/60")
       | {{ t('app.tagline') }}
 
   // Навигация (десктоп). Раздел «Фразы» убран по просьбе пользователя —

@@ -99,8 +99,10 @@ template(v-else-if="lesson")
         li(v-for="(point, i) in theory.points" :key="i") {{ point }}
 
   // Карточки слов — после чтения прогресса: статусы «новое / в процессе /
-  // выучено» иначе меняются после загрузки и разметка прыгает
-  .grid.grid-cols-1(v-if="progressReady" class="gap-2 lg:gap-3 md:grid-cols-2 lg:grid-cols-3")
+  // выучено» иначе меняются после загрузки и разметка прыгает.
+  // На десктопе 4–5 колонок: слова урока в 3 колонки давали 5+ рядов
+  // по ~210px — низ уходил за фолд даже на 1080p
+  .grid.grid-cols-1(v-if="progressReady" class="gap-2 lg:gap-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5")
     WordCard.anim-rise(
       v-for="(card, i) in cards"
       :key="card.word.id"
@@ -113,7 +115,7 @@ template(v-else-if="lesson")
     )
 
   // Скелетон сетки слов
-  .grid.grid-cols-1(v-else='' aria-busy="true" class="gap-2 lg:gap-3 md:grid-cols-2 lg:grid-cols-3")
+  .grid.grid-cols-1(v-else='' aria-busy="true" class="gap-2 lg:gap-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5")
     .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 6" :key="i")
       .card-body.p-3(class="gap-1.5")
         .flex.items-center.gap-2

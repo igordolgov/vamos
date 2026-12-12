@@ -69,7 +69,7 @@ p(class="text-base-content/60 mb-2")
 div(v-if="progressReady && keys.length" class="mb-4")
   h2.text-lg.font-bold(class="mb-1") {{ t('opps.keys') }}
   p(class="text-sm text-base-content/60 mb-2") {{ t('opps.keysHint') }}
-  .grid.grid-cols-1(class="md:grid-cols-2 xl:grid-cols-3 gap-2 lg:gap-3")
+  .grid.grid-cols-1(class="md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-2 lg:gap-3")
     UnlockKeyCard.anim-rise(
       v-for="(k, ki) in keys"
       :key="k.words.map((w) => w.id).join('+')"
@@ -79,7 +79,7 @@ div(v-if="progressReady && keys.length" class="mb-4")
     )
 
 // Топ-слова по открытым фразам
-.grid.grid-cols-1(v-if="progressReady" class="md:grid-cols-2 xl:grid-cols-3 gap-2 lg:gap-3 mb-4")
+.grid.grid-cols-1(v-if="progressReady" class="md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-2 lg:gap-3 mb-4")
   OpportunityCard.anim-rise(
     v-for="(opp, i) in list"
     :key="opp.word.id"
@@ -91,7 +91,7 @@ div(v-if="progressReady && keys.length" class="mb-4")
   )
 
 // Скелетон списка возможностей
-.grid.grid-cols-1(v-else='' aria-busy="true" class="md:grid-cols-2 xl:grid-cols-3 gap-2 lg:gap-3 mb-4")
+.grid.grid-cols-1(v-else='' aria-busy="true" class="md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-2 lg:gap-3 mb-4")
   .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 6" :key="i")
     .card-body.p-3.gap-2
       .skeleton.h-5(class="w-3/4")

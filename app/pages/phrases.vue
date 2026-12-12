@@ -160,7 +160,7 @@ p(class="text-base-content/60 mb-2")
 template(v-if="tab === 'mine'")
   // Скелетон: коллекция зависит от прогресса (и индекс переводов
   // строится при первом открытии) — до готовности показываем строки
-  .flex.flex-col(v-if="!progressReady" class="gap-1.5" aria-busy="true")
+  .flex.flex-col(v-if="!progressReady" class="gap-1.5 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-2" aria-busy="true")
     .card.bg-base-100.shadow-sm.border.border-base-300(class="p-2.5")(v-for="i in 5" :key="i")
       .flex.items-start.justify-between.gap-2
         .min-w-0.flex-1
@@ -173,7 +173,7 @@ template(v-if="tab === 'mine'")
     p(class="text-sm text-base-content/60 mb-2")
       | {{ t('phrases.mineTotal', { n: mine.length, m: fmt(spokenCount) }) }}
 
-    .flex.flex-col(class="gap-1.5")
+    .flex.flex-col(class="gap-1.5 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-2")
       .card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(
         v-for="(p, i) in mine"
         :key="p.key"
@@ -233,7 +233,7 @@ template(v-else)
   // Скелетон списка фраз: активный шаблон и его счётчик зависят от
   // выученных слов — до загрузки прогресса список «прыгает» из пустого
   // состояния в заполненный
-  .flex.flex-col(v-if="!progressReady" class="gap-1.5" aria-busy="true")
+  .flex.flex-col(v-if="!progressReady" class="gap-1.5 lg:grid lg:grid-cols-3 xl:grid-cols-4 lg:gap-2" aria-busy="true")
     .card.bg-base-100.shadow-sm.border.border-base-300(class="p-2.5")(v-for="i in 8" :key="i")
       .flex.items-start.justify-between.gap-2
         .min-w-0.flex-1
@@ -247,7 +247,7 @@ template(v-else)
       | {{ activeTemplate.id }} · {{ t('phrases.total', { n: fmt(pageData.total) }) }}
 
     // Страница фраз
-    .flex.flex-col(class="gap-1.5")
+    .flex.flex-col(class="gap-1.5 lg:grid lg:grid-cols-3 xl:grid-cols-4 lg:gap-2")
       PhraseRow.anim-rise(
         v-for="(p, i) in pageData.phrases"
         :key="p.key"

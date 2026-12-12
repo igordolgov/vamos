@@ -51,13 +51,15 @@ const mobileNav = [
 .min-h-screen.flex.flex-col.bg-base-200
   AppHeader
 
-  // Контент страницы (на десктопе шире — меньше вертикальной прокрутки)
-  main.flex-1.w-full(class="mx-auto px-2.5 sm:px-4 pt-3 pb-24 lg:pb-3 max-w-5xl lg:max-w-6xl xl:max-w-7xl")
+  // Контент страницы (на десктопе шире — меньше вертикальной прокрутки;
+  // 2xl до 1440px — на широких мониторах контент занимает больше места,
+  // а не сжимается в узкую колонку посреди пустых полей)
+  main.flex-1.w-full(class="mx-auto px-2.5 sm:px-4 pt-3 pb-24 lg:pb-3 max-w-5xl lg:max-w-6xl xl:max-w-7xl 2xl:max-w-[90rem]")
     NuxtPage
 
   // Липкий футер (прижат к низу на коротких страницах)
   footer.mt-auto.border-t.border-base-300.bg-base-100.hidden(class="lg:block py-2")
-    .max-w-6xl.mx-auto.px-4.flex.justify-between.text-xs(class="xl:max-w-7xl text-base-content/50")
+    .max-w-6xl.mx-auto.px-4.flex.justify-between.text-xs(class="xl:max-w-7xl 2xl:max-w-[90rem] text-base-content/50")
       span {{ t('footer.tagline') }}
       span {{ t('footer.stats', { words: wordCount, templates: templateCount, mln: totalMln }) }}
 
