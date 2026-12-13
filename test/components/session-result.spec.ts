@@ -46,6 +46,17 @@ describe('SessionResult', () => {
     expect(w.emitted('again')).toBeUndefined()
   })
 
+  it('XP сессии: «+45 XP» под кольцом; без пропа строки нет', () => {
+    const w = mount(SessionResult, {
+      props: { correct: 7, wrong: 3, newWords: [], xp: 45 },
+    })
+    expect(w.text()).toContain('+45 XP')
+    // Без пропа xp (старые вызовы) строка не рисуется
+    const plain = result()
+    expect(plain.text()).not.toContain('+45 XP')
+    expect(plain.text()).not.toContain('XP')
+  })
+
   it('слева направо на итогах не срабатывает — жест только справа налево', async () => {
     const w = result()
     await w.trigger('pointerdown', { clientX: 160, clientY: 120 })

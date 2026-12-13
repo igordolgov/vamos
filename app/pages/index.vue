@@ -17,6 +17,7 @@ import StatRing from '~/components/StatRing.vue'
 import GoalRing from '~/components/GoalRing.vue'
 import StreakWidget from '~/components/StreakWidget.vue'
 import GameCard from '~/components/GameCard.vue'
+import GameLevelStrip from '~/components/GameLevelStrip.vue'
 import OpportunityCard from '~/components/OpportunityCard.vue'
 import BadgeCard from '~/components/BadgeCard.vue'
 
@@ -212,6 +213,13 @@ div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-3")
       // краю (w-full гасит центрирование hero-content на мобиле)
       .flex-1.w-full
         template(v-if="progressReady")
+          // Уровень и XP — самой первой строкой: на мобильных (до lg)
+          // самая мотивирующая информация (уровень, полоса, XP, остаток
+          // до следующего уровня) видна без прокрутки — жаловались, что
+          // полоса уровня лежала в GameCard внизу дашборда, под кольцами.
+          // На десктопе (lg+) скрыта — полоса уровня остаётся в GameCard,
+          // дашборд не дублирует её и сохраняет один экран
+          GameLevelStrip(class="lg:hidden mb-1.5" :progress="progress")
           h1.font-bold.text-primary(class="text-2xl sm:text-3xl lg:text-2xl") {{ t('dash.greeting') }}
           p.mt-1(class="text-base-content/60 lg:whitespace-nowrap")
             | {{ t('dash.stats.wordsTotal', { n: levelWordCount }) }} ·
@@ -229,8 +237,9 @@ div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-3")
           NuxtLink.btn.btn-primary.mt-1.btn-sm(class="lg:btn-md" :to="continueTo") {{ continueLabel }}
         template(v-else)
           // Скелетон левой колонки: те же строки и высоты, что выше
-          // (заголовок 32/36px, две строки 24px с теми же отступами,
-          // кнопка 32px / lg 48px)
+          // (полоса уровня 40px — только мобила, заголовок 32/36px,
+          // две строки 24px с теми же отступами, кнопка 32px / lg 48px)
+          .skeleton.h-10.w-full(class="mb-1.5 lg:hidden")
           .skeleton.h-8.w-44(class="sm:h-9 sm:w-56")
           .skeleton.h-6.w-72.mt-1
           .skeleton.h-6.w-56(class="mt-0.5")

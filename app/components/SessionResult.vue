@@ -20,6 +20,8 @@ const props = defineProps<{
   newWords: Array<{ es: string; ru: string[] }>
   /** Сессия заслужила сундук (≥ CHEST_MIN_ANSWERS ответов) */
   chest?: boolean
+  /** XP, заработанный в сессии (без бонуса сундука) — «+N XP» под кольцом */
+  xp?: number
 }>()
 
 const emit = defineEmits<{ again: []; finish: [] }>()
@@ -88,6 +90,16 @@ const rewardText = computed(() => {
         :aria-valuenow="percent"
       )
         span.text-lg {{ percent }}%
+
+    // XP сессии: очки за каждое действие — итог сразу под кольцом.
+    // «XP» — универсальное сокращение, без ключа i18n. Бонус сундука
+    // показывается отдельно ниже — он добавляется после этой строки
+    p.flex.items-center.justify-center.gap-1.font-bold.anim-pop(
+      v-if="xp && xp > 0"
+      class="text-warning"
+    )
+      AppIcon(name="zap" class="text-lg")
+      | +{{ xp }} XP
 
     p(class="text-base-content/70")
       | {{ t('practice.resultCorrect') }}: {{ correct }} ·

@@ -198,6 +198,8 @@ function startSession() {
   wrongCount.value = 0
   wrongStreak.value = 0
   newWords.value = []
+  sessionStartXp.value = progress.value.xp ?? 0
+  earnedXp.value = 0
   mode.value = 'session'
   nextExercise()
 }
@@ -267,7 +269,7 @@ function nextExercise() {
     current.value = generateUnique('choice')
   }
   if (!current.value) {
-    mode.value = 'result'
+    finishSession()
     return
   }
   // Автоозвучка аудио-упражнения — синхронно в контексте жеста
@@ -311,10 +313,27 @@ const leftText = computed(() => {
 })
 const barWidth = computed(() => `${Math.round((index.value / SESSION_LENGTH) * 100)}%`)
 
+// ============================================================
+// XP сессии — очки за каждое действие видны сразу: счётчик справа
+// от полосы прогресса растёт с каждым ответом (+5 верный, +1
+// неверный, бустер ×2 учтён внутри addXp). На итогах — итоговое
+// «+N XP» (earnedXp). Значение фиксируется в момент перехода к
+// итогам, чтобы бонус открытого сундука не прирастал к сессии
+// ============================================================
+const sessionStartXp = ref(0)
+const earnedXp = ref(0)
+const sessionXp = computed(() => Math.max(0, (progress.value.xp ?? 0) - sessionStartXp.value))
+
+/** Переход к итогам: зафиксировать заработанный XP до сундука */
+function finishSession() {
+  earnedXp.value = sessionXp.value
+  mode.value = 'result'
+}
+
 function goNext() {
   index.value++
   if (index.value >= SESSION_LENGTH) {
-    mode.value = 'result'
+    finishSession()
     return
   }
   nextExercise()
@@ -498,11 +517,17 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
     //-   span(class="font-bold text-success") {{ correctCount }} ✓
     //-   span(class="ml-2 font-bold text-error") {{ wrongCount }} ✗
 
-  // Полоса прогресса урока: сколько пройдено из 10 (эффект Зейгарник:
-  // недоделанное тянет завершить). Тонкая, transform-free — только
-  // width, перерисовка дешёвая
-  .h-1.rounded-full.overflow-hidden.mb-2(class="h-1.5 bg-base-200/80" role="progressbar" :aria-valuenow="index" aria-valuemin="0" :aria-valuemax="SESSION_LENGTH")
-    .h-full.rounded-full(class="bg-primary transition-all duration-300" :style="{ width: barWidth }")
+  // Полоса прогресса урока + XP сессии: сколько пройдено из 10 (эффект
+  // Зейгарник: недоделанное тянет завершить) и очки за каждое действие —
+  // счётчик справа от полосы растёт с каждым ответом. Тонкая,
+  // transform-free — только width, перерисовка дешёвая
+  .flex.items-center.gap-2.mb-2
+    .h-1.rounded-full.overflow-hidden.flex-1(class="h-1.5 bg-base-200/80" role="progressbar" :aria-valuenow="index" aria-valuemin="0" :aria-valuemax="SESSION_LENGTH")
+      .h-full.rounded-full(class="bg-primary transition-all duration-300" :style="{ width: barWidth }")
+    // XP сессии: появляется с первым ответом и растёт до конца сессии
+    p.flex.items-center.gap-1.shrink-0(v-if="sessionXp > 0" class="text-xs font-bold text-warning")
+      AppIcon(name="zap" class="text-sm")
+      | +{{ sessionXp }} XP
 
   template(v-if="current")
     // Вход упражнения: карточка подъезжает снизу при каждой смене
@@ -616,6 +641,7 @@ SessionResult(
   :wrong="wrongCount"
   :new-words="newWords"
   :chest="correctCount + wrongCount >= CHEST_MIN_ANSWERS"
+  :xp="earnedXp"
   @again="startSession"
   @finish="finishToMenu"
 )
