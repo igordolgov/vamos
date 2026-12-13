@@ -12,6 +12,8 @@ import { useProgress, applyAnswer, markAlreadyKnown, likeExercise, dislikeExerci
 import { unlockSound, useSound } from '~/composables/useSound'
 import { useSwipeActions } from '~/composables/useSwipe'
 import { levelMaxLesson, type LevelId } from '#shared/data/lessons'
+import { CHEST_MIN_ANSWERS } from '#shared/gamify'
+import { pluralRu } from '#shared/i18n/plural'
 import type { Exercise, ExerciseKind } from '#shared/practice'
 import QuizChoice from '~/components/QuizChoice.vue'
 import QuizBuild from '~/components/QuizBuild.vue'
@@ -67,6 +69,9 @@ const index = ref(0)
 const seq = ref(0)
 const correctCount = ref(0)
 const wrongCount = ref(0)
+/** Серия неверных ответов ПОДРЯД в сессии — для адаптивной сложности:
+ *  сессия должна держать в потоке 70–80% успехов */
+const wrongStreak = ref(0)
 const newWords = ref<Array<{ es: string; ru: string[] }>>([])
 const lastCorrect = ref<boolean | null>(null)
 
@@ -79,9 +84,13 @@ const hasMaterial = computed(() => engine.value?.hasPracticeMaterial(progress.va
 /** Входной урок: с чего начнём, когда встречавшегося материала ещё нет */
 const entry = computed(() => engine.value?.entryLesson(progress.value) ?? 0)
 
-// Режим «микс» чередует типы упражнений
+// Режим «микс» чередует типы упражнений. Адаптивная сложность (лёгкая
+// версия): после двух ошибок подряд следующее упражнение — самый
+// простой тест-выбор, чтобы вернуть пользователя в поток
+// (70–80% успехов); после верного ответа обычное чередование
 function pickKind(): ExerciseKind {
   if (kind.value !== 'mixed') return kind.value
+  if (wrongStreak.value >= 2) return 'choice'
   const types: ExerciseKind[] = ['choice', 'build', 'audio']
   return types[Math.floor(Math.random() * types.length)]
 }
@@ -187,6 +196,7 @@ function startSession() {
   index.value = 0
   correctCount.value = 0
   wrongCount.value = 0
+  wrongStreak.value = 0
   newWords.value = []
   mode.value = 'session'
   nextExercise()
@@ -274,6 +284,9 @@ async function onAnswered(correct: boolean) {
   // Звук отклика — мгновенно, до записи прогресса: отклик важнее
   playAnswer(correct)
   lastCorrect.value = correct
+  // Адаптивная сложность: считаем серию ошибок (pickKind это учтёт)
+  if (correct) wrongStreak.value = 0
+  else wrongStreak.value++
   // applyAnswer лениво подтягивает движок и достижения (динамический
   // импорт): отклик интерфейса не ждёт сеть — «Дальше» доступно сразу
   const newly = await applyAnswer(current.value, correct)
@@ -288,6 +301,15 @@ async function onAnswered(correct: boolean) {
 function onSpoken() {
   if (current.value) speakExercise(current.value)
 }
+
+// «Осталось N упражнений» — эффект Зейгарник: недоделанное действие
+// тянет завершить его. Текст + полоса сверху вместо «Вопрос N из 10»
+const left = computed(() => SESSION_LENGTH - index.value)
+const leftText = computed(() => {
+  const w = pluralRu(left.value, ['упражнение', 'упражнения', 'упражнений'])
+  return t('practice.left', { n: left.value, w })
+})
+const barWidth = computed(() => `${Math.round((index.value / SESSION_LENGTH) * 100)}%`)
 
 function goNext() {
   index.value++
@@ -419,14 +441,14 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
   @pointerup.passive="onSwipeEnd"
   @pointercancel.passive="onSwipeCancel"
 )
-  // Одна строка: прогресс слева, реакция на фразу в центре, счёт справа —
+  // Одна строка: «осталось N» слева, реакция на фразу в центре —
   // экономит вертикальное место, чтобы сессия помещалась на один экран.
   // В «Сборке фразы» центр — кнопки 👍/👎 (личная коллекция / скрыть),
   // после проверки рядом 🔊 «Послушать целиком» (переехало из карточки:
-  // экономит строку на мобильном); в остальных режимах — прежняя
-  // кнопка «Уже выучил» и счёт ✓/✗
-  .flex.items-center.justify-between.mb-2(class="gap-1")
-    p(class="text-sm text-base-content/60 shrink-0") {{ t('practice.progress', { n: index + 1, total: SESSION_LENGTH }) }}
+  // экономит строку на мобильном); в остальных режимах — кнопка
+  // «Уже выучил»
+  .flex.items-center.justify-between.mb-1(class="gap-1")
+    p(class="text-sm text-base-content/60 shrink-0") {{ leftText }}
     .flex.items-center.gap-1(v-if="current?.kind === 'build' && current.answerTiles")
       // Переключатель цветного режима (только обычная сборка): плитки
       // окрашены по роли слова, под «Проверить» — легенда цветов.
@@ -475,6 +497,12 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
     //- p.text-sm(class="shrink-0" v-if="current?.kind !== 'build'")
     //-   span(class="font-bold text-success") {{ correctCount }} ✓
     //-   span(class="ml-2 font-bold text-error") {{ wrongCount }} ✗
+
+  // Полоса прогресса урока: сколько пройдено из 10 (эффект Зейгарник:
+  // недоделанное тянет завершить). Тонкая, transform-free — только
+  // width, перерисовка дешёвая
+  .h-1.rounded-full.overflow-hidden.mb-2(class="h-1.5 bg-base-200/80" role="progressbar" :aria-valuenow="index" aria-valuemin="0" :aria-valuemax="SESSION_LENGTH")
+    .h-full.rounded-full(class="bg-primary transition-all duration-300" :style="{ width: barWidth }")
 
   template(v-if="current")
     // Вход упражнения: карточка подъезжает снизу при каждой смене
@@ -587,6 +615,7 @@ SessionResult(
   :correct="correctCount"
   :wrong="wrongCount"
   :new-words="newWords"
+  :chest="correctCount + wrongCount >= CHEST_MIN_ANSWERS"
   @again="startSession"
   @finish="finishToMenu"
 )

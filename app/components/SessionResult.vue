@@ -1,20 +1,31 @@
 <script setup lang="ts">
 // ============================================================
 // SessionResult.vue — итог тренировочной сессии.
+//
+// Сундук (props.chest — сессия заслужила награду): переменное
+// подкрепление в конце сессии — случайный бонус XP, бустер ×2 или
+// заморозка серии (см. shared/gamify.ts). Открытие применяется
+// claimChest() из useProgress: награда в прогрессе и синке сразу.
 // ============================================================
+import { computed, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
+import { useProgress } from '~/composables/useProgress'
 import { useSwipeActions } from '~/composables/useSwipe'
 import SpeakButton from './SpeakButton.vue'
+import type { ChestReward } from '#shared/gamify'
 
 const props = defineProps<{
   correct: number
   wrong: number
   newWords: Array<{ es: string; ru: string[] }>
+  /** Сессия заслужила сундук (≥ CHEST_MIN_ANSWERS ответов) */
+  chest?: boolean
 }>()
 
 const emit = defineEmits<{ again: []; finish: [] }>()
 
 const t = useT()
+const { claimChest } = useProgress()
 const total = props.correct + props.wrong
 const percent = total > 0 ? Math.round((props.correct / total) * 100) : 0
 
@@ -23,6 +34,34 @@ const percent = total > 0 ? Math.round((props.correct / total) * 100) : 0
 // жестом и повторяется (кнопка остаётся запасным способом)
 const { onSwipeStart, onSwipeEnd, onSwipeCancel } = useSwipeActions({
   onLeft: () => emit('again'),
+})
+
+// ============================================================
+// Сундук: закрытый — до клика, открытый — показывает награду.
+// rollChest/applyChest внутри claimChest; компонент только
+// отображает то, что вернул стор
+// ============================================================
+const opened = ref(false)
+const reward = ref<ChestReward | null>(null)
+
+function openChest(): void {
+  if (opened.value) return
+  reward.value = claimChest()
+  opened.value = true
+}
+
+const rewardIcon = computed(() => {
+  if (reward.value?.kind === 'xp') return 'zap'
+  if (reward.value?.kind === 'boost') return 'rocket'
+  return 'flame'
+})
+
+const rewardText = computed(() => {
+  const r = reward.value
+  if (!r) return ''
+  if (r.kind === 'xp') return t('game.chestXp', { n: r.xp ?? 0 })
+  if (r.kind === 'boost') return t('game.chestBoost', { n: r.boost ?? 0 })
+  return t('game.chestFreeze')
 })
 </script>
 
@@ -65,6 +104,20 @@ const { onSwipeStart, onSwipeEnd, onSwipeCancel } = useSwipeActions({
         )
           | {{ w.es }} — {{ w.ru[0] }}
 
+    // Сундук: закрытый (качается, приглашает открыть) → награда.
+    // Переменное подкрепление — самый цепляющий механизм: награда
+    // случайная, поэтому сессию хочется завершить снова
+    .w-full(v-if="chest")
+      button.btn.btn-warning.w-full.anim-pop(v-if="!opened" @click="openChest()")
+        AppIcon(name="package" class="text-xl anim-swing")
+        | {{ t('game.chest') }}
+      .flex.items-center.justify-center.gap-2.rounded-xl.px-3.py-2.border(
+        v-else=''
+        class="bg-warning/15 border-warning/40 anim-pop"
+      )
+        AppIcon(:name="rewardIcon" class="text-2xl text-warning")
+        p.font-semibold {{ rewardText }}
+
     .flex.gap-2(class="mt-1.5")
       button.btn.btn-primary(@click="emit('again')") {{ t('practice.again') }}
       button.btn.btn-ghost(@click="emit('finish')") {{ t('practice.toDashboard') }}
@@ -82,5 +135,23 @@ const { onSwipeStart, onSwipeEnd, onSwipeCancel } = useSwipeActions({
    на 12 часах (начало дуги) сохраняется */
 .radial-progress::after {
   display: none;
+}
+
+/* Качание закрытого сундука: «живая» приманка без тяжёлой анимации
+   (transform-only, композитинг GPU, батарея не жрёт) */
+@keyframes chest-swing {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-8deg);
+  }
+  75% {
+    transform: rotate(8deg);
+  }
+}
+.anim-swing {
+  animation: chest-swing 1.6s ease-in-out infinite;
 }
 </style>

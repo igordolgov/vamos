@@ -9,12 +9,14 @@ import { useT, useLocale } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
 import { inProgressWords, srsDueCount } from '#shared/progress-core'
 import { currentStreak } from '#shared/streak'
+import { todayIso } from '#shared/streak'
 import { dailyAnswers, dailyGoal } from '#shared/daily'
 import { LESSONS, lessonsOfLevel, type LevelId } from '#shared/data/lessons'
 import { phrasesWord, pluralRu } from '#shared/i18n/plural'
 import StatRing from '~/components/StatRing.vue'
 import GoalRing from '~/components/GoalRing.vue'
 import StreakWidget from '~/components/StreakWidget.vue'
+import GameCard from '~/components/GameCard.vue'
 import OpportunityCard from '~/components/OpportunityCard.vue'
 import BadgeCard from '~/components/BadgeCard.vue'
 
@@ -22,7 +24,28 @@ const t = useT()
 const locale = useLocale()
 const {progress, progressReady, ensureLoaded} = useProgress()
 onMounted(() => {
-  void ensureLoaded()
+  void ensureLoaded().then(() => {
+    // Потеря сильнее приобретения: напоминание формулировкой потери —
+    // не «позанимайся», а «сегодня последний шанс сохранить серию».
+    // Один раз в день (ключ в localStorage), только когда серия жива,
+    // сегодня ещё не занимался и заморозки в запасе нет (серия не под
+    // угрозой — не пугаем)
+    const today = todayIso()
+    const risk =
+      streak.value >= 2 &&
+      !progress.value.streakDates.includes(today) &&
+      (progress.value.game?.freeze ?? 0) === 0
+    if (!risk) return
+    const KEY = 'vamos.riskToast'
+    try {
+      if (window.localStorage.getItem(KEY) === today) return
+      window.localStorage.setItem(KEY, today)
+    } catch {
+      return
+    }
+    const win = window as unknown as { __vamosToast?: (text: string, icon?: string) => void }
+    win.__vamosToast?.(t('streak.risk', { n: streak.value }), 'flame')
+  })
   // Тяжёлая статистика (словарь + шаблоны фраз + достижения) —
   // отдельным чанком после первого рендера: дашборд появляется
   // мгновенно даже на медленной сети, цифры дорисовываются, как
@@ -337,6 +360,11 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
       :progress="progress"
       @close="openedPos = null"
     )
+
+// Уровень и тепловая карта занятий: полоса «ещё N XP до уровня»
+// (эффект близости цели) + карта в стиле GitHub («не разрывай
+// картину»). После чтения прогресса: до него — пустые нули на карте
+GameCard(v-if="progressReady" :progress="progress")
 
 // ============================================================
 // Нижняя зона дашборда: на десктопе (lg+) три колонки в один ряд —

@@ -33,6 +33,18 @@ import {
   type SpeechMeterResult,
 } from '#shared/speech-meter'
 import { authHeaders } from './useAuth'
+import {
+  addXp,
+  applyChest,
+  bumpDayCounts,
+  ensureGamify,
+  mergeGamify,
+  rollChest,
+  spendFreezeForGap,
+  XP_CORRECT,
+  XP_WRONG,
+  type ChestReward,
+} from '#shared/gamify'
 
 const LS_KEY = 'vamos.progress'
 
@@ -56,7 +68,11 @@ function lsGet(): Progress | null {
     const raw = window.localStorage.getItem(LS_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as Progress
-    return { ...emptyProgress(), ...parsed }
+    const p = { ...emptyProgress(), ...parsed }
+    // Ретро-миграция XP: у старых прогрессов поле не было — начисляем
+    // задним числом по счётчикам ответов (полоса уровня не обнуляется)
+    ensureGamify(p)
+    return p
   } catch {
     return null
   }
@@ -187,6 +203,9 @@ export function mergeProgress(local: Progress, remote: Progress): Progress {
   // Счётчики ответов: берём максимум (консервативно, без двойного счёта)
   merged.answers.correct = Math.max(local.answers.correct, remote.answers.correct)
   merged.answers.wrong = Math.max(local.answers.wrong, remote.answers.wrong)
+  // Геймификация: XP/бустер/заморозки — максимум, тепловая карта —
+  // максимум по дням (монотонно, двойного счёта нет)
+  mergeGamify(merged, local, remote)
   // Достижения: объединяем, оставляя раннюю дату
   for (const [id, at] of Object.entries(remote.achievements)) {
     const l = merged.achievements[id]
@@ -204,6 +223,14 @@ export async function ensureLoaded(): Promise<void> {
   // Синхронная часть готова — страницы могут заменить скелетоны контентом
   // (дальнейшее слияние с серверным прогрессом чисел почти не меняет)
   progressReady.value = true
+
+  // Заморозка серии: если вчера пропущен, а заморозка есть в запасе —
+  // спасаем день при первом заходе (см. gamify.spendFreezeForGap;
+  // идемпотентно — после списания «вчера» активен)
+  if (spendFreezeForGap(progressState.value)) {
+    lsSet(progressState.value)
+    scheduleSync()
+  }
 
   // Пытаемся подтянуть серверный прогресс (если вошли)
   try {
@@ -268,6 +295,10 @@ export async function applyAnswer(ex: Exercise, correct: boolean): Promise<Word[
   const newly = recordAnswer(next, ex, correct, now)
   next.streakDates = touchStreak(next, new Date(now))
   next.daily = bumpDaily(next.daily, new Date(now))
+  // XP и тепловая карта: за каждый ответ — очки (верный +5, неверный +1,
+  // бустер ×2) и +1 в день занятий; серия, дневная цель — как раньше
+  addXp(next, correct ? XP_CORRECT : XP_WRONG)
+  bumpDayCounts(next, new Date(now))
   next.updatedAt = now
   const achieved = evaluateAchievements(next, now)
   progressState.value = next
@@ -325,6 +356,10 @@ export function applySrsReview(wordId: string, ok: boolean): void {
   if (isNewCard) next.srsNew = bumpSrsNew(next.srsNew, new Date(now))
   next.streakDates = touchStreak(next, new Date(now))
   next.daily = bumpDaily(next.daily, new Date(now))
+  // Карточка «Повторения» — тоже занятие: XP (+5 верно / +1 нет) и +1
+  // в тепловую карту, как ответ практики
+  addXp(next, ok ? XP_CORRECT : XP_WRONG)
+  bumpDayCounts(next, new Date(now))
   next.updatedAt = now
   progressState.value = next
   lsSet(next)
@@ -531,6 +566,23 @@ export function consumeToasts(): Achievement[] {
   return list
 }
 
+/**
+ * Сундук в конце сессии: случайная награда (переменное подкрепление) —
+ * бонус XP / бустер ×2 / заморозка серии. Награда применяется к
+ * прогрессу, сохраняется и синхронизируется. Возвращает её для показа.
+ */
+export function claimChest(rnd: () => number = Math.random): ChestReward {
+  const reward = rollChest(rnd)
+  const now = Date.now()
+  const next: Progress = JSON.parse(JSON.stringify(progressState.value))
+  applyChest(next, reward)
+  next.updatedAt = now
+  progressState.value = next
+  lsSet(next)
+  scheduleSync()
+  return reward
+}
+
 // ============================================================
 // Вычисляемые значения для интерфейса
 // ============================================================
@@ -543,6 +595,7 @@ export function useProgress() {
     syncing,
     ensureLoaded,
     applyAnswer,
+    claimChest,
     setProgressSetting,
     resetProgress,
     flushSync,
