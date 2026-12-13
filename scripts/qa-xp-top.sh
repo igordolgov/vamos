@@ -8,12 +8,20 @@
 #      дублей нет, горизонтального overflow нет; скриншот
 #   3) сессия практики 390×844: XP-счётчик у полосы прогресса растёт с
 #      ответами; на итогах «+N XP» и сундук
-# Запуск: APP=davai REPO_DIR=/home/z/my-project/davai PORT=3100 bash scripts/qa-xp-top.sh
+# Запуск: APP=vamos REPO_DIR=/home/z/my-project/vamos PORT=3200 bash scripts/qa-xp-top.sh
 set -e
-REPO_DIR=${REPO_DIR:-/home/z/my-project/davai}
-PORT=${PORT:-3100}
-LS_KEY=${LS_KEY:-davai.progress}
-APP=${APP:-davai}
+REPO_DIR=${REPO_DIR:-/home/z/my-project/vamos}
+PORT=${PORT:-3200}
+APP=${APP:-vamos}
+# Ключ прогресса — свой у каждого приложения (зеркальная копия davai);
+# чужой ключ MIRROR_KEY чистим перед сидом — остатки прошлых QA-запусков
+# зеркала не должны подсовывать stale-состояние (баг: дефолт davai.progress
+# в копии для vamos — сид уходил не в тот ключ, полоса уровня не находилась)
+if [[ $APP == davai ]]; then
+  LS_KEY=${LS_KEY:-davai.progress}; MIRROR_KEY=vamos.progress
+else
+  LS_KEY=${LS_KEY:-vamos.progress}; MIRROR_KEY=davai.progress
+fi
 
 cd "$REPO_DIR"
 
@@ -56,6 +64,8 @@ console.log(JSON.stringify(p));
 $AB set viewport 1366 900 > /dev/null
 $AB open http://localhost:$PORT/ > /dev/null
 sleep 2
+# чистый старт: и свой, и зеркальный ключ под ноль, потом сид
+$AB eval "localStorage.removeItem('$LS_KEY'); localStorage.removeItem('$MIRROR_KEY')" > /dev/null
 $AB storage local set "$LS_KEY" "$SEED" > /dev/null
 $AB reload > /dev/null
 sleep 4
