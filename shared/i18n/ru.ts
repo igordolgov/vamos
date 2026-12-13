@@ -36,6 +36,9 @@ export const RU = {
   'dash.stats.answers': 'верных ответов',
   'dash.stats.streak': 'дней подряд',
   'dash.progressByPos': 'Прогресс по частям речи',
+  // Клик по кольцу частей речи: список слов кольца по урокам
+  'dash.posWordsOpen': 'Слова части речи: {label}',
+  'dash.posWordsHint': 'Сгруппированы по урокам изучения',
   'dash.posAllDone': 'Ты выучил все слова',
   'dash.posNextLevel': 'Следующий уровень',
   'dash.posNextLevelCta': 'Включить уроки A2',
