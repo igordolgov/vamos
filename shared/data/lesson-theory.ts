@@ -173,6 +173,7 @@ export const LESSON_THEORY: Record<number, LessonTheory> = {
   32: { points: [
     'acabar de + инфинитив = «только что»: Acabo de comer.',
     'hace + время + que + глагол = «делаю что-то уже N времени»: Hace dos años que vivo aquí.',
+    'estar + герундий = «делаю сейчас»: Estoy comiendo — Я (сейчас) ем.',
     'Языки без предлога: Hablo español, aprendo ruso.',
   ] },
   33: { points: [

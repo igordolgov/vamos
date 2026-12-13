@@ -1324,7 +1324,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-pron-ser-prof',
-    lesson: 3,
+    lesson: 10,
     group: 'ser/estar',
     requires: ['v-ser'],
     // Якорь — местоимение, зависимость — профессия того же рода
@@ -1365,7 +1365,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pron-ser-adj',
-    lesson: 13,
+    lesson: 17,
     group: 'ser/estar',
     requires: ['v-ser'],
     units: [
@@ -1393,7 +1393,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-noun-ser-prof',
-    lesson: 7,
+    lesson: 10,
     group: 'ser/estar',
     requires: ['v-ser'],
     // Подлежащее + профессия того же рода («El hombre es maestro»)
@@ -1436,7 +1436,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-noun-ser-adj',
-    lesson: 13,
+    lesson: 17,
     group: 'ser/estar',
     requires: ['v-ser'],
     // Прилагательное согласуется с существительным и по форме, и по смыслу:
@@ -1489,7 +1489,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-pron-estar-place',
-    lesson: 17,
+    lesson: 13,
     group: 'ser/estar',
     requires: ['v-estar', 'prep-en'],
     units: [
@@ -1525,7 +1525,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pron-estar-state',
-    lesson: 14,
+    lesson: 18,
     group: 'ser/estar',
     requires: ['v-estar'],
     units: [
@@ -1553,7 +1553,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-noun-estar-place',
-    lesson: 8,
+    lesson: 13,
     group: 'ser/estar',
     requires: ['v-estar', 'prep-en'],
     units: [
@@ -1591,7 +1591,7 @@ export const TEMPLATES: Template[] = [
     // (аудит: в переводчике мыслей «где банк» не находил ничего — шаблона
     // не было вовсе). casа — «¿Dónde está la casa?» / «Где дом?»
     id: 't-qw-donde-estar-place',
-    lesson: 8,
+    lesson: 13,
     group: 'ser/estar',
     requires: ['v-estar', 'prep-en'],
     questionWord: getWord('qw-donde'),
@@ -1616,7 +1616,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-pron-tener-noun',
-    lesson: 5,
+    lesson: 6,
     group: 'глагол + дополнение',
     requires: ['v-tener'],
     units: [
@@ -1670,7 +1670,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pron-tener-num',
-    lesson: 23,
+    lesson: 12,
     group: 'числа и время',
     requires: ['v-tener'],
     units: [
@@ -1713,7 +1713,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-hay-noun',
-    lesson: 26,
+    lesson: 7,
     group: 'there is/are (hay)',
     requires: ['cstr-hay'],
     units: [
@@ -1755,7 +1755,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-hay-place',
-    lesson: 26,
+    lesson: 7,
     group: 'there is/are (hay)',
     requires: ['cstr-hay', 'prep-en'],
     units: [
@@ -1956,7 +1956,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pron-v-do-adj',
-    lesson: 13,
+    lesson: 17,
     group: 'глагол + дополнение',
     requires: [],
     units: [
@@ -2011,7 +2011,7 @@ export const TEMPLATES: Template[] = [
   {
     // Глагол + дополнение-лицо (личное «a»): Veo a mi madre
     id: 't-pron-v-person',
-    lesson: 6,
+    lesson: 10,
     group: 'глагол + дополнение',
     requires: [],
     units: [
@@ -2134,7 +2134,7 @@ export const TEMPLATES: Template[] = [
   {
     // Отрицание + nada: «No veo nada» — Я ничего не вижу
     id: 't-pron-v-nada',
-    lesson: 25,
+    lesson: 30,
     group: 'глагол + дополнение',
     requires: ['p-nada'],
     units: [
@@ -2161,7 +2161,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-noun-v-do',
-    lesson: 6,
+    lesson: 8,
     group: 'глагол + дополнение',
     requires: [],
     units: [
@@ -2222,7 +2222,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-noun-v-do-adj',
-    lesson: 13,
+    lesson: 17,
     group: 'глагол + дополнение',
     requires: [],
     units: [
@@ -2273,7 +2273,7 @@ export const TEMPLATES: Template[] = [
     // Существительное-подлежащее + глагол с лицом: El niño ve a la maestra.
     // Подлежащее и дополнение не совпадают: «Una maestra ve a la maestra» — не генерируем
     id: 't-noun-v-person',
-    lesson: 7,
+    lesson: 10,
     group: 'глагол + дополнение',
     requires: [],
     units: [
@@ -2317,7 +2317,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-pron-v-prep-np',
-    lesson: 17,
+    lesson: 23,
     group: 'глагол + предлог',
     requires: [],
     units: [
@@ -2414,7 +2414,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-pron-modal-inf',
-    lesson: 5,
+    lesson: 6,
     group: 'модальные глаголы',
     requires: [],
     units: [
@@ -2453,7 +2453,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pron-tener-que-inf',
-    lesson: 26,
+    lesson: 7,
     group: 'модальные глаголы',
     requires: ['v-tener', 'cstr-tener-que'],
     units: [
@@ -2483,7 +2483,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pron-ir-a-inf',
-    lesson: 26,
+    lesson: 7,
     group: 'модальные глаголы',
     requires: ['v-ir', 'cstr-ir-a'],
     units: [
@@ -2514,7 +2514,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-hay-que-inf',
-    lesson: 26,
+    lesson: 7,
     group: 'модальные глаголы',
     requires: ['cstr-hay-que'],
     // «надо работать», но не «надо мочь», «надо узнать (что?)»
@@ -2536,7 +2536,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-pron-gustar-np',
-    lesson: 26,
+    lesson: 7,
     group: 'gustar',
     requires: ['v-gustar'],
     units: [
@@ -2607,7 +2607,7 @@ export const TEMPLATES: Template[] = [
     // («tampoco», «ya no», «todavía no»), иначе получается
     // «No también trabajan» / «Они не тоже работают»
     id: 't-pron-v-adverb',
-    lesson: 19,
+    lesson: 25,
     group: 'наречия',
     requires: [],
     units: [
@@ -2643,7 +2643,7 @@ export const TEMPLATES: Template[] = [
     // и вопрос («Ellos ya trabajan», «¿Todavía trabajan?»).
     // Отрицание — в шаблоне t-pron-adv-no-v и t-pron-tampoco-v
     id: 't-pron-v-adverb2',
-    lesson: 19,
+    lesson: 25,
     group: 'наречия',
     requires: [],
     units: [
@@ -2672,7 +2672,7 @@ export const TEMPLATES: Template[] = [
     // «Ya no trabajo» / «Todavía no trabajo» — особое отрицание:
     // наречие стоит ПЕРЕД «no» (уже не / ещё не)
     id: 't-pron-adv-no-v',
-    lesson: 19,
+    lesson: 25,
     group: 'наречия',
     requires: [],
     units: [
@@ -2700,7 +2700,7 @@ export const TEMPLATES: Template[] = [
     // «Ellos tampoco trabajan» — корректное отрицание для «también».
     // Требует изученного tampoco: слово из урока 19
     id: 't-pron-tampoco-v',
-    lesson: 19,
+    lesson: 25,
     group: 'наречия',
     requires: ['adv-tampoco'],
     units: [
@@ -2725,7 +2725,7 @@ export const TEMPLATES: Template[] = [
   {
     // «Nunca como» — никогда не ем (отдельно: никогда не сочетается с «no»)
     id: 't-pron-nunca-v',
-    lesson: 19,
+    lesson: 25,
     group: 'наречия',
     requires: ['adv-nunca'],
     units: [
@@ -2749,7 +2749,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pron-v-place-adv',
-    lesson: 19,
+    lesson: 25,
     group: 'наречия',
     requires: [],
     units: [
@@ -2786,7 +2786,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pron-v-manner',
-    lesson: 19,
+    lesson: 26,
     group: 'наречия',
     requires: [],
     units: [
@@ -2821,7 +2821,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-pron-estar-gerund',
-    lesson: 26,
+    lesson: 32,
     group: 'модальные глаголы',
     requires: ['v-estar', 'cstr-estar-gerundio'],
     units: [
@@ -2865,7 +2865,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-hace-tiempo',
-    lesson: 30,
+    lesson: 32,
     group: 'числа и время',
     requires: ['cstr-hace-tiempo'],
     units: [
@@ -3316,7 +3316,7 @@ export const TEMPLATES: Template[] = [
   // помечены dirAdv — вопрос подбирается по глаголу, не по слову «где»
   {
     id: 't-qw-donde',
-    lesson: 21,
+    lesson: 3,
     group: 'вопросы',
     requires: ['qw-donde'],
     questionWord: getWord('qw-donde'),
@@ -3340,7 +3340,7 @@ export const TEMPLATES: Template[] = [
   qwTemplate('t-qw-porque', 'qw-por-que', 'почему', SIEMPRE_QW_VERBS),
   {
     id: 't-qw-quien',
-    lesson: 21,
+    lesson: 3,
     group: 'вопросы',
     // «Quién» — тоже слово: появляется только после изучения
     requires: ['qw-quien'],
@@ -3365,7 +3365,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-qw-cuantos-anos',
-    lesson: 30,
+    lesson: 12,
     group: 'вопросы',
     requires: ['v-tener', 'n-ano', 'qw-cuanto'],
     questionWord: getWord('qw-cuanto'),
@@ -3386,7 +3386,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-qw-cual-es',
-    lesson: 21,
+    lesson: 12,
     group: 'вопросы',
     requires: ['v-ser', 'qw-cual'],
     questionWord: getWord('qw-cual'),
@@ -5220,7 +5220,7 @@ function ioDoTemplate(id: string, verbId: string): Template {
   const nouns = verbObjAllowedNouns(verb, GENERIC_NOUNS)
   return {
     id,
-    lesson: 26,
+    lesson: 7,
     group: 'le/les (получатель)',
     requires: [],
     units: [
@@ -5300,7 +5300,7 @@ function ioSubjectFor(io: Word): { person: VerbPerson; ruSubj: string; ruIdx: nu
 function qwTemplate(id: string, qwId: string, ruQw: string, verbs: Word[]): Template {
   return {
     id,
-    lesson: 21,
+    lesson: 3,
     group: 'вопросы',
     requires: [qwId],
     questionWord: getWord(qwId),
