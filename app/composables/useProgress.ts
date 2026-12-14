@@ -130,6 +130,12 @@ export function mergeProgress(local: Progress, remote: Progress): Progress {
     words: { ...local.words },
     phrases: { ...local.phrases },
     starredPhrases: { ...local.starredPhrases },
+    // Личные коллекции и пометки — БАЗА ОТ ЛОКАЛЬНОГО: раньше merge
+    // начинал их только от remote, и пометки, которых сервер ещё
+    // не видел (только что поставленные 👍/👎/✏️ до отправки),
+    // терялись при чтении прогресса с сервера
+    likedPhrases: { ...local.likedPhrases },
+    hiddenPhrases: { ...local.hiddenPhrases },
     answers: { ...local.answers },
     streakDates: [...new Set([...local.streakDates, ...remote.streakDates])].sort().slice(-400),
     achievements: { ...local.achievements },

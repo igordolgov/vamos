@@ -144,6 +144,17 @@ function onSound(e: Event) {
   setProgressSetting('soundOn', (e.target as HTMLInputElement).checked)
 }
 
+// Цветные плитки «Сборки фразы» (подсветка по части речи): переключатель
+// переехал сюда из строки упражнения — на мобильном в строке сессии
+// для него не хватало места (рядом с 👍/👎 и «Исправить фразу»).
+// В поэтапном режиме («Слова по шагам») цвет выключен всегда:
+// цветная плитка выдавала бы верное слово
+const colorTiles = computed(() => progress.value.settings.colorTiles ?? true)
+
+function onColorTiles(e: Event) {
+  setProgressSetting('colorTiles', (e.target as HTMLInputElement).checked)
+}
+
 // Дневная цель: ответов в день (кольцо на главной). Select хранит строки
 const dailyGoal = ref<number>(20)
 const GOAL_OPTIONS = [10, 20, 30, 50, 100]
@@ -218,6 +229,12 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
       input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="soundOn" @change="onSound($event)")
       span.text-sm.font-medium {{ t('set.sound') }}
     p(class="-mt-1 text-xs text-base-content/50") {{ t('set.soundHint') }}
+    // Цветные плитки «Сборки фразы»: подсветка слов по части речи —
+    // перенесено из строки упражнения (запрос пользователя)
+    label.flex.items-center.gap-2.cursor-pointer.select-none.mt-2
+      input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="colorTiles" @change="onColorTiles($event)")
+      span.text-sm.font-medium {{ t('set.colorTiles') }}
+    p(class="-mt-1 text-xs text-base-content/50") {{ t('practice.colorTilesHint') }}
     p(class="mt-0.5 text-xs text-base-content/50") {{ t('set.dailyGoalHint') }}
 
 // Импорт/экспорт прогресса: перенос между устройствами файлом JSON.

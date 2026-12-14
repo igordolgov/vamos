@@ -111,6 +111,15 @@
 html {
   -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;
+  /* Канва страницы окрашена темой СРАЗУ, без «белого листа»:
+     фона на html/body раньше не было — фон страницы красил div-
+     обёртка макета (bg-base-200). При открытии клавиатуры на телефоне
+     визуальный вьюпорт сжимается и браузер успевает показать свою
+     канву из-под контента — на тёмной теме это белая вспышка, бьющая
+     по глазам. var(--color-base-200) разрешается здесь же в цвет
+     активной темы: data-theme стоит на том же <html> (инлайн-скрипт
+     ставит его до первой отрисовки, useTheme — при переключении) */
+  background-color: var(--color-base-200);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -122,6 +131,10 @@ html {
 body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* Тот же цвет на body: Chrome на Android при открытии клавиатуры
+     докрашивает зону между контентом и клавиатурой фоном body —
+     без явного цвета там мелькает белый и в светлой теме */
+  background-color: var(--color-base-200);
 }
 
 /* Активный пункт меню в шапке (десктоп) */

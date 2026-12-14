@@ -59,7 +59,7 @@ const engine = ref<Awaited<typeof import('#shared/practice')> | null>(null)
 const statsApi = ref<Awaited<typeof import('#shared/stats')> | null>(null)
 const engineReady = computed(() => engine.value !== null)
 
-const mode = ref<'menu' | 'session' | 'result'>('menu')
+const mode = ref<'menu' | 'session' | 'mistakes' | 'result'>('menu')
 const kind = ref<ExerciseKind | 'mixed'>('choice')
 const current = ref<Exercise | null>(null)
 const index = ref(0)
@@ -74,6 +74,9 @@ const wrongCount = ref(0)
 const wrongStreak = ref(0)
 const newWords = ref<Array<{ es: string; ru: string[] }>>([])
 const lastCorrect = ref<boolean | null>(null)
+/** Очередь ошибок для повторения в конце сессии (как в Duolingo):
+ *  заполняется в onAnswered, показывается в режиме 'mistakes' */
+const mistakes = ref<Exercise[]>([])
 
 // Пул практики — только уже встречавшийся материал (слова уроков и
 // предыдущих сессий). Если пользователь ещё не проходил ни одного урока
@@ -117,8 +120,7 @@ function dislikeCurrent() {
     const w = window as unknown as { __vamosToast?: (text: string, icon?: string) => void }
     w.__vamosToast?.(t('practice.dislikeToast'), 'eye-off')
     // скрытая фраза больше не нужна — сразу к следующей
-    lastSignature = null
-    nextExercise()
+    advanceAfterAction()
   }
 }
 
@@ -172,14 +174,11 @@ function toggleStaged(e: Event) {
 }
 
 // Цветная подсветка плиток «Сборки фразы» по роли слова — переключатель
-// в шапке сессии рядом с 👍/👎 (только в обычном режиме; в поэтапном
-// цвет выключен всегда: цветная плитка выдавала бы верное слово).
-// По умолчанию включена (как было до переключателя)
+// перенесён в настройки программы: в строке упражнения на мобильном
+// для него не было места (рядом с 👍/👎, ✎ и 🔊). По умолчанию включена
+// (как было до переключателя); в поэтапном режиме цвет выключен всегда:
+// цветная плитка выдавала бы верное слово
 const colorTiles = computed(() => progress.value.settings.colorTiles ?? true)
-
-function toggleColor(e: Event) {
-  setProgressSetting('colorTiles', (e.target as HTMLInputElement).checked)
-}
 
 // Закрепление урока: /practice?lesson=N (0 или мусор — весь словарь)
 const lessonFilter = computed(() => {
@@ -237,6 +236,8 @@ function startSession() {
   wrongCount.value = 0
   wrongStreak.value = 0
   newWords.value = []
+  // Очередь повторения ошибок чиста для новой сессии
+  mistakes.value = []
   sessionStartXp.value = progress.value.xp ?? 0
   earnedXp.value = 0
   mode.value = 'session'
@@ -325,6 +326,9 @@ async function onAnswered(correct: boolean) {
   // Звук отклика — мгновенно, до записи прогресса: отклик важнее
   playAnswer(correct)
   lastCorrect.value = correct
+  // Повторение ошибок — второй шанс без статистики: счётчики сессии,
+  // цель дня, серия дней и прогресс слов в нём не участвуют
+  if (mode.value === 'mistakes') return
   // Адаптивная сложность: считаем серию ошибок (pickKind это учтёт)
   if (correct) wrongStreak.value = 0
   else wrongStreak.value++
@@ -334,6 +338,14 @@ async function onAnswered(correct: boolean) {
   if (correct) correctCount.value++
   else wrongCount.value++
   if (newly.length) newWords.value = [...newWords.value, ...newly.map((w) => ({ es: w.es, ru: w.ru }))]
+  // Ошибленное упражнение берём в очередь повторения в конце сессии
+  // (без дублей: одна и та же фраза — один раз, как в Duolingo)
+  if (!correct) {
+    const sig = exerciseSignature(current.value)
+    if (!mistakes.value.some((m) => exerciseSignature(m) === sig)) {
+      mistakes.value = [...mistakes.value, current.value]
+    }
+  }
 }
 
 /** Фраза произнесена вслух (микрофон «Сборки» распознал верно):
@@ -347,6 +359,8 @@ function onSpoken() {
 // тянет завершить его. Текст + полоса сверху вместо «Вопрос N из 10»
 const left = computed(() => SESSION_LENGTH - index.value)
 const leftText = computed(() => {
+  // В повторении ошибок слева — сколько ошибок осталось исправить
+  if (mode.value === 'mistakes') return t('practice.mistakesLeft', { n: mistakes.value.length })
   const w = pluralRu(left.value, ['упражнение', 'упражнения', 'упражнений'])
   return t('practice.left', { n: left.value, w })
 })
@@ -369,12 +383,90 @@ function finishSession() {
   mode.value = 'result'
 }
 
+// ============================================================
+// Повторение ошибок в конце сессии (как в Duolingo): упражнения,
+// где был неверный ответ, проходят ещё раз — каждое до верного
+// ответа. Очередь ошибок заполняется в onAnswered; после основного
+// прогона очередь показывается по кругу: верный ответ выводит
+// упражнение из очереди, неверный ставит его в конец.
+// ============================================================
+
+/** Основной прогон закончен: если ошибки были — режим повторения,
+ *  иначе сразу итоги. XP сессии фиксируется по ОСНОВНОМУ прогону:
+ *  повторение — второй шанс без статистики и XP */
+function startMistakes() {
+  earnedXp.value = sessionXp.value
+  if (mistakes.value.length === 0) {
+    mode.value = 'result'
+    return
+  }
+  mode.value = 'mistakes'
+  seq.value++
+  current.value = mistakes.value[0] ?? null
+  lastCorrect.value = null
+}
+
+/** Текущее упражнение выбывает из очереди (верный ответ / 👍 / 👎 /
+ *  «Уже выучил») */
+function dropCurrentMistake() {
+  mistakes.value = mistakes.value.filter((m) => m !== current.value)
+}
+
+/** Показать голову очереди ошибок (общий шаг для onNext и
+ *  advanceAfterAction): очередь пуста — итоги */
+function advanceMistakes() {
+  if (mistakes.value.length === 0) {
+    mode.value = 'result'
+    return
+  }
+  seq.value++
+  current.value = mistakes.value[0] ?? null
+  lastCorrect.value = null
+}
+
+/** «Дальше» и свайп: в повторении — шаг очереди ошибок (неверный
+ *  ответ снова в КОНЕЦ очереди — он уйдёт только после верного
+ *  ответа), в основном прогоне — следующее упражнение.
+ *  В повторении без ответа «Дальше» ничего не делает: ошибку нельзя
+ *  «проскочить» — она уходит из очереди только верным ответом
+ *  (или 👍 / 👎 / «Уже выучил») */
+function onNext() {
+  if (mode.value === 'mistakes') {
+    if (lastCorrect.value === null) return
+    const ex = current.value
+    if (ex && !lastCorrect.value) {
+      mistakes.value = [...mistakes.value.filter((m) => m !== ex), ex]
+    } else {
+      dropCurrentMistake()
+    }
+    advanceMistakes()
+    return
+  }
+  goNext()
+}
+
 function goNext() {
   index.value++
   if (index.value >= SESSION_LENGTH) {
-    finishSession()
+    // Основной прогон закончен: ошибки повторяются до верного ответа,
+    // с чистой очередью — сразу итоги (как раньше)
+    startMistakes()
     return
   }
+  nextExercise()
+}
+
+/** После 👍/👎/«Уже выучил»: в повторении ошибок текущее упражнение
+ *  выбывает из очереди и показывается следующее; в основном прогоне —
+ *  просто следующее упражнение. resetSignature — как раньше при
+ *  👎 (сброс запрета на повтор сигнатуры), «Уже выучил» без сброса */
+function advanceAfterAction(resetSignature = true) {
+  if (mode.value === 'mistakes') {
+    dropCurrentMistake()
+    advanceMistakes()
+    return
+  }
+  if (resetSignature) lastSignature = null
   nextExercise()
 }
 
@@ -397,7 +489,7 @@ function markKnown() {
   markAlreadyKnown(current.value)
   const w = window as unknown as { __vamosToast?: (text: string, icon?: string) => void }
   w.__vamosToast?.(t('practice.starToast'), 'sparkle')
-  nextExercise()
+  advanceAfterAction(false)
 }
 
 // ============================================================
@@ -408,16 +500,16 @@ function markKnown() {
 // раньше (тач-события) на десктопе жест не приходил вовсе.
 // ============================================================
 const { onSwipeStart, onSwipeEnd, onSwipeCancel } = useSwipeActions({
-  onLeft: goNext,
-  onRight: goNext,
+  onLeft: onNext,
+  onRight: onNext,
   guard: () => lastCorrect.value !== null,
 })
 </script>
 
 <template lang="pug">
 // Заголовок — только в меню и в итогах: в сессии он съедает пол-экрана
-// на мобильном, а контекст и так есть в строке «Вопрос N из 10»
-h1.text-2xl.font-bold.text-primary(v-if="mode !== 'session'") {{ t('practice.title') }}
+// на мобильном, а контекст и так есть в строке «осталось N упражнений»
+h1.text-2xl.font-bold.text-primary(v-if="mode !== 'session' && mode !== 'mistakes'") {{ t('practice.title') }}
 
 // Баннер режима закрепления урока
 .alert.mb-2(v-if="lessonFilter" class="bg-primary/10 py-2 border border-primary/40")
@@ -493,82 +585,81 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
 // select-none — drag мышью не выделяет текст (и не срабатывает как свайп
 // из-за выделения); поля ввода остаются выделяемыми (правило в main.css)
 .max-w-xl.mx-auto(
-  v-else-if="mode === 'session'"
+  v-else-if="mode === 'session' || mode === 'mistakes'"
   class="touch-pan-y select-none"
   @pointerdown.passive="onSwipeStart"
   @pointerup.passive="onSwipeEnd"
   @pointercancel.passive="onSwipeCancel"
 )
-  // Одна строка: «осталось N» слева, реакция на фразу в центре —
-  // экономит вертикальное место, чтобы сессия помещалась на один экран.
-  // В «Сборке фразы» центр — кнопки 👍/👎 (личная коллекция / скрыть),
-  // после проверки рядом 🔊 «Послушать целиком» (переехало из карточки:
-  // экономит строку на мобильном); в остальных режимах — кнопка
-  // «Уже выучил»
-  .flex.items-center.justify-between.mb-1(class="gap-1")
-    p(class="text-sm text-base-content/60 shrink-0") {{ leftText }}
-    .flex.items-center.gap-1(v-if="current?.kind === 'build' && current.answerTiles")
-      // Переключатель цветного режима (только обычная сборка): плитки
-      // окрашены по роли слова, под «Проверить» — легенда цветов.
-      // В поэтапном режиме не показывается — там цвет выключен всегда
-      label.flex.items-center.cursor-pointer.select-none(
-        v-if="!stagedBuild"
-        class="px-1 h-7 shrink-0"
-        :title="t('practice.colorTilesHint')"
-      )
-        AppIcon(name="palette" class="mr-0.5 text-base")
-        input.toggle.toggle-xs.toggle-primary(
-          type="checkbox"
-          :checked="colorTiles"
-          :aria-label="t('practice.colorTilesHint')"
-          @change="toggleColor($event)"
+  // Три РАВНЫЕ зоны: «осталось N» слева, реакция на фразу в центре,
+  // счёт справа — grid-cols-3 делит строку поровну (flex
+  // justify-between прижимал кнопки к краям, и с тремя кнопками
+  // реакции строка выглядела перекошенной; на узком экране не
+  // помещался весь ряд кнопок).
+  // В «Сборке фразы» центр — 👍/👎, ✎ «Исправить фразу» и после
+  // проверки 🔊 «Послушать целиком» (переехало из карточки: экономит
+  // строку на мобильном); в остальных режимах — ✎ и «Уже выучил».
+  // В повторении ошибок слева — сколько ошибок осталось исправить
+  .grid.grid-cols-3.items-center.mb-1(class="gap-1")
+    p(class="text-sm text-base-content/60 justify-self-start whitespace-nowrap") {{ leftText }}
+    .flex.items-center.justify-center(class="gap-1 min-w-0")
+      template(v-if="current?.kind === 'build' && current.answerTiles")
+        button.btn.btn-md.border-success(
+          class="h-7 min-h-0"
+          :title="t('practice.like')"
+          :aria-label="t('practice.like')"
+          @click="likeCurrent()"
         )
-      button.btn.btn-md.border-success(
-        class="h-7 min-h-0"
-        :title="t('practice.like')"
-        :aria-label="t('practice.like')"
-        @click="likeCurrent()"
-      )
-        AppIcon(name="thumbs-up")
-      button.btn.btn-md.border-error(
-        class="h-7 min-h-0"
-        :title="t('practice.dislike')"
-        :aria-label="t('practice.dislike')"
-        @click="dislikeCurrent()"
-      )
-        AppIcon(name="thumbs-down")
-      button.btn.btn-md.border-primary(
-        class="h-7 min-h-0"
-        :title="t('practice.fix')"
-        :aria-label="t('practice.fix')"
-        @click="openFix()"
-      )
-        AppIcon(name="pencil")
-      button.btn.btn-md.border-primary(
-        v-if="lastCorrect !== null"
-        class="h-7 min-h-0"
-        :title="t('practice.listenAll')"
-        :aria-label="t('practice.listenAll')"
-        @click="speakBuilt()"
-      )
-        AppIcon(name="volume-2")
-    template(v-else)
-      button.btn.btn-md.border-primary(
-        class="h-7 min-h-0"
-        :title="t('practice.fix')"
-        :aria-label="t('practice.fix')"
-        @click="openFix()"
-      )
-        AppIcon(name="pencil")
-      button.btn.btn-md(
-        class="h-7 min-h-0 text-base-content/70"
-        @click="markKnown()"
-      )
-        AppIcon(name="sparkle" class="text-sm")
-        | {{ t('practice.alreadyKnown') }}
-    //- p.text-sm(class="shrink-0" v-if="current?.kind !== 'build'")
-    //-   span(class="font-bold text-success") {{ correctCount }} ✓
-    //-   span(class="ml-2 font-bold text-error") {{ wrongCount }} ✗
+          AppIcon(name="thumbs-up")
+        button.btn.btn-md.border-error(
+          class="h-7 min-h-0"
+          :title="t('practice.dislike')"
+          :aria-label="t('practice.dislike')"
+          @click="dislikeCurrent()"
+        )
+          AppIcon(name="thumbs-down")
+        // «Исправить фразу»: пользователь нашёл неудачную фразу
+        // генератора — диалог ниже под строкой
+        button.btn.btn-md.border-primary(
+          class="h-7 min-h-0"
+          :title="t('practice.fix')"
+          :aria-label="t('practice.fix')"
+          @click="openFix()"
+        )
+          AppIcon(name="pencil")
+        button.btn.btn-md.border-primary(
+          v-if="lastCorrect !== null"
+          class="h-7 min-h-0"
+          :title="t('practice.listenAll')"
+          :aria-label="t('practice.listenAll')"
+          @click="speakBuilt()"
+        )
+          AppIcon(name="volume-2")
+      template(v-else)
+        button.btn.btn-md.border-primary(
+          class="h-7 min-h-0"
+          :title="t('practice.fix')"
+          :aria-label="t('practice.fix')"
+          @click="openFix()"
+        )
+          AppIcon(name="pencil")
+        button.btn.btn-md(
+          class="h-7 min-h-0 text-base-content/70"
+          @click="markKnown()"
+        )
+          AppIcon(name="sparkle" class="text-sm")
+          | {{ t('practice.alreadyKnown') }}
+    p(class="text-sm shrink-0 justify-self-end whitespace-nowrap")
+      span(class="font-bold text-success") {{ correctCount }} ✓
+      span(class="ml-2 font-bold text-error") {{ wrongCount }} ✗
+
+  // Баннер повторения ошибок: основной прогон закончен, теперь
+  // каждое ошибенное упражнение — до верного ответа
+  .alert.mb-1(
+    v-if="mode === 'mistakes'"
+    class="bg-warning/10 py-2 border border-warning/40"
+  )
+    span.text-sm {{ t('practice.mistakesBanner') }}
 
   // Полоса прогресса урока + XP сессии: сколько пройдено из 10 (эффект
   // Зейгарник: недоделанное тянет завершить) и очки за каждое действие —
@@ -596,7 +687,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :tip="current.tip"
       :option-notes="current.optionNotes"
       @answered="onAnswered"
-      @next="goNext"
+      @next="onNext"
     )
 
     QuizBuild.anim-rise(
@@ -611,7 +702,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :tip="current.tip"
       :color-tiles="colorTiles"
       @answered="onAnswered"
-      @next="goNext"
+      @next="onNext"
     )
 
     // Активный перевод (RU → ES): вспомнить слово и ввести
@@ -623,7 +714,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :alt-type-answers="current.altTypeAnswers"
       :explanation="current.explanation"
       @answered="onAnswered"
-      @next="goNext"
+      @next="onNext"
     )
 
     // Скажи то же самое: произнести фразу голосом (RU → ES голосом)
@@ -638,7 +729,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :explanation="current.explanation"
       @spoken="onSpoken"
       @answered="onAnswered"
-      @next="goNext"
+      @next="onNext"
     )
 
     // Аудио: озвучка + выбор перевода. Компактная карточка — на мобильном
@@ -684,7 +775,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
         :tip="current.tip"
         :option-notes="current.optionNotes"
         @answered="onAnswered"
-        @next="goNext"
+        @next="onNext"
       )
 
 // Итоги
