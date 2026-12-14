@@ -218,9 +218,9 @@ const recentBadges = computed(() => {
 // ============================================================
 div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-3")
   // Приветствие и кнопка продолжения
-  section.hero.bg-base-100.rounded-2xl.shadow-sm.border.border-base-300.mb-2.anim-rise(class="lg:col-span-2")
+  section.hero.bg-base-100.rounded-2xl.shadow-sm.border.border-base-300.mb-2.anim-rise
     // Один экран на десктопе: компактные внутренние поля героя (lg:p-3)
-    .hero-content.p-3.w-full.text-left.justify-between.flex-col(class="lg:flex-row lg:items-center lg:gap-6 lg:p-3 sm:p-4")
+    .hero-content.p-3.w-full.text-left.justify-between.flex-col(class="lg:flex-row lg:items-center lg:gap-6 sm:p-4 lg:p-3")
       // Левая колонка: приветствие, статистика, кнопка — по левому
       // краю (w-full гасит центрирование hero-content на мобиле)
       .flex-1.w-full
@@ -232,7 +232,7 @@ div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-3")
           // На десктопе (lg+) скрыта — полоса уровня остаётся в GameCard,
           // дашборд не дублирует её и сохраняет один экран
           GameLevelStrip(class="lg:hidden mb-1.5" :progress="progress")
-          h1.font-bold.text-primary(class="text-2xl sm:text-3xl lg:text-2xl") {{ t('dash.greeting') }}
+          h1.font-bold.text-primary(class="text-2xl lg:text-2xl sm:text-3xl") {{ t('dash.greeting') }}
           p.mt-1(class="text-base-content/60 lg:whitespace-nowrap")
             | {{ t('dash.stats.wordsTotal', { n: levelWordCount }) }} ·
             | {{ t('dash.stats.phrasesTotal', { n: formatPhrases(phrases.total, locale) }) }}
@@ -251,8 +251,8 @@ div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-3")
           // Скелетон левой колонки: те же строки и высоты, что выше
           // (полоса уровня 40px — только мобила, заголовок 32/36px,
           // две строки 24px с теми же отступами, кнопка 32px / lg 48px)
-          .skeleton.h-10.w-full(class="mb-1.5 lg:hidden")
-          .skeleton.h-8.w-44(class="sm:h-9 sm:w-56")
+          .skeleton.h-10.w-full(class="lg:hidden mb-1.5")
+          .skeleton.h-8.w-44(class="sm:w-56 sm:h-9")
           .skeleton.h-6.w-72.mt-1
           .skeleton.h-6.w-56(class="mt-0.5")
           .skeleton.h-8.w-36.mt-1.rounded-full(class="lg:h-12")
@@ -280,39 +280,39 @@ div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-3")
         StreakWidget(v-if="progressReady" class="anim-pop" :style="{ '--anim-i': 1 }" :streak="streak")
         .skeleton.h-11.w-36.rounded-xl.shrink-0(v-else)
 
+
+  // Уровень и тепловая карта занятий: полоса «ещё N XP до уровня»
+  // (эффект близости цели) + карта в стиле GitHub («не разрывай
+  // картину»). На десктопе (lg+) карточка живёт в ПРАВОЙ колонке
+  // дашборда — рядом с кольцом цели дня в герое (просьба:
+  // «на десктопе тепловую карту расположи рядом с целью дня»);
+  // на мобильном (до lg) — сразу под карточками повторения,
+  // выше колец частей речи, к которым раньше лежала длинная
+  // дорога (просьба: «тепловую карту на мобильных подними выше»).
+  // После чтения прогресса: до него — пустые нули на карте
+  GameCard(v-if="progressReady" :progress="progress")
   div(class="lg:items-center lg:content-start lg:grid lg:grid-cols-1")
     template(v-if="progressReady")
       // Повторение: слова «в процессе» — карточка только когда есть что повторять
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.block.anim-rise(to="/practice" :style="{ '--anim-i': 1 }" v-if="reviewCount > 0")
-        .card-body(class="flex-row justify-between items-center gap-2 p-3 lg:p-2.5 sm:p-4")
+        .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4 lg:p-2.5")
           h2.card-title.text-sm {{ t('dash.review', { n: reviewCount, w: reviewWord }) }}
           span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
 
       // Карточки «Повторения» (SRS): к показу сегодня — просроченные и новые
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.block.anim-rise(to="/review" :style="{ '--anim-i': 2 }" v-if="srsDue > 0")
-        .card-body(class="flex-row justify-between items-center gap-2 p-3 lg:p-2.5 sm:p-4")
+        .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4 lg:p-2.5")
           h2.card-title.text-sm {{ t('dash.srsDue', { n: srsDue }) }}
           span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
     template(v-else)
       .card.bg-base-100.shadow-sm.border.border-base-300.mb-2
-        .card-body(class="flex-row justify-between items-center gap-2 p-3 lg:p-2.5 sm:p-4")
+        .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4 lg:p-2.5")
           .skeleton.h-5.w-40
           .skeleton.h-8.w-28.rounded-full.shrink-0
       .card.bg-base-100.shadow-sm.border.border-base-300.mb-2
-        .card-body(class="flex-row justify-between items-center gap-2 p-3 lg:p-2.5 sm:p-4")
+        .card-body(class="flex-row justify-between items-center gap-2 p-3 sm:p-4 lg:p-2.5")
           .skeleton.h-5.w-36
           .skeleton.h-8.w-28.rounded-full.shrink-0
-
-    // Уровень и тепловая карта занятий: полоса «ещё N XP до уровня»
-    // (эффект близости цели) + карта в стиле GitHub («не разрывай
-    // картину»). На десктопе (lg+) карточка живёт в ПРАВОЙ колонке
-    // дашборда — рядом с кольцом цели дня в герое (просьба:
-    // «на десктопе тепловую карту расположи рядом с целью дня»);
-    // на мобильном (до lg) — сразу под карточками повторения,
-    // выше колец частей речи, к которым раньше лежала длинная
-    // дорога (просьба: «тепловую карту на мобильных подними выше»).
-    // После чтения прогресса: до него — пустые нули на карте
-    GameCard(v-if="progressReady" :progress="progress")
 
 // Прогресс по частям речи: кольца. Когда текущий уровень выучен
 // целиком — вместо «колец на 100%» заголовок-сообщение («Ты выучил
@@ -324,7 +324,7 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
   .card-body(class="p-3 sm:p-4 lg:p-2.5")
     template(v-if="!levelDone")
       h2.card-title.text-lg(class="lg:text-sm") {{ t('dash.progressByPos') }}
-      .grid.grid-cols-3(class="gap-x-2 gap-y-3 lg:gap-y-2 sm:grid-cols-6 lg:grid-cols-11 lg:mt-0.5 mt-1")
+      .grid.grid-cols-3(class="gap-x-2 gap-y-3 lg:gap-y-2 sm:grid-cols-6 lg:grid-cols-11 mt-1 lg:mt-0.5")
         template(v-if="heavy")
           // Кольцо — кнопка: клик открывает список слов этой части речи
           // (словарь кольца по урокам). Курсор и подсветка границы —
@@ -332,7 +332,7 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
           StatRing(
             v-for="(p, i) in posProgress.slice(0, 12)"
             :key="p.pos"
-            class="anim-pop cursor-pointer hover:border-primary/60 transition-colors"
+            class="hover:border-primary/60 transition-colors cursor-pointer anim-pop"
             :style="{ '--anim-i': Math.min(i, 8) + 1 }"
             :value="p.known"
             :total="p.total"
@@ -355,20 +355,20 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
             .skeleton.h-4.w-14
             .skeleton.h-4.w-12
     template(v-else)
-      .flex.items-center.justify-between(class="gap-2 flex-wrap")
+      .flex.items-center.justify-between(class="flex-wrap gap-2")
         h2.card-title.text-lg {{ posDoneTitle }}
         // Следующий уровень: уроки A2 включаются на странице «Уроки»
         NuxtLink.btn.btn-ghost.btn-sm(v-if="!a2Done" to="/lessons") {{ t('dash.posNextLevelCta') }}
       // Кольца под спойлером: уровень выучен — каждое кольцо на 100%
       .collapse.collapse-arrow.border.border-base-300.rounded-xl(class="bg-base-200/40 mt-1")
         input(type="checkbox")
-        .collapse-title.text-sm.font-medium(class="min-h-0 py-2.5") {{ t('dash.progressByPos') }}
+        .collapse-title.text-sm.font-medium(class="py-2.5 min-h-0") {{ t('dash.progressByPos') }}
         .collapse-content(class="px-1 py-2")
           .grid.grid-cols-3(class="gap-x-2 gap-y-3 lg:gap-y-2 sm:grid-cols-6 lg:grid-cols-11")
             StatRing(
               v-for="(p, i) in posProgress.slice(0, 12)"
               :key="p.pos"
-              class="anim-pop cursor-pointer hover:border-primary/60 transition-colors"
+              class="hover:border-primary/60 transition-colors cursor-pointer anim-pop"
               :style="{ '--anim-i': Math.min(i, 8) + 1 }"
               :value="p.known"
               :total="p.total"
@@ -401,7 +401,7 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
 // Если проекций нет (уровень выучен) — колонка исчезает, практика
 // и достижения делят её ширину (5/12 и 7/12). На мобильном — стек.
 // ============================================================
-div(class="lg:grid lg:grid-cols-12 lg:gap-2")
+div(class="lg:gap-2 lg:grid lg:grid-cols-12")
   // Возможности «выучишь — будешь знать»: скрываются при выученном
   // уровне — вместо «выучите слово» остаётся практика фраз (карточка
   // ниже); проекций нет — секция исчезает, заголовок не висит над
@@ -435,19 +435,19 @@ div(class="lg:grid lg:grid-cols-12 lg:gap-2")
     .grid.grid-cols-1(class="gap-2 md:grid-cols-2 lg:grid-cols-1")
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block(
         to="/dialogues"
-        class="hover:border-primary hover:shadow-md transition-colors"
+        class="hover:shadow-md hover:border-primary transition-colors"
       )
         .card-body(class="flex-row items-center gap-3 p-3")
-          AppIcon(name="messages-square" class="text-2xl text-primary shrink-0")
+          AppIcon(name="messages-square" class="text-primary text-2xl shrink-0")
           div
             h3.font-semibold.text-sm {{ t('dash.dialogues') }}
             p.text-xs(class="text-base-content/60") {{ t('dash.dialoguesHint') }}
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block(
         to="/thoughts"
-        class="hover:border-primary hover:shadow-md transition-colors"
+        class="hover:shadow-md hover:border-primary transition-colors"
       )
         .card-body(class="flex-row items-center gap-3 p-3")
-          AppIcon(name="languages" class="text-2xl text-primary shrink-0")
+          AppIcon(name="languages" class="text-primary text-2xl shrink-0")
           div
             h3.font-semibold.text-sm {{ t('dash.thoughts') }}
             p.text-xs(class="text-base-content/60") {{ t('dash.thoughtsHint') }}
