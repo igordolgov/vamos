@@ -173,14 +173,18 @@ assert d['valuenow']=='1', f\"сессия: полоса не сдвинулас
 "
 
 # Пройти сессию до конца: вариант → «Дальше» (на упражнение — два клика)
-for i in $(seq 1 30); do
+for i in $(seq 1 120); do
   $AB eval "(() => {
     const bar=document.querySelector('[role=progressbar][aria-valuemax=\"10\"]');
     if (!bar) return 'done' // итоги: сессия закончилась
     const next=[...document.querySelectorAll('button')].find((b)=>b.textContent.trim()==='$NEXT_BTN' && getComputedStyle(b).visibility==='visible' && !b.disabled);
     if (next) { next.click(); return 'next' }
-    const opt=document.querySelector('button.btn.justify-start');
-    if (opt) { opt.click(); return 'opt' }
+    // Случайный вариант из активных: в очереди повторения ошибок
+    // упражнения возвращаются с теми же вариантами — клик всегда
+    // по ПЕРВОМУ (заведомо неверному в исходной попытке) вёл к
+    // бесконечному циклу; случайный выбор рано или поздно верен
+    const opts=[...document.querySelectorAll('button.btn.justify-start')].filter((b)=>b.offsetParent && !b.disabled);
+    if (opts.length) { opts[Math.floor(Math.random()*opts.length)].click(); return 'opt' }
     return 'wait'
   })()" > /dev/null
   sleep 0.7
@@ -197,7 +201,7 @@ $AB eval "(() => {
 check /tmp/qa-xp-s3.json
 python3 -c "
 import json,re; d=json.load(open('/tmp/qa-xp-s3.json.d'))
-assert d['sessionOver'], 'итоги: сессия не дошла до конца за 30 итераций'
+assert d['sessionOver'], 'итоги: сессия не дошла до конца за 120 итераций'
 assert d['xpEarned'], 'итоги: нет «+N XP»'
 assert 10 <= int(re.match(r'\+(\d+)', d['xpEarned']).group(1)) <= 150, 'итоги: XP за 10 ответов не в диапазоне'
 assert d['chest'], 'итоги: сундука нет'
