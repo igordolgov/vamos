@@ -141,6 +141,46 @@ export function hidePhrase(progress: Progress, ex: Exercise, now: number = Date.
 }
 
 // ============================================================
+// Исправление ошибочных фраз: пользователь правит неудачную
+// фразу генератора прямо в Практике — исправление сохраняется
+// в прогрессе, и фраза показывается исправленной (см. practice.
+// applyPhraseFixes). Список исправлений и откат — в Настройках.
+// ============================================================
+
+/** Ключ исправления: нормализованный исходный текст (es или ru) */
+
+export function fixKeyFor(es: string, ru: string): string {
+  return normalizePhraseKey(es) || normalizePhraseKey(ru)
+}
+
+/** Сохранить исправление фразы (повторная правка заменяет прежнюю) */
+
+export function addPhraseFix(
+  progress: Progress,
+  es: string,
+  ru: string,
+  fixedEs: string | undefined,
+  fixedRu: string | undefined,
+  now: number = Date.now(),
+): string {
+  const key = fixKeyFor(es, ru)
+  progress.phraseFixes = {
+    ...(progress.phraseFixes ?? {}),
+    [key]: { es, ru, ...(fixedEs ? { fixedEs } : {}), ...(fixedRu ? { fixedRu } : {}), ts: now },
+  }
+  return key
+}
+
+/** Убрать исправление: фраза снова показывается как была */
+
+export function removePhraseFix(progress: Progress, key: string): void {
+  if (!progress.phraseFixes?.[key]) return
+  const fixes = { ...progress.phraseFixes }
+  delete fixes[key]
+  progress.phraseFixes = fixes
+}
+
+// ============================================================
 // «Сказано вслух» — речевой счётчик: фраза произнесена в микрофон
 // и распознана верно (микрофон «Сборки фразы», кнопка «Сказать»
 // на «Моих фразах»). Основа речевых достижений и счётчика

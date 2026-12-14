@@ -24,3 +24,18 @@ export function phrasesWord(n: number, locale: 'ru' | 'es'): string {
     ? pluralEs(n, 'frase', 'frases')
     : pluralRu(n, ['фраза', 'фразы', 'фраз'])
 }
+
+/**
+ * Число фраз для дашборда: от миллиона — компактно («642,4 млн»),
+ * меньше — полностью («29 574 144»). Девятизначные точные счётчики
+ * читались как сбой (жалоба: «странно: 642 447 491 возможных фраз»),
+ * компактный формат выглядит оценкой и не ломает грамматику:
+ * «642,4 млн возможных фраз» — верно при любом хвосте числа
+ */
+export function formatPhrases(n: number, locale: 'ru' | 'es'): string {
+  if (n >= 1_000_000) {
+    const mln = (n / 1_000_000).toFixed(1).replace('.', ',')
+    return locale === 'ru' ? `${mln} млн` : `${mln} M`
+  }
+  return n.toLocaleString(locale === 'ru' ? 'ru-RU' : 'es-ES')
+}

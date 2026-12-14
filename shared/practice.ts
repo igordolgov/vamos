@@ -12,7 +12,7 @@
 // 2 верных ответов.
 // ============================================================
 
-import type { Progress, Word } from './types'
+import type { PhraseFix, Progress, Word } from './types'
 import { KNOWN_THRESHOLD } from './types'
 import { ALL_WORDS, getWord, wordsByLesson } from './data/words'
 import { LESSONS } from './data/lessons'
@@ -21,7 +21,7 @@ import { sampleFill, countTemplate } from './phrases/engine'
 // Формы, которые шаблоны строят на лету (pastOf/futureOf/imperfectOf/
 // gerundOf) — нужны индексу форм, чтобы плитки этих форм раскрашивались
 import { pastOf, imperfectOf, futureOf, gerundOf } from './phrases/es'
-import { knownSet, normalizePhraseKey } from './progress-core'
+import { knownSet, normalizePhraseKey, fixKeyFor, addPhraseFix, removePhraseFix } from './progress-core'
 import { phraseKey } from './phrases/schema'
 import { WORD_TIPS, PHRASE_TIPS } from './data/word-tips'
 import type { WordTip } from './data/word-tips'
@@ -30,7 +30,7 @@ import type { Fill, Template, Unit } from './phrases/schema'
 
 // Лёгкая часть переехала в ./progress-core — re-export для совместимости
 // (тесты и ленивые страницы импортируют как раньше)
-export { normalizePhraseKey, phraseStarKey, starExercise, starWord, unstarWord, likePhrase, hidePhrase, normalizeTyped } from './progress-core'
+export { normalizePhraseKey, phraseStarKey, starExercise, starWord, unstarWord, likePhrase, hidePhrase, normalizeTyped, fixKeyFor, addPhraseFix, removePhraseFix } from './progress-core'
 
 
 // ============================================================
@@ -1219,7 +1219,109 @@ type FillPick = { fill: Fill; templateId: string; variant: 'aff' | 'neg' | 'yesn
  * Для «choice» направление ES→RU / RU→ES чередуется случайно.
  * opts.lesson — практика по конкретному уроку (закрепление).
  */
+// ============================================================
+// Исправление ошибочных фраз (см. progress-core.addPhraseFix):
+// пользователь правит неудачную фразу генератора — здесь
+// исправление применяется к каждому новому упражнению.
+// ============================================================
+
+/** Нормализация для сравнения текстов полей: регистр и пунктуация не важны */
+function normText(s: string): string {
+  return normalizePhraseKey(s)
+}
+
+/** Тексты полей упражнения, в которых живёт фраза, заменяются точным
+ *  совпадением с исходником. Плитки пересобираются из исправленного
+ *  текста (дистракторы сохраняются — они не мешают сборке). */
+function replaceText(ex: Exercise, from: string, to: string): Exercise {
+  const out: Exercise = { ...ex }
+  if (!from || !to || from === to) return ex
+  const fromNorm = normText(from)
+  // Текстовые поля: точное совпадение или совпадение без пунктуации/регистра
+  const swap = (s: string | undefined): string | undefined =>
+    s === undefined || s === '' ? s : s === from || normText(s) === fromNorm ? to : s
+  if (out.questionEs !== undefined) out.questionEs = swap(out.questionEs)
+  if (out.questionRu !== undefined) out.questionRu = swap(out.questionRu)
+  if (out.speak !== undefined) out.speak = swap(out.speak)
+  if (out.answerEs !== undefined) out.answerEs = swap(out.answerEs)
+  if (out.hint !== undefined) out.hint = swap(out.hint)
+  if (out.explanation !== undefined) out.explanation = swap(out.explanation)
+  // Варианты ответа (аудио/тест): замена + пересчёт индекса верного
+  if (out.options.some((o) => o === from || normText(o) === fromNorm)) {
+    const options = out.options.map((o) => (o === from || normText(o) === fromNorm ? to : o))
+    const answerText = out.options[out.answerIndex]
+    out.options = options
+    const newIdx = options.findIndex((o) => o === to)
+    // верный вариант заменился — индекс на его новое место;
+    // заменился дистрактор — индекс не трогаем
+    if (newIdx >= 0 && (answerText === from || normText(answerText) === fromNorm)) {
+      out.answerIndex = newIdx
+    }
+  }
+  // Плитки сборки: эталон пересобирается из исправленного текста
+  const tilesMatch = out.answerTiles && normText(out.answerTiles.join(' ')) === fromNorm
+  if (out.answerTiles && (out.answerTiles.join(' ') === from || tilesMatch)) {
+    const newTiles = stripPunct(to)
+    const oldSet = new Set(out.answerTiles.map((w) => w.toLowerCase()))
+    // старые дистракторы остаются — лишняя похожая плитка не мешает
+    const distractors = (out.tiles ?? []).filter((w) => !oldSet.has(w.toLowerCase()))
+    out.answerTiles = newTiles
+    out.tiles = shuffle([...newTiles.map((w) => w.toLowerCase()), ...distractors])
+    // поэтапный режим и цвет плиток для новой фразы не пересчитать —
+    // фиксированная фраза собирается в обычном режиме
+    out.stages = undefined
+    out.tileWords = undefined
+  }
+  // Ввод ответа (active/say без микрофона) и допустимые варианты
+  if (out.typeAnswer !== undefined && normText(out.typeAnswer) === fromNorm) {
+    out.typeAnswer = normText(to)
+  }
+  if (out.altTypeAnswers?.length) {
+    out.altTypeAnswers = out.altTypeAnswers.map((a) => (normText(a) === fromNorm ? normText(to) : a))
+  }
+  if (out.altAnswers?.length) {
+    out.altAnswers = out.altAnswers.map((a) => (normText(a) === fromNorm ? normText(to) : a))
+  }
+  return out
+}
+
+/**
+ * Применить исправления фраз к упражнению: каждое сохранённое
+ * исправление проверяется по текстам упражнения (испанская фраза
+ * и перевод), совпавшие поля заменяются на верный вариант.
+ * Вызывается в makeExercise — исправленные фразы показываются
+ * исправленными во всех режимах практики.
+ */
+export function applyPhraseFixes(ex: Exercise, fixes: Record<string, PhraseFix> | undefined): Exercise {
+  if (!fixes || Object.keys(fixes).length === 0) return ex
+  // Ключ упражнения: нормализованные тексты обеих сторон (в «Сборке»
+  // плитки бывают и испанской фразой, и переводом — смотря какое
+  // приложение), пробуем оба ключа
+  const esText = ex.answerTiles?.join(' ') ?? ex.answerEs ?? ex.questionEs ?? ex.speak ?? ''
+  const ruText = ex.questionRu ?? ex.hint ?? (ex.answerIndex >= 0 ? ex.options[ex.answerIndex] : undefined) ?? ''
+  const esKey = normalizePhraseKey(esText)
+  const ruKey = normalizePhraseKey(ruText)
+  const fix = (esKey && fixes[esKey]) || (ruKey && fixes[ruKey])
+  if (!fix) return ex
+  let out = ex
+  if (fix.fixedEs) out = replaceText(out, fix.es, fix.fixedEs)
+  if (fix.fixedRu) out = replaceText(out, fix.ru, fix.fixedRu)
+  return out
+}
+
 export function makeExercise(
+  kind: ExerciseKind,
+  progress: Progress,
+  rand: () => number = Math.random,
+  opts: MakeExerciseOpts = {},
+): Exercise | null {
+  const ex = makeExerciseRaw(kind, progress, rand, opts)
+  // Исправление ошибочных фраз: пользовательские правки применяются
+  // к каждому упражнению (см. applyPhraseFixes)
+  return ex ? applyPhraseFixes(ex, progress.phraseFixes) : ex
+}
+
+function makeExerciseRaw(
   kind: ExerciseKind,
   progress: Progress,
   rand: () => number = Math.random,

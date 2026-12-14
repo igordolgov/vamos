@@ -12,7 +12,7 @@ import { currentStreak } from '#shared/streak'
 import { todayIso } from '#shared/streak'
 import { dailyAnswers, dailyGoal } from '#shared/daily'
 import { LESSONS, lessonsOfLevel, type LevelId } from '#shared/data/lessons'
-import { phrasesWord, pluralRu } from '#shared/i18n/plural'
+import { formatPhrases, phrasesWord, pluralRu } from '#shared/i18n/plural'
 import StatRing from '~/components/StatRing.vue'
 import GoalRing from '~/components/GoalRing.vue'
 import StreakWidget from '~/components/StreakWidget.vue'
@@ -72,8 +72,16 @@ const heavy = ref<{
 const userLevel = computed<LevelId>(() => progress.value.settings.level ?? 'a1')
 const levelWordCount = computed(() => (heavy.value ? heavy.value.stats.wordsCountOfLevel(userLevel.value) : 0))
 const wordsKnown = computed(() => (heavy.value ? heavy.value.stats.knownWordsCount(progress.value, userLevel.value) : 0))
+// Счётчики фраз — в границах ТЕКУЩЕГО уровня (phraseStatsOfLevel):
+// глобальные «642 447 491 возможных фраз» включали и то, что на
+// текущем уровне выучить нельзя, — у пользователя с пройденным
+// уровнем «можешь сказать» навсегда оставалось меньше «всего
+// возможно» (жалоба: «Я выучил все слова, а сверху…»). Теперь
+// обе цифры достижимы, а при пройденном уровне совпадают и
+// строка-дубль прячется. Формат — компактный: «642,4 млн» вместо
+// девятизначного числа (читаемо и не выглядит как сбой)
 const phrases = computed(() =>
-  heavy.value ? heavy.value.stats.phraseStats(progress.value) : { known: 0, total: 0 },
+  heavy.value ? heavy.value.stats.phraseStatsOfLevel(progress.value, userLevel.value) : { known: 0, total: 0 },
 )
 const streak = computed(() => currentStreak(progress.value))
 const answers = computed(() => progress.value.answers.correct)
@@ -81,8 +89,12 @@ const posProgress = computed(() => (heavy.value ? heavy.value.stats.progressByPo
 const opps = computed(() => (heavy.value ? heavy.value.stats.opportunities(progress.value, 3) : []))
 
 // «Ты уже можешь сказать N фраз» — динамически от выученных слов
-const phrasesYou = computed(() => phrases.value.known.toLocaleString('ru-RU'))
-const phrasesYouWord = computed(() => phrasesWord(phrases.value.known, locale.value))
+const phrasesYou = computed(() => formatPhrases(phrases.value.known, locale.value))
+const phrasesYouWord = computed(() =>
+  phrases.value.known >= 1_000_000
+    ? (locale.value === 'ru' ? '' : 'frases')
+    : phrasesWord(phrases.value.known, locale.value),
+)
 
 // Строка «И ты уже можешь сказать: N» дублирует «N возможных фраз»,
 // когда выучены все слова (числа совпадают: known == total) — тогда
@@ -223,7 +235,7 @@ div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-3")
           h1.font-bold.text-primary(class="text-2xl sm:text-3xl lg:text-2xl") {{ t('dash.greeting') }}
           p.mt-1(class="text-base-content/60 lg:whitespace-nowrap")
             | {{ t('dash.stats.wordsTotal', { n: levelWordCount }) }} ·
-            | {{ t('dash.stats.phrasesTotal', { n: phrases.total.toLocaleString('ru-RU') }) }}
+            | {{ t('dash.stats.phrasesTotal', { n: formatPhrases(phrases.total, locale) }) }}
           // Личный счётчик: сколько фраз ТЫ уже можешь сказать от
           // выученных слов. Строка ВСЕГДА занимает своё место — до
           // первой выученной фразы (и до готовности heavy-чанка) она

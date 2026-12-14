@@ -109,6 +109,59 @@ export function phraseStats(progress: Progress): PhraseStats {
   return result
 }
 
+// ============================================================
+// Фразы ТЕКУЩЕГО УРОВНЯ (дашборд).
+//
+// Глобальные «642 447 491 возможных фраз» ставили пользователя
+// в тупик: «выучил все слова, а „можешь сказать“ меньше» — счётчик
+// включал и фразы слов СЛЕДУЮЩЕГО уровня, которые выучить при
+// текущем уровне нельзя. Здесь обе цифры считаются по словам
+// УРОВНЯ: всё, что можно выучить сейчас, достижимо, и когда
+// уровень пройден целиком, «можешь сказать» совпадает с «всего
+// возможно» (строка-дубль на дашборде тогда прячется сама).
+// ============================================================
+
+/** Слова уровня одним множеством id (константа уровня) */
+const levelWordsCache: Record<'a1' | 'a2', Set<string> | null> = { a1: null, a2: null }
+export function wordsOfLevel(level: 'a1' | 'a2'): Set<string> {
+  const hit = levelWordsCache[level]
+  if (hit) return hit
+  const set = level === 'a2'
+    ? allWordsIdSet()
+    : new Set(ALL_WORDS.filter((w) => lessonLevel(w.lesson) === 'a1').map((w) => w.id))
+  levelWordsCache[level] = set
+  return set
+}
+
+/** Кеш-ключ уровня: состав известных слов внутри уровня */
+function levelSetKey(level: 'a1' | 'a2', known: Set<string>): string {
+  const levelIds = wordsOfLevel(level)
+  const scoped = [...known].filter((id) => levelIds.has(id)).sort()
+  return `${level}|${scoped.join(',')}`
+}
+
+/** Статистика фраз в границах уровня: доступно сейчас / всего возможно */
+export function phraseStatsOfLevel(progress: Progress, level: 'a1' | 'a2'): PhraseStats {
+  const known = knownSet(progress)
+  const key = levelSetKey(level, known)
+  const cacheKey = `lvl:${key}`
+  const cached = countCache.get(cacheKey)
+  if (cached) return cached
+
+  const levelIds = wordsOfLevel(level)
+  const knownInLevel = new Set([...known].filter((id) => levelIds.has(id)))
+  const templates = allTemplates()
+  let knownPhrases = 0
+  for (const t of templates) knownPhrases += countTemplate(t, knownInLevel)
+  const totalCacheKey = `lvl-total:${level}`
+  const totalCached = countCache.get(totalCacheKey)
+  const result = { known: knownPhrases, total: totalCached?.total ?? phrasesForWords(levelIds) }
+  if (!totalCached) countCache.set(totalCacheKey, { known: 0, total: result.total })
+  if (countCache.size > 50) countCache.clear()
+  countCache.set(cacheKey, result)
+  return result
+}
+
 /** Сколько фраз доступно для произвольного множества слов */
 export function phrasesForWords(wordIds: Set<string>): number {
   let total = 0

@@ -20,12 +20,15 @@ import {
   hidePhrase,
   phraseStarKey,
   bumpSpokenPhrase,
+  addPhraseFix,
+  removePhraseFix,
 } from '#shared/progress-core'
 import type { Achievement } from '#shared/achievements'
 import type { Exercise } from '#shared/practice'
 import { touchStreak } from '#shared/streak'
-import { bumpDaily, dailyGoal } from '#shared/daily'
+import { bumpDaily, dailyAnswers, dailyGoal } from '#shared/daily'
 import { srsReviewWord, bumpSrsNew } from '#shared/progress-core'
+import { useT } from './useI18n'
 import {
   applySpeechOutcome as applySpeechMeterOutcome,
   SPEECH_METER_MAX,
@@ -38,6 +41,8 @@ import {
   applyChest,
   bumpDayCounts,
   ensureGamify,
+  goalJustReached,
+  levelUpBetween,
   mergeGamify,
   rollChest,
   spendFreezeForGap,
@@ -83,6 +88,38 @@ function lsSet(progress: Progress): void {
     window.localStorage.setItem(LS_KEY, JSON.stringify(progress))
   } catch {
     // приватный режим — игнорируем
+  }
+}
+
+// ============================================================
+// Мотивирующие сообщения (тосты) в момент успеха:
+// — новый уровень: пересечение порога XP (levelUpBetween);
+// — цель дня: пересечение целевого числа ответов сегодня.
+// Показываются один раз в момент события — при ответе в практике,
+// самооценке карточки «Повторения» и открытии сундука.
+// ============================================================
+
+/** Тост, если это событие — новый уровень или выполненная цель дня.
+ *  Уровень важнее: за один ответ показываем одну вспышку */
+function fireMotivation(before: Progress, after: Progress): void {
+  if (typeof window === 'undefined') return
+  const w = window as unknown as { __vamosToast?: (text: string, icon?: string) => void }
+  if (!w.__vamosToast) return
+  const t = useT()
+  const levelUp = levelUpBetween(before.xp ?? 0, after.xp ?? 0)
+  if (levelUp !== null) {
+    // варианты подписи чередуются по номеру уровня — одно и то же
+    // сообщение не надоедает
+    const key = `game.levelUp${((levelUp % 4) + 1)}`
+    w.__vamosToast(t(key, { n: levelUp }), 'medal')
+    return
+  }
+  const goal = dailyGoal(after.settings)
+  if (
+    goalJustReached(dailyAnswers(before.daily), dailyAnswers(after.daily), goal)
+  ) {
+    const key = `game.goalDone${((dailyAnswers(after.daily) % 3) + 1)}`
+    w.__vamosToast(t(key), 'circle-check')
   }
 }
 
@@ -144,6 +181,16 @@ export function mergeProgress(local: Progress, remote: Progress): Progress {
     if (!merged.hiddenPhrases) merged.hiddenPhrases = {}
     const l = merged.hiddenPhrases[key]
     if (l === undefined || at < l) merged.hiddenPhrases[key] = at
+  }
+  // Исправления фраз: объединяем, при конфликте — более поздняя правка
+  // (правка текста заменяет прежнюю, а не рассыпается на две)
+  if (local.phraseFixes || remote.phraseFixes) {
+    const fixes: Progress['phraseFixes'] = { ...(local.phraseFixes ?? {}) }
+    for (const [key, fix] of Object.entries(remote.phraseFixes ?? {})) {
+      const l = fixes[key]
+      if (l === undefined || fix.ts >= l.ts) fixes[key] = fix
+    }
+    merged.phraseFixes = fixes
   }
   // Сказано вслух: счётчики произнесений — максимум (как ответы:
   // консервативно, без двойного счёта между устройствами).
@@ -283,6 +330,7 @@ export async function flushSync(): Promise<void> {
 /** Записать ответ на упражнение + streak + дневная цель; возвращает слова, ставшие выученными */
 export async function applyAnswer(ex: Exercise, correct: boolean): Promise<Word[]> {
   const now = Date.now()
+  const before = progressState.value
   // Тяжёлые модули (генератор упражнений со словарём и достижениями)
   // грузятся динамическим импортом — отдельным чанком после первого
   // ответа; модульный кеш делает повторные обращения мгновенными
@@ -303,6 +351,7 @@ export async function applyAnswer(ex: Exercise, correct: boolean): Promise<Word[
   const achieved = evaluateAchievements(next, now)
   progressState.value = next
   lsSet(next)
+  fireMotivation(before, next)
   if (achieved.length) pendingToasts.value = [...pendingToasts.value, ...achieved]
   scheduleSync()
   return newly
@@ -348,6 +397,7 @@ export function markAlreadyKnown(ex: Exercise): void {
  */
 export function applySrsReview(wordId: string, ok: boolean): void {
   const now = Date.now()
+  const before = progressState.value
   const next: Progress = JSON.parse(JSON.stringify(progressState.value))
   // Новая карточка (у слова её ещё не было) — тратит одну единицу
   // дневной квоты SRS_NEW_PER_DAY: порция новых карточек в день
@@ -363,6 +413,7 @@ export function applySrsReview(wordId: string, ok: boolean): void {
   next.updatedAt = now
   progressState.value = next
   lsSet(next)
+  fireMotivation(before, next)
   scheduleSync()
 }
 
@@ -448,6 +499,35 @@ export function dislikeExercise(ex: Exercise): string | null {
   lsSet(next)
   scheduleSync()
   return key
+}
+
+/**
+ * «Исправить фразу»: сохранить пользовательскую правку неудачной
+ * фразы генератора. С этого момента фраза показывается исправленной
+ * (см. shared/practice.applyPhraseFixes); список правок — в Настройках.
+ */
+export function fixExercisePhrase(
+  es: string,
+  ru: string,
+  fixedEs: string | undefined,
+  fixedRu: string | undefined,
+): void {
+  const next: Progress = JSON.parse(JSON.stringify(progressState.value))
+  addPhraseFix(next, es, ru, fixedEs, fixedRu, Date.now())
+  next.updatedAt = Date.now()
+  progressState.value = next
+  lsSet(next)
+  scheduleSync()
+}
+
+/** Убрать исправление фразы (Настройки → «Исправленные фразы») */
+export function unfixPhrase(key: string): void {
+  const next: Progress = JSON.parse(JSON.stringify(progressState.value))
+  removePhraseFix(next, key)
+  next.updatedAt = Date.now()
+  progressState.value = next
+  lsSet(next)
+  scheduleSync()
 }
 
 /** Сохранить настройки в прогресс (и синхронизировать) */
@@ -574,11 +654,14 @@ export function consumeToasts(): Achievement[] {
 export function claimChest(rnd: () => number = Math.random): ChestReward {
   const reward = rollChest(rnd)
   const now = Date.now()
+  const before = progressState.value
   const next: Progress = JSON.parse(JSON.stringify(progressState.value))
   applyChest(next, reward)
   next.updatedAt = now
   progressState.value = next
   lsSet(next)
+  // бонус XP сундука тоже может закрыть уровень — тост в момент награды
+  fireMotivation(before, next)
   scheduleSync()
   return reward
 }
@@ -603,6 +686,8 @@ export function useProgress() {
     setWordStar,
     likeExercise,
     dislikeExercise,
+    fixExercisePhrase,
+    unfixPhrase,
     speakExercise,
     bumpSpokenKey,
     applySpeechOutcome,

@@ -18,10 +18,12 @@ import {
   applyChest,
   bumpDayCounts,
   ensureGamify,
+  goalJustReached,
   heatLevel,
   heatmapWeeks,
   levelFromXp,
   levelState,
+  levelUpBetween,
   mergeGamify,
   rollChest,
   spendFreezeForGap,
@@ -366,5 +368,22 @@ describe('Слияние при синхронизации: всё моното�
     const merged = mergeProgress(local, remote)
     expect(merged.xp).toBe(900)
     expect(merged.game).toEqual({ freeze: 1, boost: 12 })
+  })
+})
+
+describe('Мотивирующие сообщения: момент успеха', () => {
+  it('levelUpBetween: пересечение порога возвращает новый уровень', () => {
+    expect(levelUpBetween(190, 205)).toBe(2) // 200 — порог 2-го
+    expect(levelUpBetween(200, 605)).toBe(3) // 600 — порог 3-го
+    expect(levelUpBetween(0, 40)).toBeNull() // приветственный бонус — не уровень
+    expect(levelUpBetween(600, 610)).toBeNull() // внутри уровня
+    expect(levelUpBetween(650, 640)).toBeNull() // XP не убывает
+  })
+
+  it('goalJustReached: одна вспышка в момент пересечения', () => {
+    expect(goalJustReached(19, 20, 20)).toBe(true)
+    expect(goalJustReached(5, 10, 20)).toBe(false) // ещё в пути
+    expect(goalJustReached(20, 21, 20)).toBe(false) // уже была выполнена
+    expect(goalJustReached(0, 1, 1)).toBe(true)
   })
 })

@@ -494,6 +494,13 @@ const ACC_EXCEPTIONS: Record<string, string> = {
   ванная: 'ванную',
 }
 
+/** Дательный с исключениями: субстантивированные прилагательные
+ *  («полицейскию/ванне» нет — «полицейскому/ванной») */
+const DATIVE_EXCEPTIONS: Record<string, string> = {
+  полицейский: 'полицейскому',
+  ванная: 'ванной',
+}
+
 export function ruAccusative(noun: Word): string {
   const baseWord = base(noun)
   if (ACC_EXCEPTIONS[baseWord]) return ACC_EXCEPTIONS[baseWord]
@@ -521,6 +528,11 @@ export function ruAccusative(noun: Word): string {
  */
 export function ruDative(noun: Word): string {
   const raw = base(noun)
+  // Исключения — субстантивированные прилагательные: «полицейскому»,
+  // не «полицейскию» (жалоба пользователя: «Мы не звоним этому
+  // полицейский/полицейскию»); «ванной» — не «ванне»
+  const datException = DATIVE_EXCEPTIONS[raw]
+  if (datException) return datException
   const cp = compoundParts(raw)
   if (cp) {
     const headWord: Word = { ...noun, ru: [cp[1]] }

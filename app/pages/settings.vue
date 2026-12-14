@@ -8,12 +8,13 @@
 import { computed, onMounted, ref } from 'vue'
 import { useT, setLocale, useLocale } from '~/composables/useI18n'
 import { setTheme, useTheme, readTheme } from '~/composables/useTheme'
-import { applyFontSize, setProgressSetting, useProgress } from '~/composables/useProgress'
+import { applyFontSize, setProgressSetting, useProgress, unfixPhrase } from '~/composables/useProgress'
 import { useSound } from '~/composables/useSound'
 import { pluralRu } from '#shared/i18n/plural'
 import { useInstall } from '~/composables/useInstall'
 import type { Locale } from '#shared/i18n'
 import type { Theme } from '~/composables/useTheme'
+import type { PhraseFix } from '#shared/types'
 
 const t = useT()
 const locale = useLocale()
@@ -164,6 +165,21 @@ function onReset() {
   resetProgress()
   confirmReset.value = false
 }
+
+// ============================================================
+// Исправленные фразы: пользовательские правки из Практики.
+// Карточка видна только когда правки есть — не занимаем место
+// у тех, кто ими не пользовался. «Вернуть» откатывает правку
+// (фраза снова показывается как была)
+// ============================================================
+const phraseFixes = computed<Array<[string, PhraseFix]>>(() =>
+  Object.entries(progress.value.phraseFixes ?? {}) as Array<[string, PhraseFix]>,
+)
+
+function onUnfix(key: string) {
+  unfixPhrase(key)
+  toast(t('set.fixesRemove'), 'pencil')
+}
 </script>
 
 <template lang="pug">
@@ -243,6 +259,20 @@ div(:class="installCard ? 'lg:grid lg:grid-cols-2 lg:gap-2 lg:items-start' : ''"
       ol.text-sm(class="space-y-1 ml-5 text-base-content/80 list-decimal" v-else)
         li {{ t('set.installIosStep1') }}
         li {{ t('set.installIosStep2') }}
+
+// Исправленные фразы: правки из Практики (карточка — только при наличии)
+.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise(v-if="phraseFixes.length")
+  .card-body(class="gap-2 p-3 sm:p-4")
+    h2.card-title.text-lg
+      AppIcon(name="pencil" class="inline-block mr-1 align-[-0.15em]")
+      | {{ t('set.fixesTitle') }}
+    p(class="text-sm text-base-content/60") {{ t('set.fixesHint') }}
+    .flex.flex-col.gap-2
+      .flex.items-start.gap-2(v-for="[key, fix] in phraseFixes" :key="key")
+        .flex-1.text-sm.min-w-0
+          p(class="text-base-content/50 line-through break-words") {{ fix.es }} — {{ fix.ru }}
+          p.font-medium.break-words {{ fix.fixedEs ?? fix.es }} — {{ fix.fixedRu ?? fix.ru }}
+        button.btn.btn-ghost.btn-xs.shrink-0(@click="onUnfix(key)") {{ t('set.fixesRemove') }}
 
 // Сброс прогресса + о приложении (в 2 колонки на десктопе)
 .grid.grid-cols-1(class="items-start gap-2 lg:grid-cols-2 mb-2")

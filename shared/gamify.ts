@@ -123,6 +123,31 @@ export function addXp(p: Progress, base: number): void {
 }
 
 // ============================================================
+// Мотивирующие сообщения (тосты): новый уровень и цель дня.
+// Чистые хелперы здесь — сами тосты показывает useProgress после
+// applyAnswer / applySrsReview / claimChest.
+// ============================================================
+
+/**
+ * Достигнут ли новый уровень: возвращает НОМЕР нового уровня, если
+ * XP перевалил за порог следующего, иначе null. Момент пересечения
+ * — самый мотивирующий: сообщение показывается сразу (тост).
+ */
+export function levelUpBetween(beforeXp: number, afterXp: number): number | null {
+  const before = levelFromXp(beforeXp)
+  const after = levelFromXp(afterXp)
+  return after > before ? after : null
+}
+
+/**
+ * Выполнена ли цель дня только что: раньше не выполнена — теперь
+ * выполнена. Одна вспышка в момент пересечения, без повторов.
+ */
+export function goalJustReached(beforeCount: number, afterCount: number, goal: number): boolean {
+  return beforeCount < goal && afterCount >= goal
+}
+
+// ============================================================
 // Тепловая карта
 // ============================================================
 

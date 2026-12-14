@@ -4,7 +4,8 @@
 
 import { describe, it, expect } from 'vitest'
 import { emptyProgress, isWordKnown, KNOWN_THRESHOLD, type Progress } from '../../shared/types'
-import { knownSet, knownWordsCount, progressByPos, progressByLessons, phraseStats, overallProgress, unlockKeys } from '../../shared/stats'
+import { knownSet, knownWordsCount, progressByPos, progressByLessons, phraseStats, phraseStatsOfLevel, totalPhrases, overallProgress, unlockKeys } from '../../shared/stats'
+import { lessonLevel } from '../../shared/data/lessons'
 import { touchStreak, currentStreak, bestStreak, todayIso } from '../../shared/streak'
 import { evaluateAchievements, achievementContext, ACHIEVEMENTS } from '../../shared/achievements'
 import { ALL_WORDS } from '../../shared/data/words'
@@ -71,6 +72,29 @@ describe('Статистика', () => {
     const b = phraseStats(p)
     expect(a).toEqual(b)
     expect(a.total).toBeGreaterThan(1_000_000)
+  })
+
+  it('phraseStatsOfLevel: в границах уровня, при выученном уровне числа совпадают', () => {
+    const { phraseStatsOfLevel: statsOfLevel, totalPhrases: allTotal } = { phraseStatsOfLevel, totalPhrases }
+    // выучен весь словарь: A2-уровень совпадает с глобальным тоталом
+    const full = withWords(ALL_WORDS.map((w) => w.id))
+    const a2 = statsOfLevel(full, 'a2')
+    expect(a2.total).toBe(allTotal())
+    expect(a2.known).toBe(a2.total) // всё выучено — дубль прячет сам себя
+    // у выученного A1 «можешь сказать» == «всего возможно» уровня
+    const a1Words = ALL_WORDS.filter((w) => lessonLevel(w.lesson) === 'a1').map((w) => w.id)
+    const a1Done = phraseStatsOfLevel(withWords(a1Words), 'a1')
+    expect(a1Done.known).toBe(a1Done.total)
+    expect(a1Done.total).toBeLessThan(a2.total) // A1 — меньше полного корпуса
+    // незнакомые слова уровня не открывают его фразы:
+    // «можешь сказать» ниже «всего возможно»
+    const beginner = phraseStatsOfLevel(withWords(['v-ser', 'p-yo']), 'a1')
+    expect(beginner.known).toBeLessThan(beginner.total)
+    // «Уже знал» A2-слов при уровне A1 не раздувает счётчик уровня
+    const starred = withWords([...a1Words])
+    starred.words['n-abrigo'] = { correct: 0, wrong: 0, star: 1000 }
+    const scoped = phraseStatsOfLevel(starred, 'a1')
+    expect(scoped.total).toBe(a1Done.total)
   })
 
   it('overallProgress в диапазоне 0..1', () => {
