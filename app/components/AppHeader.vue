@@ -14,7 +14,7 @@ const t = useT()
 // полупрозрачный фон + блюр при прокрутке. Высота 44px на телефоне
 // (минимальный тап-таргет) + safe-area сверху — в установленном PWA
 // на iPhone контент заходит под «уши» (viewport-fit=cover)
-header.navbar.shadow-sm.sticky.top-0.z-40(class="bg-base-200/90 backdrop-blur-md px-2 sm:px-4 min-h-11! sm:min-h-12! pt-[env(safe-area-inset-top)]")
+header.navbar.shadow-sm.sticky.top-0.z-40(class="pt-[env(safe-area-inset-top)] bg-base-200/90 backdrop-blur-md px-2 sm:px-4 min-h-11! sm:min-h-12!")
   // Логотип
   .navbar-start
     NuxtLink.btn.btn-ghost.btn-sm.px-2.text-base.font-bold.text-primary(class="sm:px-3 sm:text-lg" to="/")

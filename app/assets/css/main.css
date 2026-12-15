@@ -139,7 +139,8 @@ body {
 
 /* Активный пункт меню в шапке (десктоп) */
 .navbar-center ul.menu a.router-link-active {
-  color: var(--color-primary);
+  background-color: var(--color-primary);
+  color: var(--color-base-200);
   font-weight: 600;
 }
 
