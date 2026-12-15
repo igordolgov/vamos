@@ -239,7 +239,7 @@ export const LESSON_THEORY: Record<number, LessonTheory> = {
     'К врачу: Voy al médico, Voy a la farmacia.',
   ] },
   45: { points: [
-    'Транспорт: «идти на автобусе» = ir en bus, ir en coche — en, не «a».',
+    'Транспорт: «идти на автобусе» = ir en guagua, ir en coche — en, не «a».',
     'Билеты: ¿Cuánto cuesta el boleto? Boletos продают в la taquilla.',
     'Поездки: viajar a + место (ехать в): Viajo a México.',
   ] },

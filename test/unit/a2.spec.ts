@@ -377,11 +377,11 @@ describe('A2: тело и здоровье (урок 44)', () => {
 })
 
 describe('A2: транспорт (урок 45)', () => {
-  it('«Voy en bus» → «Я еду на автобусе» (еду, не иду)', () => {
+  it('«Voy en guagua» → «Я еду на автобусе» (еду, не иду)', () => {
     const t = T('t-transport-ir')
     const f = { s: w('p-yo') } as Fill
     npFill(f, 'o', 'n-bus')
-    expect(t.render(f, 'aff')).toBe('Yo voy en bus')
+    expect(t.render(f, 'aff')).toBe('Yo voy en guagua')
     expect(t.ru(f, 'aff')).toBe('Я еду на автобусе')
   })
   it('«Ella va en tren» → «Она едет на поезде»', () => {

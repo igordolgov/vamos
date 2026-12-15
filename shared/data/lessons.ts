@@ -74,7 +74,7 @@ export const LESSONS: Lesson[] = [
   { number: 42, titleRu: 'Прошедшее: неправильные глаголы', titleEs: 'Pasado: verbos irregulares', hintRu: 'Tuve un problema — У меня была проблема; No pude dormir — Я не смог спать; Hice la tarea — Я сделал задание' },
   { number: 43, titleRu: 'Сравнения', titleEs: 'Comparaciones', hintRu: 'El café es más caro que el té — Кофе дороже чая; mejor — лучше, peor — хуже' },
   { number: 44, titleRu: 'Тело и здоровье', titleEs: 'El cuerpo y la salud', hintRu: 'Me duele la cabeza — У меня болит голова; Tengo fiebre — У меня жар; Voy a la farmacia' },
-  { number: 45, titleRu: 'Транспорт и поездки', titleEs: 'Transporte y viajes', hintRu: 'Voy en bus — Я еду на автобусе; ¿Cuánto cuesta el boleto? — Сколько стоит билет?' },
+  { number: 45, titleRu: 'Транспорт и поездки', titleEs: 'Transporte y viajes', hintRu: 'Voy en guagua — Я еду на автобусе; ¿Cuánto cuesta el boleto? — Сколько стоит билет?' },
   { number: 46, titleRu: 'Одежда', titleEs: 'La ropa', hintRu: 'Llevo una camiseta nueva — На мне новая футболка; ¿Puedo probar el vestido?' },
   { number: 47, titleRu: 'Большие числа и цены', titleEs: 'Números grandes y precios', hintRu: 'doscientos, quinientos, mil — El boleto costó quinientos pesos' },
 

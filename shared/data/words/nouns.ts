@@ -417,10 +417,14 @@ export const NOUNS: Word[] = withRuMeta([
   n('n-dentista', 'dentista', 'm', 'dentistas', ['стоматолог'], 44, 'person'),
 
   // ===== Урок 45 (A2): транспорт и поездки =====
-  // Класс transport: «Voy en bus» — только в своём шаблоне
-  n('n-bus', 'bus', 'm', 'buses', ['автобус'], 45, 'transport', {
-    esAlt: ['autobús'],
-    ruHint: 'Voy en bus — Я еду на автобусе',
+  // Класс transport: «Voy en guagua» — только в своём шаблоне
+  // guagua — лат.-американское слово автобуса; «bus» и «autobús»
+  // остаются допустимыми вариантами при вводе (esAlt). guagua — ж.р.,
+  // русский перевод «автобус» — м.р. (ruGender выводится из русского
+  // слова: «белый автобус»)
+  n('n-bus', 'guagua', 'f', 'guaguas', ['автобус'], 45, 'transport', {
+    esAlt: ['bus', 'autobús'],
+    ruHint: 'Voy en guagua — Я еду на автобусе',
   }),
   n('n-tren', 'tren', 'm', 'trenes', ['поезд'], 45, 'transport'),
   n('n-avion', 'avión', 'm', 'aviones', ['самолёт'], 45, 'transport'),

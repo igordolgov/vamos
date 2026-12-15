@@ -183,6 +183,28 @@ describe('Стиль русских предложений', () => {
       expect(bad, t.id).toEqual([])
     }
   })
+
+  it('t-compar-adj: «menos + размерное прилагательное» не генерируется '
+    + '(жалоба: «Mi café es menos pequeño que el vino — Мой кофе менее маленький, чем вино»)', () => {
+    const t = TEMPLATES.find((x) => x.id === 't-compar-adj')!
+    const small = smallSet()
+    const total = countTemplate(t, small)
+    expect(total).toBeGreaterThan(0)
+    const { phrases, total: enumTotal } = enumerateTemplate(t, small, 0, 400_000)
+    // правило точное: перечисление == подсчёт и после запрета menos
+    expect(enumTotal).toBe(total)
+    expect(phrases.length).toBe(total)
+    // размерные пары не сочетаются с menos ни в одном языке
+    const bad = phrases.filter((p) =>
+      /\bmenos (pequeño|grande|alto|bajo|corto|largo|rápido|lento|fuerte|débil|joven|barato)\b/i.test(p.es)
+      || new RegExp('менее (маленьк|больш|высок|низк|коротк|длинн|быстр|медленн|сильн|слаб|молод|дешёв)', 'i').test(p.ru),
+    )
+    expect(bad.slice(0, 5)).toEqual([])
+    // «menos» не исчез из урока: употребительные сочетания остаются
+    // («menos caro» — «менее дорогой»)
+    const kept = phrases.filter((p) => /\bmenos\b/i.test(p.es))
+    expect(kept.length, 'menos-фразы в перечислении остались').toBeGreaterThan(0)
+  })
 })
 
 function demosOf(ru: string): number {

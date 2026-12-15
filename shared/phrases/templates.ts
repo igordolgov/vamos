@@ -1067,8 +1067,8 @@ const DUELE_GEN: Record<string, string> = {
 // A2: ТРАНСПОРТ (урок 45)
 // ============================================================
 
-/** Транспорт: «Voy en bus» — только в своём шаблоне (класс transport),
- *  плюс carro из урока 15 («Voy en carro» — как «en bus») */
+/** Транспорт: «Voy en guagua» — только в своём шаблоне (класс transport),
+ *  плюс carro из урока 15 («Voy en carro» — как «en guagua») */
 export const TRANSPORT_NOUNS: Word[] = [
   ...ALL_WORDS.filter((w) => w.nounClass === 'transport'),
   getWord('n-carro'),
@@ -1290,6 +1290,34 @@ function ruFutForm(verb: Word, pron: Word): string {
 export const COMP_ADJECTIVES: Word[] = ALL_WORDS.filter(
   (w) => w.pos === 'adjective' && !!w.ruComp && w.id !== 'a-mejor' && w.id !== 'a-peor',
 )
+
+/** Прилагательные, для которых вариант «menos + прил.» не генерируем:
+ *  размерные пары с прямым антонимом — «Mi café es menos pequeño que
+ *  el vino — Мой кофе менее маленький, чем вино» (жалоба пользователя)
+ *  не говорят ни по-испански, ни по-русски: противоположное значение
+ *  естественно выражает «más + антоним» («más grande» = «больше»).
+ *  «menos» остаётся там, где он употребителен: «menos caro» («менее
+ *  дорогой»), «menos importante» и т. п. */
+const NO_MENOS = new Set([
+  'a-pequeno', 'a-grande', // меньше/больше
+  'a-alto', 'a-bajo', // выше/ниже
+  'a-corto', 'a-largo', // короче/длиннее
+  'a-rapido', 'a-lento', // быстрее/медленнее
+  'a-fuerte', 'a-debil', // сильнее/слабее
+  'a-joven', // старше (más viejo)
+  'a-barato', // дороже (más caro); «менее дешёвый» не говорят
+])
+
+/** Слово степени «más/menos» оси deg t-compar-adj: для прилагательных
+ *  из NO_MENOS остаётся только «más» (без прилагательного — оба слова,
+ *  так ось считается в приростах и индексе) */
+function degWords(chosen: Fill): Word[] {
+  const a = chosen.adj
+  const adjId = a && typeof a === 'object' && 'id' in a ? a.id : null
+  return ['adv-mas', 'adv-menos']
+    .map(getWord)
+    .filter((w) => w.id !== 'adv-menos' || !adjId || !NO_MENOS.has(adjId))
+}
 
 /** mejor/peor — сравнительные без «más»: «es mejor que» → «лучше» */
 export const MEJOR_PEOR_ADJECTIVES: Word[] = ['a-mejor', 'a-peor'].map(getWord)
@@ -3761,7 +3789,7 @@ export const TEMPLATES: Template[] = [
         deps: COMP_ADJECTIVES,
         compat: (noun, dep) => adjSemCompatible(dep, noun) && compNounOk(dep, noun) && !!dep.ruComp,
       },
-      { kind: 'free', role: 'deg', words: ['adv-mas', 'adv-menos'].map(getWord) },
+      { kind: 'free', role: 'deg', degMatchAs: 'adj', words: degWords },
       {
         kind: 'np',
         role: 'o',
@@ -3997,11 +4025,11 @@ export const TEMPLATES: Template[] = [
   },
 
   // ==========================================================
-  // A2 · ТРАНСПОРТ (урок 45): «Voy en bus» → «Я еду на автобусе»
+  // A2 · ТРАНСПОРТ (урок 45): «Voy en guagua» → «Я еду на автобусе»
   // ==========================================================
   {
-    // ir + en + транспорт: «Voy en bus» — по-русски «еду», не «иду».
-    // Без отрицания: «No voy en bus» звучит «я не еду» — избегаем
+    // ir + en + транспорт: «Voy en guagua» — по-русски «еду», не «иду».
+    // Без отрицания: «No voy en guagua» звучит «я не еду» — избегаем
     id: 't-transport-ir',
     lesson: 45,
     group: 'транспорт',

@@ -693,9 +693,18 @@ export function countTemplate(t: Template, known: Set<string>): number {
   const adjPair = npAdjPair(t)
   if (adjPair) {
     const { src, dep, srcIdx, depIdx } = adjPair
+    // свободная ось, зависящая от зависимого источника (degMatchAs —
+    // «más/menos» сравнений: «menos» запрещён прилагательным с прямым
+    // антонимом): её способы считаются ПО КАЖДОМУ прилагательному ниже
+    const degIdx = t.units.findIndex(
+      (u) => u.kind === 'free' && u.degMatchAs === dep.adjMatchAs,
+    )
+    const degUnit = degIdx >= 0
+      ? (t.units[degIdx] as Extract<Unit, { kind: 'free' }>)
+      : null
     let rest = t.variants.length
     for (let k = 0; k < t.units.length; k++) {
-      if (k !== srcIdx && k !== depIdx) rest *= unitWays(t.units[k]!, known, {})
+      if (k !== srcIdx && k !== depIdx && k !== degIdx) rest *= unitWays(t.units[k]!, known, {})
     }
     let sum = 0
     // запрет двух указательных на второй оси: расщепление определителей
@@ -729,6 +738,12 @@ export function countTemplate(t: Template, known: Set<string>): number {
       let adjFull = 0
       let adjNoDemo = 0
       for (const a of adjs) {
+        // способы зависящей от прилагательного свободной оси («más/menos»):
+        // «менее маленький» нет — у «pequeño» остаётся только «más»
+        const degWays = degUnit
+          ? freeWords(degUnit, { [src.depRole]: a } as Fill).filter((w) => known.has(w.id)).length
+          : 1
+        if (degWays === 0) continue
         let wDepFull = 0
         let wDepDemo = 0
         for (const o of dep.nouns) {
@@ -741,8 +756,8 @@ export function countTemplate(t: Template, known: Set<string>): number {
           wDepFull += oFull
           if (demoOn) wDepDemo += oFull - npNounWays(dep, o, known, true)
         }
-        adjFull += wDepFull
-        adjNoDemo += wDepFull - wDepDemo
+        adjFull += degWays * wDepFull
+        adjNoDemo += degWays * (wDepFull - wDepDemo)
       }
       if (adjFull === 0) continue
       // способы подлежащего без указательных × все определители дополнения

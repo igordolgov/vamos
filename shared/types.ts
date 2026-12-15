@@ -55,7 +55,7 @@ export type NounClass =
   | 'language'   // языки (español, ruso, inglés)
   | 'body'       // части тела (A2, урок 44) — только в шаблоне «Me duele…»:
                  // «Compré una cabeza» не генерируем
-  | 'transport'  // транспорт (A2, урок 45) — «Voy en bus»: только в своём
+  | 'transport'  // транспорт (A2, урок 45) — «Voy en guagua»: только в своём
                  // шаблоне и «одежде»-нейтральных (ver «Veo el tren» — нет)
 
 /** Полные формы прилагательного/определителя для согласования */

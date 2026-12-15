@@ -249,7 +249,7 @@ export const LESSON_WORDS: string[][] = [
     'n-pie', 'n-diente', 'n-pierna', 'n-dolor', 'n-fiebre', 'n-medicina',
     'n-farmacia', 'n-dentista',
   ],
-  // 45. Транспорт и поездки: Voy en bus, ¿Cuánto cuesta el boleto? —
+  // 45. Транспорт и поездки: Voy en guagua, ¿Cuánto cuesta el boleto? —
   // транспорт (класс transport), поездки и билеты
   [
     'n-bus', 'n-tren', 'n-avion', 'n-bicicleta', 'n-moto', 'n-boleto',
