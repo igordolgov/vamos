@@ -674,18 +674,25 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
   // Зейгарник: недоделанное тянет завершить) и очки за каждое действие —
   // счётчик справа от полосы растёт с каждым ответом. Тонкая,
   // transform-free — только width, перерисовка дешёвая
+  // XP-счётчик существует в DOM с самого начала (до первого ответа —
+  // невидимый): строка не добавляется по ходу урока и НЕ сдвигает
+  // карточку упражнения вниз (запрос пользователя), ширина зарезервирована
+  // (min-w-16, justify-end, tabular-nums) — полоса не дёргается при росте
   .flex.items-center.gap-2.mb-2
     .h-1.rounded-full.overflow-hidden.flex-1(class="bg-base-200/80 h-1.5" role="progressbar" :aria-valuenow="index" aria-valuemin="0" :aria-valuemax="SESSION_LENGTH")
       .h-full.rounded-full(class="bg-primary transition-all duration-300" :style="{ width: barWidth }")
-    // XP сессии: появляется с первым ответом и растёт до конца сессии
-    p.flex.items-center.gap-1.shrink-0(v-if="sessionXp > 0" class="font-bold text-warning text-xs")
+    // XP сессии: невидимый до первого ответа, дальше растёт до конца сессии
+    p.flex.items-center.justify-end.gap-1.shrink-0(class="font-bold text-warning text-xs min-w-16 tabular-nums" :class="sessionXp > 0 ? '' : 'invisible'")
       AppIcon(name="zap" class="text-sm")
       | +{{ sessionXp }} XP
 
   template(v-if="current")
-    // Вход упражнения: карточка подъезжает снизу при каждой смене
-    // (ключ seq — компонент перемонтируется с чистым состоянием)
-    QuizChoice.anim-rise(
+    // Вход упражнения: без анимации — карточка меняется мгновенно.
+    // Подъезд снизу (anim-rise) и каскад вариантов при каждом новом
+    // упражнении выглядели как мелькание и раздражали (запрос
+    // пользователя); ключ seq по-прежнему перемонтирует компонент
+    // с чистым состоянием
+    QuizChoice(
       v-if="current.kind === 'choice'"
       :key="seq"
       :question-es="current.questionEs"
@@ -699,7 +706,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       @next="onNext"
     )
 
-    QuizBuild.anim-rise(
+    QuizBuild(
       v-else-if="current.kind === 'build'"
       :key="seq"
       :tiles="current.tiles ?? []"
@@ -715,7 +722,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
     )
 
     // Активный перевод (RU → ES): вспомнить слово и ввести
-    QuizActive.anim-rise(
+    QuizActive(
       v-else-if="current.kind === 'active'"
       :key="seq"
       :question-ru="current.questionRu ?? ''"
@@ -727,7 +734,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
     )
 
     // Скажи то же самое: произнести фразу голосом (RU → ES голосом)
-    QuizSay.anim-rise(
+    QuizSay(
       v-else-if="current.kind === 'say'"
       :key="seq"
       :question-ru="current.questionRu ?? ''"
@@ -744,7 +751,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
     // Аудио: озвучка + выбор перевода. Компактная карточка — на мобильном
     // нужно уместить вместе с вариантами и микрофоном
     template(v-else-if="current.kind === 'audio'")
-      .card.bg-base-100.shadow-lg.border.border-base-300.w-full.mb-2.anim-rise
+      .card.bg-base-100.shadow-lg.border.border-base-300.w-full.mb-2
         .card-body.p-3.items-center(class="gap-1.5")
           //- p(class="text-sm text-base-content/60") {{ t('practice.listen') }}
           // Белая иконка на зелёном: рупор + две звуковые волны
@@ -777,7 +784,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
             // Микрофон: записать себя и сравнить с эталоном
             MicCompare(v-if="lastCorrect !== null && current.speak" :reference="current.speak")
 
-      QuizChoice.anim-rise(
+      QuizChoice(
         :key="'audio-' + seq"
         :options="current.options"
         :answer-index="current.answerIndex"

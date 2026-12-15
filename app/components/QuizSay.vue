@@ -336,28 +336,31 @@ onMounted(() => {
           span.text-2xl.font-bold.text-primary {{ answerEs }}
           SpeakButton(:text="answerEs")
 
-    // Запасной путь: набрать ответ с клавиатуры (Firefox / кнопка)
+    // Запасной путь: набрать ответ с клавиатуры (Firefox / кнопка).
+    // Зона ввода/результата зарезервирована (min-h на высоту результата):
+    // карточка не вырастает при проверке (запрос пользователя)
     div(v-else)
       p.text-xs(class="text-base-content/50")
         | {{ speechSupported ? t('practice.sayTypedHint') : t('practice.micUnavailable') }}
-      input.input.input-lg.w-full.text-center.text-xl(
-        v-if="!revealed"
-        ref="field"
-        v-model="typed"
-        type="text"
-        :placeholder="t('practice.typeHere')"
-        autocomplete="off"
-        autocapitalize="none"
-        spellcheck="false"
-        @keyup.enter="checkTyped()"
-      )
-      .text-center(v-else)
-        p.text-2xl.font-bold(class="animate-feedback" :class="result === 'correct' ? 'text-success' : 'text-error'")
-          | {{ result === 'correct' ? '✓' : '✗' }} {{ typed.trim() }}
-        p(class="text-sm text-base-content/60 mt-1" v-if="result === 'wrong'") {{ t('practice.answerWas') }}
-        .flex.items-center.justify-center.gap-2.mt-1
-          span.text-2xl.font-bold.text-primary {{ answerEs }}
-          SpeakButton(:text="answerEs")
+      div(class="min-h-[92px] flex flex-col justify-center")
+        input.input.input-lg.w-full.text-center.text-xl(
+          v-if="!revealed"
+          ref="field"
+          v-model="typed"
+          type="text"
+          :placeholder="t('practice.typeHere')"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          @keyup.enter="checkTyped()"
+        )
+        .text-center(v-else)
+          p.text-2xl.font-bold(class="animate-feedback" :class="result === 'correct' ? 'text-success' : 'text-error'")
+            | {{ result === 'correct' ? '✓' : '✗' }} {{ typed.trim() }}
+          p(class="text-sm text-base-content/60 mt-1" v-if="result === 'wrong'") {{ t('practice.answerWas') }}
+          .flex.items-center.justify-center.gap-2.mt-1
+            span.text-2xl.font-bold.text-primary {{ answerEs }}
+            SpeakButton(:text="answerEs")
 
     // Переключатель пути: голос ⇄ клавиатура (маленькая, не мешает)
     button.btn.btn-xs.btn-ghost(

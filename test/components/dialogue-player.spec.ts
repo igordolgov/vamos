@@ -69,6 +69,10 @@ describe('DialoguePlayer', () => {
     expect(optionButtons(w).length).toBe(3)
     // второй шаг диалога пока скрыт
     expect(text).not.toContain('Попрощайся.')
+    // без каскада anim-pop (мелькает при каждом ходе) и с полупрозрачной
+    // обводкой вариантов (.btn-soft-outline), как у плиток «Сборки фразы»
+    expect(w.find('.anim-pop').exists()).toBe(false)
+    for (const b of optionButtons(w)) expect(b.classes()).toContain('btn-soft-outline')
   })
 
   it('промах: без done, ошибка +1, показан перевод выбранного варианта', async () => {

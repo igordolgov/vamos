@@ -259,11 +259,13 @@ watch(
     p.text-sm(class="text-base-content/60") {{ t('dlg.youTask') }}
     p.font-semibold {{ activeTurn.task }}
     .flex.flex-col(class="gap-1.5 dlg-options mt-1")
-      button.btn.btn-outline.justify-start.text-left.normal-case.h-auto.py-2.anim-pop(
+      // Обводка — полупрозрачный серый (.btn-soft-outline), как у
+      // плиток «Сборки фразы» и вариантов практики (запрос
+      // пользователя); появление — мгновенное, без каскада
+      button.btn.btn-outline.justify-start.text-left.normal-case.h-auto.py-2(
         v-for="(o, i) in options"
         :key="i"
-        :style="{ '--anim-i': Math.min(i, 2) }"
-        :class="pickedWrong?.text === o.text ? 'btn-error btn-outline text-error' : ''"
+        :class="pickedWrong?.text === o.text ? 'btn-error text-error' : 'btn-soft-outline'"
         @click="pick(o)"
       ) {{ o.text }}
     p.text-sm.text-error.mt-1(v-if="pickedWrong")

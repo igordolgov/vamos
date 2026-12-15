@@ -214,6 +214,37 @@ describe('QuizChoice', () => {
     // клик по невидимой кнопке до ответа всё равно ведёт дальше (безвредно),
     // а после ответа кнопка становится видимой
   })
+
+  it('без мелькания: варианты без каскада, обводка полупрозрачная, tip не сдвигает «Дальше»', async () => {
+    const wrapper = mount(QuizChoice, {
+      props: {
+        questionEs: 'casa',
+        options: ['дом', 'еда', 'книга', 'ночь'],
+        answerIndex: 0,
+        tip: { why: 'Путают дом и еду.', hack: 'Лайфхак запоминания.', ex: { es: 'La casa', ru: 'Дом' } },
+      },
+    })
+    // каскад anim-pop убран: варианты появляются мгновенно (запрос:
+    // анимация при каждом новом упражнении выглядела как мелькание)
+    expect(wrapper.find('.anim-pop').exists()).toBe(false)
+    // обводка вариантов до ответа — полупрозрачная (.btn-soft-outline),
+    // как у плиток «Сборки фразы»; у «Дальше» её нет
+    const options = wrapper.findAll('button').filter((b) => !b.text().includes('Дальше'))
+    expect(options.length).toBe(4)
+    for (const b of options) expect(b.classes()).toContain('btn-soft-outline')
+    // неверный ответ: объяснение ошибки — ПОСЛЕ кнопки «Дальше»
+    // (появляясь, tip не сдвигает кнопку вниз)
+    await options[1]!.trigger('click')
+    expect(wrapper.emitted('answered')![0]).toEqual([false])
+    const nextBtn = wrapper.findAll('button').at(-1)!
+    expect(nextBtn.text()).toBe('Дальше')
+    // сосед кнопки снизу — блок объяснения (tip), а не что-то между ними
+    const tipSibling = nextBtn.element.nextElementSibling
+    expect(tipSibling, 'после «Дальше» идёт блок объяснения').toBeTruthy()
+    expect(tipSibling!.querySelector('.rounded-xl')).toBeTruthy()
+    // и объяснение ниже кнопки в порядке документа
+    expect(!!(nextBtn.element.compareDocumentPosition(tipSibling!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+  })
 })
 
 describe('Flashcard — карточка «Повторения»', () => {
@@ -222,6 +253,9 @@ describe('Flashcard — карточка «Повторения»', () => {
     expect(w.text()).toContain('дом')
     expect(w.text()).not.toContain('casa')
     expect(w.text()).not.toContain('Знаю')
+    // без anim-pop: каждая новая карточка появляется мгновенно —
+    // «выпрыгивание» при каждой карточке выглядело мельканием (запрос пользователя)
+    expect(w.find('.anim-pop').exists()).toBe(false)
   })
 
   it('переворот по клику: испанское слово + перевод + кнопки самооценки', async () => {
@@ -401,6 +435,35 @@ describe('QuizBuild — сборка фразы из плиток', () => {
     expect(tile.classes()).not.toContain('btn-lg')
     await checkBtn(wrapper).trigger('click')
     expect(wrapper.emitted('answered')![0]).toEqual([true])
+  })
+
+  it('без мелькания: плитки без каскада; объяснение ошибки — после «Дальше»', async () => {
+    const wrapper = mount(QuizBuild, {
+      props: {
+        tiles: TILES,
+        answerTiles: ANSWER,
+        hint: 'Я хочу говорить',
+        tip: { why: 'Порядок слов.', hack: 'Лайфхак.' },
+      },
+    })
+    // каскад anim-pop убран: плитки появляются мгновенно (запрос:
+    // анимация при каждом новом упражнении выглядела как мелькание)
+    expect(wrapper.find('.anim-pop').exists()).toBe(false)
+    // неверный порядок → после проверки объяснение в DOM, но
+    // «Дальше» — всё ещё последняя кнопка, а объяснение стоит ПОСЛЕ
+    // неё (появление объяснения не сдвигает кнопку вниз)
+    await tileBtn(wrapper, 'hablar').trigger('click')
+    await tileBtn(wrapper, 'Yo').trigger('click')
+    await tileBtn(wrapper, 'quiero').trigger('click')
+    await checkBtn(wrapper).trigger('click')
+    expect(wrapper.emitted('answered')![0]).toEqual([false])
+    const all = wrapper.findAll('button')
+    const nextBtn = all[all.length - 1]!
+    expect(nextBtn.text()).toBe('Дальше')
+    const tipSibling = nextBtn.element.nextElementSibling
+    expect(tipSibling, 'после «Дальше» идёт блок объяснения').toBeTruthy()
+    expect(tipSibling!.querySelector('.rounded-xl')).toBeTruthy()
+    expect(!!(nextBtn.element.compareDocumentPosition(tipSibling!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
   })
 
   it('неправильный порядок → answered(false) и показ верного ответа на месте плиток', async () => {

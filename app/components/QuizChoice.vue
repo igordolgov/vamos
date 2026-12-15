@@ -53,9 +53,12 @@ const pickedNote = computed(() => {
   return note ? `«${opt}» — ${note}` : null
 })
 
-/** Класс кнопки-варианта: обычный / верный / ошибочный */
+/** Класс кнопки-варианта: обычный / верный / ошибочный.
+ *  Обводка до ответа — полупрозрачный серый (.btn-soft-outline),
+ *  как у плиток «Сборки фразы» (просьба пользователя: сплошная
+ *  обводка btn-outline слишком яркая) */
 function btnClass(index: number): string {
-  if (!revealed.value) return 'btn-outline'
+  if (!revealed.value) return 'btn-outline btn-soft-outline'
   if (index === props.answerIndex) return 'btn-success'
   if (index === selected.value) return 'btn-error'
   return 'btn-ghost'
@@ -93,12 +96,12 @@ const questionParts = computed(() => splitRuPrompt(props.questionRu ?? ''))
     // на телефоне высота кнопки ~44px (минимальный тап-таргет),
     // на sm+ — крупнее и просторнее
     .grid.grid-cols-2(class="gap-1.5 sm:gap-2")
-      // Каскад появления вариантов (только transform/opacity)
-      button.btn.justify-start.text-left.normal-case.anim-pop(
+      // Появление вариантов мгновенное: каскад anim-pop при каждом
+      // новом упражнении выглядел как мелькание (запрос пользователя)
+      button.btn.justify-start.text-left.normal-case(
         class="py-2.5 px-2 sm:p-3 h-auto"
         v-for="(option, i) in options"
         :key="i"
-        :style="{ '--anim-i': Math.min(i, 3) }"
         :class="btnClass(i)"
         :disabled="revealed && i !== answerIndex && i !== selected"
         @click="choose(i)"
@@ -137,9 +140,18 @@ const questionParts = computed(() => splitRuPrompt(props.questionRu ?? ''))
             span.text-2xl.font-bold.text-primary {{ answerEs }}
             SpeakButton(:text="answerEs")
 
+    button.btn.btn-primary.text-lg(
+      :class="revealed ? 'visible' : 'invisible'"
+      :tabindex="revealed ? 0 : -1"
+      @click="emit('next')"
+    ) {{ t('practice.next') }}
+
     // Объяснение ошибки: почему легко путать и лайфхак запоминания,
-    // пример употребления. Появляется только при неверном ответе —
-    // карточка вырастает один раз, всё объяснение читается до «Дальше»
+    // пример употребления. Стоит ПОСЛЕ кнопки «Дальше»: появляясь при
+    // неверном ответе, она НЕ сдвигает кнопку вниз — «Дальше» остаётся
+    // под большим пальцем, карточка дорастает вниз (запрос пользователя:
+    // появляющиеся блоки не должны двигать то, во что пользователь
+    // целится кликом)
     .w-full(v-if="revealed && !isCorrect && tip")
       .rounded-xl.text-left(class="bg-warning/10 p-2 border border-warning/30")
         p.text-sm(class="leading-snug")
@@ -151,10 +163,4 @@ const questionParts = computed(() => splitRuPrompt(props.questionRu ?? ''))
         p.text-sm(class="mt-0.5 leading-snug" v-if="tip.ex")
           AppIcon(name="message-circle" class="mr-1.5 inline-block align-[-0.15em]")
           | <b>{{ t('practice.tipEx') }}:</b> «{{ tip.ex.es }}» — {{ tip.ex.ru }}
-
-    button.btn.btn-primary.text-lg(
-      :class="revealed ? 'visible' : 'invisible'"
-      :tabindex="revealed ? 0 : -1"
-      @click="emit('next')"
-    ) {{ t('practice.next') }}
 </template>

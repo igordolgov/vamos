@@ -1473,12 +1473,12 @@ onBeforeUnmount(() => {
       ref="poolZone"
     )
       template(v-if="!staged")
-        // Плитки «выпрыгивают» каскадом при новом упражнении;
-        // собранная фраза без анимаций — там перетаскивание
-        button.anim-pop(
+        // Плитки появляются мгновенно: каскад anim-pop при каждом новом
+        // упражнении выглядел как мелькание (запрос пользователя);
+        // собранная фраза и раньше была без анимаций — там перетаскивание
+        button(
           v-for="(tile, i) in tiles"
           :key="i"
-          :style="{ '--anim-i': Math.min(i, 8) }"
           :class="poolTileClass(i)"
           :disabled="revealed || selected.includes(i)"
           @click="pick(i)"
@@ -1486,16 +1486,17 @@ onBeforeUnmount(() => {
           | {{ tile }}
       template(v-else)
         // Номер шага: сколько слов собрано из скольких — чтобы
-        // пользователь видел, где он во фразе. Когда фраза собрана
-        // целиком, шага «лишнего» нет — индикатор прячется
+        // пользователь видел, где он во фразе. Строка существует всегда
+        // (когда шага нет — невидимая): её появление/исчезновение не
+        // сдвигает плитки и зону сборки (запрос пользователя)
         p.w-full.text-center.text-xs(
-          v-if="!revealed && stagePicked.length < answerTiles.length"
+          v-if="!revealed"
           class="text-base-content/50 select-none"
-        ) {{ t('practice.stagedStep', { n: stagePicked.length + 1, total: answerTiles.length }) }}
-        button.anim-pop(
+          :class="stagePicked.length < answerTiles.length ? '' : 'invisible'"
+        ) {{ t('practice.stagedStep', { n: Math.min(stagePicked.length + 1, answerTiles.length), total: answerTiles.length }) }}
+        button(
           v-for="(tile, i) in currentStage"
           :key="stagePicked.length + '-' + i"
-          :style="{ '--anim-i': Math.min(i, 8) }"
           :class="poolTileClass(i, tile)"
           :disabled="revealed"
           @click="pick(i)"
@@ -1514,26 +1515,6 @@ onBeforeUnmount(() => {
 
     // «Послушать целиком» переехало в шапку сессии (рядом с 👍/👎) —
     // экономит строку на мобильном (см. practice.vue, speakBuilt())
-
-    // Объяснение ошибки: сначала — целевая подсказка про конкретную
-    // ошибку (🎯 артикль, le/les, предлог, форма глагола…), если она
-    // однозначная; иначе — общий разбор шаблона (почему путают +
-    // лайфхак + пример)
-    .w-full(v-if="revealed && !isCorrect")
-      .rounded-xl.text-left(class="bg-warning/10 p-2 border border-warning/30")
-        p.text-sm(class="leading-snug" v-if="focusHint")
-          AppIcon(name="target" class="mr-1.5 inline-block align-[-0.15em]")
-          | {{ focusHint }}
-        template(v-else-if="tip")
-          p.text-sm(class="leading-snug")
-            AppIcon(name="lightbulb" class="mr-1.5 inline-block align-[-0.15em]")
-            | {{ tip.why }}
-          p.text-sm(class="mt-0.5 leading-snug")
-            AppIcon(name="lightbulb" class="mr-1.5 inline-block align-[-0.15em]")
-            | <b>{{ t('practice.tipHack') }}:</b> {{ tip.hack }}
-          p.text-sm(class="mt-0.5 leading-snug" v-if="tip.ex")
-            AppIcon(name="message-circle" class="mr-1.5 inline-block align-[-0.15em]")
-            | <b>{{ t('practice.tipEx') }}:</b> «{{ tip.ex.es }}» — {{ tip.ex.ru }}
 
     // Кнопка: до проверки — «Проверить», после — «Дальше» (на том же месте).
     // «Проверить»: тёмно-зелёный фон + ЯВНЫЙ белый текст — в обеих темах
@@ -1555,5 +1536,28 @@ onBeforeUnmount(() => {
       span.flex.items-center.gap-1(v-for="c in LEGEND" :key="c.key")
         span.legend-dot(:class="c.cls" aria-hidden="true")
         | {{ t(c.key) }}
+
+    // Объяснение ошибки: сначала — целевая подсказка про конкретную
+    // ошибку (🎯 артикль, le/les, предлог, форма глагола…), если она
+    // однозначная; иначе — общий разбор шаблона (почему путают +
+    // лайфхак + пример). Стоит ПОСЛЕ кнопки «Дальше»: появляясь при
+    // неверном ответе, она НЕ сдвигает кнопку вниз — «Дальше» остаётся
+    // ровно там, где была «Проверить» (запрос пользователя:
+    // появляющиеся блоки не должны двигать то, во что целится клик)
+    .w-full(v-if="revealed && !isCorrect")
+      .rounded-xl.text-left(class="bg-warning/10 p-2 border border-warning/30")
+        p.text-sm(class="leading-snug" v-if="focusHint")
+          AppIcon(name="target" class="mr-1.5 inline-block align-[-0.15em]")
+          | {{ focusHint }}
+        template(v-else-if="tip")
+          p.text-sm(class="leading-snug")
+            AppIcon(name="lightbulb" class="mr-1.5 inline-block align-[-0.15em]")
+            | {{ tip.why }}
+          p.text-sm(class="mt-0.5 leading-snug")
+            AppIcon(name="lightbulb" class="mr-1.5 inline-block align-[-0.15em]")
+            | <b>{{ t('practice.tipHack') }}:</b> {{ tip.hack }}
+          p.text-sm(class="mt-0.5 leading-snug" v-if="tip.ex")
+            AppIcon(name="message-circle" class="mr-1.5 inline-block align-[-0.15em]")
+            | <b>{{ t('practice.tipEx') }}:</b> «{{ tip.ex.es }}» — {{ tip.ex.ru }}
 
 </template>
