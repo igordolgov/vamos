@@ -1,0 +1,47 @@
+# ============================================================
+# systemd-юнит продакшен-сервера «¡Vamos!» (Nuxt SSR, порт 3000).
+#
+# Зачем: сервер под systemd переживает перезагрузку VPS
+# (WantedBy=multi-user.target) и автоматически поднимается после
+# падения (Restart=always) — это же путь перезапуска для
+# самообновления scripts/auto-update.sh.
+#
+# Установка (ОДИН РАЗ; заменить /opt/vamos на фактический путь
+# к репозиторию и /usr/bin/node — на путь из `which node`):
+#
+#   sudo cp deploy/vamos.service /etc/systemd/system/
+#   sudoedit /etc/systemd/system/vamos.service   # поправить пути
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now vamos
+#
+# Статус и логи:
+#   systemctl status vamos
+#   journalctl -u vamos -f
+#
+# Если root не используется: юнит можно поставить на уровне
+# пользователя (cp в ~/.config/systemd/user/, systemctl --user
+# enable --now vamos, и один раз: loginctl enable-linger $USER)
+# — auto-update.sh сам найдёт юнит на любом из двух уровней.
+# ============================================================
+[Unit]
+Description=¡Vamos! — испанский для русскоговорящих (Nuxt SSR)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# ВАЖНО: путь к репозиторию на сервере
+WorkingDirectory=/opt/vamos
+# ВАЖНО: путь к node (`which node`)
+ExecStart=/usr/bin/node .output/server/index.mjs
+Environment=PORT=3000
+Environment=NODE_ENV=production
+# База по умолчанию лежит в db/custom.db внутри WorkingDirectory;
+# при переносе базы раскомментируйте и поправьте:
+# Environment=NUXT_DB_PATH=/opt/vamos/db/custom.db
+# Раскомментируйте, если репозиторий принадлежит не root:
+# User=deploy
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

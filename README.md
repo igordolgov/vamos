@@ -88,6 +88,65 @@ bun run build && bun run preview
 
 Пути БД задаётся переменной `NUXT_DB_PATH` (по умолчанию `db/custom.db`).
 
+## Автообновление
+
+Приложение обновляется само: сервер раз в день проверяет GitHub и при
+новой версии подтягивает код, собирает и перезапускается; открытые
+вкладки и установленные PWA получают баннер «Доступна новая версия» —
+кнопка «Обновить» применяет новую версию в одно касание.
+
+### Сервер (настроить один раз)
+
+Канонический путь — systemd (сервер ещё и переживает перезагрузку VPS
+и автоматически поднимается после падения):
+
+```bash
+# 1. Сервер под systemd
+sudo cp deploy/vamos.service /etc/systemd/system/
+sudoedit /etc/systemd/system/vamos.service    # поправить WorkingDirectory и путь к node
+sudo systemctl daemon-reload
+sudo systemctl enable --now vamos
+
+# 2. Ежедневное самообновление (~05:00, со случайной задержкой до 30 мин)
+sudo cp deploy/vamos-update.service deploy/vamos-update.timer /etc/systemd/system/
+sudoedit /etc/systemd/system/vamos-update.service   # поправить путь и User= (владелец репо)
+sudo systemctl daemon-reload
+sudo systemctl enable --now vamos-update.timer
+
+systemctl list-timers | grep vamos-update        # проверить расписание
+```
+
+Без systemd — одна строка в crontab (`crontab -e`):
+
+```
+0 5 * * * bash /путь/к/vamos/scripts/auto-update.sh
+```
+
+Ручной запуск в любое время: `bun run update`. Логи: `logs/auto-update.log`.
+Если на сервере есть локальные коммиты (горячие правки поверх origin),
+обновление откладывается — fast-forward не затирает чужую работу,
+разбор вручную. Частота меняется в `OnCalendar`
+(deploy/vamos-update.timer): например `hourly`.
+
+Если на том же сервере живёт «¡Davai!» — у приложений разные
+`UPDATE_PORT` и имена systemd-юнитов (переменные `UPDATE_*` в
+scripts/auto-update.sh).
+
+### Клиент
+
+Проверки новой версии: раз в сутки при открытии приложения
+(app/composables/useUpdateCheck.ts — гарантированный минимум «раз в
+день»), ежечасно в открытой вкладке (`periodicSyncForUpdates` в
+nuxt.config), плюс браузер сам сравнивает sw.js при навигациях.
+При найденной версии появляется плавающий баннер «Доступна новая
+версия»: «Обновить» применяет её сразу; «Позже» — новая версия
+подхватится при следующем холодном старте (режим `prompt` держит
+старые чанки валидными до перезапуска).
+
+Какая версия крутится на сервере — Настройки → «О приложении»,
+строка «Версия приложения»: коммит и дата сборки, вшитые при
+`bun run build` (nuxt.config → `runtimeConfig.public`).
+
 ## Как появляются фразы
 
 Фраза собирается движком, когда **все обязательные слова какого-то шаблона

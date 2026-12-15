@@ -11,6 +11,7 @@ import { useT } from '~/composables/useI18n'
 import { ensureLoaded, applyFontSize } from '~/composables/useProgress'
 import { warmUpVoices } from '~/composables/useSpeech'
 import { initInstallPrompt } from '~/composables/useInstall'
+import { checkForUpdateOnceADay } from '~/composables/useUpdateCheck'
 import { PHRASES_MLN, TEMPLATE_TOTAL, WORD_TOTAL } from '#shared/totals'
 
 // Цифры футера — константы корпуса (shared/totals.ts): раньше здесь
@@ -27,6 +28,9 @@ onMounted(() => {
   applyFontSize()
   warmUpVoices()
   initInstallPrompt()
+  // Раз в сутки сами спрашиваем сервер о новой версии service worker:
+  // при обновлении баннер «Доступна новая версия» поднимется сам
+  checkForUpdateOnceADay()
 })
 
 // Пункты мобильной нижней навигации (labels — ключи i18n).

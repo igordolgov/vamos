@@ -1,0 +1,34 @@
+# ============================================================
+# systemd-юнит самообновления «¡Vamos!» (запускается таймером
+# vamos-update.timer; вручную: sudo systemctl start vamos-update).
+#
+# Установка (ОДИН РАЗ, после vamos.service; заменить /opt/vamos
+# на фактический путь к репозиторию и, если надо, User=):
+#
+#   sudo cp deploy/vamos-update.service deploy/vamos-update.timer \
+#        /etc/systemd/system/
+#   sudoedit /etc/systemd/system/vamos-update.service  # поправить путь
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now vamos-update.timer
+#
+# Проверить расписание и последний запуск:
+#   systemctl list-timers | grep vamos
+#   journalctl -u vamos-update -n 50
+#
+# Ручной запуск обновления вне расписания:
+#   sudo systemctl start vamos-update
+#   # или на сервере без sudo: cd /opt/vamos && bun run update
+# ============================================================
+[Unit]
+Description=¡Vamos! — самообновление: git pull, сборка, перезапуск
+
+[Service]
+Type=oneshot
+# ВАЖНО: путь к репозиторию на сервере
+WorkingDirectory=/opt/vamos
+# ВАЖНО: владелец репозитория (git pull из-под root сделает файлы
+# рутовыми и сломает следующие обновления)
+# User=deploy
+ExecStart=/bin/bash scripts/auto-update.sh
+# Сборка может идти несколько минут — даём запас
+TimeoutStartSec=15min

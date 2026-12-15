@@ -3,8 +3,27 @@
 // Стек: Nuxt 4 + PWA (@vite-pwa/nuxt) + Tailwind CSS 4 + DaisyUI 5 + Pug
 // ============================================================
 
+import { execSync } from 'node:child_process'
 import tailwindcss from '@tailwindcss/vite'
 import { defineNuxtConfig } from 'nuxt/config'
+
+// ============================================================
+// Бейдж сборки: коммит и время, вшитые в сборку. Показывается в
+// Настройках → «О приложении» (строка «Версия») — так видно, какая
+// версия реально крутится на сервере, и проверяется работа
+// самообновления (scripts/auto-update.sh): после ночной сборки
+// коммит должен совпасть с последним на GitHub.
+// Вне git-репо (архив без .git) — 'unknown', строка версии
+// в настройках просто не показывается.
+// ============================================================
+const buildCommit = ((): string => {
+  try {
+    return execSync('git rev-parse --short HEAD').toString().trim()
+  } catch {
+    return 'unknown'
+  }
+})()
+const buildTime = new Date().toISOString()
 
 export default defineNuxtConfig({
   // Дата совместимости API-поведения Nuxt (см. документацию Nuxt 4)
@@ -48,6 +67,12 @@ export default defineNuxtConfig({
     // Путь к файлу SQLite (node:sqlite, без нативных зависимостей).
     // Переопределяется переменной окружения NUXT_DB_PATH.
     dbPath: 'db/custom.db',
+    // Бейдж сборки (см. выше): значения вычисляются при `bun run build`
+    // и вшиваются в бандл; клиент видит их в Настройках → «О приложении»
+    public: {
+      buildCommit,
+      buildTime,
+    },
   },
   // ============================================================
   // Nitro: предварительное сжатие статических ресурсов.

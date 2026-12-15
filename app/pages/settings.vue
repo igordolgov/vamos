@@ -25,6 +25,23 @@ const {canInstall, isIOS, isStandalone, install} = useInstall()
 // рядом с ней «Импорт/экспорт» встаёт в 2 колонки на lg+, а когда
 // карточки нет — импорт/экспорт остаётся во всю ширину
 const installCard = computed(() => !!(canInstall.value || (isIOS.value && !isStandalone.value)))
+
+// ============================================================
+// Версия сборки: коммит + дата вшиваются при `bun run build`
+// (nuxt.config → runtimeConfig.public.buildCommit/buildTime).
+// Строка в «О приложении» — так видно, какая версия реально крутится
+// на сервере, и проверяется самообновление (после ночной сборки
+// коммит должен совпасть с последним на GitHub). Сборка вне git
+// ('unknown') — строка не показывается
+// ============================================================
+const rc = useRuntimeConfig()
+const buildLabel = computed(() => {
+  const commit = (rc.public.buildCommit as string | undefined) ?? ''
+  if (!commit || commit === 'unknown') return ''
+  const builtAt = (rc.public.buildTime as string | undefined) ?? ''
+  const day = /^\d{4}-\d{2}-\d{2}/.test(builtAt) ? builtAt.slice(0, 10) : ''
+  return day ? `${commit} · ${day}` : commit
+})
 const confirmReset = ref(false)
 type FontSize = 's' | 'm' | 'l'
 const fontSize = ref<FontSize>('m')
@@ -308,4 +325,5 @@ div(:class="installCard ? 'lg:grid lg:grid-cols-2 lg:gap-2 lg:items-start' : ''"
       h2.card-title.text-lg {{ t('set.about') }}
       p(class="text-sm text-base-content/70") {{ t('set.aboutText') }}
       p(class="text-xs text-base-content/40") Nuxt 4 · PWA · DaisyUI 5 · Pug · TypeScript · Vitest · node:sqlite
+      p(class="text-xs text-base-content/40" v-if="buildLabel") {{ t('set.version') }}: {{ buildLabel }}
 </template>

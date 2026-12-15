@@ -308,6 +308,7 @@ export const ES: Dict = {
   'set.fixesNone': 'Aún no hay correcciones',
   'set.about': 'Sobre la aplicación',
   'set.aboutText': '¡Vamos! — aplicación para aprender español latinoamericano: 318 palabras frecuentes, motor combinatorio de frases (millones de oraciones en presente, con «mi/este» y estar + gerundio), colección personal de frases, traducción activa y proyecciones «aprendes — sabrás».',
+  'set.version': 'Versión de la aplicación',
   'set.dailyGoal': 'Meta diaria',
   'set.dailyGoalHint': 'Las respuestas de la práctica y las tarjetas cuentan para la meta — el anillo de progreso está en la pantalla principal',
   'set.install': 'Instalar como aplicación',
