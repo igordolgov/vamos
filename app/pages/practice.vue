@@ -610,8 +610,8 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
   // «Уже выучил». В повторении ошибок слева — сколько ошибок
   // осталось исправить
   .flex.flex-wrap.items-center.mb-1(class="gap-1 sm:grid sm:grid-cols-3")
-    p(class="order-1 flex-1 min-w-0 text-sm text-base-content/60 sm:justify-self-start sm:whitespace-nowrap") {{ leftText }}
-    .flex.items-center.justify-center(class="order-3 w-full gap-1 min-w-0 sm:order-2 sm:w-auto")
+    p(class="flex-1 sm:justify-self-start order-1 min-w-0 text-sm text-base-content/60 sm:whitespace-nowrap") {{ leftText }}
+    .flex.items-center.justify-center(class="gap-1 order-3 sm:order-2 w-full sm:w-auto min-w-0")
       template(v-if="current?.kind === 'build' && current.answerTiles")
         button.btn.btn-md.border-success(
           class="h-7 min-h-0"
@@ -629,7 +629,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
           AppIcon(name="thumbs-down")
         // «Исправить фразу»: пользователь нашёл неудачную фразу
         // генератора — диалог ниже под строкой
-        button.btn.btn-md.border-primary(
+        button.btn.btn-md.border-gray-500(
           class="h-7 min-h-0"
           :title="t('practice.fix')"
           :aria-label="t('practice.fix')"
@@ -645,7 +645,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
         )
           AppIcon(name="volume-2")
       template(v-else)
-        button.btn.btn-md.border-primary(
+        button.btn.btn-md.border-gray-500(
           class="h-7 min-h-0"
           :title="t('practice.fix')"
           :aria-label="t('practice.fix')"
@@ -658,7 +658,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
         )
           AppIcon(name="sparkle" class="text-sm")
           | {{ t('practice.alreadyKnown') }}
-    p(class="order-2 shrink-0 text-sm justify-self-end whitespace-nowrap sm:order-3")
+    p(class="justify-self-end order-2 sm:order-3 text-sm whitespace-nowrap shrink-0")
       span(class="font-bold text-success") {{ correctCount }} ✓
       span(class="ml-2 font-bold text-error") {{ wrongCount }} ✗
 
@@ -675,10 +675,10 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
   // счётчик справа от полосы растёт с каждым ответом. Тонкая,
   // transform-free — только width, перерисовка дешёвая
   .flex.items-center.gap-2.mb-2
-    .h-1.rounded-full.overflow-hidden.flex-1(class="h-1.5 bg-base-200/80" role="progressbar" :aria-valuenow="index" aria-valuemin="0" :aria-valuemax="SESSION_LENGTH")
+    .h-1.rounded-full.overflow-hidden.flex-1(class="bg-base-200/80 h-1.5" role="progressbar" :aria-valuenow="index" aria-valuemin="0" :aria-valuemax="SESSION_LENGTH")
       .h-full.rounded-full(class="bg-primary transition-all duration-300" :style="{ width: barWidth }")
     // XP сессии: появляется с первым ответом и растёт до конца сессии
-    p.flex.items-center.gap-1.shrink-0(v-if="sessionXp > 0" class="text-xs font-bold text-warning")
+    p.flex.items-center.gap-1.shrink-0(v-if="sessionXp > 0" class="font-bold text-warning text-xs")
       AppIcon(name="zap" class="text-sm")
       | +{{ sessionXp }} XP
 

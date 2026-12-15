@@ -216,9 +216,9 @@ const recentBadges = computed(() => {
 // прогресса) и подгрузке тяжёлой статистики (heavy-чанк) разметка
 // не «прыгает».
 // ============================================================
-div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-3")
+div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-4")
   // Приветствие и кнопка продолжения
-  section.hero.bg-base-100.rounded-2xl.shadow-sm.border.border-base-300.mb-2.anim-rise
+  section.hero.bg-base-100.rounded-2xl.shadow-sm.border.border-base-300.mb-2.anim-rise(class="lg:col-span-2")
     // Один экран на десктопе: компактные внутренние поля героя (lg:p-3)
     .hero-content.p-3.w-full.text-left.justify-between.flex-col(class="lg:flex-row lg:items-center lg:gap-6 sm:p-4 lg:p-3")
       // Левая колонка: приветствие, статистика, кнопка — по левому
