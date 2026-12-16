@@ -98,11 +98,16 @@ const phrasesYouWord = computed(() =>
 
 // Строка «И ты уже можешь сказать: N» дублирует «N возможных фраз»,
 // когда выучены все слова (числа совпадают: known == total) — тогда
-// прячем её. Механика та же, что у новичка: строка невидима, но место
-// занимает — кнопка не прыгает, когда счётчик дорисовывается
+// прячем её. Пока тяжёлая статистика не готова, строка невидима, но
+// место занимает — кнопка не прыгает, когда счётчик дорисовывается.
+// Когда стало ясно, что строки не будет ВООБЩЕ (новичок: known == 0;
+// выучил все слова: known == total) — место освобождается: у
+// выучившего всё уровня пустая строка навсегда съедала экран
+// мобильного (жалоба пользователя)
 const phrasesYouVisible = computed(
   () => phrases.value.known > 0 && phrases.value.known < phrases.value.total,
 )
+const phrasesYouReserved = computed(() => !heavy.value || phrasesYouVisible.value)
 
 // «Повторить сегодня»: слова, начатые, но ещё не выученные —
 // их повторение закрывает хвосты уроков
@@ -196,13 +201,15 @@ const oppsVisible = computed(
   () => !levelDone.value && (heavy.value === null || opps.value.length > 0),
 )
 
-// Последние полученные достижения
+// Последние полученные достижения: до 12 на десктопе, 6 на мобильных.
+// Карточки 7–12 прячет CSS (hidden lg:block) — список рендерит
+// максимум, чтобы смена ширины окна не перемонтировала бейджи
 const recentBadges = computed(() => {
   if (!heavy.value) return []
   const ACHIEVEMENTS = heavy.value.achievements.ACHIEVEMENTS
   return ACHIEVEMENTS.filter((a) => progress.value.achievements[a.id])
     .sort((a, b) => (progress.value.achievements[b.id] ?? 0) - (progress.value.achievements[a.id] ?? 0))
-    .slice(0, 9)
+    .slice(0, 12)
 })
 </script>
 
@@ -237,11 +244,13 @@ div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-4")
             | {{ t('dash.stats.wordsTotal', { n: levelWordCount }) }} ·
             | {{ t('dash.stats.phrasesTotal', { n: formatPhrases(phrases.total, locale) }) }}
           // Личный счётчик: сколько фраз ТЫ уже можешь сказать от
-          // выученных слов. Строка ВСЕГДА занимает своё место — до
-          // первой выученной фразы (и до готовности heavy-чанка) она
-          // невидима, поэтому кнопка не прыгает, когда счётчик
-          // дорисовывается. «0 фраз» не показываем — не мотивирует
-          p(class="mt-0.5 font-semibold text-secondary lg:whitespace-nowrap"
+          // выученных слов. До готовности heavy-чанка место строки
+          // занято (invisible) — кнопка не прыгает, когда счётчик
+          // дорисовывается; когда стало ясно, что строки не будет
+          // вовсе («0 фраз» новичка или все слова выучены), место
+          // освобождается. «0 фраз» не показываем — не мотивирует
+          p(v-if="phrasesYouReserved"
+            class="mt-0.5 font-semibold text-secondary lg:whitespace-nowrap"
             :class="phrasesYouVisible ? '' : 'invisible'"
             :aria-hidden="phrasesYouVisible ? undefined : 'true'"
           )
@@ -457,19 +466,22 @@ div(class="lg:gap-2 lg:grid lg:grid-cols-12")
     .flex.items-center.justify-between.mb-1
       h2.text-lg.font-semibold(class="lg:text-sm") {{ t('dash.badges') }}
       NuxtLink.btn.btn-ghost.btn-sm(to="/achievements") {{ t('dash.badgesAll') }}
-    .grid.grid-cols-2(class="gap-2 sm:grid-cols-4 lg:grid-cols-3")
+    // 6 бейджей на мобильных (3 строки по 2 и по 3 на sm+), 12 на
+    // десктопе (4 ряда по 3): лишние прячет hidden lg:block
+    .grid.grid-cols-2(class="gap-2 sm:grid-cols-3")
       template(v-if="heavy")
         BadgeCard(
           v-for="(a, i) in recentBadges"
           :key="a.id"
           class="anim-pop"
+          :class="i >= 6 ? 'hidden lg:block' : ''"
           :style="{ '--anim-i': Math.min(i, 8) + 1 }"
           :achievement="a"
           :unlocked="true"
           compact=""
         )
       template(v-else)
-        .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 9" :key="`badge-ph-${i}`")
+        .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 12" :key="`badge-ph-${i}`" :class="i > 6 ? 'hidden lg:block' : ''")
           .card-body.gap-1.items-center.text-center(class="p-2.5")
             .skeleton.rounded-full.size-9
             .skeleton.h-5(class="w-3/4")
