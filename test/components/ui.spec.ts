@@ -106,6 +106,13 @@ describe('BadgeCard', () => {
     const wrapper = mount(BadgeCard, { props: { achievement: ach, unlocked: false } })
     expect(wrapper.text()).toContain('Не получено')
   })
+
+  it('компактный (главная) — бейдж статуса не показывается', () => {
+    const wrapper = mount(BadgeCard, { props: { achievement: ach, unlocked: true, compact: true } })
+    expect(wrapper.text()).toContain('Первое слово')
+    expect(wrapper.text()).not.toContain('Получено')
+    expect(wrapper.text()).not.toContain('Не получено')
+  })
 })
 
 describe('EmptyState', () => {
