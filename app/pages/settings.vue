@@ -218,26 +218,26 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
   .card-body(class="gap-2 sm:gap-3 p-3 sm:p-4")
     .grid.grid-cols-2(class="gap-3 sm:gap-3 sm:grid-cols-2 lg:grid-cols-3")
       label.form-control
-        .label
+        .label.mr-2
           span.label-text {{ t('set.interface') }}
         select.select.select-bordered.select-sm(v-model="locale" @change="onLocale")
           option(value="ru") Русский (RU)
           option(value="es") Español (ES)
       label.form-control
-        .label
+        .label.mr-2
           span.label-text {{ t('set.theme') }}
         select.select.select-bordered.select-sm(v-model="theme" @change="onTheme")
           option(value="light") {{ t('set.theme.light') }}
           option(value="dark") {{ t('set.theme.dark') }}
       label.form-control
-        .label
+        .label.mr-2
           span.label-text {{ t('set.fontSize') }}
         select.select.select-bordered.select-sm(v-model="fontSize" @change="onFontSize")
           option(value="s") {{ t('set.fontSize.s') }}
           option(value="m") {{ t('set.fontSize.m') }}
           option(value="l") {{ t('set.fontSize.l') }}
       label.form-control
-        .label
+        .label.mr-2
           span.label-text {{ t('set.dailyGoal') }}
         select.select.select-bordered.select-sm(v-model="dailyGoal" @change="onDailyGoal")
           option(v-for="n in GOAL_OPTIONS" :key="n" :value="n") {{ goalOption(n) }}

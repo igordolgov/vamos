@@ -202,7 +202,7 @@ const recentBadges = computed(() => {
   const ACHIEVEMENTS = heavy.value.achievements.ACHIEVEMENTS
   return ACHIEVEMENTS.filter((a) => progress.value.achievements[a.id])
     .sort((a, b) => (progress.value.achievements[b.id] ?? 0) - (progress.value.achievements[a.id] ?? 0))
-    .slice(0, 4)
+    .slice(0, 9)
 })
 </script>
 
@@ -246,7 +246,7 @@ div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-4")
             :aria-hidden="phrasesYouVisible ? undefined : 'true'"
           )
             | {{ t('dash.stats.phrasesYou', { n: phrasesYou, w: phrasesYouWord }) }}
-          NuxtLink.btn.btn-primary.mt-1.btn-sm(class="lg:btn-md" :to="continueTo") {{ continueLabel }}
+          NuxtLink.btn.btn-primary.mt-2.btn-sm(class="lg:btn-md" :to="continueTo") {{ continueLabel }}
         template(v-else)
           // Скелетон левой колонки: те же строки и высоты, что выше
           // (полоса уровня 40px — только мобила, заголовок 32/36px,
@@ -430,8 +430,8 @@ div(class="lg:gap-2 lg:grid lg:grid-cols-12")
             .skeleton.h-4(class="w-1/2")
 
   // Практика речи (волна 3): диалоги и переводчик мыслей
-  section.mb-2.anim-rise(:class="oppsVisible ? 'lg:col-span-3 lg:mb-0' : 'lg:col-span-5 lg:mb-0'")
-    h2.text-lg.font-semibold.mb-1(class="lg:text-sm") {{ t('dash.speakTitle') }}
+  section.mt-1.mb-2.anim-rise(:class="oppsVisible ? 'lg:col-span-3 lg:mb-0' : 'lg:col-span-5 lg:mb-0'")
+    h2.text-lg.font-semibold.mb-3(class="lg:text-sm") {{ t('dash.speakTitle') }}
     .grid.grid-cols-1(class="gap-2 md:grid-cols-2 lg:grid-cols-1")
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block(
         to="/dialogues"
@@ -457,7 +457,7 @@ div(class="lg:gap-2 lg:grid lg:grid-cols-12")
     .flex.items-center.justify-between.mb-1
       h2.text-lg.font-semibold(class="lg:text-sm") {{ t('dash.badges') }}
       NuxtLink.btn.btn-ghost.btn-sm(to="/achievements") {{ t('dash.badgesAll') }}
-    .grid.grid-cols-2(class="gap-2 sm:grid-cols-4 lg:grid-cols-2")
+    .grid.grid-cols-2(class="gap-2 sm:grid-cols-4 lg:grid-cols-3")
       template(v-if="heavy")
         BadgeCard(
           v-for="(a, i) in recentBadges"
@@ -469,7 +469,7 @@ div(class="lg:gap-2 lg:grid lg:grid-cols-12")
           compact=""
         )
       template(v-else)
-        .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 4" :key="`badge-ph-${i}`")
+        .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 9" :key="`badge-ph-${i}`")
           .card-body.gap-1.items-center.text-center(class="p-2.5")
             .skeleton.rounded-full.size-9
             .skeleton.h-5(class="w-3/4")
