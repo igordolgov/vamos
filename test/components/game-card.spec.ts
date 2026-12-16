@@ -51,14 +51,18 @@ describe('GameCard: уровень и тепловая карта', () => {
     expect(legend.length).toBe(5)
   })
 
-  it('занятые дни окрашены: классы интенсивности в разметке', () => {
+  it('занятые дни окрашены: тренировка — средний уровень, плотный день — максимум', () => {
     const p = emptyProgress()
     p.xp = WELCOME_XP
-    p.dayCounts = { [isoDaysAgo(0)]: 20, [isoDaysAgo(1)]: 5 }
+    // Тренировка (10 ответов) — второй уровень, а не почти-максимум:
+    // после одного подхода карта не должна выглядеть «всё сделано»
+    p.dayCounts = { [isoDaysAgo(0)]: 40, [isoDaysAgo(1)]: 10 }
     p.streakDates = [isoDaysAgo(3)]
     const w = mount(GameCard, { props: { progress: p } })
-    const html = w.html()
-    expect(html).toContain('bg-success') // максимальная интенсивность дня
+    const classes = w.findAll('span.size-2\\.5').flatMap((c) => c.classes())
+    expect(classes).toContain('bg-success') // 40+ — плотный день, максимум
+    expect(classes).toContain('bg-success/55') // 10 — тренировка
+    expect(classes).toContain('bg-success/30') // факт занятия из streakDates
     // Подсказка ячейки с датой и числом ответов (русская локаль)
     expect(w.html()).toContain('ответ')
   })
