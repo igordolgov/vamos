@@ -257,7 +257,7 @@ export const LESSON_THEORY: Record<number, LessonTheory> = {
   ] },
   48: { points: [
     'Возвратный глагол = действие на себя: me levanto, te levantas, se levanta.',
-    'Мой день: levantarse (вставать), ducharse (душиться), acostarse (ложиться).',
+    'Мой день: levantarse (вставать), ducharse (принимать душ), acostarse (ложиться).',
     '¿A qué hora te acuestas? — Во сколько ты ложишься? a las + час.',
   ] },
   49: { points: [
