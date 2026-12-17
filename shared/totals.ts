@@ -9,7 +9,7 @@
 // ============================================================
 
 /** Слов в словаре */
-export const WORD_TOTAL = 854
+export const WORD_TOTAL = 855
 
 /** Шаблонов фраз */
 export const TEMPLATE_TOTAL = 131

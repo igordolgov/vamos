@@ -373,6 +373,8 @@ const NOUNS_BODY2: Word[] = withRuMeta([
   n('n-piel', 'piel', 'f', 'pieles', ['кожа'], 58, 'body'),
   n('n-labio', 'labio', 'm', 'labios', ['губа'], 58, 'body'),
   n('n-unna', 'uña', 'f', 'uñas', ['ноготь'], 58, 'body'),
+  // щека́ — зеркало слова n-sheka davai (тело III); ударение на последний слог
+  n('n-sheka', 'mejilla', 'f', 'mejillas', ['щека'], 58, 'body'),
 ])
 
 const NOUNS_HEALTH2: Word[] = withRuMeta([

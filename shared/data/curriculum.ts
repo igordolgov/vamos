@@ -357,7 +357,7 @@ export const LESSON_WORDS: string[][] = [
   // 58. Тело II и здоровье II: Me duele el cuello, Tengo gripe
   [
     'n-boca', 'n-nariz', 'n-oreja', 'n-pelo', 'n-cara', 'n-dedo', 'n-brazo', 'n-cuello',
-    'n-rodilla', 'n-hombro', 'n-corazon', 'n-piel', 'n-labio', 'n-unna',
+    'n-rodilla', 'n-hombro', 'n-corazon', 'n-piel', 'n-labio', 'n-unna', 'n-sheka',
     'n-resfriado', 'n-tos', 'n-gripe', 'n-pastilla', 'n-receta', 'n-cita', 'n-jarabe', 'n-aspirina',
   ],
   // 59. Транспорт II и поездки: Taxi, metro, maleta, pasaporte

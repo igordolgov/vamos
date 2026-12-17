@@ -423,7 +423,7 @@ export const WORD_TIPS: Record<string, WordTip> = {
   },
   'v-comer': {
     why: '«comer» — есть. Глагол на -er: yo como, tú comes, él come, nosotros comemos, ustedes comen.',
-    hack: 'comer — «КОМАть щёками»: есть.',
+    hack: 'comer — «КОМАть щеками»: есть.',
     ex: { es: 'Como fruta cada día.', ru: 'Я ем фрукты каждый день.' },
   },
   'v-vivir': {
