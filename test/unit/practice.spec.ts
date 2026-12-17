@@ -328,11 +328,23 @@ describe('Запись ответов', () => {
     recordAnswer(p as never, ex as never, false)
     expect(p.words['v-ser'].wrong).toBe(2)
     recordAnswer(p as never, ex as never, true)
-    expect(p.words['v-ser'].wrong).toBe(1) // верный ответ погасил одну ошибку
+    expect(p.words['v-ser'].wrong).toBe(1) // до порога выученности верный ответ гасит одну ошибку
     recordAnswer(p as never, ex as never, true)
-    expect(p.words['v-ser'].wrong).toBe(0) // ошибок больше нет — слово не «слабое»
+    expect(p.words['v-ser'].wrong).toBe(0) // порог выученности (2 верных): остаток списан
     recordAnswer(p as never, ex as never, true)
     expect(p.words['v-ser'].wrong).toBe(0) // ниже нуля не уходит
+  })
+
+  it('у выученного слова ОДИН верный ответ снимает все накопленные ошибки', () => {
+    // Запрос пользователя: «ошибок: 32 — это что, тренировать слово
+    // 32 раза? Столько повторов не нужно для усвоения». Счётчик —
+    // накопленная статистика, а не план повторений
+    const p = emptyProgress()
+    p.words['v-hablar'] = { correct: 9, wrong: 32 }
+    const ex = { kind: 'choice', options: [], answerIndex: 0, wordIds: ['v-hablar'] } as const
+    recordAnswer(p as never, ex as never, true)
+    expect(p.words['v-hablar'].wrong).toBe(0)
+    expect(p.words['v-hablar'].correct).toBe(10)
   })
 
   it('фразы: практика записывается по ключу', () => {

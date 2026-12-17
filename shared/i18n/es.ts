@@ -244,7 +244,7 @@ export const ES: Dict = {
   'review.swipeAgain': 'Desliza a la izquierda — «Más tarjetas»',
   'review.toMenu': 'A la lista',
   'review.weakTitle': 'Palabras débiles',
-  'review.weakHint': 'Palabras con errores. Repásalas en una sesión aparte',
+  'review.weakHint': 'Palabras con errores. Un acierto las quita de la lista — repásalas en una sesión aparte',
   'review.weakErrors': 'errores: {n}',
   'review.weakEmpty': 'Sin errores — ¡así se hace!',
   'review.weakTrain': 'Practicar las débiles',
