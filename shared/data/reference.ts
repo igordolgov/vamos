@@ -682,7 +682,8 @@ const refNumerosTiempo: RefTopic = {
   title: 'Числа, даты, время',
   titleEs: 'Números, fechas y hora',
   level: 'a1',
-  lesson: 12,
+  // числа 0–10 — с урока 5 (P5), 11–100 — урок 34, даты и часы — 35–37
+  lesson: 5,
   summary: 'cero—cien, el lunes = в понедельник, en mayo = в мае, ¿Qué hora es?',
   blocks: [
     {
@@ -906,7 +907,7 @@ const refIndefinido: RefTopic = {
       'indefinido — завершённый эпизод: Вчера, ночью, в прошлом году: Ayer trabajé — Вчера я работал.',
       'ser и ir в этом времени совпадают: fui = «я был» и «я пошёл».',
       'Обратите внимание на ударения: trabajé, comió, vivieron — ударная буква ставится явно.',
-      'В Латинской Америке для «сегодня утром» тоже берут indefinido; форму he hablado (испания) можно не учить до B1.',
+      'В Латинской Америке в разговорной речи и «вчера», и «сегодня утром» чаще берут indefinido (Anoche comí); perfecto compuesto (см. отдельную тему и урок 74) — для «сегодня / на этой неделе» и более вежливой нормы.',
     ] },
     { kind: 'examples', items: [
       { es: 'Ayer trabajé en casa', ru: 'Вчера я работал дома' },
@@ -1070,6 +1071,76 @@ const refFuturo: RefTopic = {
   ],
 }
 
+// Perfecto compuesto (урок 74, P4): «недавнее» прошедшее
+const refPerfecto: RefTopic = {
+  id: 'ref-perfecto',
+  title: 'Прошедшее: perfecto compuesto',
+  titleEs: 'Pretérito perfecto compuesto',
+  level: 'a2',
+  lesson: 74,
+  summary: 'he comido = «я (уже) поел»: недавнее прошлое с маркерами hoy, ya, esta semana',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Лицо', 'haber', 'пример (-ar)', 'пример (-er/-ir)'],
+      rows: [
+        ['yo', 'he', 'he trabajado', 'he comido / he vivido'],
+        ['tú', 'has', 'has trabajado', 'has comido'],
+        ['él/ella/usted', 'ha', 'ha trabajado', 'ha comido'],
+        ['nosotros', 'hemos', 'hemos trabajado', 'hemos comido'],
+        ['ustedes/ellos', 'han', 'han trabajado', 'han comido'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Формула: haber в настоящем + причастие — he comido, has vivido. haber не переводится: «я поел», а не «я имею съеденным».',
+      'Причастие: -ar → -ado (trabajado), -er/-ir → -ido (comido, vivido).',
+      'Неправильные причастия — учим как слова: visto (видел→ увидел), hecho (сделал), dicho (сказал), escrito (написал), puesto (положил), abierto (открыл), vuelto (вернулся), leído (прочитал).',
+      'Маркеры недавнего: hoy, esta semana, esta mañana, ya. «Hoy he comido paella» — Сегодня я (уже) поел паэлью.',
+      'Граница с indefinido (урок 40): «сегодня / на этой неделе» — perfecto; «вчера / давно» — indefinido (comí ayer).',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Hoy he trabajado mucho', ru: 'Сегодня я много работал' },
+      { es: 'Ya he visto la película', ru: 'Я уже посмотрел фильм' },
+      { es: 'Esta semana he comprado pan', ru: 'На этой неделе я купил хлеб' },
+      { es: 'Todavía no he comido', ru: 'Я ещё не ел' },
+    ] },
+  ],
+}
+
+// Вежливые формы (урок 39, P4): могла бы / хотел бы — «мягкие» просьбы
+const refCortesia: RefTopic = {
+  id: 'ref-cortesia',
+  title: 'Вежливые формы: podría, gustaría',
+  titleEs: 'Fórmulas de cortesía',
+  level: 'a1',
+  lesson: 39,
+  summary: 'podría («могли бы») и me gustaría («я хотел бы») — просьбы и желания без категоричности',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Формула', 'Когда', 'Пример', 'Русский'],
+      rows: [
+        ['¿Podría…?', 'просьба на «вы», мягче, чем puede', '¿Podría pagar, por favor?', 'Можно заплатить, пожалуйста?'],
+        ['¿Puede…?', 'просьба на «вы», обычная', '¿Puede ayudarme?', 'Вы можете мне помочь?'],
+        ['Me gustaría…', 'вежливое желание, заказ', 'Me gustaría un café', 'Я хотел бы кофе'],
+        ['Quiero…', 'прямой заказ (обычный)', 'Quiero un café', 'Я хочу кофе'],
+        ['¿Me trae…?', 'просьба официанту (usted)', '¿Me trae la cuenta, por favor?', 'Принесите счёт, пожалуйста?'],
+      ],
+    },
+    { kind: 'points', items: [
+      'podría — сослагательное от poder («могли бы»): звучит мягче и вежливее. Для курса это формула: заучите готовые фразы (¿Podría pagar?), спряжение придёт на B1.',
+      'me gustaría — буквально «мне нравилось бы», по-русски «я хотел бы». Гость в кафе: Me gustaría agua — Я хотел бы воды.',
+      'Мягкость добавляет por favor в конце: ¿Podría pagar, por favor?',
+      'Правило-подсказка: к незнакомому — podría/usted-формы; к своему — puedes/quiero.',
+    ] },
+    { kind: 'examples', items: [
+      { es: '¿Podría pagar, por favor?', ru: 'Можно заплатить, пожалуйста?' },
+      { es: 'Me gustaría un café', ru: 'Я хотел бы кофе' },
+      { es: '¿Me trae la cuenta, por favor?', ru: 'Принесите счёт, пожалуйста?' },
+    ] },
+  ],
+}
+
 const refPorPara: RefTopic = {
   id: 'ref-por-para',
   title: 'Para или por',
@@ -1129,6 +1200,7 @@ export const REFERENCE_TOPICS: RefTopic[] = [
   refNumerosTiempo,
   refAdverbios,
   refRescate,
+  refCortesia,
   // A2
   refDiptongos,
   refIndefinido,
@@ -1137,6 +1209,7 @@ export const REFERENCE_TOPICS: RefTopic[] = [
   refImperfecto,
   refFuturo,
   refPorPara,
+  refPerfecto,
 ]
 
 /** Тема по идентификатору */

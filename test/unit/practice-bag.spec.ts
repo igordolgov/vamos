@@ -7,7 +7,7 @@
 import { describe, it, expect } from 'vitest'
 import { emptyProgress } from '../../shared/types'
 import { getWord } from '../../shared/data/words'
-import { makeExercise, practiceHint, lessonPool, PRACTICE_HINT_THRESHOLD } from '../../shared/practice'
+import { makeExercise, practiceHint, lessonPool, PRACTICE_HINT_THRESHOLD, SESSION_MIN_LENGTH, sessionLength } from '../../shared/practice'
 
 /** Всегда 0 — детерминированный выбор первого элемента */
 const zero = () => 0
@@ -65,5 +65,44 @@ describe('Подсказка малого пула (practiceHint)', () => {
 
   it('пустой пул — подсказки нет (новичку показывается баннер входного урока)', () => {
     expect(practiceHint(emptyProgress())).toBeNull()
+  })
+})
+
+describe('Адаптивная длина сессии (sessionLength, P2)', () => {
+  it('пул 3 слова — сессия 6 (минимум, а не 3 и не 10)', () => {
+    const p = emptyProgress()
+    for (const id of ['p-yo', 'p-tu', 'p-usted']) {
+      p.words[id] = { correct: 1, wrong: 0 }
+    }
+    expect(sessionLength(p)).toBe(SESSION_MIN_LENGTH)
+    expect(sessionLength(p)).toBe(6)
+  })
+
+  it('пул 7 слов — сессия равна пулу (все слова по разу)', () => {
+    const p = emptyProgress()
+    const seven = lessonPool(1).slice(0, 7)
+    for (const w of seven) p.words[w.id] = { correct: 1, wrong: 0 }
+    expect(sessionLength(p)).toBe(7)
+  })
+
+  it('пул от 10 — сессия 10 (прежняя длина)', () => {
+    const p = emptyProgress()
+    const enough = lessonPool(1).slice(0, PRACTICE_HINT_THRESHOLD)
+    for (const w of enough) p.words[w.id] = { correct: 2, wrong: 0 }
+    expect(sessionLength(p)).toBe(10)
+  })
+
+  it('режим урока: дубли недоученных не удлиняют сессию (уникальные слова)', () => {
+    const p = emptyProgress()
+    // урок 12 (cuanto/cual + ничего больше после переноса чисел — P5):
+    // пул урока дублируется в pickPool, но уникальных слов — 2 → сессия 6
+    expect(sessionLength(p, { lesson: 12 })).toBe(SESSION_MIN_LENGTH)
+    expect(sessionLength(p, { lesson: 12 })).toBeLessThan(10)
+  })
+
+  it('заданный пул (слабые слова) учитывается с дедупликацией', () => {
+    const p = emptyProgress()
+    const weak = ['p-yo', 'p-tu', 'p-yo'].map(getWord) // дубль в пуле слабых
+    expect(sessionLength(p, { pool: weak })).toBe(SESSION_MIN_LENGTH)
   })
 })

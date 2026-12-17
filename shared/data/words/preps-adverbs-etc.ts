@@ -78,6 +78,16 @@ export const ADVERBS: Word[] = [
   adv('adv-mes-pasado', 'el mes pasado', ['в прошлом месяце'], 40, {}),
   adv('adv-ano-pasado', 'el año pasado', ['в прошлом году'], 40, {}),
 
+  // --- A2, урок 74 (P4): маркеры perfecto compuesto — недавнее
+  // прошлое («сегодня», «уже», «на этой неделе», «сегодня утром»).
+  // ТОЛЬКО в шаблонах перфекта: в наречные оси не входят
+  adv('adv-esta-semana', 'esta semana', ['на этой неделе'], 74, {}, {
+    ruHint: 'Esta semana he trabajado mucho — На этой неделе я много работал',
+  }),
+  adv('adv-esta-manana', 'esta mañana', ['сегодня утром'], 74, {}, {
+    ruHint: 'Esta mañana he comido temprano — Сегодня утром я поел рано',
+  }),
+
   // --- A2, урок 48: части дня (возвратные глаголы, мой день).
   // Многословные — одна плитка, ТОЛЬКО в шаблонах дня:
   // в общие наречные оси настоящего времени не входят
@@ -287,5 +297,19 @@ export const CONSTRUCTIONS: Word[] = [
     ru: 'Вежливо остановите момент: Espere aquí — Подождите здесь',
     fixedEs: 'Espere aquí',
     fixedRu: 'Подождите здесь',
+  }),
+  // --- Вежливые формы (урок 39, P4): podría/me gustaría —
+  // «мягкая» просьба и желание (мини-тема Справочника ref-cortesia) ---
+  cstr('cstr-podria-pagar', '¿Podría pagar?', ['можно заплатить'], 39, {
+    pattern: 'fixed',
+    ru: 'Вежливая просьба через podría («могли бы»): ¿Podría pagar, por favor? — Можно заплатить, пожалуйста?',
+    fixedEs: '¿Podría pagar, por favor?',
+    fixedRu: 'Можно заплатить, пожалуйста?',
+  }),
+  cstr('cstr-trae-cuenta', '¿Me trae la cuenta?', ['принесите счёт'], 39, {
+    pattern: 'fixed',
+    ru: 'Вежливая просьба официанту (usted): ¿Me trae la cuenta, por favor? — Принесите счёт, пожалуйста?',
+    fixedEs: '¿Me trae la cuenta, por favor?',
+    fixedRu: 'Принесите счёт, пожалуйста?',
   }),
 ]

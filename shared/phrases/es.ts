@@ -200,6 +200,50 @@ export function futureOf(verb: Word, person: import('../types').VerbPerson): str
 }
 
 /**
+ * Причастие прошедшего времени (participio, A2 урок 74 — perfecto
+ * compuesto). Неправильные — карта PARTICIPLE_IRREGULAR (visto, hecho,
+ * dicho, escrito, puesto, abierto, vuelto и орфографическое leído);
+ * у правильных вычисляется по инфинитиву: -ar → -ado, -er/-ir → -ido.
+ * Возвратные — по основе без -se (levantarse → levantado).
+ */
+const PARTICIPLE_IRREGULAR: Record<string, string> = {
+  'v-ver': 'visto',
+  'v-hacer': 'hecho',
+  'v-decir': 'dicho',
+  'v-escribir': 'escrito',
+  'v-poner': 'puesto',
+  'v-abrir': 'abierto',
+  'v-volver': 'vuelto',
+  'v-leer': 'leído',
+  'v-oir': 'oído',
+}
+
+export function participleOf(verb: Word): string {
+  const stored = PARTICIPLE_IRREGULAR[verb.id]
+  if (stored) return stored
+  // возвратные: levantarse → levantado (по основе без -se)
+  const inf = verb.verb?.refl ?? verb.es
+  if (inf.endsWith('ar')) return inf.slice(0, -2) + 'ado'
+  return inf.slice(0, -2) + 'ido'
+}
+
+/** haber в настоящем — вспомогательный глагол perfecto compuesto
+ *  (полная парадигма с vosotros — для карточки; в фразах 3p = han) */
+const HABER_PRESENT: Record<import('../types').VerbPerson, string> = {
+  '1s': 'he', '2s': 'has', '3s': 'ha', '1p': 'hemos', '2p': 'habéis', '3p': 'han',
+}
+
+/**
+ * Pretérito perfecto compuesto (A2 урок 74): haber в настоящем +
+ * причастие — «He comido paella», «Ya has visto la película».
+ * Латинская Америка в речи чаще берёт indefinido, но перфект нужен
+ * для «сегодня/на этой неделе» — маркеров недавнего прошлого.
+ */
+export function perfectOf(verb: Word, person: import('../types').VerbPerson): string {
+  return `${HABER_PRESENT[person]} ${participleOf(verb)}`
+}
+
+/**
  * Возвратная частица по лицу: me/te/se/nos/os/se.
  * (Приложение использует латиноамериканский набор лиц, но os нужен
  * для полной парадигмы на карточке слова.)

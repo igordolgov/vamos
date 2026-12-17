@@ -179,7 +179,7 @@ describe('Речевые достижения', () => {
       'apagar', 'dame', 'dime', 'déme', 'dígame', 'espera', 'espere',
       'luz', 'mira', 'mire', 'oiga', 'oye', 'prender',
     ])
-    // 842 + déme/dígame/mire/oiga/espere + prender/apagar + luz (урок 33)
-    expect(ALL_WORDS.length).toBe(850)
+    // 850 + вежливые формы урока 39 + маркеры перфекта урока 74 (P4)
+    expect(ALL_WORDS.length).toBe(854)
   })
 })

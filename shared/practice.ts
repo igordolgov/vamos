@@ -297,6 +297,32 @@ export function practiceHint(
   return { count, lesson }
 }
 
+/** Минимальная длина адаптивной сессии (P2): при пуле меньше шести
+ *  слов сессия всё равно содержит шесть упражнений — второй круг
+ *  «мешка» по тем же словам, а не обрыв после трёх вопросов */
+export const SESSION_MIN_LENGTH = 6
+
+/**
+ * Длина сессии по размеру пула (P2, адаптивная длина). Раньше сессия
+ * была всегда 10 вопросов: при пуле 3–8 слов половина вопросов —
+ * искусственные повторы. Теперь при малом пуле сессия равна пулу
+ * (минимум 6): пользователь честно проходит все доступные слова
+ * по разу, рекомендация «пройдите урок M» — на итогах (P3).
+ *
+ * Считаются УНИКАЛЬНЫЕ слова пула: pickPool в режиме урока и слабых
+ * слов дублирует недоученные — дубль не должен удлинять сессию.
+ */
+export function sessionLength(
+  progress: Progress,
+  opts: { lesson?: number; pool?: Word[]; maxLesson?: number } = {},
+  max: number = PRACTICE_HINT_THRESHOLD,
+): number {
+  const pool = pickPool(progress, opts.lesson, opts.pool, opts.maxLesson)
+  const unique = new Set(pool.map((w) => w.id)).size
+  if (unique >= max) return max
+  return Math.max(SESSION_MIN_LENGTH, unique)
+}
+
 /** Направление теста-выбора для слова */
 type WordChoiceDir = 'es-ru' | 'ru-es'
 

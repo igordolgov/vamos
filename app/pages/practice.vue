@@ -54,6 +54,12 @@ onMounted(() => {
 // ============================================================
 const SESSION_LENGTH = 10
 
+// Длина ТЕКУЩЕЙ сессии (P2, адаптивная): при пуле меньше 10 слов
+// сессия равна пулу (минимум 6) — все доступные слова по разу вместо
+// искусственных повторов. Фиксируется в startSession по пулу этой
+// сессии (урок / слабые слова / общая практика)
+const sessionLen = ref(SESSION_LENGTH)
+
 // Тяжёлые модули грузятся лениво (см. onMounted): до готовности
 // плитки практики неактивны, меню без вводящей в заблуждение подсказки
 const engine = ref<Awaited<typeof import('#shared/practice')> | null>(null)
@@ -251,6 +257,13 @@ function startSession() {
   wrongCount.value = 0
   wrongStreak.value = 0
   newWords.value = []
+  // Адаптивная длина (P2): по уникальным словам пула этой сессии;
+  // движок ещё не готов — сессия не запускается (startWith проверяет)
+  sessionLen.value = engine.value?.sessionLength(progress.value, {
+    lesson: lessonFilter.value || undefined,
+    pool: weakPool.value,
+    maxLesson: maxLesson.value,
+  }) ?? SESSION_LENGTH
   // Очередь повторения ошибок чиста для новой сессии
   mistakes.value = []
   // Мешок слов тоже: новая сессия — без повторов предыдущей
@@ -384,14 +397,15 @@ function onSpoken() {
 
 // «Осталось N упражнений» — эффект Зейгарник: недоделанное действие
 // тянет завершить его. Текст + полоса сверху вместо «Вопрос N из 10»
-const left = computed(() => SESSION_LENGTH - index.value)
+// (N — длина текущей сессии: 10, или пул, если он меньше — P2)
+const left = computed(() => sessionLen.value - index.value)
 const leftText = computed(() => {
   // В повторении ошибок слева — сколько ошибок осталось исправить
   if (mode.value === 'mistakes') return t('practice.mistakesLeft', { n: mistakes.value.length })
   const w = pluralRu(left.value, ['упражнение', 'упражнения', 'упражнений'])
   return t('practice.left', { n: left.value, w })
 })
-const barWidth = computed(() => `${Math.round((index.value / SESSION_LENGTH) * 100)}%`)
+const barWidth = computed(() => `${Math.round((index.value / sessionLen.value) * 100)}%`)
 
 // ============================================================
 // XP сессии — очки за каждое действие видны сразу: счётчик справа
@@ -474,7 +488,7 @@ function onNext() {
 
 function goNext() {
   index.value++
-  if (index.value >= SESSION_LENGTH) {
+  if (index.value >= sessionLen.value) {
     // Основной прогон закончен: ошибки повторяются до верного ответа,
     // с чистой очередью — сразу итоги (как раньше)
     startMistakes()
@@ -716,7 +730,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
   // карточку упражнения вниз (запрос пользователя), ширина зарезервирована
   // (min-w-16, justify-end, tabular-nums) — полоса не дёргается при росте
   .flex.items-center.gap-2.mb-2
-    .h-1.rounded-full.overflow-hidden.flex-1(class="bg-base-200/80 h-1.5" role="progressbar" :aria-valuenow="index" aria-valuemin="0" :aria-valuemax="SESSION_LENGTH")
+    .h-1.rounded-full.overflow-hidden.flex-1(class="bg-base-200/80 h-1.5" role="progressbar" :aria-valuenow="index" aria-valuemin="0" :aria-valuemax="sessionLen")
       .h-full.rounded-full(class="bg-primary transition-all duration-300" :style="{ width: barWidth }")
     // XP сессии: невидимый до первого ответа, дальше растёт до конца сессии
     p.flex.items-center.justify-end.gap-1.shrink-0(class="font-bold text-warning text-xs min-w-16 tabular-nums" :class="sessionXp > 0 ? '' : 'invisible'")

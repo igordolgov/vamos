@@ -20,9 +20,13 @@ export const LESSON_WORDS: string[][] = [
     'v-ser', 'v-estar', 'adv-no',
     'cstr-hola', 'cstr-buenos-dias', 'cstr-gracias', 'cstr-por-favor', 'cstr-adios',
   ],
-  // 2. Артикли и количество
+  // 2. Артикли и количество + первые существительные: «Es un libro» —
+  // сборка фраз работает со второго урока (P4, аудит: урок 1–2 без фраз).
+  // casa/mesa — дом, libro/llave — вещи: переносим из уроков 13/15,
+  // остальные слова этих уроков остаются на месте
   [
     'd-el', 'd-la', 'd-los', 'd-las', 'd-un', 'd-una', 'd-unos', 'd-unas', 'd-mucho', 'd-poco',
+    'n-casa', 'n-mesa', 'n-libro', 'n-llave',
   ],
   // 3. Первые вопросы + оценки + вежливость: ¿Qué es? ¿Dónde está? — Muy bien
   [
@@ -35,9 +39,14 @@ export const LESSON_WORDS: string[][] = [
   [
     'v-hablar', 'v-comer', 'v-vivir', 'v-trabajar', 'v-estudiar', 'v-aprender', 'v-leer', 'v-escribir',
   ],
-  // 5. Слова-связки
+  // 5. Слова-связки и числа 0–10: y, o, pero + cero — diez.
+  // Числа раньше на 7 уроков (P5, аудит A1–A2): цены, время и возраст
+  // («dos cafés», «Tengo treinta años») доступны с первых занятий —
+  // практическая польза с первого спринта, то, чего ждёт аудитория
   [
     'c-y', 'c-o', 'c-pero', 'c-porque', 'c-que', 'c-si', 'c-cuando', 'c-aunque', 'c-entonces',
+    'num-cero', 'num-uno', 'num-dos', 'num-tres', 'num-cuatro', 'num-cinco', 'num-seis',
+    'num-siete', 'num-ocho', 'num-nueve', 'num-diez',
   ],
   // 6. Ключевые глаголы
   [
@@ -66,23 +75,23 @@ export const LESSON_WORDS: string[][] = [
     'n-dia', 'n-noche', 'n-manana', 'n-tarde', 'n-ano', 'n-mes', 'n-semana',
     'n-hora', 'n-minuto', 'n-tiempo', 'n-momento', 'n-vida',
   ],
-  // 12. Числа и «сколько»: ¿Cuántos años tienes?
+  // 12. «Сколько» и «который»: ¿Cuántos años tienes?
+  // (числа 0–10 переехали в урок 5 — P5; 11–100 — урок 34)
   [
-    'num-cero', 'num-uno', 'num-dos', 'num-tres', 'num-cuatro', 'num-cinco', 'num-seis',
-    'num-siete', 'num-ocho', 'num-nueve', 'num-diez', 'qw-cuanto', 'qw-cual',
+    'qw-cuanto', 'qw-cual',
   ],
-  // 13. Дом
+  // 13. Дом (casa/mesa переехали в урок 2 — P4: первые существительные)
   [
-    'n-casa', 'n-cuarto', 'n-cocina', 'n-mesa', 'n-silla', 'n-puerta', 'n-ventana', 'n-cama', 'n-bano',
+    'n-cuarto', 'n-cocina', 'n-silla', 'n-puerta', 'n-ventana', 'n-cama', 'n-bano',
   ],
   // 14. Места в городе
   [
     'n-escuela', 'n-trabajo', 'n-ciudad', 'n-calle', 'n-tienda', 'n-restaurante', 'n-mercado',
     'n-parque', 'n-playa', 'n-hotel', 'n-banco', 'n-hospital',
   ],
-  // 15. Вещи I
+  // 15. Вещи I (libro/llave переехали в урок 2 — P4: первые существительные)
   [
-    'n-libro', 'n-telefono', 'n-computadora', 'n-dinero', 'n-llave', 'n-reloj',
+    'n-telefono', 'n-computadora', 'n-dinero', 'n-reloj',
     'n-ropa', 'n-camisa', 'n-zapato', 'n-bolsa',
   ],
   // 16. Вещи II
@@ -210,8 +219,10 @@ export const LESSON_WORDS: string[][] = [
   ],
   // 39. В кафе и магазине: Quiero un café, ¿Tiene…?, La cuenta por favor
   // (сам заказ — еда/напитки из прошлых уроков: café, agua, pan…)
+  // + вежливые формы P4: ¿Podría pagar? / ¿Me trae la cuenta?
   [
     'n-cuenta', 'n-menu',
+    'cstr-podria-pagar', 'cstr-trae-cuenta',
   ],
 
   // ============================================================
@@ -437,5 +448,18 @@ export const LESSON_WORDS: string[][] = [
   // меры рынка — media libra de carne, una docena de huevos
   [
     'n-bodega', 'n-panaderia', 'n-agromercado', 'n-carniceria', 'n-docena', 'n-libra', 'n-kilo',
+  ],
+
+  // ============================================================
+  // УРОВЕНЬ A2, ВОЛНА 3, ЗАВЕРШЕНИЕ (урок 74): pretérito perfecto
+  // compuesto (he comido) — «недавнее» прошедшее с маркерами
+  // hoy / ya / esta semana. Грамматика учится на глаголах прошлых
+  // уроков (haber + participio, причастие считается в es.ts)
+  // ============================================================
+
+  // 74. Прошедшее: недавнее (perfecto compuesto) — Hoy he comido,
+  // Ya he visto la película; маркеры недавнего прошлого
+  [
+    'adv-esta-semana', 'adv-esta-manana',
   ],
 ]
