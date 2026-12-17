@@ -276,6 +276,27 @@ export function entryLesson(progress: Progress): number {
   return 0
 }
 
+/** Порог малого пула практики: при меньшем числе слов меню показывает
+ *  подсказку «пройдите урок» (равен длине сессии по умолчанию) */
+export const PRACTICE_HINT_THRESHOLD = 10
+
+/**
+ * Подсказка меню практики: пул мал — вернуть счётчик и входной урок,
+ * который его пополнит. null — пула достаточно, пула нет совсем
+ * (новичок: показывается подсказка входного урока) или весь словарь
+ * пройден. «Слово в пуле» — встречавшийся или изученный
+ */
+export function practiceHint(
+  progress: Progress,
+  threshold: number = PRACTICE_HINT_THRESHOLD,
+): { count: number; lesson: number } | null {
+  const count = practicePool(progress).length
+  if (count === 0 || count >= threshold) return null
+  const lesson = entryLesson(progress)
+  if (!lesson) return null
+  return { count, lesson }
+}
+
 /** Направление теста-выбора для слова */
 type WordChoiceDir = 'es-ru' | 'ru-es'
 
@@ -1031,6 +1052,10 @@ export interface MakeExerciseOpts {
    *  тест-выбор, аудио и ввод — только по нему. Имеет приоритет над
    *  уроком; недоученные слова пула спрашиваются чаще (как в уроке) */
   pool?: Word[]
+  /** Показанные в этой сессии слова («мешок без возврата»): пока в
+   *  пуле есть неиспользованные, выбор идёт только из них — сессия
+   *  не крутит одни и те же слова (жалобы первых занятий) */
+  usedWordIds?: Set<string>
 }
 
 /**
@@ -1329,7 +1354,15 @@ function makeExerciseRaw(
 ): Exercise | null {
   const pool = pickPool(progress, opts.lesson, opts.pool, opts.maxLesson)
   if (pool.length === 0) return null
-  const word = pool[Math.floor(rand() * pool.length)]
+  // «Мешок без возврата»: пока есть слова, ещё не показанные в этой
+  // сессии, выбираем только из них; повтор возможен, лишь когда мешок
+  // исчерпан (второй круг) — при пуле от 10 слов повторов в сессии нет
+  const bag = opts.usedWordIds?.size
+    ? pool.filter((w) => !opts.usedWordIds!.has(w.id))
+    : pool
+  // Мешок пуст (все слова пула уже показаны) — второй круг: весь пул
+  const source = bag.length ? bag : pool
+  const word = source[Math.floor(rand() * source.length)]
   // Фронтир пользователя: варианты ответов не заходят в будущие уроки,
   // вопросительные слова — только изученные (knownSet, с «Уже выучил»)
   const known = knownSet(progress)
@@ -1353,10 +1386,10 @@ function makeExerciseRaw(
   }
   if (kind === 'active') {
     // Вводить можно не всё: формулы-конструкции («estar + герундий»)
-    // исключаем; за несколько попыток ищем пригодное слово пула
+    // исключаем; за несколько попыток ищем пригодное слово мешка
     let word2 = word
     for (let i = 0; i < 6 && !typeableWord(word2); i++) {
-      word2 = pool[Math.floor(rand() * pool.length)]!
+      word2 = source[Math.floor(rand() * source.length)]!
     }
     if (!typeableWord(word2)) return null
     return activeExercise(word2, rand)
