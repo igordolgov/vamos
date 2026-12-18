@@ -22,6 +22,7 @@ import { normalizeTyped } from '#shared/progress-core'
 import { splitRuPrompt } from '#shared/phrases/ru'
 import SpeakButton from './SpeakButton.vue'
 import AppIcon from './AppIcon.vue'
+import PhraseColoredText from './PhraseColoredText.vue'
 
 const props = defineProps<{
   /** Русский промпт — что сказать по-испански («По субботам я пишу») */
@@ -36,6 +37,8 @@ const props = defineProps<{
   altTypeAnswers?: string[]
   /** Краткое пояснение (после ответа) */
   explanation?: string
+  /** Раскраска слов эталона по частям речи (Настройки → «Цветные слова») */
+  colored?: boolean
 }>()
 
 const emit = defineEmits<{ spoken: []; answered: [correct: boolean]; next: [] }>()
@@ -333,7 +336,8 @@ onMounted(() => {
         p.text-2xl.font-bold(class="animate-feedback" :class="result === 'correct' ? 'text-success' : 'text-error'")
           | {{ result === 'correct' ? '✓' : '✗' }} {{ heard ?? '' }}
         .flex.items-center.justify-center.gap-2.mt-1
-          span.text-2xl.font-bold.text-primary {{ answerEs }}
+          span.text-2xl.font-bold.text-primary
+            PhraseColoredText(:text="answerEs" :colored="colored")
           SpeakButton(:text="answerEs")
 
     // Запасной путь: набрать ответ с клавиатуры (Firefox / кнопка).
@@ -359,7 +363,8 @@ onMounted(() => {
             | {{ result === 'correct' ? '✓' : '✗' }} {{ typed.trim() }}
           p(class="text-sm text-base-content/60 mt-1" v-if="result === 'wrong'") {{ t('practice.answerWas') }}
           .flex.items-center.justify-center.gap-2.mt-1
-            span.text-2xl.font-bold.text-primary {{ answerEs }}
+            span.text-2xl.font-bold.text-primary
+              PhraseColoredText(:text="answerEs" :colored="colored")
             SpeakButton(:text="answerEs")
 
     // Переключатель пути: голос ⇄ клавиатура (маленькая, не мешает)

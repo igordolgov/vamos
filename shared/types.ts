@@ -465,6 +465,11 @@ export interface Progress {
     dailyGoal?: number
     /** Уровень: a1 — уроки 1–39 (по умолчанию), a2 — открывает уроки 40+ */
     level?: 'a1' | 'a2'
+    /** Напоминание о занятии (запрос пользователя): если сегодня ещё нет
+     *  ответов, в settings.reminderTime показать уведомление/тост */
+    reminderOn?: boolean
+    /** Время напоминания «HH:MM» (по умолчанию 20:00) */
+    reminderTime?: string
   }
   updatedAt: number
 }

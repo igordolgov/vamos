@@ -4,6 +4,7 @@
 // навигация, липкий футер (min-h-screen flex flex-col + mt-auto).
 // ============================================================
 import { onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import AppHeader from '~/components/AppHeader.vue'
 import AppToasts from '~/components/AppToasts.vue'
 import AppPwaNotices from '~/components/AppPwaNotices.vue'
@@ -12,6 +13,7 @@ import { ensureLoaded, applyFontSize } from '~/composables/useProgress'
 import { warmUpVoices } from '~/composables/useSpeech'
 import { initInstallPrompt } from '~/composables/useInstall'
 import { checkForUpdateOnceADay } from '~/composables/useUpdateCheck'
+import { setupReminder } from '~/composables/useReminder'
 import { PHRASES_MLN, TEMPLATE_TOTAL, WORD_TOTAL } from '#shared/totals'
 
 // Цифры футера — константы корпуса (shared/totals.ts): раньше здесь
@@ -41,6 +43,25 @@ onMounted(() => {
 // Иконки — одноцветные SVG из реестра appIcons (стиль Lucide):
 // AppIcon наследует цвет пункта меню (активный — primary).
 const t = useT()
+const router = useRouter()
+
+// Напоминание о занятии (Настройки → «Напоминание о занятии»):
+// таймер живёт на всех страницах (layout монтируется один раз);
+// системное уведомление (если разрешено) открывает «Практику»,
+// тост виден всегда
+setupReminder({
+  texts: () => ({
+    title: t('remind.title'),
+    body: t('remind.body'),
+    toast: t('remind.toast'),
+  }),
+  toast: (text, icon) => {
+    const w = window as unknown as { __vamosToast?: (text: string, icon?: string) => void }
+    w.__vamosToast?.(text, icon)
+  },
+  onOpenPractice: () => void router.push('/practice'),
+  lsKey: 'vamos.reminderDone',
+})
 const mobileNav = [
   { to: '/', key: 'nav.dashboard', icon: 'house' },
   { to: '/lessons', key: 'nav.lessons', icon: 'book-open' },

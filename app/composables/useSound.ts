@@ -94,11 +94,34 @@ export function useSound() {
     tone(ac, 233.08, 0.12, 0.3, 'triangle', 0.13)
   }
 
+  /** Рост XP: короткий «блеск» монетки — быстрый восходящий двойной
+   *  штрих (ми–соль–до выше октавы). Звучит ЛЕГЧЕ ответного аккорда,
+   *  чтобы счётчик в шапке «звенел», а не гудел */
+  function playXp() {
+    if (!soundOn.value) return
+    const ac = ensureCtx()
+    if (!ac) return
+    tone(ac, 659.25, 0, 0.14, 'triangle', 0.1)
+    tone(ac, 987.77, 0.06, 0.18, 'sine', 0.09)
+  }
+
+  /** Открытие сундука: победная фанфара из трёх нот — ярче ответного
+   *  аккорда, короче уровня: момент награды должен ощущаться */
+  function playChest() {
+    if (!soundOn.value) return
+    const ac = ensureCtx()
+    if (!ac) return
+    tone(ac, 523.25, 0, 0.18, 'triangle', 0.12)
+    tone(ac, 659.25, 0.1, 0.18, 'triangle', 0.12)
+    tone(ac, 783.99, 0.2, 0.3, 'triangle', 0.13)
+    tone(ac, 1046.5, 0.3, 0.45, 'sine', 0.1)
+  }
+
   /** Звук по факту ответа упражнения */
   function playAnswer(correct: boolean) {
     if (correct) playCorrect()
     else playWrong()
   }
 
-  return { soundOn, playCorrect, playWrong, playAnswer }
+  return { soundOn, playCorrect, playWrong, playXp, playChest, playAnswer }
 }

@@ -130,6 +130,7 @@ onMounted(() => {
   // ensureLoaded синхронно читает localStorage — настройка уже в состоянии
   fontSize.value = progress.value.settings.fontSize ?? 'm'
   dailyGoal.value = progress.value.settings.dailyGoal ?? 20
+  reminderTime.value = progress.value.settings.reminderTime ?? '20:00'
 })
 
 function onLocale(e: Event) {
@@ -170,6 +171,51 @@ const colorTiles = computed(() => progress.value.settings.colorTiles ?? true)
 
 function onColorTiles(e: Event) {
   setProgressSetting('colorTiles', (e.target as HTMLInputElement).checked)
+}
+
+// ============================================================
+// Напоминание о занятии (запрос пользователя): если сегодня ещё нет
+// ответов, в выбранное время приложение показывает уведомление
+// системы (если разрешено) и тост в приложении. Включение тумблера
+// запрашивает разрешение Notification API — из жеста клика,
+// как требуют браузеры. Отказ в разрешении не ломает напоминание:
+// тост виден внутри приложения всегда
+// ============================================================
+const reminderOn = computed(() => progress.value.settings.reminderOn ?? false)
+const REMINDER_OPTIONS = ['09:00', '12:00', '15:00', '18:00', '20:00', '21:00', '22:00']
+const reminderTime = ref('20:00')
+const reminderDenied = ref(false)
+
+/** Есть ли смысл показывать кнопку запроса разрешения */
+const reminderNeedPermission = computed(
+  () =>
+    reminderOn.value &&
+    typeof Notification !== 'undefined' &&
+    Notification.permission === 'default',
+)
+
+function onReminder(e: Event) {
+  const on = (e.target as HTMLInputElement).checked
+  setProgressSetting('reminderOn', on)
+  if (typeof Notification === 'undefined') return
+  if (on && Notification.permission === 'default') {
+    void Notification.requestPermission().then((p) => {
+      reminderDenied.value = p === 'denied'
+    })
+  } else {
+    reminderDenied.value = Notification.permission === 'denied'
+  }
+}
+
+function onReminderTime(e: Event) {
+  setProgressSetting('reminderTime', (e.target as HTMLSelectElement).value)
+}
+
+function askNotifications() {
+  if (typeof Notification === 'undefined') return
+  void Notification.requestPermission().then((p) => {
+    reminderDenied.value = p === 'denied'
+  })
 }
 
 // Дневная цель: ответов в день (кольцо на главной). Select хранит строки
@@ -253,6 +299,18 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
       span.text-sm.font-medium {{ t('set.colorTiles') }}
     p(class="-mt-1 text-xs text-base-content/50") {{ t('practice.colorTilesHint') }}
     p(class="mt-0.5 text-xs text-base-content/50") {{ t('set.dailyGoalHint') }}
+    // Напоминание о занятии: тумблер + время (Настройки, запрос пользователя)
+    label.flex.items-center.gap-2.cursor-pointer.select-none.mt-2
+      input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="reminderOn" @change="onReminder($event)")
+      span.text-sm.font-medium {{ t('set.reminder') }}
+    p(class="-mt-1 text-xs text-base-content/50") {{ t('set.reminderHint') }}
+    label.form-control.mt-2(class="flex flex-row items-center justify-between gap-3 max-w-xs")
+      .label.mr-2
+        span.label-text {{ t('set.reminderTime') }}
+      select.select.select-bordered.select-sm(v-model="reminderTime" @change="onReminderTime")
+        option(v-for="h in REMINDER_OPTIONS" :key="h" :value="h") {{ h }}
+    button.btn.btn-outline.btn-xs.w-fit.mt-1(v-if="reminderNeedPermission" @click="askNotifications()") {{ t('set.reminderAllow') }}
+    p(v-else-if="reminderDenied" class="text-xs text-base-content/50 mt-1") {{ t('set.reminderDenied') }}
 
 // Импорт/экспорт прогресса: перенос между устройствами файлом JSON.
 // На десктопе встаёт рядом с карточкой установки PWA (если она есть)

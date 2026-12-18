@@ -10,8 +10,8 @@
 import { computed, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
+import { useSound } from '~/composables/useSound'
 import { useSwipeActions } from '~/composables/useSwipe'
-import SpeakButton from './SpeakButton.vue'
 import type { ChestReward } from '#shared/gamify'
 
 const props = defineProps<{
@@ -41,16 +41,41 @@ const { onSwipeStart, onSwipeEnd, onSwipeCancel } = useSwipeActions({
 // ============================================================
 // Сундук: закрытый — до клика, открытый — показывает награду.
 // rollChest/applyChest внутри claimChest; компонент только
-// отображает то, что вернул стор
+// отображает то, что вернул стор.
+//
+// АНИМАЦИЯ ОТКРЫТИЯ (запрос пользователя: «анимировать открытие
+// сундука, с мотивирующими (или поясняющими) фразами»): крышка
+// откидывается с лёгкой пружиной, из сундука вылетает иконка
+// награды, вокруг искры, за ними — победная фанфара (playChest,
+// Настройки → «Звуки ответов» выключает). Под наградой
+// — случайная фраза из шести: три мотивирующие, три поясняют
+// механику наград (бустер ×2, заморозка серии, случайность бонуса).
+// prefers-reduced-motion: сундук открывается мгновенно, без искр.
 // ============================================================
 const opened = ref(false)
 const reward = ref<ChestReward | null>(null)
+const { playChest } = useSound()
 
 function openChest(): void {
   if (opened.value) return
   reward.value = claimChest()
+  chestPhrase.value = t(`game.chestPhrase${1 + Math.floor(Math.random() * 6)}`)
   opened.value = true
+  playChest()
 }
+
+/** Мотивирующая/поясняющая фраза при открытии (случайная из шести) */
+const chestPhrase = ref('')
+
+/** Разлёт искр: у каждой свой угол и дистанция (transform-only) */
+const SPARKS = [
+  { dx: '-34px', dy: '-38px' },
+  { dx: '-14px', dy: '-52px' },
+  { dx: '10px', dy: '-50px' },
+  { dx: '30px', dy: '-36px' },
+  { dx: '-26px', dy: '-20px' },
+  { dx: '22px', dy: '-18px' },
+]
 
 const rewardIcon = computed(() => {
   if (reward.value?.kind === 'xp') return 'zap'
@@ -116,19 +141,36 @@ const rewardText = computed(() => {
         )
           | {{ w.es }} — {{ w.ru[0] }}
 
-    // Сундук: закрытый (качается, приглашает открыть) → награда.
+    // Сундук: закрытый (качается, приглашает открыть) → открытие:
+    // крышка откидывается, награда вылетает, искры, фанфара, фраза.
     // Переменное подкрепление — самый цепляющий механизм: награда
     // случайная, поэтому сессию хочется завершить снова
     .w-full(v-if="chest")
-      button.btn.btn-warning.w-full.anim-pop(v-if="!opened" @click="openChest()")
-        AppIcon(name="package" class="text-xl anim-swing")
-        | {{ t('game.chest') }}
-      .flex.items-center.justify-center.gap-2.rounded-xl.px-3.py-2.border(
-        v-else=''
-        class="bg-warning/15 border-warning/40 anim-pop"
-      )
-        AppIcon(:name="rewardIcon" class="text-2xl text-warning")
-        p.font-semibold {{ rewardText }}
+      // Закрытый: большая цель — сам сундук + подпись
+      button.chest-btn.anim-pop(v-if="!opened" @click="openChest()" :aria-label="t('game.chest')")
+        .chest.anim-swing
+          .chest-lid
+            .chest-lock
+          .chest-base
+        span.chest-cta {{ t('game.chest') }}
+      // Открытый: крышка откинута, награда всплывает из сундука
+      .chest-wrap(v-else='')
+        .chest.chest--open
+          .chest-glow
+          .chest-lid.chest-lid--open
+            .chest-lock
+          .chest-base
+          AppIcon(:name="rewardIcon" class="chest-reward")
+          span.chest-spark(
+            v-for="(s, i) in SPARKS"
+            :key="i"
+            :style="{ '--dx': s.dx, '--dy': s.dy, '--i': i }"
+          )
+        .flex.items-center.justify-center.gap-2.rounded-xl.px-3.py-2.border(
+          class="bg-warning/15 border-warning/40 anim-pop"
+        )
+          p.font-semibold {{ rewardText }}
+        p.chest-phrase(class="text-xs text-base-content/60 mt-1") {{ chestPhrase }}
 
     .flex.gap-2(class="mt-1.5")
       button.btn.btn-primary(@click="emit('again')") {{ t('practice.again') }}
@@ -165,5 +207,219 @@ const rewardText = computed(() => {
 }
 .anim-swing {
   animation: chest-swing 1.6s ease-in-out infinite;
+}
+
+/* ============================================================
+   Сундук: CSS-макет из двух частей (крышка + ящик). Открытие —
+   keyframes ОДИН РАЗ при монтаже открытого состояния (v-else):
+   крышка откидывается с лёгкой пружиной, награда вылетает вверх,
+   искры разлетаются по своим углам, свечение вспыхивает и тает.
+   Всё transform/opacity — раскладка не пересчитывается
+   ============================================================ */
+.chest-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.chest-btn:active .chest {
+  transform: scale(0.94);
+}
+
+.chest-cta {
+  font-weight: 700;
+  color: #b45309;
+}
+
+.chest {
+  position: relative;
+  width: 76px;
+  height: 58px;
+}
+
+.chest-lid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 26px;
+  background: #f59e0b;
+  border: 2px solid rgba(180, 83, 9, 0.65);
+  border-radius: 12px 12px 4px 4px;
+  transform-origin: 50% 100%;
+}
+
+.chest-base {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 30px;
+  background: #fbbf24;
+  border: 2px solid rgba(180, 83, 9, 0.65);
+  border-radius: 4px 4px 10px 10px;
+}
+
+.chest-lock {
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  transform: translateX(-50%);
+  width: 12px;
+  height: 12px;
+  background: #b45309;
+  border-radius: 3px;
+}
+
+.chest-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+/* Открытая крышка: откидывается назад-влево с пружинкой */
+.chest--open .chest-lid {
+  animation: chest-lid-open 0.7s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+}
+
+@keyframes chest-lid-open {
+  0% {
+    transform: rotate(0deg) translateY(0);
+  }
+  60% {
+    transform: rotate(-30deg) translateY(-10px);
+  }
+  100% {
+    transform: rotate(-24deg) translateY(-8px);
+  }
+}
+
+/* Свечение изнутри: вспыхивает и мягко тает */
+.chest-glow {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 110px;
+  height: 70px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgba(251, 191, 36, 0.55), rgba(251, 191, 36, 0));
+  pointer-events: none;
+  animation: chest-glow 1.1s ease-out forwards;
+}
+
+@keyframes chest-glow {
+  0% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.35;
+    scale: 1.15;
+  }
+}
+
+/* Иконка награды вылетает из сундука вверх */
+.chest-reward {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  font-size: 1.75rem;
+  color: #d97706;
+  pointer-events: none;
+  animation: chest-reward 0.9s cubic-bezier(0.34, 1.45, 0.64, 1) 0.15s backwards;
+}
+
+@keyframes chest-reward {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.4);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(-50%, -44px) scale(1.25);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -38px) scale(1);
+  }
+}
+
+/* Искры: разлёт из сундука по своим углам, каскад через --i */
+.chest-spark {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #fbbf24;
+  pointer-events: none;
+  animation: chest-spark 0.75s ease-out calc(0.15s + var(--i) * 0.05s) backwards;
+}
+
+@keyframes chest-spark {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1);
+  }
+}
+
+.chest-phrase {
+  text-align: center;
+  animation: chest-phrase-in 0.5s ease-out 0.55s backwards;
+}
+
+@keyframes chest-phrase-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* reduced-motion: открытие мгновенное — крышка откинута, награда
+   на месте, без искр и вспышки */
+@media (prefers-reduced-motion: reduce) {
+  .anim-swing {
+    animation: none;
+  }
+  .chest--open .chest-lid {
+    animation: none;
+    transform: rotate(-24deg) translateY(-8px);
+  }
+  .chest-glow,
+  .chest-spark {
+    display: none;
+  }
+  .chest-reward {
+    animation: none;
+    transform: translate(-50%, -38px);
+  }
+  .chest-phrase {
+    animation: none;
+  }
 }
 </style>

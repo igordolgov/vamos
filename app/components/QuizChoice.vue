@@ -11,6 +11,7 @@ import { useT } from '~/composables/useI18n'
 import { splitRuPrompt } from '#shared/phrases/ru'
 import type { WordTip } from '#shared/data/word-tips'
 import SpeakButton from './SpeakButton.vue'
+import PhraseColoredText from './PhraseColoredText.vue'
 
 const props = defineProps<{
   questionEs?: string
@@ -24,6 +25,10 @@ const props = defineProps<{
   tip?: WordTip
   /** Что означает каждый отвлекающий вариант: текст варианта → «это …» */
   optionNotes?: Record<string, string>
+  /** Раскраска слов по частям речи (Настройки → «Цветные слова»):
+   *  испанский вопрос, испанские варианты (RU → ES) и испанский
+   *  ответ после проверки красятся ПО СЛОВАМ (цвет текста по роли) */
+  colored?: boolean
 }>()
 
 const emit = defineEmits<{ answered: [correct: boolean]; next: [] }>()
@@ -89,7 +94,8 @@ const questionParts = computed(() => splitRuPrompt(props.questionRu ?? ''))
           :class="p.hint ? 'font-normal text-base-content/50' : ''"
         ) {{ p.text }}
       .flex.items-center.justify-center.gap-2(v-if="questionEs")
-        h2.text-2xl.font-bold.text-primary(class="sm:text-3xl") {{ questionEs }}
+        h2.text-2xl.font-bold.text-primary(class="sm:text-3xl")
+          PhraseColoredText(:text="questionEs" :colored="colored")
         SpeakButton(:text="questionEs")
 
     // Варианты — 2 колонки (и на мобильных, и на десктопе);
@@ -107,11 +113,16 @@ const questionParts = computed(() => splitRuPrompt(props.questionRu ?? ''))
         @click="choose(i)"
       )
         span.text-base(class="sm:text-lg")
-          span(
-            v-for="(p, j) in optionParts(option)"
-            :key="j"
-            :class="p.hint ? 'font-normal text-base-content/50' : ''"
-          ) {{ p.text }}
+          // Испанские варианты (RU → ES) красятся по словам; русские
+          // (ES → RU) — обычный текст со скобками-подсказками:
+          // раскраска — про язык курса (испанский)
+          PhraseColoredText(v-if="colored && questionRu" :text="option" :colored="true")
+          template(v-else)
+            span(
+              v-for="(p, j) in optionParts(option)"
+              :key="j"
+              :class="p.hint ? 'font-normal text-base-content/50' : ''"
+            ) {{ p.text }}
         // Значок всегда в DOM (невидимым плейсхолдером): ширина правой
         // части кнопки постоянна → перенос строк не меняется при ответе
         span.ml-auto(v-if="revealed && i === answerIndex") ✓
@@ -129,7 +140,8 @@ const questionParts = computed(() => splitRuPrompt(props.questionRu ?? ''))
           .flex.items-center.justify-center.gap-2
             p.text-2xl.font-bold.text-success ✓ {{ t('practice.correct') }}
             // RU → ES: правильное слово и озвучка сразу после проверки
-            span.text-2xl.font-bold.text-primary(v-if="answerEs") {{ answerEs }}
+            span.text-2xl.font-bold.text-primary(v-if="answerEs")
+              PhraseColoredText(:text="answerEs" :colored="colored")
             SpeakButton(v-if="answerEs" :text="answerEs")
         template(v-else)
           // Почему выбранный вариант неверен: что он на самом деле означает
@@ -137,7 +149,8 @@ const questionParts = computed(() => splitRuPrompt(props.questionRu ?? ''))
           // RU → ES: правильное слово — показать и озвучить
           .flex.items-center.justify-center.gap-2(v-if="answerEs")
             p.text-base.font-semibold(class="text-base-content/60") {{ t('practice.answerWas') }}
-            span.text-2xl.font-bold.text-primary {{ answerEs }}
+            span.text-2xl.font-bold.text-primary
+              PhraseColoredText(:text="answerEs" :colored="colored")
             SpeakButton(:text="answerEs")
 
     button.btn.btn-primary.text-lg(

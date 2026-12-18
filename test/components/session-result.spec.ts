@@ -104,4 +104,25 @@ describe('SessionResult: сундук (переменное подкреплен
         after.includes('Заморозка серии'),
     ).toBe(true)
   })
+
+  it('открытие анимированное: крышка откинута, искры, одна из фраз сундука', async () => {
+    const w = mount(SessionResult, {
+      props: { correct: 7, wrong: 3, newWords: [], chest: true },
+    })
+    await w.findAll('button').find((b) => b.text().includes('Открыть сундук'))!.trigger('click')
+    // Открытый сундук: блок с откинутой крышкой и шестью искрами
+    expect(w.find('.chest--open').exists()).toBe(true)
+    expect(w.findAll('.chest-spark')).toHaveLength(6)
+    // Одна из шести мотивирующих/поясняющих фраз (i18n RU)
+    const text = w.text()
+    const anyPhrase = [
+      'Каждая сессия — шаг к цели',
+      'Постоянство сильнее рывков',
+      'Пять минут сегодня',
+      'Бонус сундука случаен',
+      'Бустер ×2 удваивает',
+      'Заморозка спасёт серию',
+    ].some((s) => text.includes(s))
+    expect(anyPhrase).toBe(true)
+  })
 })

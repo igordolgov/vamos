@@ -871,6 +871,50 @@ function tilePosMap(
   return Object.keys(map).length ? map : undefined
 }
 
+// ============================================================
+// Раскраска слов В ТЕКСТЕ фраз (запрос: «в практике очень мало
+// раскраски»; зеркало davai): плитки «Сборки фразы» цветные, но
+// в остальных упражнениях (испанский вопрос теста-выбора,
+// испанские варианты RU → ES, эталоны «Di la frase» и ответы
+// «Traducción activa») испанская фраза — обычный текст без ролей.
+// Каждый токен разрешается тем же конвейером, что плитки:
+// индекс словарных форм (базовая форма приоритетнее), литералы
+// шаблонов, вежливый императив cstr — глагол. Пунктуация остаётся
+// при слове и не красится.
+// ============================================================
+
+/** Токен испанской фразы для раскраски */
+export interface EsTokenPos {
+  /** Токен как в фразе — слово с его пунктуацией («hola,») */
+  text: string
+  /** Часть речи; undefined — служебное/неизвестное (не красится) */
+  pos?: PartOfSpeech
+}
+
+/** Слово с краями-знаками: испанские буквы + дефис-связки */
+const TOKEN_RE = /^([^0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ]*)([0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+(?:-[^\s]+)?)([^0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ]*)$/u
+
+/**
+ * Разложить испанскую фразу на токены с ролями слов. Пустая фраза —
+ * пустой список; токены разделены пробелами, пунктуация при слове.
+ */
+export function esPhraseTokens(phrase: string): EsTokenPos[] {
+  const out: EsTokenPos[] = []
+  for (const raw of phrase.split(/\s+/)) {
+    if (!raw) continue
+    const core = raw.match(TOKEN_RE)?.[2] ?? raw
+    const key = core.toLowerCase()
+    const list = formIndex().get(key)
+    const w = list?.find((x) => x.es.toLowerCase() === key) ?? list?.[0]
+    // Вежливый императив cstr — глагол (как в tilePosMap)
+    const pos =
+      w && w.pos === 'construction' && CSTR_VERB_IDS.has(w.id) ? 'verb' : w?.pos
+    const final = pos ?? TILE_POS_OVERRIDES[key]
+    out.push(final ? { text: raw, pos: final } : { text: raw })
+  }
+  return out
+}
+
 /** Упражнение «сборка фразы из плиток» */
 export function buildExercise(
   fill: Fill,

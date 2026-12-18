@@ -1,29 +1,132 @@
 <script setup lang="ts">
 // ============================================================
-// AppHeader.vue — компактная шапка: логотип, навигация, тема.
-// Переключатель языка из шапки убран (запрос пользователя):
-// язык интерфейса меняется только в Настройках
+// AppHeader.vue — компактная шапка: логотип, XP, навигация, тема.
+//
+// XP В ШАПКЕ (запрос пользователя: «XP должны отображаться в
+// хедере. И при увеличении опыта число красиво анимируется со
+// звуком, так чтобы пользователю хотелось заработать больше»):
+// чип «⚡ N XP» виден на всех экранах (на мобильном шапка —
+// единственное место, где счёт всегда перед глазами; на десктопе
+// дублирует GameCard). При росте XP:
+// — число ДОЕЗЖАЕТ от старого к новому (rAF, 700 мс, ease-out —
+//   tabular-nums и reserved min-width не дают чипу прыгать);
+// — чип подпрыгивает (scale-пульс, transform-only);
+// — над чипом всплывает «+N» и тает;
+// — играет короткий «блеск» (useSound.playXp; Настройки →
+//   «Звуки ответов» выключает).
+// Ретро-миграция (ensureGamify задним числом) и приход XP с синком —
+// БОЛЬШИЕ скачки (≥ 50): без анимации, чтобы страница при загрузке
+// не «считала» сотни.
 // ============================================================
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useT } from '~/composables/useI18n'
+import { useProgress } from '~/composables/useProgress'
+import { useSound } from '~/composables/useSound'
 import ThemeSwitch from './ThemeSwitch.vue'
 
 const t = useT()
+const { progress, progressReady } = useProgress()
+const { playXp } = useSound()
+
+const xp = computed(() => progress.value.xp ?? 0)
+
+/** Число, которое показывается сейчас (доезжает при росте) */
+const shownXp = ref(0)
+/** Чип подпрыгивает при каждом росте */
+const pulsing = ref(false)
+/** Всплывающий «+N» над чипом */
+const floatDelta = ref<number | null>(null)
+
+let raf = 0
+let floatTimer: ReturnType<typeof setTimeout> | null = null
+let pulseTimer: ReturnType<typeof setTimeout> | null = null
+let initialized = false
+
+const XP_ANIM_MS = 700
+/** Скачки больше этого порога (ретро-миграция, синк) — без анимации */
+const XP_JUMP_MAX = 50
+
+const easeOutCubic = (t: number): number => 1 - Math.pow(1 - t, 3)
+
+function stopAnim(): void {
+  if (raf) cancelAnimationFrame(raf)
+  raf = 0
+  if (floatTimer) clearTimeout(floatTimer)
+  if (pulseTimer) clearTimeout(pulseTimer)
+  floatTimer = pulseTimer = null
+}
+
+watch(
+  xp,
+  (now, prev) => {
+    // Первое чтение (загрузка страницы) — просто показать число
+    if (!initialized) {
+      initialized = true
+      shownXp.value = now
+      return
+    }
+    if (progressReady.value === false) return
+    const delta = now - (prev ?? 0)
+    if (delta <= 0 || delta > XP_JUMP_MAX) {
+      stopAnim()
+      shownXp.value = now
+      return
+    }
+    // Анимация: число доезжает, чип пульсирует, «+N» всплывает, блеск
+    stopAnim()
+    const from = shownXp.value
+    const start = performance.now()
+    const tick = (ts: number): void => {
+      const k = Math.min(1, (ts - start) / XP_ANIM_MS)
+      shownXp.value = Math.round(from + (now - from) * easeOutCubic(k))
+      if (k < 1) raf = requestAnimationFrame(tick)
+      else raf = 0
+    }
+    raf = requestAnimationFrame(tick)
+    pulsing.value = false
+    // перезапуск пульса: снятие класса в следующем кадре перезапускает keyframe
+    requestAnimationFrame(() => {
+      pulsing.value = true
+    })
+    pulseTimer = setTimeout(() => {
+      pulsing.value = false
+      pulseTimer = null
+    }, 600)
+    floatDelta.value = delta
+    floatTimer = setTimeout(() => {
+      floatDelta.value = null
+      floatTimer = null
+    }, 1100)
+    playXp()
+  },
+)
+
+onBeforeUnmount(stopAnim)
 </script>
 
 <template lang="pug">
 // Компактная шапка: переопределяем высоту .navbar (по умолчанию 4rem);
 // полупрозрачный фон + блюр при прокрутке. Высота 44px на телефоне
-// (минимальный тап-таргет) + safe-area сверху — в установленном PWA
-// на iPhone контент заходит под «уши» (viewport-fit=cover)
-header.navbar.shadow-sm.sticky.top-0.z-40(class="pt-[env(safe-area-inset-top)] bg-base-200/90 backdrop-blur-md px-2 sm:px-4 min-h-11! sm:min-h-12!")
+// (минимальный тап-таргет; было 24px — слишком тесно) + safe-area
+// сверху — в установленном PWA на iPhone контент заходит под «уши»
+// (viewport-fit=cover)
+header.navbar.shadow-sm.sticky.top-0.z-40(class="bg-base-200/90 backdrop-blur-md px-2 sm:px-4 min-h-11! sm:min-h-12! pt-[env(safe-area-inset-top)]")
   // Логотип
   .navbar-start
     NuxtLink.btn.btn-ghost.btn-sm.px-2.text-base.font-bold.text-primary(class="sm:px-3 sm:text-lg" to="/")
       | {{ t('app.name') }}
-    // Слоган — только от xl: на 1024–1279 он выталкивал правые кнопки
-    // за край окна (навигация из 8 пунктов + логотип уже занимают ширину)
     span.hidden(class="xl:inline ml-1 text-xs sm:text-sm text-base-content/60")
       | {{ t('app.tagline') }}
+
+  // XP: очки опыта — всегда перед глазами (запрос пользователя).
+  // Кликом — на дашборд (уровень и тепловая карта там). Число
+  // tabular-nums с резервом ширины — чип не прыгает при росте
+  NuxtLink.xp-chip(to="/" aria-label="XP" :class="{ 'xp-pulse': pulsing }")
+    AppIcon(name="zap" class="text-sm")
+    span.xp-num {{ shownXp }}
+    span.xp-unit XP
+    // Всплывающий «+N»: transform/opacity — раскладку не двигает
+    span.xp-float(v-if="floatDelta !== null" :key="floatDelta") +{{ floatDelta }}
 
   // Навигация (десктоп). Раздел «Фразы» убран по просьбе пользователя —
   // страница phrases.vue остаётся доступной по прямой ссылке
@@ -61,3 +164,102 @@ header.navbar.shadow-sm.sticky.top-0.z-40(class="pt-[env(safe-area-inset-top)] b
 
   // Нижняя навигация (мобильная) — рисуется отдельно в layout
 </template>
+
+<style scoped>
+/* Чип XP: пилюля в тон warning (цвет очков в сессии), min-width
+   резервирует место под 5-значный счёт — соседние элементы не
+   сдвигаются при росте числа */
+.xp-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 5.5rem;
+  justify-content: center;
+  padding: 0.25rem 0.6rem;
+  border-radius: 9999px;
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  line-height: 1;
+  transition: transform 0.15s ease;
+}
+
+.xp-num {
+  font-variant-numeric: tabular-nums;
+  min-width: 1.6rem;
+  text-align: right;
+}
+
+.xp-unit {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+/* Подпрыгивание при росте: transform-only (композитинг, раскладка
+   не пересчитывается); prefers-reduced-motion — без движения */
+.xp-chip.xp-pulse {
+  animation: xp-pulse 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes xp-pulse {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Всплывающий «+N»: поднимается над чипом и тает */
+.xp-float {
+  position: absolute;
+  left: 50%;
+  top: -0.25rem;
+  transform: translate(-50%, 0);
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #d97706;
+  pointer-events: none;
+  animation: xp-float 1.05s ease-out forwards;
+}
+
+@keyframes xp-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -18px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-chip.xp-pulse,
+  .xp-float {
+    animation: none;
+  }
+  .xp-float {
+    display: none;
+  }
+}
+
+/* Тёмная тема — светлый янтарный текст той же гаммы */
+[data-theme='vamos-dark'] .xp-chip {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fcd34d;
+}
+
+[data-theme='vamos-dark'] .xp-float {
+  color: #fbbf24;
+}
+</style>
