@@ -18,7 +18,12 @@
 // Разрешение на уведомления запрашивается ТОЛЬКО по включению
 // тумблера в Настройках (жест пользователя — требование браузеров).
 // Флаг «показано сегодня» — localStorage по ключу приложения.
+//
+// SSR: setInterval запускается только в браузере (в onMounted),
+// поэтому на сервере таймер не создаётся (иначе Nuxt ругается
+// «setInterval should not be used on the server»).
 // ============================================================
+import { onMounted, onUnmounted } from 'vue'
 import { todayIso } from '#shared/streak'
 import { dailyAnswers } from '#shared/daily'
 import type { Progress } from '#shared/types'
@@ -116,6 +121,19 @@ export function setupReminder(opts: {
   toastFn = opts.toast
   openPractice = opts.onOpenPractice
   lsKey = opts.lsKey
-  if (timer) return
-  timer = setInterval(tick, 30_000)
+
+  // SSR: только в браузере. На сервере onMounted не вызывается —
+  // setInterval не создаётся, ошибка Nuxt не возникает.
+  onMounted(() => {
+    if (timer) return
+    timer = setInterval(tick, 30_000)
+  })
+
+  // Защита от утечки памяти при размонтировании layout-а.
+  onUnmounted(() => {
+    if (timer) {
+      clearInterval(timer)
+      timer = null
+    }
+  })
 }
