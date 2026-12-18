@@ -191,7 +191,7 @@ export const ES: Dict = {
   'practice.staged': 'Palabras por pasos',
   'practice.stagedHint': 'Modo difícil de «Construir frases»: las palabras se abren paso a paso, junto a otras parecidas (cómo entre qué y cuál, llamas entre llamo y llamar)',
   'practice.stagedStep': 'Paso {n} de {total}',
-  'practice.colorTilesHint': 'Palabras del idioma en color por su papel: verbo — rojo, objeto — azul, pronombre — ámbar, adverbio — verde, adjetivo — violeta. En fichas y en el texto de las frases',
+  'practice.colorTilesHint': 'Fichas en color: verbo, objeto, adjetivo, pronombre, adverbio y preposición, cada uno de su color',
   'practice.mistakesLeft': 'Errores por repetir: {n}',
   'practice.mistakesBanner': 'Repite las frases con errores — cada una hasta responderla sin fallos',
   'practice.legendVerb': 'verbo',
@@ -286,7 +286,7 @@ export const ES: Dict = {
   'set.fontSize': 'Tamaño de letra',
   'set.sound': 'Sonidos de las respuestas',
   'set.soundHint': 'Acorde breve al acertar y señal suave al fallar, además del sonido del contador de XP',
-  'set.colorTiles': 'Palabras en color en la práctica',
+  'set.colorTiles': 'Fichas en color en «Construir frases»',
   // Напоминание о занятии (запрос пользователя)
   'set.reminder': 'Recordatorio de estudio',
   'set.reminderHint': 'Si hoy aún no practicaste, a la hora elegida la app te avisa: notificación del sistema (si las permites) y aviso dentro de la app',

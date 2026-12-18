@@ -43,10 +43,11 @@ $AB eval "(() => {
   for (const sheet of document.styleSheets) {
     let rules; try { rules = sheet.cssRules } catch { continue }
     for (const r of rules) {
-      if (r.type === CSSRule.KEYFRAMES_RULE && r.name === 'xp-float') {
+      // vue scoped: имя keyframes получает суффикс хеша (xp-float-e41799fb)
+      if (r.type === CSSRule.KEYFRAMES_RULE && r.name.startsWith('xp-float')) {
         found.kf = true
         const first = r.cssRules[0]?.style?.transform ?? ''
-        found.fromBelow = first.includes('18px')
+        found.fromBelow = first.includes('38px')
       }
     }
   }

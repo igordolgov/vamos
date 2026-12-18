@@ -15,7 +15,6 @@ import { useT } from '~/composables/useI18n'
 import { normalizeTyped } from '#shared/progress-core'
 import { splitRuPrompt } from '#shared/phrases/ru'
 import SpeakButton from './SpeakButton.vue'
-import PhraseColoredText from './PhraseColoredText.vue'
 
 const props = defineProps<{
   /** Русский промпт («телефон», «определённый артикль м.р.») */
@@ -26,8 +25,6 @@ const props = defineProps<{
   altTypeAnswers?: string[]
   /** Краткое пояснение (после ответа) */
   explanation?: string
-  /** Раскраска слов верного ответа по частям речи (Настройки → «Цветные слова») */
-  colored?: boolean
 }>()
 
 const emit = defineEmits<{ answered: [correct: boolean]; next: [] }>()
@@ -100,8 +97,7 @@ onMounted(() => {
           | {{ isCorrect ? '✓' : '✗' }} {{ input.trim() }}
         p(class="text-sm text-base-content/60 mt-1" v-if="!isCorrect") {{ t('practice.answerWas') }}
         .flex.items-center.justify-center.gap-2.mt-1
-          span.text-2xl.font-bold.text-primary
-            PhraseColoredText(:text="typeAnswer" :colored="colored")
+          span.text-2xl.font-bold.text-primary {{ typeAnswer }}
           SpeakButton(:text="typeAnswer")
 
     // Кнопка: «Проверить» → «Дальше» на том же месте

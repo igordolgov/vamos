@@ -753,7 +753,6 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :answer-es="current.answerEs"
       :tip="current.tip"
       :option-notes="current.optionNotes"
-      :colored="colorTiles"
       @answered="onAnswered"
       @next="onNext"
     )
@@ -781,7 +780,6 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :type-answer="current.typeAnswer ?? ''"
       :alt-type-answers="current.altTypeAnswers"
       :explanation="current.explanation"
-      :colored="colorTiles"
       @answered="onAnswered"
       @next="onNext"
     )
@@ -796,7 +794,6 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :type-answer="current.typeAnswer"
       :alt-type-answers="current.altTypeAnswers"
       :explanation="current.explanation"
-      :colored="colorTiles"
       @spoken="onSpoken"
       @answered="onAnswered"
       @next="onNext"
@@ -844,7 +841,6 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
         :answer-index="current.answerIndex"
         :tip="current.tip"
         :option-notes="current.optionNotes"
-        :colored="colorTiles"
         @answered="onAnswered"
         @next="onNext"
       )
