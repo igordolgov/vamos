@@ -206,9 +206,9 @@ const DIALOGUES_NEW: D[] = [
   {
     id: 'calle-bus', title: 'Автобус до центра', scene: 'Вы на остановке спрашиваете про автобус', partner: 'Луиса', level: 2,
     turns: [
-      p('¿Espera el autobús también?', 'Тоже ждёте автобус?', '¿También espera el bus?', 'Тоже ждёте автобус?'),
-      m('Да, до центра. Какой автобус?', 'Sí, al centro. ¿Qué autobús tomo?', 'Да, до центра. Каким автобусом мне ехать?', '¿Cómo tomo el autobús?', 'Как я беру автобус?', '¿Qué autobús está aquí?', 'Какой автобус здесь?',
-        'Да, мне в центр. Какой номер?', 'Sí, voy al centro. ¿Cuál número?', 'Да, я в центр. Какой номер?', 'Tomo el centro en autobús', 'Беру центр в автобусе', 'El autobús está al centro', 'Автобус в центре'),
+      p('¿Espera la guagua también?', 'Тоже ждёте автобус?', '¿También espera la guagua?', 'Тоже ждёте автобус?'),
+      m('Да, до центра. Какой автобус?', 'Sí, al centro. ¿Qué guagua tomo?', 'Да, до центра. Каким автобусом мне ехать?', '¿Cómo tomo la guagua?', 'Как я беру автобус?', '¿Qué guagua está aquí?', 'Какой автобус здесь?',
+        'Да, мне в центр. Какой номер?', 'Sí, voy al centro. ¿Cuál número?', 'Да, я в центр. Какой номер?', 'Tomo el centro en guagua', 'Беру центр в автобусе', 'La guagua está al centro', 'Автобус в центре'),
       p('El número tres pasa por aquí', 'Номер три проходит здесь', 'El tres pasa por esta calle', 'Третий проходит по этой улице'),
       m('Где остановка?', '¿Dónde está la parada?', 'Где остановка?', '¿Cuándo es la parada?', 'Когда остановка?', '¿Quién está en la parada?', 'Кто на остановке?',
         'А остановка где?', '¿Y dónde queda la parada?', 'А где находится остановка?', 'La parada es cuándo', 'Остановка — когда', 'La parada tiene gente', 'На остановке люди'),
@@ -219,8 +219,8 @@ const DIALOGUES_NEW: D[] = [
       m('Понял. А как часто ходит?', 'Entiendo. ¿Y cada cuánto pasa?', 'Понял. А как часто он ходит?', '¿Cuántos años pasa?', 'Сколько лет он ходит?', '¿Cómo pasa cada día?', 'Как он проходит каждый день?',
         'Ясно. Как часто он идёт?', 'Claro. ¿Con qué frecuencia pasa?', 'Ясно. С какой частотой ходит?', 'Pasa cada años cuántos', 'Проходит каждый сколько лет', 'Cada día cómo pasa esto', 'Каждый день как проходит это'),
       p('Cada diez minutos, no espere mucho', 'Каждые десять минут, долго не ждите', 'Cada diez minutos, casi ya viene', 'Каждые десять минут, вот-вот будет'),
-      m('Отлично, спасибо за помощь!', 'Perfecto, gracias por la ayuda', 'Отлично, спасибо за помощь', 'Gracias por todo el autobús', 'Спасибо за весь автобус', 'Sin ayuda, gracias', 'Без помощи, спасибо',
-        'Супер, большое спасибо!', 'Genial, muchas gracias', 'Супер, большое спасибо', 'El autobús ayuda perfecto', 'Автобус помогает отлично', 'Sin gracias y sin ayuda', 'Без спасибо и без помощи'),
+      m('Отлично, спасибо за помощь!', 'Perfecto, gracias por la ayuda', 'Отлично, спасибо за помощь', 'Gracias por toda la guagua', 'Спасибо за весь автобус', 'Sin ayuda, gracias', 'Без помощи, спасибо',
+        'Супер, большое спасибо!', 'Genial, muchas gracias', 'Супер, большое спасибо', 'La guagua ayuda perfecto', 'Автобус помогает отлично', 'Sin gracias y sin ayuda', 'Без спасибо и без помощи'),
     ],
   },
   {
