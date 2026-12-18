@@ -92,6 +92,24 @@ describe('Адаптивная длина сессии (sessionLength, P2)', () 
     expect(sessionLength(p)).toBe(10)
   })
 
+  it('слабые слова: сессия проходит ВЕСЬ список (max = длина списка)', () => {
+    const p = emptyProgress()
+    // 30 слабых слов: обычная сессия ограничена PRACTICE_HINT_THRESHOLD,
+    // слабая — список целиком («мешок без возврата»), без среза
+    // (запрос пользователя: тренировка — все слова из списка)
+    const weak = lessonPool(1)
+      .concat(lessonPool(2), lessonPool(3), lessonPool(4), lessonPool(5))
+      .slice(0, 30)
+    for (const w of weak) p.words[w.id] = { correct: 0, wrong: 1 }
+    expect(sessionLength(p, { pool: weak }, weak.length)).toBe(weak.length)
+    // Малый список не срезается и не сжимается: формула practice.vue
+    // max = max(длина списка, SESSION_MIN_LENGTH) — сессия не короче 6
+    const few = weak.slice(0, 4)
+    expect(sessionLength(p, { pool: few }, Math.max(few.length, SESSION_MIN_LENGTH))).toBe(
+      SESSION_MIN_LENGTH,
+    )
+  })
+
   it('режим урока: дубли недоученных не удлиняют сессию (уникальные слова)', () => {
     const p = emptyProgress()
     // урок 12 (cuanto/cual + ничего больше после переноса чисел — P5):

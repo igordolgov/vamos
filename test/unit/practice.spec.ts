@@ -321,24 +321,29 @@ describe('Запись ответов', () => {
     expect(p.answers.wrong).toBe(1)
   })
 
-  it('верный ответ гасит одну ошибку: слово выходит из «слабых»', () => {
+  it('верный ответ снимает слабость РАЗОМ: слово выходит из «слабых»', () => {
     const p = emptyProgress()
     const ex = { kind: 'choice', options: [], answerIndex: 0, wordIds: ['v-ser'] } as const
     recordAnswer(p as never, ex as never, false)
     recordAnswer(p as never, ex as never, false)
     expect(p.words['v-ser'].wrong).toBe(2)
+    // Один верный ответ закрывает ВСЕ неразобранные ошибки: слово
+    // с накопленным счётчиком («ошибок: 32») не должно требовать
+    // десятки повторов, чтобы покинуть список слабых (жалоба:
+    // «прошёл тренировку слабых, но их количество не уменьшилось»)
     recordAnswer(p as never, ex as never, true)
-    expect(p.words['v-ser'].wrong).toBe(1) // до порога выученности верный ответ гасит одну ошибку
-    recordAnswer(p as never, ex as never, true)
-    expect(p.words['v-ser'].wrong).toBe(0) // порог выученности (2 верных): остаток списан
+    expect(p.words['v-ser'].wrong).toBe(0)
     recordAnswer(p as never, ex as never, true)
     expect(p.words['v-ser'].wrong).toBe(0) // ниже нуля не уходит
+    // Новый промах снова делает слово «слабым» (счётчик — неразобранные ошибки)
+    recordAnswer(p as never, ex as never, false)
+    expect(p.words['v-ser'].wrong).toBe(1)
   })
 
   it('у выученного слова ОДИН верный ответ снимает все накопленные ошибки', () => {
     // Запрос пользователя: «ошибок: 32 — это что, тренировать слово
     // 32 раза? Столько повторов не нужно для усвоения». Счётчик —
-    // накопленная статистика, а не план повторений
+    // неразобранные ошибки, а не план повторений
     const p = emptyProgress()
     p.words['v-hablar'] = { correct: 9, wrong: 32 }
     const ex = { kind: 'choice', options: [], answerIndex: 0, wordIds: ['v-hablar'] } as const

@@ -110,9 +110,12 @@ const { onSwipeStart, onSwipeEnd, onSwipeCancel } = useSwipeActions({
 })
 
 // ============================================================
-// Слабые слова
+// Слабые слова: весь список (weakWords без лимита) — ровно то, что
+// тренирует «Потренировать слабые»: список на экране и сессия работают
+// с одним набором, и после тренировки список честно уменьшается
+// (верный ответ снимает все накопленные ошибки сразу — recordAnswer)
 // ============================================================
-const weak = computed(() => weakWords(progress.value, 10))
+const weak = computed(() => weakWords(progress.value))
 
 // Десктоп-разметка меню: колонка «слабых слов» видна, пока прогресс
 // не прочитан (скелетон) или если есть выученные слова. Без неё
@@ -175,9 +178,10 @@ div(v-if="mode === 'menu'" :class="weakColumn ? 'lg:grid lg:grid-cols-12 lg:gap-
           AppIcon(name="dumbbell" class="mr-1.5 inline-block align-[-0.15em]")
           | {{ t('review.weakTitle') }}
         p(class="text-xs text-base-content/55") {{ t('review.weakHint') }}
-        // На десктопе строки в два столбца (10 слов → 5×2): карточка
-        // вдвое ниже; дивиденды убираются, строка-«чип» держит свой
-        // ряд сама. На мобильном — прежний список с разделителями
+        // На десктопе строки в два столбца (список целиком — weakWords
+        // без лимита): карточка вдвое ниже; дивиденды убираются, строка-
+        // «чип» держит свой ряд сама. На мобильном — прежний список
+        // с разделителями
         .divide-y(v-if="weak.length" class="lg:grid lg:grid-cols-2 lg:gap-x-4 lg:gap-y-1 lg:divide-y-0")
           .flex.items-center.gap-2(v-for="w in weak" :key="w.word.id" class="py-1.5 lg:bg-base-200/50 lg:rounded-lg lg:px-2.5")
             span.font-semibold.text-primary {{ w.word.es }}

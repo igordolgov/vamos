@@ -14,6 +14,7 @@ import { useSwipeActions } from '~/composables/useSwipe'
 import { levelMaxLesson, type LevelId } from '#shared/data/lessons'
 import { CHEST_MIN_ANSWERS } from '#shared/gamify'
 import { pluralRu, pluralEs } from '#shared/i18n/plural'
+import { PRACTICE_HINT_THRESHOLD, SESSION_MIN_LENGTH } from '#shared/practice'
 import type { Exercise, ExerciseKind } from '#shared/practice'
 import QuizChoice from '~/components/QuizChoice.vue'
 import QuizBuild from '~/components/QuizBuild.vue'
@@ -213,11 +214,14 @@ const userLevel = computed<LevelId>(() => progress.value.settings.level ?? 'a1')
 const maxLesson = computed(() => levelMaxLesson(userLevel.value))
 
 // Слабые слова: /practice?pool=weak — сессия по словам с ошибками
-// (кнопка «Потренировать слабые» на странице «Повторение»)
+// (кнопка «Потренировать слабые» на странице «Повторение»).
+// Пул — ВЕСЬ список слабых (weakWords без лимита): ровно то, что
+// показывает раздел «Слабые слова» (запрос пользователя: тренировка
+// должна использовать все слова из списка)
 const weakFilter = computed(() => route.query.pool === 'weak')
 const weakPool = computed(() =>
   statsApi.value && weakFilter.value
-    ? statsApi.value.weakWords(progress.value, 30).map((w) => w.word)
+    ? statsApi.value.weakWords(progress.value).map((w) => w.word)
     : undefined,
 )
 
@@ -258,12 +262,21 @@ function startSession() {
   wrongStreak.value = 0
   newWords.value = []
   // Адаптивная длина (P2): по уникальным словам пула этой сессии;
-  // движок ещё не готов — сессия не запускается (startWith проверяет)
-  sessionLen.value = engine.value?.sessionLength(progress.value, {
-    lesson: lessonFilter.value || undefined,
-    pool: weakPool.value,
-    maxLesson: maxLesson.value,
-  }) ?? SESSION_LENGTH
+  // движок ещё не готов — сессия не запускается (startWith проверяет).
+  // Слабые слова: сессия проходит ВЕСЬ список по одному разу
+  // («мешок без возврата») — max равен длине списка, без среза
+  // (запрос пользователя: тренировка — все слова из списка)
+  sessionLen.value = engine.value?.sessionLength(
+    progress.value,
+    {
+      lesson: lessonFilter.value || undefined,
+      pool: weakPool.value,
+      maxLesson: maxLesson.value,
+    },
+    weakFilter.value
+      ? Math.max(weakPool.value?.length ?? 0, SESSION_MIN_LENGTH)
+      : PRACTICE_HINT_THRESHOLD,
+  ) ?? SESSION_LENGTH
   // Очередь повторения ошибок чиста для новой сессии
   mistakes.value = []
   // Мешок слов тоже: новая сессия — без повторов предыдущей

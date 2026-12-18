@@ -21,7 +21,7 @@ import {
 import { todayIso } from '../../shared/streak'
 import { weakWords } from '../../shared/stats'
 import { makeExercise } from '../../shared/practice'
-import { getWord, wordsByLesson } from '../../shared/data/words'
+import { ALL_WORDS, getWord, wordsByLesson } from '../../shared/data/words'
 
 const DAY = 86_400_000
 const NOW = 1_700_000_000_000
@@ -156,7 +156,22 @@ describe('Слабые слова', () => {
     const weak = weakWords(p)
     expect(weak.map((w) => w.word.id)).toEqual(['v-hablar', 'v-ser', 'n-casa'])
     expect(weak[0]).toMatchObject({ correct: 0, wrong: 3 })
+    // По умолчанию — ВЕСЬ список (раздел и тренировка работают с одним
+    // набором); явный лимит остаётся для точечных выборок и тестов
+    expect(weakWords(p)).toHaveLength(3)
     expect(weakWords(p, 2)).toHaveLength(2)
+  })
+
+  it('по умолчанию возвращает весь список — без «хвоста» за лимитом', () => {
+    // Раньше лимит по умолчанию прятал часть слабых слов: раздел
+    // показывал первые 10, тренировка брала первые 30, а накопленный
+    // «хвост» ошибок был невидим — список «не уменьшался» после тренировки
+    const p = emptyProgress()
+    for (const w of ALL_WORDS.slice(0, 35)) {
+      p.words[w.id] = { correct: 0, wrong: 1 }
+    }
+    expect(weakWords(p)).toHaveLength(35)
+    expect(weakWords(p, 10)).toHaveLength(10)
   })
 
   it('у пользователя без ошибок список пуст', () => {
