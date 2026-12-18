@@ -423,7 +423,7 @@ export const WORD_TIPS: Record<string, WordTip> = {
   },
   'v-comer': {
     why: '«comer» — есть. Глагол на -er: yo como, tú comes, él come, nosotros comemos, ustedes comen.',
-    hack: 'comer — «КОМАть щёками»: есть.',
+    hack: 'comer — «КОМАть щеками»: есть.',
     ex: { es: 'Como fruta cada día.', ru: 'Я ем фрукты каждый день.' },
   },
   'v-vivir': {
@@ -645,6 +645,27 @@ export const WORD_TIPS: Record<string, WordTip> = {
     why: 'costar — o → ue: cuesta. В речи почти только 3-е лицо: ¿Cuánto cuesta? (ед.ч.), ¿Cuánto cuestan? (мн.ч.).',
     hack: '«cuesta» — «кuesta»: холм (cuesta = подъём) — цена «поднимается».',
     ex: { es: '¿Cuánto cuesta este libro?', ru: 'Сколько стоит эта книга?' },
+  },
+  // --- P4: вежливые формы и perfecto compuesto ---
+  'cstr-podria-pagar': {
+    why: 'podría — «могли бы»: та же просьба, что ¿Puedo pagar?, но мягче и вежливее (на «вы»). У официанта, в банке, в гостях — берите podría.',
+    hack: 'подсказка на -ía: «мог-Л-И бы» — как русское «бы». por favor в конце добавляет улыбку.',
+    ex: { es: '¿Podría pagar, por favor?', ru: 'Можно заплатить, пожалуйста?' },
+  },
+  'cstr-trae-cuenta': {
+    why: '¿Me trae la cuenta? — «вы не принесёте мне счёт?» — вежливая usted-форма (trae = принесите). «La cuenta, por favor» — короче, но резче.',
+    hack: 'trae — «трэй» («принесите-ка»): слово-формула, спряжение придёт позже.',
+    ex: { es: '¿Me trae la cuenta, por favor?', ru: 'Принесите счёт, пожалуйста?' },
+  },
+  'adv-esta-semana': {
+    why: 'esta semana = «на этой неделе» — маркер недавнего прошлого (perfecto compuesto): Esta semana he trabajado mucho.',
+    hack: 'esta = «эта»; неделя ещё НЕ кончилась — значит «уже сделал»: he + причастие.',
+    ex: { es: 'Esta semana he comprado pan', ru: 'На этой неделе я купил хлеб' },
+  },
+  'adv-esta-manana': {
+    why: 'esta mañana = «сегодня утром» (буквально «это утро») — тоже маркер недавнего: Esta mañana he comido temprano.',
+    hack: '«этим утром» — ещё сегодня: нужен perfecto (he comido), а не ayer.',
+    ex: { es: 'Esta mañana he trabajado', ru: 'Сегодня утром я поработал' },
   },
 }
 

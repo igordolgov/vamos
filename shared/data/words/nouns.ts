@@ -149,6 +149,13 @@ function withRuMeta(words: Word[]): Word[] {
 
 export const NOUNS: Word[] = withRuMeta([
 
+  // ===== Урок 2: первые слова (P4 — сборка фраз со второго урока;
+  // перенесены из уроков 8 «дом» и 11 «вещи», порядок = curriculum) =====
+  n('n-casa', 'casa', 'f', 'casas', ['дом'], 2, 'place', { ruHint: 'en casa — дома (без артикля)' }),
+  n('n-mesa', 'mesa', 'f', 'mesas', ['стол'], 2, 'thing'),
+  n('n-libro', 'libro', 'm', 'libros', ['книга'], 2, 'thing'),
+  n('n-llave', 'llave', 'f', 'llaves', ['ключ'], 2, 'thing'),
+
   // ===== Урок 6: семья =====
   n('n-padre', 'padre', 'm', 'padres', ['отец', 'папа'], 6, 'family', { esAlt: ['papá'] }),
   n('n-madre', 'madre', 'f', 'madres', ['мать', 'мама'], 6, 'family', { esAlt: ['mamá'] }),
@@ -175,11 +182,9 @@ export const NOUNS: Word[] = withRuMeta([
     ruHint: 'Род определяется по полу: el estudiante / la estudiante',
   }),
 
-  // ===== Урок 8: дом =====
-  n('n-casa', 'casa', 'f', 'casas', ['дом'], 8, 'place', { ruHint: 'en casa — дома (без артикля)' }),
+  // ===== Урок 8: дом (casa/mesa переехали в урок 2 — P4) =====
   n('n-cuarto', 'cuarto', 'm', 'cuartos', ['комната'], 8, 'place'),
   n('n-cocina', 'cocina', 'f', 'cocinas', ['кухня'], 8, 'place'),
-  n('n-mesa', 'mesa', 'f', 'mesas', ['стол'], 8, 'thing'),
   n('n-silla', 'silla', 'f', 'sillas', ['стул'], 8, 'thing'),
   n('n-puerta', 'puerta', 'f', 'puertas', ['дверь'], 8, 'thing'),
   n('n-ventana', 'ventana', 'f', 'ventanas', ['окно'], 8, 'thing'),
@@ -228,8 +233,7 @@ export const NOUNS: Word[] = withRuMeta([
   n('n-azucar', 'azúcar', 'm', 'azúcares', ['сахар'], 10, 'food', { ruHint: 'café sin azúcar — кофе без сахара' }),
   n('n-sal', 'sal', 'f', 'sales', ['соль'], 10, 'food', { ruHint: 'sin sal — без соли' }),
 
-  // ===== Урок 11: вещи I =====
-  n('n-libro', 'libro', 'm', 'libros', ['книга'], 11, 'thing'),
+  // ===== Урок 11: вещи I (libro/llave переехали в урок 2 — P4) =====
   n('n-telefono', 'teléfono', 'm', 'teléfonos', ['телефон'], 11, 'thing', {
     esAlt: ['celular'],
     ruHint: 'Мобильный телефон — celular',
@@ -239,7 +243,6 @@ export const NOUNS: Word[] = withRuMeta([
     ruHint: 'В Латинской Америке — computadora (в Испании — ordenador)',
   }),
   n('n-dinero', 'dinero', 'm', 'dineros', ['деньги'], 11, 'abstract'),
-  n('n-llave', 'llave', 'f', 'llaves', ['ключ'], 11, 'thing'),
   n('n-reloj', 'reloj', 'm', 'relojes', ['часы'], 11, 'thing'),
   n('n-ropa', 'ropa', 'f', 'ropas', ['одежда'], 11, 'thing'),
   n('n-camisa', 'camisa', 'f', 'camisas', ['рубашка'], 11, 'thing'),

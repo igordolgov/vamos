@@ -27,20 +27,20 @@ export interface Lesson {
 /** Все уроки приложения (порядок изучения — см. curriculum.ts) */
 export const LESSONS: Lesson[] = [
   { number: 1, titleRu: 'Местоимения и ser/estar', titleEs: 'Pronombres y ser/estar', hintRu: 'yo, tú, soy, estoy — кто и как быть', unlocksFrom: 'Урок 3: «¿Qué es?» — ваш первый вопрос' },
-  { number: 2, titleRu: 'Артикли и количество', titleEs: 'Los artículos', hintRu: 'el, la, un, una, mucho, poco' },
+  { number: 2, titleRu: 'Артикли и первые слова', titleEs: 'Los artículos', hintRu: 'el, la, un, una + casa, mesa, libro, llave — уже можно собрать «Es un libro»', unlocksFrom: 'Урок 2: «Es un libro» — первая сборка фраз' },
   { number: 3, titleRu: 'Первые вопросы', titleEs: 'Las primeras preguntas', hintRu: 'qué, quién, dónde, cómo, cuándo + muy bien', unlocksFrom: 'Урок 4: «¿Dónde trabajas?»' },
-  { number: 4, titleRu: 'Базовые глаголы', titleEs: 'Verbos básicos', hintRu: 'hablar, comer, vivir, trabajar...', unlocksFrom: 'Урок 12: «Tengo dos hermanos»' },
-  { number: 5, titleRu: 'Слова-связки', titleEs: 'Conectores', hintRu: 'y, o, pero, porque, si...' },
+  { number: 4, titleRu: 'Базовые глаголы', titleEs: 'Verbos básicos', hintRu: 'hablar, comer, vivir, trabajar...', unlocksFrom: 'Урок 8: «Tengo dos hermanos»' },
+  { number: 5, titleRu: 'Связки и числа 0–10', titleEs: 'Conectores y números', hintRu: 'y, o, pero… + cero — diez: цены и время раньше (11–100 — урок 34)', unlocksFrom: 'Урок 6: «Tengo dos hermanos» — числа в деле' },
   { number: 6, titleRu: 'Ключевые глаголы', titleEs: 'Verbos clave', hintRu: 'tener, hacer, ir, poder, querer...' },
   { number: 7, titleRu: 'Нравится и конструкции', titleEs: 'Gustar y construcciones', hintRu: 'me gusta, hay, voy a, tengo que...', unlocksFrom: 'Урок 16: «Me gusta la música»' },
   { number: 8, titleRu: 'Семья', titleEs: 'La familia', hintRu: 'padre, madre, hermano, amigo...' },
   { number: 9, titleRu: 'Притяжательные и указательные', titleEs: 'Posesivos', hintRu: 'mi, tu, su, este, ese...', unlocksFrom: 'Урок 9: «Mi hermano habla español» — mi/tu/su + семья' },
   { number: 10, titleRu: 'Люди и профессии', titleEs: 'Las personas', hintRu: 'hombre, mujer, maestro, médico...', unlocksFrom: 'Урок 10: «Yo soy maestro»' },
   { number: 11, titleRu: 'Время', titleEs: 'El tiempo', hintRu: 'día, año, semana, hora...', unlocksFrom: 'Урок 32: «Hace dos años» — hace + время' },
-  { number: 12, titleRu: 'Числа и «сколько»', titleEs: 'Números y cuánto', hintRu: 'cero — diez, cuánto, cuál (11–100 — урок 34)', unlocksFrom: 'Урок 12: «¿Cuántos años tienes?»' },
-  { number: 13, titleRu: 'Дом', titleEs: 'La casa', hintRu: 'casa, cocina, mesa, puerta...', unlocksFrom: 'Урок 13: «Estoy en la cocina»' },
+  { number: 12, titleRu: '«Сколько» и «который»', titleEs: 'Cuánto y cuál', hintRu: 'cuánto, cuál (числа 0–10 — урок 5, 11–100 — урок 34)', unlocksFrom: 'Урок 12: «¿Cuántos años tienes?»' },
+  { number: 13, titleRu: 'Дом', titleEs: 'La casa', hintRu: 'cocina, silla, puerta… (casa/mesa — с урока 2), «Estoy en la cocina»', unlocksFrom: 'Урок 13: «Estoy en la cocina»' },
   { number: 14, titleRu: 'Места в городе', titleEs: 'Los lugares', hintRu: 'escuela, tienda, parque...', unlocksFrom: 'Урок 14: «Voy a la escuela»' },
-  { number: 15, titleRu: 'Вещи I', titleEs: 'Las cosas I', hintRu: 'libro, teléfono, dinero...' },
+  { number: 15, titleRu: 'Вещи I', titleEs: 'Las cosas I', hintRu: 'teléfono, dinero, reloj… (libro/llave — с урока 2)' },
   { number: 16, titleRu: 'Вещи II', titleEs: 'Las cosas II', hintRu: 'película, música, carro...', unlocksFrom: 'Урок 16: «Me gusta la música»' },
   { number: 17, titleRu: 'Прилагательные I', titleEs: 'Los adjetivos I', hintRu: 'bueno, grande, nuevo, alto...', unlocksFrom: 'Урок 17: «Eres alto» (местоимение можно не говорить)' },
   { number: 18, titleRu: 'Состояния', titleEs: 'Estados', hintRu: 'cansado, contento, feliz... (с estar)' },
@@ -64,7 +64,7 @@ export const LESSONS: Lesson[] = [
   { number: 36, titleRu: 'Месяцы', titleEs: 'Los meses', hintRu: 'enero… diciembre + cumpleaños — en mayo = в мае', unlocksFrom: 'Урок 36: «Mi cumpleaños es en mayo»' },
   { number: 37, titleRu: 'Цены и часы', titleEs: 'Precios y horas', hintRu: '¿Cuánto cuesta? ¿Qué hora es? — pesos, dólares', unlocksFrom: 'Урок 37: «¿Cuánto cuesta?» — первый разговор о цене' },
   { number: 38, titleRu: 'Погода', titleEs: 'El clima', hintRu: '¿Qué tiempo hace? — hace frío/calor, llueve, está nublado', unlocksFrom: 'Урок 38: «¿Qué tiempo hace?» — первый разговор о погоде' },
-  { number: 39, titleRu: 'В кафе и магазине', titleEs: 'En el café y en la tienda', hintRu: 'Quiero un café — Я хочу кофе; ¿Tiene agua? — У вас есть вода?; La cuenta, por favor — Счёт, пожалуйста', unlocksFrom: 'Урок 39: «Quiero un café» — первый заказ в кафе' },
+  { number: 39, titleRu: 'В кафе и магазине', titleEs: 'En el café y en la tienda', hintRu: 'Quiero un café — Я хочу кофе; ¿Tiene agua?; вежливо: Me gustaría…, ¿Podría pagar?', unlocksFrom: 'Урок 39: «Quiero un café» — первый заказ в кафе' },
 
   // =========================================================
   // УРОВЕНЬ A2 (40–47): включается переключателем на странице уроков
@@ -119,6 +119,12 @@ export const LESSONS: Lesson[] = [
   { number: 71, titleRu: 'Рыба и морепродукты', titleEs: 'Pescados y mariscos', hintRu: 'langosta — главное блюдо кубинских ресторанов; camarones' },
   { number: 72, titleRu: 'Посуда и кухня Кубы', titleEs: 'Utensilios de cocina', hintRu: 'la olla a presión — сердце кубинской кухни; pilón — ступка', unlocksFrom: 'Урок 72: «Dame una cuchara, por favor» — что просят на кухне' },
   { number: 73, titleRu: 'За покупками на Кубе', titleEs: 'De compras en Cuba', hintRu: 'бодега по карточкам (la libreta), агрорынок; media libra, una docena', unlocksFrom: 'Урок 73: «Voy a la bodega» — куда ходят за едой' },
+
+  // =========================================================
+  // УРОВЕНЬ A2, ВОЛНА 3, ЗАВЕРШЕНИЕ (74): pretérito perfecto
+  // compuesto — «недавнее» прошедшее (hoy, ya, esta semana)
+  // =========================================================
+  { number: 74, titleRu: 'Прошедшее: недавнее (perfecto)', titleEs: 'Pasado: perfecto compuesto', hintRu: 'He comido — Я (уже) поел; hoy, ya, esta semana — маркеры недавнего' },
 ]
 
 /** Метаданные урока по номеру */

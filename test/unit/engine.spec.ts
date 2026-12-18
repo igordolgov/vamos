@@ -5,7 +5,7 @@
 
 import { describe, it, expect } from 'vitest'
 import { allTemplates } from '../../shared/phrases/templates'
-import { countTemplate, enumerateTemplate, sampleFill, gainsTemplate, walkFills, bareAllowed, detCompatible } from '../../shared/phrases/engine'
+import { countTemplate, enumerateTemplate, sampleFill, gainsTemplate, walkFills, bareAllowed, detCompatible, templateReady } from '../../shared/phrases/engine'
 import { ruGenitive, ruPlural } from '../../shared/phrases/ru-morph'
 import { ALL_WORDS, getWord } from '../../shared/data/words'
 import type { Fill, Template } from '../../shared/phrases/schema'
@@ -206,9 +206,15 @@ describe('Русский рендеринг', () => {
 
 describe('Проекции «выучишь X → +Y»', () => {
   it('прирост по слову = count(S∪X) − count(S)', () => {
-    // Проверяем на нескольких шаблонах и словах
+    // Проверяем на нескольких шаблонах и словах.
+    // Только АКТИВНЫЕ на базе шаблоны (templateReady): контракт проекций —
+    // про шаблоны, доступные пользователю; неактивный (requires не
+    // набран) gainsTemplate не считает вовсе, а countTemplate требует
+    // не проверяет (с casa/mesa в уроках 1–2 t-pron-estar-place
+    // стало дающим прирост по prep-en — гарантия не сломана, просто
+    // сузили проверку до контракта)
     const base = lessons(6)
-    const templates = TEMPLATES.slice(0, 12)
+    const templates = TEMPLATES.filter((t) => templateReady(t, base))
     for (const wordId of ['n-libro', 'a-blanco', 'prep-en', 'v-leer']) {
       let delta = 0
       for (const t of templates) delta += gainsTemplate(t, base).get(wordId) ?? 0

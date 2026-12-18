@@ -276,6 +276,53 @@ export function entryLesson(progress: Progress): number {
   return 0
 }
 
+/** Порог малого пула практики: при меньшем числе слов меню показывает
+ *  подсказку «пройдите урок» (равен длине сессии по умолчанию) */
+export const PRACTICE_HINT_THRESHOLD = 10
+
+/**
+ * Подсказка меню практики: пул мал — вернуть счётчик и входной урок,
+ * который его пополнит. null — пула достаточно, пула нет совсем
+ * (новичок: показывается подсказка входного урока) или весь словарь
+ * пройден. «Слово в пуле» — встречавшийся или изученный
+ */
+export function practiceHint(
+  progress: Progress,
+  threshold: number = PRACTICE_HINT_THRESHOLD,
+): { count: number; lesson: number } | null {
+  const count = practicePool(progress).length
+  if (count === 0 || count >= threshold) return null
+  const lesson = entryLesson(progress)
+  if (!lesson) return null
+  return { count, lesson }
+}
+
+/** Минимальная длина адаптивной сессии (P2): при пуле меньше шести
+ *  слов сессия всё равно содержит шесть упражнений — второй круг
+ *  «мешка» по тем же словам, а не обрыв после трёх вопросов */
+export const SESSION_MIN_LENGTH = 6
+
+/**
+ * Длина сессии по размеру пула (P2, адаптивная длина). Раньше сессия
+ * была всегда 10 вопросов: при пуле 3–8 слов половина вопросов —
+ * искусственные повторы. Теперь при малом пуле сессия равна пулу
+ * (минимум 6): пользователь честно проходит все доступные слова
+ * по разу, рекомендация «пройдите урок M» — на итогах (P3).
+ *
+ * Считаются УНИКАЛЬНЫЕ слова пула: pickPool в режиме урока и слабых
+ * слов дублирует недоученные — дубль не должен удлинять сессию.
+ */
+export function sessionLength(
+  progress: Progress,
+  opts: { lesson?: number; pool?: Word[]; maxLesson?: number } = {},
+  max: number = PRACTICE_HINT_THRESHOLD,
+): number {
+  const pool = pickPool(progress, opts.lesson, opts.pool, opts.maxLesson)
+  const unique = new Set(pool.map((w) => w.id)).size
+  if (unique >= max) return max
+  return Math.max(SESSION_MIN_LENGTH, unique)
+}
+
 /** Направление теста-выбора для слова */
 type WordChoiceDir = 'es-ru' | 'ru-es'
 
@@ -1031,6 +1078,10 @@ export interface MakeExerciseOpts {
    *  тест-выбор, аудио и ввод — только по нему. Имеет приоритет над
    *  уроком; недоученные слова пула спрашиваются чаще (как в уроке) */
   pool?: Word[]
+  /** Показанные в этой сессии слова («мешок без возврата»): пока в
+   *  пуле есть неиспользованные, выбор идёт только из них — сессия
+   *  не крутит одни и те же слова (жалобы первых занятий) */
+  usedWordIds?: Set<string>
 }
 
 /**
@@ -1329,7 +1380,15 @@ function makeExerciseRaw(
 ): Exercise | null {
   const pool = pickPool(progress, opts.lesson, opts.pool, opts.maxLesson)
   if (pool.length === 0) return null
-  const word = pool[Math.floor(rand() * pool.length)]
+  // «Мешок без возврата»: пока есть слова, ещё не показанные в этой
+  // сессии, выбираем только из них; повтор возможен, лишь когда мешок
+  // исчерпан (второй круг) — при пуле от 10 слов повторов в сессии нет
+  const bag = opts.usedWordIds?.size
+    ? pool.filter((w) => !opts.usedWordIds!.has(w.id))
+    : pool
+  // Мешок пуст (все слова пула уже показаны) — второй круг: весь пул
+  const source = bag.length ? bag : pool
+  const word = source[Math.floor(rand() * source.length)]
   // Фронтир пользователя: варианты ответов не заходят в будущие уроки,
   // вопросительные слова — только изученные (knownSet, с «Уже выучил»)
   const known = knownSet(progress)
@@ -1353,10 +1412,10 @@ function makeExerciseRaw(
   }
   if (kind === 'active') {
     // Вводить можно не всё: формулы-конструкции («estar + герундий»)
-    // исключаем; за несколько попыток ищем пригодное слово пула
+    // исключаем; за несколько попыток ищем пригодное слово мешка
     let word2 = word
     for (let i = 0; i < 6 && !typeableWord(word2); i++) {
-      word2 = pool[Math.floor(rand() * pool.length)]!
+      word2 = source[Math.floor(rand() * source.length)]!
     }
     if (!typeableWord(word2)) return null
     return activeExercise(word2, rand)
@@ -1479,13 +1538,17 @@ export function recordAnswer(
     const wp = progress.words[id] ?? { correct: 0, wrong: 0 }
     if (correct) {
       wp.correct++
-      // Верный ответ гасит одну ошибку: слово перестаёт быть «слабым»,
-      // когда пользователь последовательно отвечает верно (иначе один
-      // давний промах держал слово в списке слабых навсегда — жалоба:
-      // «прошёл Закрепление слабых слов, но их количество не
-      // уменьшилось»). Суммарный answers.wrong не трогаем — он
-      // исторический
-      if (wp.wrong > 0) wp.wrong--
+      // Слабость снимается быстро (запрос пользователя: «ошибок: 32 —
+      // это что, тренировать слово 32 раза? Столько повторов не нужно
+      // для усвоения»): счётчик wrong — накопленная статистика, а не
+      // план повторений. У выученного слова (correct >= KNOWN_THRESHOLD,
+      // включая момент набора порога) ОДИН верный ответ списывает
+      // накопленные ошибки целиком — слово сразу выходит из «слабых»;
+      // у слова до порога первый верный ответ гасит одну ошибку.
+      // Суммарный answers.wrong не трогаем — он исторический; SRS
+      // ведёт свой график повторений и от wrong не зависит
+      if (wp.correct >= KNOWN_THRESHOLD) wp.wrong = 0
+      else if (wp.wrong > 0) wp.wrong--
     } else wp.wrong++
     // Верный ответ фиксирует «известность»; неверный не сбрасывает её
     if (correct && wp.correct >= KNOWN_THRESHOLD && !wp.knownAt) {

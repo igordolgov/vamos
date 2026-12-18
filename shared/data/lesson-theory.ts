@@ -23,6 +23,7 @@ export const LESSON_THEORY: Record<number, LessonTheory> = {
   2: { points: [
     'Род существительного — с артиклем: el libro, la mesa. Род запоминаем вместе со словом.',
     'Неопределённый артикль un/una = «какой-то»: un libro. Перед родными людьми un/una не ставится: «una hermana» — не говорят.',
+    'Первая сборка фраз: Es un libro — Это книга; ¿Es una mesa? — Это стол?',
     'Мн.ч.: гласная + s (libros), согласная + es (ciudades), -z → -ces (lápices).',
   ] },
   3: { points: [
@@ -39,6 +40,7 @@ export const LESSON_THEORY: Record<number, LessonTheory> = {
     'Связки: y (и), o (или), pero (но), porque (потому что), si (если).',
     'pero и porque соединяют части фразы: Trabajo, pero no estudio; Estudio, porque quiero viajar.',
     'si = «если»: Si tengo tiempo, estudio español.',
+    'Числа 0–10 уже здесь: с ними можно назвать цену, количество и возраст — dos cafés, tengo treinta años.',
   ] },
   6: { points: [
     'tener — «иметь» и возраст: Tengo 30 años.',
@@ -71,9 +73,9 @@ export const LESSON_THEORY: Record<number, LessonTheory> = {
     'Единицы времени не бывают «hay»: «Hay una semana» — не говорят.',
   ] },
   12: { points: [
-    'Числа 0–10 и сколько: ¿Cuántos años tienes? — согласование: cuántos с мн.ч.',
+    'cuánto/cuántos = «сколько»: ¿Cuántos años tienes? — согласование: cuántos с мн.ч.',
     'cuál = «какой/который»: ¿Cuál es tu nombre?',
-    'С числительным 2+ существительное во мн.ч.: dos libros.',
+    'Числа 0–10 — с урока 5: с числительным 2+ существительное во мн.ч.: dos libros.',
   ] },
   13: { points: [
     'Дом: casa, cocina, mesa, puerta. «в комнате» = en la habitación.',
@@ -255,7 +257,7 @@ export const LESSON_THEORY: Record<number, LessonTheory> = {
   ] },
   48: { points: [
     'Возвратный глагол = действие на себя: me levanto, te levantas, se levanta.',
-    'Мой день: levantarse (вставать), ducharse (душиться), acostarse (ложиться).',
+    'Мой день: levantarse (вставать), ducharse (принимать душ), acostarse (ложиться).',
     '¿A qué hora te acuestas? — Во сколько ты ложишься? a las + час.',
   ] },
   49: { points: [
@@ -387,6 +389,12 @@ export const LESSON_THEORY: Record<number, LessonTheory> = {
     'Куда ходят за едой: la bodega (по карточке la libreta), el agromercado (рынок), la panadería (пекарня).',
     'Меры на рынке: la libra (фунт) и la docena (дюжина): media libra de carne, una docena de huevos.',
     'Вопрос цены: ¿Cuál es el precio? (урок 65) — и вежливо: ¿A cómo los aguacates? — почём авокадо?',
+  ] },
+  74: { points: [
+    'Perfecto compuesto = haber в настоящем + причастие: he comido, has vivido, ha trabajado. «Недавнее» прошедшее: результат уже налицо.',
+    'Причастие: -ar → -ado (trabajado), -er/-ir → -ido (comido, vivido); неправильные — учим как слова: visto, hecho, dicho, escrito, puesto, abierto, vuelto, leído.',
+    'Маркеры недавнего: hoy, esta semana, esta mañana, ya — «Hoy he comido paella» — Сегодня я (уже) поел паэлью.',
+    'Отличие от indefinido (урок 40): «сегодня/на этой неделе» — perfecto (he comido hoy), «вчера/давно» — indefinido (comí ayer).',
   ] },
 }
 

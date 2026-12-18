@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // ============================================================
-// AppHeader.vue — компактная шапка: логотип, навигация, тема, язык.
+// AppHeader.vue — компактная шапка: логотип, навигация, тема.
+// Переключатель языка из шапки убран (запрос пользователя):
+// язык интерфейса меняется только в Настройках
 // ============================================================
 import { useT } from '~/composables/useI18n'
 import ThemeSwitch from './ThemeSwitch.vue'
-import LocaleSwitch from './LocaleSwitch.vue'
 
 const t = useT()
 </script>
@@ -57,7 +58,6 @@ header.navbar.shadow-sm.sticky.top-0.z-40(class="pt-[env(safe-area-inset-top)] b
     )
       AppIcon(name="settings" class="text-base")
     ThemeSwitch
-    LocaleSwitch
 
   // Нижняя навигация (мобильная) — рисуется отдельно в layout
 </template>

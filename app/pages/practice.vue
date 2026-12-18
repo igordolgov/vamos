@@ -6,14 +6,14 @@
 // слов этого урока (кнопка «Практика» на странице урока).
 // ============================================================
 import { computed, onMounted, ref, watch } from 'vue'
-import { useT } from '~/composables/useI18n'
+import { useT, useLocale } from '~/composables/useI18n'
 import { speakEs, unlockSpeech } from '~/composables/useSpeech'
 import { useProgress, applyAnswer, markAlreadyKnown, likeExercise, dislikeExercise, speakExercise, fixExercisePhrase } from '~/composables/useProgress'
 import { unlockSound, useSound } from '~/composables/useSound'
 import { useSwipeActions } from '~/composables/useSwipe'
 import { levelMaxLesson, type LevelId } from '#shared/data/lessons'
 import { CHEST_MIN_ANSWERS } from '#shared/gamify'
-import { pluralRu } from '#shared/i18n/plural'
+import { pluralRu, pluralEs } from '#shared/i18n/plural'
 import type { Exercise, ExerciseKind } from '#shared/practice'
 import QuizChoice from '~/components/QuizChoice.vue'
 import QuizBuild from '~/components/QuizBuild.vue'
@@ -26,6 +26,7 @@ import SpeakButton from '~/components/SpeakButton.vue'
 const route = useRoute()
 const router = useRouter()
 const t = useT()
+const locale = useLocale()
 const {progress, progressReady, ensureLoaded, setProgressSetting} = useProgress()
 // Звуки отклика на ответ (верно/неверно): синтез Web Audio,
 // переключатель «Настройки → Звуки ответов»
@@ -52,6 +53,12 @@ onMounted(() => {
 // Состояние сессии
 // ============================================================
 const SESSION_LENGTH = 10
+
+// Длина ТЕКУЩЕЙ сессии (P2, адаптивная): при пуле меньше 10 слов
+// сессия равна пулу (минимум 6) — все доступные слова по разу вместо
+// искусственных повторов. Фиксируется в startSession по пулу этой
+// сессии (урок / слабые слова / общая практика)
+const sessionLen = ref(SESSION_LENGTH)
 
 // Тяжёлые модули грузятся лениво (см. onMounted): до готовности
 // плитки практики неактивны, меню без вводящей в заблуждение подсказки
@@ -86,6 +93,20 @@ const hasMaterial = computed(() => engine.value?.hasPracticeMaterial(progress.va
 
 /** Входной урок: с чего начнём, когда встречавшегося материала ещё нет */
 const entry = computed(() => engine.value?.entryLesson(progress.value) ?? 0)
+
+// Подсказка «пул мал — пройдите урок» (P3): только для общей практики —
+// в режимах урока и слабых слов пул задан и подсказывать нечего.
+// null при пустом пуле: новичку показываетс баннер входного урока
+const poolHint = computed(() => {
+  if (!engineReady.value || lessonFilter.value || weakFilter.value) return null
+  return engine.value?.practiceHint(progress.value) ?? null
+})
+// «Слово/palabra» в форме, подходящей к числу (для текста подсказки)
+const hintWord = computed(() =>
+  locale.value === 'ru'
+    ? pluralRu(poolHint.value?.count ?? 0, ['слово', 'слова', 'слов'])
+    : pluralEs(poolHint.value?.count ?? 0, 'palabra', 'palabras'),
+)
 
 // Режим «микс» чередует типы упражнений. Адаптивная сложность (лёгкая
 // версия): после двух ошибок подряд следующее упражнение — самый
@@ -236,8 +257,17 @@ function startSession() {
   wrongCount.value = 0
   wrongStreak.value = 0
   newWords.value = []
+  // Адаптивная длина (P2): по уникальным словам пула этой сессии;
+  // движок ещё не готов — сессия не запускается (startWith проверяет)
+  sessionLen.value = engine.value?.sessionLength(progress.value, {
+    lesson: lessonFilter.value || undefined,
+    pool: weakPool.value,
+    maxLesson: maxLesson.value,
+  }) ?? SESSION_LENGTH
   // Очередь повторения ошибок чиста для новой сессии
   mistakes.value = []
+  // Мешок слов тоже: новая сессия — без повторов предыдущей
+  usedWordIds.clear()
   sessionStartXp.value = progress.value.xp ?? 0
   earnedXp.value = 0
   mode.value = 'session'
@@ -274,6 +304,11 @@ function finishToMenu() {
 // ============================================================
 let lastSignature: string | null = null
 
+// «Мешок без возврата» (P1): слова, уже показанные в этой сессии.
+// Генератор выбирает только неиспользованные, пока мешок не исчерпан;
+// чистится в startSession — новая сессия, новый мешок
+const usedWordIds = new Set<string>()
+
 function exerciseSignature(ex: Exercise): string {
   if (ex.kind === 'build') return 'b:' + (ex.answerTiles ?? []).join(' ').toLowerCase()
   if (ex.kind === 'say') return 's:' + (ex.answerEs ?? '').toLowerCase()
@@ -288,12 +323,17 @@ function generateUnique(chosen: ExerciseKind): Exercise | null {
     staged: stagedBuild.value,
     pool: weakPool.value,
     maxLesson: maxLesson.value,
+    usedWordIds,
   }
   let ex = engine.value.makeExercise(chosen, progress.value, Math.random, opts)
   for (let i = 0; i < 8 && ex && lastSignature && exerciseSignature(ex) === lastSignature; i++) {
     ex = engine.value.makeExercise(chosen, progress.value, Math.random, opts)
   }
-  if (ex) lastSignature = exerciseSignature(ex)
+  if (ex) {
+    lastSignature = exerciseSignature(ex)
+    // Слова упражнения — в мешок: следующие упражнения сессии их не повторят
+    for (const id of ex.wordIds) usedWordIds.add(id)
+  }
   return ex
 }
 
@@ -357,14 +397,15 @@ function onSpoken() {
 
 // «Осталось N упражнений» — эффект Зейгарник: недоделанное действие
 // тянет завершить его. Текст + полоса сверху вместо «Вопрос N из 10»
-const left = computed(() => SESSION_LENGTH - index.value)
+// (N — длина текущей сессии: 10, или пул, если он меньше — P2)
+const left = computed(() => sessionLen.value - index.value)
 const leftText = computed(() => {
   // В повторении ошибок слева — сколько ошибок осталось исправить
   if (mode.value === 'mistakes') return t('practice.mistakesLeft', { n: mistakes.value.length })
   const w = pluralRu(left.value, ['упражнение', 'упражнения', 'упражнений'])
   return t('practice.left', { n: left.value, w })
 })
-const barWidth = computed(() => `${Math.round((index.value / SESSION_LENGTH) * 100)}%`)
+const barWidth = computed(() => `${Math.round((index.value / sessionLen.value) * 100)}%`)
 
 // ============================================================
 // XP сессии — очки за каждое действие видны сразу: счётчик справа
@@ -447,7 +488,7 @@ function onNext() {
 
 function goNext() {
   index.value++
-  if (index.value >= SESSION_LENGTH) {
+  if (index.value >= sessionLen.value) {
     // Основной прогон закончен: ошибки повторяются до верного ответа,
     // с чистой очередью — сразу итоги (как раньше)
     startMistakes()
@@ -520,6 +561,16 @@ h1.text-2xl.font-bold.text-primary(v-if="mode !== 'session' && mode !== 'mistake
 .alert.mb-2(v-if="weakFilter && (weakPool?.length ?? 0) > 0" class="bg-secondary/10 py-2 border border-secondary/40")
   span.text-sm.font-medium {{ t('practice.weakMode', { n: weakPool?.length ?? 0 }) }}
   NuxtLink.btn.btn-ghost.btn-xs(to="/practice") {{ t('practice.lessonAll') }}
+
+// Пул мал, но материал есть: рекомендуем входной урок, который его
+// пополнит — в меню и на итогах сессии (P3). В режимах урока и слабых
+// слов подсказки нет (пул задан); при пустом пуле — баннер входного урока
+.alert.mb-2(
+  v-if="(mode === 'menu' || mode === 'result') && poolHint"
+  class="bg-info/10 py-2 border border-info/40"
+)
+  span.text-sm {{ t('practice.poolHint', { n: poolHint.count, w: hintWord, m: poolHint.lesson }) }}
+  NuxtLink.btn.btn-ghost.btn-xs(:to="'/lessons/' + poolHint.lesson") {{ t('practice.poolHintGo') }}
 
 // Меню выбора типа упражнения: клик по карточке сразу запускает
 // сессию. Стеклянные карточки (.glass-card в main.css):
@@ -679,7 +730,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
   // карточку упражнения вниз (запрос пользователя), ширина зарезервирована
   // (min-w-16, justify-end, tabular-nums) — полоса не дёргается при росте
   .flex.items-center.gap-2.mb-2
-    .h-1.rounded-full.overflow-hidden.flex-1(class="bg-base-200/80 h-1.5" role="progressbar" :aria-valuenow="index" aria-valuemin="0" :aria-valuemax="SESSION_LENGTH")
+    .h-1.rounded-full.overflow-hidden.flex-1(class="bg-base-200/80 h-1.5" role="progressbar" :aria-valuenow="index" aria-valuemin="0" :aria-valuemax="sessionLen")
       .h-full.rounded-full(class="bg-primary transition-all duration-300" :style="{ width: barWidth }")
     // XP сессии: невидимый до первого ответа, дальше растёт до конца сессии
     p.flex.items-center.justify-end.gap-1.shrink-0(class="font-bold text-warning text-xs min-w-16 tabular-nums" :class="sessionXp > 0 ? '' : 'invisible'")

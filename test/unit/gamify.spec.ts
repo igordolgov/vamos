@@ -268,15 +268,15 @@ describe('Заморозка серии: спасение пропущенног
 })
 
 describe('Тепловая карта', () => {
-  it('интенсивность: 0 — пусто, 1 — 1..4, 2 — 5..9, 3 — 10..19, 4 — 20+', () => {
+  it('интенсивность: 0 — пусто, 1 — 1..9, 2 — 10..19, 3 — 20..39, 4 — 40+', () => {
     expect(heatLevel(0)).toBe(0)
     expect(heatLevel(1)).toBe(1)
-    expect(heatLevel(4)).toBe(1)
-    expect(heatLevel(5)).toBe(2)
-    expect(heatLevel(9)).toBe(2)
-    expect(heatLevel(10)).toBe(3)
-    expect(heatLevel(19)).toBe(3)
-    expect(heatLevel(20)).toBe(4)
+    expect(heatLevel(9)).toBe(1)
+    expect(heatLevel(10)).toBe(2)
+    expect(heatLevel(19)).toBe(2)
+    expect(heatLevel(20)).toBe(3)
+    expect(heatLevel(39)).toBe(3)
+    expect(heatLevel(40)).toBe(4)
     expect(heatLevel(500)).toBe(4)
   })
 
@@ -300,7 +300,7 @@ describe('Тепловая карта', () => {
 
   it('heatmapWeeks: 26 колонок × 7 дней, колонка с понедельника, сегодня — последняя', () => {
     const p = fresh()
-    p.dayCounts = { [isoDaysAgo(0)]: 20, [isoDaysAgo(1)]: 5 }
+    p.dayCounts = { [isoDaysAgo(0)]: 40, [isoDaysAgo(1)]: 10 }
     p.streakDates = [isoDaysAgo(3)]
     const cols = heatmapWeeks(p, NOW)
     expect(cols.length).toBe(HEATMAP_WEEKS)
@@ -314,7 +314,8 @@ describe('Тепловая карта', () => {
     expect(flat.filter((c) => c.future).length).toBe(4)
     // Сегодня — последний НЕ-будущий день
     expect(flat.filter((c) => !c.future).at(-1)?.iso).toBe(isoDaysAgo(0))
-    // Интенсивность: 20 → 4, 5 → 2, факт занятия из streakDates → 1
+    // Интенсивность: 40 → 4 (плотный день), 10 → 2 (тренировка, не
+    // почти-максимум), факт занятия из streakDates → 1
     expect(flat.find((c) => c.iso === isoDaysAgo(0))?.level).toBe(4)
     expect(flat.find((c) => c.iso === isoDaysAgo(1))?.level).toBe(2)
     const srsDay = flat.find((c) => c.iso === isoDaysAgo(3))

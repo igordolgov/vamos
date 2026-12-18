@@ -107,7 +107,8 @@ describe('Статистика', () => {
     const keys = unlockKeys(emptyProgress(), 6)
     expect(keys.length).toBeGreaterThan(0)
     expect(keys[0]!.words.map((w) => w.id)).toEqual(['v-ser'])
-    expect(keys[0]!.templates).toBe(4)
+    // ser открывает и t-ser-un-np («Es un libro», P4)
+    expect(keys[0]!.templates).toBe(5)
     // ser открывает ser-шаблоны: «El hombre es alto», «Ella es maestra»…
     // (порог — реальный объём без абсурдных сочетаний)
     expect(keys[0]!.potential).toBeGreaterThan(10_000)

@@ -42,6 +42,8 @@ const PINS: Array<[string, number, string]> = [
   // Урок 6 «Ключевые глаголы» — tener, poder/querer + инфинитив (старый урок 5)
   ['t-pron-tener-noun', 6, 'v-tener'],
   ['t-pron-modal-inf', 6, 'v-poder'],
+  // числа 0–10 переехали в урок 5 (P5) — «Tengo dos…» осмыслено с tener (6)
+  ['t-pron-tener-num', 6, 'v-tener'],
   // Урок 8 «Семья» — фразы о третьих лицах (старый урок 6 «Семья»)
   ['t-noun-v-do', 8, 'n-padre'],
   // Урок 10 «Люди и профессии» — ser + профессия, личное «а» (теория 10)
@@ -49,10 +51,9 @@ const PINS: Array<[string, number, string]> = [
   ['t-noun-ser-prof', 10, 'n-maestro'],
   ['t-pron-v-person', 10, 'n-maestro'],
   ['t-noun-v-person', 10, 'n-maestro'],
-  // Урок 12 «Числа и сколько» — cuál/cuántos/возраст (теория 12)
+  // Урок 12 «Сколько и который» — cuál/cuántos/возраст (теория 12)
   ['t-qw-cual-es', 12, 'qw-cual'],
   ['t-qw-cuantos-anos', 12, 'qw-cuanto'],
-  ['t-pron-tener-num', 12, 'qw-cuanto'],
   // Урок 13 «Дом» — estar + место (теория 13: «estoy en la cocina»)
   ['t-noun-estar-place', 13, 'n-cocina'],
   ['t-qw-donde-estar-place', 13, 'n-cocina'],

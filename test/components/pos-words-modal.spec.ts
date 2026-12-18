@@ -48,7 +48,7 @@ describe('PosWordsModal: список слов кольца', () => {
     const wrapper = mount(PosWordsModal, {
       props: { pos: 'noun', progress: emptyProgress() },
     })
-    expect(wrapper.text()).toContain('0 / 457')
+    expect(wrapper.text()).toContain('0 / 458')
     // Существительные первого урока-группы
     expect(wrapper.text()).toContain('существительные')
   })

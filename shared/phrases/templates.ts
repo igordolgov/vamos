@@ -10,7 +10,7 @@
 import type { GramNumber, VerbPerson, Word } from '../types'
 import { getWord } from '../data/words'
 import { ALL_WORDS, wordsByPos } from '../data/words'
-import { capitalize, conjugate, futureOf, gerundOf, imperfectOf, joinPrepNP, pastOf, reflForm } from './es'
+import { capitalize, conjugate, futureOf, gerundOf, imperfectOf, joinPrepNP, pastOf, participleOf, perfectOf, reflForm } from './es'
 import { ruAdjForNoun, ruAdjForm, ruArticleHint, ruDetCaseForm, ruDetForm, ruGustarForm, ruNounCaseWithDet, ruNounForm, ruNounPhrase } from './ru'
 import { ruAccusative, ruAdjGenitive, ruDetGenitive, ruDative, ruGenitive, ruGenitivePlural, ruNominative, ruPlural, ruQuantityGen } from './ru-morph'
 import { initEngine, npEs, npEsBare, npNumber, npRu, ruPossSwap, esPossSwap, verbPrepRuKey, adjCompatible } from './engine'
@@ -1194,6 +1194,32 @@ const FUT_MARKER_RU: Record<string, string> = {
   'adv-manana': 'Завтра',
 }
 
+/** Маркеры perfecto compuesto (урок 74): недавнее прошлое */
+export const PERFECT_MARKERS: Word[] = [
+  'adv-hoy', 'adv-ya', 'adv-esta-semana', 'adv-esta-manana',
+].map(getWord)
+
+const PERFECT_MARKER_RU: Record<string, string> = {
+  'adv-hoy': 'Сегодня',
+  'adv-esta-semana': 'На этой неделе',
+  'adv-esta-manana': 'Сегодня утром',
+  // adv-ya — особое место в русской фразе: «Я УЖЕ поел» (см. шаблоны)
+}
+
+/** Действия, звучащие просьбой результата и без дополнения:
+ *  «He trabajado», «He comido», «He leído» (объект — в t-perf-obj) */
+export const PERFECT_BARE_VERBS: Word[] = [
+  'v-trabajar', 'v-vivir', 'v-comer', 'v-beber', 'v-dormir',
+  'v-viajar', 'v-caminar', 'v-descansar', 'v-leer', 'v-escribir',
+].map(getWord)
+
+/** Подмножество PAST_OBJ_VERBS для перфекта: все причастия правильные
+ *  или есть в карте PARTICIPLE_IRREGULAR (ver → visto, hacer → hecho) */
+export const PERFECT_OBJ_VERBS: Word[] = [
+  'v-comer', 'v-beber', 'v-leer', 'v-escribir', 'v-ver',
+  'v-hacer', 'v-comprar', 'v-terminar', 'v-abrir',
+].map(getWord)
+
 /** Действия без дополнения — общая ось для imperfecto и будущего:
  *  шире, чем PAST_BARE_VERBS — «Antes comía» → «Раньше я ел»,
  *  «Mañana comeré» → «Завтра я буду есть»: несовершенный вид и
@@ -1347,6 +1373,51 @@ function ruTenerGenitive(noun: Word, det: Word | null, adj: Word | null): string
 }
 
 export const TEMPLATES: Template[] = [
+  // ==========================================================
+  // ПЕРВЫЕ ФРАЗЫ (урок 2): Es un libro — сборка со второго урока
+  // (аудит A1–A2: уроки 1–2 оставались без «Сборки фразы»)
+  // ==========================================================
+  {
+    // «Es un libro / Es una mesa» — классическое «Это …» с un/una.
+    // Существительные — первые слова урока 2 (casa/mesa/libro/llave,
+    // перенесены из уроков 13/15). Артикль — только un/una: у «Es el
+    // libro» («Это ТА книга») определённый артикль пришёл бы позже,
+    // и в отрицании un/una отпадает, как в заказе («No quiero café»)
+    id: 't-ser-un-np',
+    lesson: 2,
+    group: 'ser/estar',
+    requires: ['v-ser'],
+    units: [
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: ['n-casa', 'n-mesa', 'n-libro', 'n-llave'].map(getWord),
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.indefinite,
+      },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      // отрицание с артиклем: «No es una mesa» — у ser с предметом
+      // un/una в отрицании остаётся (иначе «No es mesa» звучит обрывком;
+      // профессии в t-pron-ser-prof — без артикля, там другое правило)
+      const np = npEs(fill, 'o')
+      if (kind === 'neg') return `No es ${np}`
+      if (kind === 'yesno') return `¿Es ${np}?`
+      return `Es ${np}`
+    },
+    ru: (fill, kind) => {
+      // «Это книга» — un/una в русском не переводится (npRu — им.п.):
+      // все три вида — «Это книга», «Это не книга», «Это книга?»
+      const np = npRu(fill, 'o')
+      if (kind === 'neg') return `Это не ${np}`
+      return kind === 'yesno' ? `Это ${np}?` : `Это ${np}`
+    },
+  },
+
   // ==========================================================
   // СЕР: профессии и качества (безглагольный русский перевод)
   // ==========================================================
@@ -1698,7 +1769,8 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pron-tener-num',
-    lesson: 12,
+    // числа 0–10 — урок 5, tener — урок 6 (P5): конструкция осмыслена с 6-го
+    lesson: 6,
     group: 'числа и время',
     requires: ['v-tener'],
     units: [
@@ -3332,6 +3404,65 @@ export const TEMPLATES: Template[] = [
     render: () => 'La cuenta, por favor',
     ru: () => 'Счёт, пожалуйста',
   },
+  {
+    // «Me gustaría un café» — вежливый заказ (P4: podría/gustaría).
+    // Тот же пул и артикль un/una, что в t-cafe-quiero, но желание
+    // «мягче»: me gustaría — «я хотел бы». Подлежащего нет (как в заказе),
+    // в вопросе — «ты»: «¿Te gustaría un café?» — предложение гостю.
+    // Без отрицания: «No me gustaría pan» в заказе не говорят
+    id: 't-cafe-gustaria',
+    lesson: 39,
+    group: 'кафе и магазин',
+    requires: ['n-cuenta'],
+    units: [
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: CAFE_ORDER_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.indefinite,
+      },
+    ],
+    variants: ['aff', 'yesno'],
+    render: (fill, kind) => {
+      const np = npEs(fill, 'o')
+      if (kind === 'yesno') return `¿Te gustaría ${np}?`
+      return `Me gustaría ${np}`
+    },
+    ru: (fill, kind) => {
+      const np = npRu(fill, 'o')
+      if (kind === 'yesno') return `Ты хотел бы ${np}?`
+      return `Я хотел бы ${np}`
+    },
+  },
+  {
+    // «¿Podría pagar, por favor?» — вежливая просьба через podría (P4):
+    // сослагательное не входит в курс — фраза-формула (как La cuenta),
+    // слово-конструкция cstr-podria-pagar урока 39. Единственная фраза
+    id: 't-podria-pagar',
+    lesson: 39,
+    group: 'кафе и магазин',
+    requires: ['cstr-podria-pagar'],
+    units: [],
+    variants: ['aff'],
+    render: () => '¿Podría pagar, por favor?',
+    ru: () => 'Можно заплатить, пожалуйста?',
+  },
+  {
+    // «¿Me trae la cuenta, por favor?» — вежливая просьба официанту
+    // (usted-форма trae; P4). Слово-конструкция cstr-trae-cuenta урока 39
+    id: 't-trae-cuenta',
+    lesson: 39,
+    group: 'кафе и магазин',
+    requires: ['cstr-trae-cuenta'],
+    units: [],
+    variants: ['aff'],
+    render: () => '¿Me trae la cuenta, por favor?',
+    ru: () => 'Принесите счёт, пожалуйста?',
+  },
 
   // ==========================================================
   // ВОПРОСЫ С ВОПРОСИТЕЛЬНЫМИ СЛОВАМИ
@@ -4593,6 +4724,108 @@ export const TEMPLATES: Template[] = [
       // «скоро» — не в конце: «Что ты скоро будешь делать?»
       if (m.id === 'adv-pronto') return `Что ${ruPron(p).toLowerCase()} скоро ${ruFutForm(getWord('v-hacer'), p)}?`
       return `Что ${ruPron(p).toLowerCase()} ${ruFutForm(getWord('v-hacer'), p)} ${mRu.toLowerCase()}?`
+    },
+  },
+
+  // ==========================================================
+  // A2 · PERFECTO COMPUESTO (урок 74): «Hoy he comido».
+  // haber в настоящем + причастие — «недавнее» прошедшее: результат
+  // налицо (hoy, ya, esta semana, esta mañana). Причастия: правильные
+  // считаются (hablado/comido), неправильные — visto/hecho/dicho…
+  // ==========================================================
+  {
+    // Маркер недавнего + действие без дополнения: «Hoy he trabajado»
+    id: 't-perf-adv-bare',
+    lesson: 74,
+    group: 'perfecto compuesto',
+    // A2-гейт: adv-esta-semana урока 74 — без него «Hoy he comido»
+    // открылось бы на уроке 25 через adv-hoy (маркер настоящего)
+    requires: ['adv-esta-semana'],
+    units: [
+      { kind: 'free', role: 'm', words: PERFECT_MARKERS },
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v', words: PERFECT_BARE_VERBS },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const perf = perfectOf(v, pronPerson(p))
+      if (kind === 'neg') {
+        // «ya» отрицается одной связкой: «Ya no he trabajado»
+        if (m.id === 'adv-ya') return capitalize(`Ya no ${perf}`)
+        return capitalize(`${m.es} ${p.es} no ${perf}`)
+      }
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${perf} ${m.es}`)}?`
+      return capitalize(`${m.es} ${p.es} ${perf}`)
+    },
+    ru: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const ruV = ruPastForPron(v, p)
+      if (kind === 'neg') {
+        // «Ya no he trabajado» → «Я ещё не работал» (естественный русский)
+        if (m.id === 'adv-ya') return `${capitalize(ruPron(p))} ещё не ${ruV}`
+        const mRu = PERFECT_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+        return `${mRu} ${ruPron(p)} не ${ruV}`
+      }
+      if (kind === 'yesno') {
+        if (m.id === 'adv-ya') return `${capitalize(ruPron(p))} уже ${ruV}?`
+        const mRu = PERFECT_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+        return `${capitalize(ruPron(p))} ${ruV} ${mRu.toLowerCase()}?`
+      }
+      if (m.id === 'adv-ya') return `${capitalize(ruPron(p))} уже ${ruV}`
+      const mRu = PERFECT_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+      return `${mRu} ${ruPron(p)} ${ruV}`
+    },
+  },
+  {
+    // Маркер недавнего + прямое дополнение: «Ya he visto la película»,
+    // «Esta semana he comprado pan» (семантика дополнения — verbObj)
+    id: 't-perf-obj',
+    lesson: 74,
+    group: 'perfecto compuesto',
+    requires: ['adv-esta-semana'],
+    units: [
+      { kind: 'free', role: 'm', words: PERFECT_MARKERS },
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'verbObj', verbRole: 'v', verbs: PERFECT_OBJ_VERBS, nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: false },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const perf = perfectOf(v, pronPerson(p))
+      const np = esObjNP(v, npEs(fill, 'o'))
+      if (kind === 'neg') {
+        if (m.id === 'adv-ya') return capitalize(`Ya no ${perf} ${np}`)
+        return capitalize(`${m.es} ${p.es} no ${perf} ${np}`)
+      }
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${perf} ${np} ${m.es}`)}?`
+      return capitalize(`${m.es} ${p.es} ${perf} ${np}`)
+    },
+    ru: (fill, kind) => {
+      const m = fill.m as Word
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const ruV = ruPastForPron(v, p)
+      const np = ruObjNP(v, npRuAcc(fill, 'o', true))
+      if (kind === 'neg') {
+        if (m.id === 'adv-ya') return `${capitalize(ruPron(p))} ещё не ${ruV} ${np}`
+        const mRu = PERFECT_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+        return `${mRu} ${ruPron(p)} не ${ruV} ${np}`
+      }
+      if (kind === 'yesno') {
+        if (m.id === 'adv-ya') return `${capitalize(ruPron(p))} уже ${ruV} ${np}?`
+        const mRu = PERFECT_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+        return `${capitalize(ruPron(p))} ${ruV} ${np} ${mRu.toLowerCase()}?`
+      }
+      if (m.id === 'adv-ya') return `${capitalize(ruPron(p))} уже ${ruV} ${np}`
+      const mRu = PERFECT_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+      return `${mRu} ${ruPron(p)} ${ruV} ${np}`
     },
   },
 
