@@ -125,4 +125,19 @@ describe('SessionResult: сундук (переменное подкреплен
     ].some((s) => text.includes(s))
     expect(anyPhrase).toBe(true)
   })
+
+  it('под наградой — пояснение, что она значит (запрос пользователя)', async () => {
+    const w = mount(SessionResult, {
+      props: { correct: 7, wrong: 3, newWords: [], chest: true },
+    })
+    await w.findAll('button').find((b) => b.text().includes('Открыть сундук'))!.trigger('click')
+    // Пояснение конкретно для выпавшего вида награды (одна из трёх)
+    const hint = w.find('.chest-hint').text()
+    const anyHint = [
+      'вдвое больше XP', // бустер ×2: «Следующие N ответов…»
+      'добавлен к общему счёту', // бонус XP: «уже зачислен»
+      'серия не сгорит', // заморозка: «серия не сгорит сама»
+    ].some((s) => hint.includes(s))
+    expect(anyHint).toBe(true)
+  })
 })

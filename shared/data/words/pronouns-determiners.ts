@@ -26,7 +26,12 @@ export const PRONOUNS: Word[] = [
   p('p-el', 'él', ['он'], 1, { role: 'subject', person: '3s', impliedGender: 'm', impliedNumber: 'sg', ruGen: 'него', ruDat: 'ему' }),
   p('p-ella', 'ella', ['она'], 1, { role: 'subject', person: '3s', impliedGender: 'f', impliedNumber: 'sg', ruGen: 'неё', ruDat: 'ей' }),
   p('p-nosotros', 'nosotros', ['мы'], 1, { role: 'subject', person: '1p', impliedGender: 'm', impliedNumber: 'pl', ruGen: 'нас', ruDat: 'нам' }),
-  p('p-ustedes', 'ustedes', ['Вы (мн. ч.)'], 1, { role: 'subject', person: '3p', impliedGender: 'm', impliedNumber: 'pl', ruGen: 'Вас', ruDat: 'Вам' }, {
+  // Косвенные формы ustedes несут пометку «(мн. ч.)» (запрос
+  // пользователя): «У Вас есть семья?» без пометки — это и usted,
+  // и ustedes, а перевод «Ustedes tienen…» требует различия.
+  // Формат — как в пометке «Сколько Вам (мн. ч.) лет?»; скобки
+  // splitRuPrompt показывает серым, phrase-scan маркер разрешает
+  p('p-ustedes', 'ustedes', ['Вы (мн. ч.)'], 1, { role: 'subject', person: '3p', impliedGender: 'm', impliedNumber: 'pl', ruGen: 'Вас (мн. ч.)', ruDat: 'Вам (мн. ч.)' }, {
     ruHint: 'В Латинской Америке единственная форма «вы» для мн.ч. (vosotros не используется)',
   }),
   p('p-ellos', 'ellos', ['они (муж.)'], 1, { role: 'subject', person: '3p', impliedGender: 'm', impliedNumber: 'pl', ruGen: 'них', ruDat: 'им' }),

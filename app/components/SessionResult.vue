@@ -90,6 +90,17 @@ const rewardText = computed(() => {
   if (r.kind === 'boost') return t('game.chestBoost', { n: r.boost ?? 0 })
   return t('game.chestFreeze')
 })
+
+/** Пояснение награды СНИЗУ, конкретно для выпавшего вида (запрос
+ *  пользователя: «что значит „×2 XP на 20 ответов“? нужно пояснение
+ *  снизу») — случайная фраза сундука не объясняет выпавшую награду */
+const rewardHint = computed(() => {
+  const r = reward.value
+  if (!r) return ''
+  if (r.kind === 'xp') return t('game.chestXpHint')
+  if (r.kind === 'boost') return t('game.chestBoostHint', { n: r.boost ?? 0 })
+  return t('game.chestFreezeHint')
+})
 </script>
 
 <template lang="pug">
@@ -170,6 +181,10 @@ const rewardText = computed(() => {
           class="bg-warning/15 border-warning/40 anim-pop"
         )
           p.font-semibold {{ rewardText }}
+        // Пояснение награды: что именно это значит (бустер — «следующие
+        // N ответов дают вдвое больше XP», бонус — «уже зачислен»,
+        // заморозка — «серия не сгорит сама»), без этого непонятно
+        p.chest-hint(class="text-xs text-base-content/60 mt-1 px-3 text-center") {{ rewardHint }}
         p.chest-phrase(class="text-xs text-base-content/60 mt-1") {{ chestPhrase }}
 
     .flex.gap-2(class="mt-1.5")
@@ -389,6 +404,11 @@ const rewardText = computed(() => {
   animation: chest-phrase-in 0.5s ease-out 0.55s backwards;
 }
 
+.chest-hint {
+  text-align: center;
+  animation: chest-phrase-in 0.5s ease-out 0.45s backwards;
+}
+
 @keyframes chest-phrase-in {
   from {
     opacity: 0;
@@ -418,7 +438,8 @@ const rewardText = computed(() => {
     animation: none;
     transform: translate(-50%, -38px);
   }
-  .chest-phrase {
+  .chest-phrase,
+  .chest-hint {
     animation: none;
   }
 }

@@ -60,6 +60,10 @@ export const ES: Dict = {
   'game.chestXp': '+{n} XP de bonus',
   'game.chestBoost': '×2 XP durante {n} respuestas',
   'game.chestFreeze': 'Racha protegida: +1 congelación',
+  // Explicación del premio caído bajo la tarjeta (espejo de vamos)
+  'game.chestBoostHint': 'Las próximas {n} respuestas darán el doble de XP en cualquier lección — el contador se gasta solo',
+  'game.chestXpHint': 'El bonus ya está añadido a tu saldo total',
+  'game.chestFreezeHint': 'Si un día se pierde, la racha no se rompe: la congelación se gasta sola',
   // Фразы при открытии сундука (зеркало davai)
   'game.chestPhrase1': '¡Cada sesión te acerca a la meta!',
   'game.chestPhrase2': 'La constancia gana a los arreones',

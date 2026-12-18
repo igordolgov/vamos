@@ -316,7 +316,11 @@ describe('Будущее время и уточнения местоимений
     const tenerFill = (s: string) =>
       ({ s: getWord(s), 'o#noun': getWord('n-casa'), 'o#det': null, 'o#num': 'sg', 'o#adj': null } as unknown as Fill)
     expect(tener.ru(tenerFill('p-usted'), 'aff')).toBe('У Вас есть дом')
-    expect(tener.ru(tenerFill('p-ustedes'), 'aff')).toBe('У Вас есть дом')
+    // Косвенные формы ustedes несут пометку «(мн. ч.)» (запрос
+    // пользователя: «У Вас есть семья?» → «Ustedes tienen…» — без
+    // пометки не отличить от usted): «У Вас (мн. ч.) есть дом»
+    expect(tener.ru(tenerFill('p-ustedes'), 'aff')).toBe('У Вас (мн. ч.) есть дом')
+    expect(tener.ru(tenerFill('p-ustedes'), 'neg')).toBe('У Вас (мн. ч.) нет дома')
     expect(tener.ru(tenerFill('p-usted'), 'neg')).toBe('У Вас нет дома')
     const como = TEMPLATES.find((x) => x.id === 't-qw-como-estar')!
     expect(como.ru({ s: getWord('p-usted') } as unknown as Fill, 'qw')).toBe('Как Вы (вежл.)?')
@@ -325,6 +329,9 @@ describe('Будущее время и уточнения местоимений
     expect(getWord('p-ustedes').ru[0]).toBe('Вы (мн. ч.)')
     expect(getWord('p-usted').pronoun?.ruGen).toBe('Вас')
     expect(getWord('p-usted').pronoun?.ruDat).toBe('Вам')
+    // пометка мн.ч. и в косвенных формах ustedes (ruGen/ruDat)
+    expect(getWord('p-ustedes').pronoun?.ruGen).toBe('Вас (мн. ч.)')
+    expect(getWord('p-ustedes').pronoun?.ruDat).toBe('Вам (мн. ч.)')
     expect(getWord('p-le').ru).toContain('Вам')
   })
 })

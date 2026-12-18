@@ -234,14 +234,17 @@ export default defineNuxtConfig({
         // viewport-fit=cover: в установленном PWA на iPhone контент
         // заходит под «уши» и хоум-бар — шапка добирает отступ сверху
         // (safe-area-inset-top), нижняя навигация — снизу (уже есть).
-        // interactive-widget=resizes-content: при открытии клавиатуры
-        // Chrome на Android сжимает и LAYOUT-вьюпорт, а не только
-        // визуальный (дефолт resizes-visual): страница целиком
-        // перестраивается НАД клавиатурой, зоны «за страницей» нет —
-        // при вводе слова мелькала белая полоса под клавиатурой на
-        // тёмной теме (динамический theme-color и фон html/body её
-        // не убрали — это была канва резерва под клавиатуру)
-        { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content' },
+        // interactive-widget=resizes-visual (запрос пользователя):
+        // при открытии клавиатуры сжимается только ВИЗУАЛЬНЫЙ вьюпорт —
+        // фиксированная нижняя навигация остаётся прижатой к настоящему
+        // низу страницы и УХОДИТ ПОД КЛАВИАТУРУ, а не поднимается над ней.
+        // Прежний resizes-content перестраивал страницу над клавиатурой —
+        // футер всплывал и закрывал пол-экрана при вводе. Сфокусированное
+        // поле ввода браузер сам подскроллит в видимую область.
+        // Белая полоса под клавиатурой на тёмной теме больше не вспыхнет:
+        // канва html/body окрашена в цвет темы (main.css, background-color
+        // var(--color-base-200) на html и body)
+        { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual' },
         { name: 'description', content: 'Латиноамериканский испанский: слова, фразы, статистика и проекции «выучишь — будешь знать».' },
         { name: 'theme-color', content: '#c25a3a' },
       ],

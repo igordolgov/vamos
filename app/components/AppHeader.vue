@@ -34,8 +34,11 @@ const xp = computed(() => progress.value.xp ?? 0)
 const shownXp = ref(0)
 /** Чип подпрыгивает при каждом росте */
 const pulsing = ref(false)
-/** Всплывающий «+N» над чипом */
+/** Всплывающий «+N»: прилетает снизу и растворяется в счёте */
 const floatDelta = ref<number | null>(null)
+/** Порядковый номер всплывающего — :key перемонтирует span,
+ *  поэтому одинаковые дельты подряд (+1, +1) перезапускают анимацию */
+const floatSeq = ref(0)
 
 let raf = 0
 let floatTimer: ReturnType<typeof setTimeout> | null = null
@@ -93,10 +96,11 @@ watch(
       pulseTimer = null
     }, 600)
     floatDelta.value = delta
+    floatSeq.value += 1
     floatTimer = setTimeout(() => {
       floatDelta.value = null
       floatTimer = null
-    }, 1100)
+    }, 1000)
     playXp()
   },
 )
@@ -125,8 +129,11 @@ header.navbar.shadow-sm.sticky.top-0.z-40(class="bg-base-200/90 backdrop-blur-md
     AppIcon(name="zap" class="text-sm")
     span.xp-num {{ shownXp }}
     span.xp-unit XP
-    // Всплывающий «+N»: transform/opacity — раскладку не двигает
-    span.xp-float(v-if="floatDelta !== null" :key="floatDelta") +{{ floatDelta }}
+    // Всплывающий «+N»: прилетает СНИЗУ и тает в счёте (запрос
+    // пользователя: «очки должны прилетать немного снизу, а не
+    // вылетать из количества очков»). transform/opacity — раскладку
+    // не двигает; :key по номеру перезапускает анимацию при равных дельтах
+    span.xp-float(v-if="floatDelta !== null" :key="floatSeq") +{{ floatDelta }}
 
   // Навигация (десктоп). Раздел «Фразы» убран по просьбе пользователя —
   // страница phrases.vue остаётся доступной по прямой ссылке
@@ -216,30 +223,38 @@ header.navbar.shadow-sm.sticky.top-0.z-40(class="bg-base-200/90 backdrop-blur-md
   }
 }
 
-/* Всплывающий «+N»: поднимается над чипом и тает */
+/* Всплывающий «+N»: ЗАРОЖДАЕТСЯ под чипом (точка старта — на 18px
+   ниже верха чипа, у нижней кромки) и подлетает ВВЕРХ к счёту,
+   растворяясь в нём — очки «прилетают» в копилку, а не вылетают
+   из неё (запрос пользователя). Только transform/opacity */
 .xp-float {
   position: absolute;
   left: 50%;
   top: -0.25rem;
-  transform: translate(-50%, 0);
+  transform: translate(-50%, 18px);
   font-size: 0.75rem;
   font-weight: 800;
   color: #d97706;
   pointer-events: none;
-  animation: xp-float 1.05s ease-out forwards;
+  animation: xp-float 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
 }
 
 @keyframes xp-float {
   0% {
     opacity: 0;
-    transform: translate(-50%, 4px);
+    transform: translate(-50%, 18px) scale(0.85);
   }
-  25% {
+  30% {
     opacity: 1;
+    transform: translate(-50%, 6px) scale(1);
+  }
+  65% {
+    opacity: 1;
+    transform: translate(-50%, -4px) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -18px);
+    transform: translate(-50%, -13px) scale(1);
   }
 }
 
