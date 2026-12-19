@@ -1,5 +1,5 @@
 // Быстрая проверка целевых подсказок на живых данных словаря
-import { targetedHint } from '../../shared/phrases/diff-hint'
+import { targetedHint } from '../shared/phrases/diff-hint'
 
 const cases: Array<[string, string[], string[]]> = [
   ['скриншот 76: prefieren → preferirán',
