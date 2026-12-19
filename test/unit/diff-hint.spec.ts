@@ -247,3 +247,96 @@ describe('targetedHint — границы применимости', () => {
     expect(targetedHint(['la', 'mujer'], ['La', 'mujer'])).toBeNull()
   })
 })
+
+describe('targetedHint — время и форма глагола', () => {
+  // Запрос пользователя: подсказки должны быть по ситуации — в данном
+  // случае по форме/времени глагола. Раньше индекс форм знал только
+  // настоящее время: ошибка ВРЕМЕНИ (prefieren вместо preferirán) не
+  // классифицировалась — показывался общий tip про порядок слов.
+  it('prefieren → preferirán: подсказка про БУДУЩЕЕ время, не про порядок слов', () => {
+    const h = targetedHint(
+      ['ustedes', 'prefieren', 'ese', 'boniato', 'esta', 'noche'],
+      ['Ustedes', 'preferirán', 'ese', 'boniato', 'esta', 'noche'],
+    )
+    expect(h).toBeTruthy()
+    expect(h).toMatch(/будущее время/)
+    expect(h).toMatch(/настоящее время/)
+    expect(h).toContain('preferirán')
+    expect(h).toContain('prefieren')
+    // Случай из скриншота: gloss формы preferirán из ruFut — «предпочтёте»
+    expect(h).toMatch(/предпочт/)
+  })
+
+  it('tengo → tuve: indefinido против настоящего', () => {
+    const h = targetedHint(['tengo', 'un', 'problema'], ['tuve', 'un', 'problema'])
+    expect(h).toBeTruthy()
+    expect(h).toMatch(/indefinido/)
+    expect(h).toMatch(/настоящее время/)
+    expect(h).toContain('tuve')
+    expect(h).toContain('tengo')
+  })
+
+  it('trabajaba → trabajó: imperfecto против indefinido (контраст двух прошедших)', () => {
+    const h = targetedHint(['trabajaba', 'en', 'un', 'café'], ['trabajó', 'en', 'un', 'café'])
+    expect(h).toBeTruthy()
+    expect(h).toMatch(/imperfecto/)
+    expect(h).toMatch(/indefinido/)
+  })
+
+  it('podré → podría: будущее против условного («бы»)', () => {
+    const h = targetedHint(['podré', 'venir'], ['podría', 'venir'])
+    expect(h).toBeTruthy()
+    expect(h).toMatch(/условн|бы/)
+    expect(h).toMatch(/будущее время/)
+    expect(h).toContain('podría')
+  })
+
+  it('espere → espera: неоднозначная форма перечисляет оба прочтения', () => {
+    // «espera» — это и наст. 3s («ждёт»), и повелительное («жди»);
+    // подсказка честно перечисляет оба, а не выбирает неверное
+    const h = targetedHint(['espere', 'aquí'], ['espera', 'aquí'])
+    expect(h).toBeTruthy()
+    expect(h).toMatch(/настоящее время/)
+    expect(h).toMatch(/повелительное/)
+    expect(h).toMatch(/вежливое повелительное/)
+    expect(h).toMatch(/или/)
+  })
+
+  it('preferirán → preferirás: ЛИЦО внутри одной оси (будущее) — не про время', () => {
+    const h = targetedHint(['preferirán', 'viajar'], ['preferirás', 'viajar'])
+    expect(h).toBeTruthy()
+    expect(h).toMatch(/кто делает/)
+    expect(h).toMatch(/будущее время/) // ось названа в скобках
+    expect(h).not.toMatch(/Время глагола должно совпадать/)
+  })
+
+  it('comiendo → comer: герундий против инфинитива', () => {
+    const h = targetedHint(['quiero', 'comiendo'], ['quiero', 'comer'])
+    expect(h).toBeTruthy()
+    expect(h).toMatch(/герундий/)
+    expect(h).toMatch(/инфинитив/)
+  })
+
+  it('лишняя форма глагола (iré) → объяснение, что она лишняя', () => {
+    const h = targetedHint(['tengo', 'que', 'ir', 'mañana', 'iré'], ['tengo', 'que', 'ir', 'mañana'])
+    expect(h).toBeTruthy()
+    expect(h).toMatch(/iré/)
+    expect(h).toMatch(/лишнее/)
+    expect(h).toMatch(/будущее время/)
+  })
+
+  it('пропущена форма будущего (iré) → пропущен глагол с названием оси', () => {
+    const h = targetedHint(['mañana', 'al', 'cine'], ['mañana', 'iré', 'al', 'cine'])
+    expect(h).toBeTruthy()
+    expect(h).toMatch(/Пропущен глагол/)
+    expect(h).toMatch(/iré/)
+    expect(h).toMatch(/будущее время/)
+  })
+
+  it('son → es: согласование лиц настоящего сохранилось (не ушла в подсказку про время)', () => {
+    const h = targetedHint(['son'], ['es'])
+    expect(h).toBeTruthy()
+    expect(h).toMatch(/кто делает/)
+    expect(h).not.toMatch(/Время глагола должно совпадать/)
+  })
+})

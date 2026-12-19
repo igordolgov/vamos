@@ -15,7 +15,12 @@
 //   личное «a»     — перед дополнением-человеком;
 //   предлог        — en/con/sin/para/sobre…;
 //   «no» и «que»   — позиция отрицания, связка hay que;
-//   форма глагола  — согласование с подлежащим (son/es, tiene/tienen);
+//   форма глагола  — согласование с подлежащим (son/es, tiene/tienen)
+//                    и ВРЕМЯ/наклонение (prefieren/preferirán, tengo/tuve,
+//                    trabajaba/trabajó, podré/podría, espere/espera):
+//                    испанская форма обязана совпадать по времени
+//                    с русским глаголом в переводе (запрос пользователя:
+//                    подсказки — по ситуации, здесь по форме/времени);
 //   местоимение    — лишнее подлежащее опускается, es/son требует его;
 //   порядок слов   — слова верные, но перемешаны.
 //
@@ -26,6 +31,7 @@
 import type { VerbPerson, Word } from '../types'
 import { wordsByPos } from '../data/words'
 import { bareAllowed } from './engine'
+import { pastOf, imperfectOf, futureOf, conditionalOf, gerundOf, participleOf } from './es'
 
 // ============================================================
 // Словари токенов
@@ -88,17 +94,145 @@ const PERSON_RU: Record<VerbPerson, string> = {
   '1s': '«я»', '2s': '«ты»', '3s': '«он/она/вы»', '1p': '«мы»', '2p': '«вы (vosotros)»', '3p': '«они/вы (мн.)»',
 }
 
-/** Индекс форм глаголов: токен → глагол + лицо. Строится один раз. */
-const VERB_FORMS: Map<string, { verb: Word; person: VerbPerson }> = (() => {
-  const m = new Map<string, { verb: Word; person: VerbPerson }>()
+/** Лица спряжения — обход всех осей */
+const PERSONS: VerbPerson[] = ['1s', '2s', '3s', '1p', '2p', '3p']
+
+/**
+ * Грамматическая ось глагольной формы: что она выражает. Раньше индекс
+ * знал только настоящее время — ошибка ВРЕМЕНИ (prefieren вместо
+ * preferirán, tengo вместо tuve, trabajaba вместо trabajó, podré вместо
+ * podría) не классифицировалась: пользователь вместо подсказки про
+ * форму/время видел общий tip шаблона (запрос пользователя: подсказки
+ * должны быть по ситуации — в данном случае по форме/времени глагола).
+ */
+type VerbAxis =
+  | 'pres'
+  | 'past'
+  | 'impf'
+  | 'fut'
+  | 'cond'
+  | 'inf'
+  | 'ger'
+  | 'part'
+  | 'impT'
+  | 'impNeg'
+  | 'impU'
+
+/** Название оси для подсказки */
+const AXIS_RU: Record<VerbAxis, string> = {
+  pres: 'настоящее время',
+  past: 'прошедшее законченное (indefinido)',
+  impf: 'прошедшее длительное (imperfecto)',
+  fut: 'будущее время',
+  cond: 'условное наклонение («бы»)',
+  inf: 'инфинитив (после quiero/tengo que/voy a…)',
+  ger: 'герундий («делая»)',
+  part: 'причастие (для «he visto»)',
+  impT: 'повелительное («ты»)',
+  impNeg: 'запрет («no…»)',
+  impU: 'вежливое повелительное («вы»)',
+}
+
+/** Одна глагольная форма: слово + ось + лицо (у безличных осей лица нет) */
+interface VerbFormRef {
+  verb: Word
+  axis: VerbAxis
+  person?: VerbPerson
+}
+
+/**
+ * Индекс форм глаголов: токен → ВСЕ прочтения (глагол + ось + лицо).
+ * Охватывает все оси курса — хранимые и вычисляемые (pastOf/
+ * imperfectOf/futureOf/conditionalOf, герундий, причастие, императивы).
+ * Один токен может иметь несколько прочтений («espera» — наст. 3s ИЛИ
+ * повелительное; «fue» — indefinido ser ИЛИ ir): подсказка перебирает
+ * все, чтобы не назвать не ту ось.
+ */
+const FORMS: Map<string, VerbFormRef[]> = (() => {
+  const m = new Map<string, VerbFormRef[]>()
+  const push = (f: string | undefined, ref: VerbFormRef) => {
+    if (!f) return
+    const key = f.toLowerCase()
+    const arr = m.get(key)
+    if (arr) {
+      if (!arr.some((r) => r.verb.id === ref.verb.id && r.axis === ref.axis && r.person === ref.person)) arr.push(ref)
+    } else m.set(key, [ref])
+  }
   for (const v of wordsByPos('verb')) {
-    for (const p of ['1s', '2s', '3s', '1p', '2p', '3p'] as VerbPerson[]) {
-      const f = v.verb?.forms[p]
-      if (f && !m.has(f)) m.set(f, { verb: v, person: p })
+    if (!v.verb) continue
+    push(v.es, { verb: v, axis: 'inf' })
+    for (const p of PERSONS) {
+      push(v.verb.forms[p], { verb: v, axis: 'pres', person: p })
+      push(pastOf(v, p), { verb: v, axis: 'past', person: p })
+      push(imperfectOf(v, p), { verb: v, axis: 'impf', person: p })
+      push(futureOf(v, p), { verb: v, axis: 'fut', person: p })
+      push(conditionalOf(v, p), { verb: v, axis: 'cond', person: p })
     }
+    push(v.verb.impT, { verb: v, axis: 'impT' })
+    push(v.verb.impNeg, { verb: v, axis: 'impNeg' })
+    push(v.verb.impU, { verb: v, axis: 'impU' })
+    push(gerundOf(v), { verb: v, axis: 'ger' })
+    push(participleOf(v), { verb: v, axis: 'part' })
   }
   return m
 })()
+
+/** Индекс лица в русских парадигмах-кортежах [я, ты, он/она, мы, вы, они]:
+ *  ruForms/ruFut — массивы по порядку лиц, а не по ключам «1s»… «3p» */
+const PERSON_INDEX: Record<VerbPerson, 0 | 1 | 2 | 3 | 4 | 5> = { '1s': 0, '2s': 1, '3s': 2, '1p': 3, '2p': 4, '3p': 5 }
+
+/**
+ * Русский перевод конкретной испанской формы — если выводится из данных
+ * (ruForms/ruFut/ruPast, императивы). Для «3p» оба русских прочтения:
+ * форма одна для «они» и «вы (мн.)» («предпочитают» / «вы предпочитаете»)
+ */
+function formGlossRu(ref: VerbFormRef): string | null {
+  const vb = ref.verb.verb
+  if (!vb) return null
+  const p = ref.person
+  if (ref.axis === 'pres' && p) {
+    const rf = vb.ruForms
+    if (!rf) return null
+    if (p === '3p' && rf[4] && rf[4] !== rf[5]) return `${rf[4]} / ${rf[5]}`
+    return rf[PERSON_INDEX[p]] ?? null
+  }
+  if (ref.axis === 'fut' && p) {
+    const rf = vb.ruFut
+    if (rf) {
+      if (p === '3p' && rf[4] && rf[4] !== rf[5]) return `${rf[4]} / ${rf[5]}`
+      return rf[PERSON_INDEX[p]] ?? null
+    }
+    // Будущее несовершенного вида: «буду/будешь… + инфинитив»
+    if (vb.ruInf) {
+      const aux = p === '1s' ? 'буду' : p === '2s' ? 'будешь' : p === '3s' ? 'будет' : p === '1p' ? 'будем' : p === '2p' ? 'будете' : 'будут'
+      return `${aux} ${vb.ruInf}`
+    }
+    return null
+  }
+  if (ref.axis === 'past' && p && vb.ruPast) {
+    return p === '1p' || p === '2p' || p === '3p' ? vb.ruPast.pl : vb.ruPast.m
+  }
+  if (ref.axis === 'inf') return vb.ruInf ?? ref.verb.ru[0] ?? null
+  if (ref.axis === 'impT') return vb.ruImp ?? null
+  if (ref.axis === 'impNeg') return vb.ruImpNeg ?? vb.ruImp ?? null
+  if (ref.axis === 'impU') return vb.ruImpU ?? null
+  return null
+}
+
+/** Чтения формы ОДНОГО глагола через «или»: «настоящее время — «ждёт»» */
+function axisReadings(refs: VerbFormRef[]): string {
+  const seen = new Set<string>()
+  const parts: string[] = []
+  for (const r of refs) {
+    const gloss = formGlossRu(r)
+    const label = gloss ? `${AXIS_RU[r.axis]} — «${gloss}»` : AXIS_RU[r.axis]
+    if (!seen.has(label)) {
+      seen.add(label)
+      parts.push(label)
+    }
+  }
+  return parts.join(' или ')
+}
 
 const NOUNS: Word[] = wordsByPos('noun')
 
@@ -110,16 +244,26 @@ const NOUNS: Word[] = wordsByPos('noun')
 // подсказку про СВОЮ ошибку.
 // ============================================================
 
-/** Все формы слова: базовая, альтернативы, спряжения глагола,
- *  род/число прилагательного и местоимения, мн.ч. существительного */
+/** Все формы слова: базовая, альтернативы, спряжения глагола (все оси
+ *  времени/наклонения — как в FORMS), род/число прилагательного и
+ *  местоимения, мн.ч. существительного */
 function allWordForms(w: Word): string[] {
   const out = [w.es, ...(w.esAlt ?? [])]
-  if (w.verb) out.push(...Object.values(w.verb.forms))
+  if (w.verb) {
+    out.push(...Object.values(w.verb.forms))
+    for (const p of PERSONS) {
+      out.push(pastOf(w, p), imperfectOf(w, p), futureOf(w, p), conditionalOf(w, p))
+    }
+    out.push(gerundOf(w), participleOf(w))
+    if (w.verb.impT) out.push(w.verb.impT)
+    if (w.verb.impNeg) out.push(w.verb.impNeg)
+    if (w.verb.impU) out.push(w.verb.impU)
+  }
   if (w.adj) out.push(w.adj.m, w.adj.f, w.adj.mp, w.adj.fp)
   if (w.pronoun?.forms)
     out.push(w.pronoun.forms.m, w.pronoun.forms.f, w.pronoun.forms.mp, w.pronoun.forms.fp)
   if (w.nounPlural) out.push(w.nounPlural)
-  return out.map((s) => s.toLowerCase()).filter(Boolean)
+  return out.filter((s): s is string => !!s).map((s) => s.toLowerCase())
 }
 
 /** Индекс «форма → слова» строится один раз (словарь статичен) */
@@ -290,13 +434,35 @@ function classifySub(bt: string, at: string, a: string[], ai: number, b: string[
     return ioSubHint(bt, at)
   }
   if (isDetToken(bt) && isDetToken(at)) return detSubHint(bt, at, a, ai, b, bi)
-  const vb = VERB_FORMS.get(bt)
-  const va = VERB_FORMS.get(at)
-  if (vb && va) {
-    if (vb.verb.id === va.verb.id) {
-      return `Форма глагола зависит от того, кто делает: «${at}» — ${PERSON_RU[va.person]}. «${bt}» — ${PERSON_RU[vb.person]}. Глагол «${vb.verb.es}» (${vb.verb.ru[0] ?? ''}) согласуется с подлежащим.`
+  const bRefs = FORMS.get(bt) ?? []
+  const aRefs = FORMS.get(at) ?? []
+  if (aRefs.length) {
+    if (bRefs.length) {
+      // Пара «тот же глагол»: приоритет — совпадение по оси (ошибка ЛИЦА,
+      // son/es), затем разные оси (ошибка ВРЕМЕНИ, prefieren/preferirán)
+      const pairs = bRefs.flatMap((br) => aRefs.map((ar) => ({ br, ar }))).filter(({ br, ar }) => ar.verb.id === br.verb.id)
+      if (pairs.length) {
+        // Совпадает ОСЬ (время) — ошибка ЛИЦА, пусть даже persons разные;
+        // безличные оси (inf/ger/impT…) с совпадающей осью дают одинаковый
+        // токен и до этой ветки не доходят
+        const sameAxis = pairs.find(({ br, ar }) => ar.axis === br.axis)
+        if (sameAxis) {
+          const { br, ar } = sameAxis
+          const axisNote = ar.axis !== 'pres' ? ` (${AXIS_RU[ar.axis]})` : ''
+          return `Форма глагола зависит от того, кто делает: «${at}» — ${PERSON_RU[ar.person!]}${axisNote}. «${bt}» — ${PERSON_RU[br.person!]}. Глагол «${ar.verb.es}» (${ar.verb.ru[0] ?? ''}) согласуется с подлежащим.`
+        }
+        const { br, ar } = pairs[0]!
+        const sameVerbA = aRefs.filter((x) => x.verb.id === ar.verb.id)
+        const sameVerbB = bRefs.filter((x) => x.verb.id === br.verb.id)
+        return `Время глагола должно совпадать с русским переводом: здесь ${axisReadings(sameVerbA)} — нужна форма «${at}». «${bt}» — это ${axisReadings(sameVerbB)}. Ориентируйся на русский глагол: его время подсказывает испанскую форму.`
+      }
+      const ar0 = aRefs[0]!
+      const br0 = bRefs[0]!
+      return `По переводу нужен глагол «${at}» (${ar0.verb.ru[0] ?? ''}), а не «${bt}» (${br0.verb.ru[0] ?? ''}).`
     }
-    return `По переводу нужен глагол «${at}» (${va.verb.ru[0] ?? ''}), а не «${bt}» (${vb.verb.ru[0] ?? ''}).`
+    // Вставленное — не глагольная форма, а по переводу нужен глагол
+    const ar0 = aRefs[0]!
+    return `По переводу здесь глагол «${at}» (${ar0.verb.ru[0] ?? ''}, ${AXIS_RU[ar0.axis]}).`
   }
   // СЛОВАРНАЯ замена («не то слово»): оба токена известны словарю —
   // объясняем, какое слово нужно и почему вставленное не подходит
@@ -373,9 +539,10 @@ function classifyIns(at: string, a: string[], ai: number): string | null {
   if (SUBJ_SET.has(at)) {
     return `Здесь нужно местоимение «${at}» (${PRON_RU[at] ?? at}): по форме глагола не понять, кто делает — она одинакова для él/ella/usted.`
   }
-  const v = VERB_FORMS.get(at)
-  if (v) {
-    return `Пропущен глагол: «${at}» (${v.verb.ru[0] ?? ''}). В испанском предложении глагол обязателен.`
+  const vRefs = FORMS.get(at) ?? []
+  if (vRefs.length) {
+    const v0 = vRefs[0]!
+    return `Пропущен глагол: «${at}» (${v0.verb.ru[0] ?? ''}, ${AXIS_RU[v0.axis]}). В испанском предложении глагол обязателен.`
   }
   // Словарный fallback: пропущено известное слово (существительное,
   // прилагательное, наречие…) — раньше возвращался null и показывался
@@ -430,6 +597,13 @@ function classifyDel(bt: string, b: string[], bi: number): string | null {
   }
   if (DET_TOKEN_RU[bt]) {
     return `Определитель «${bt}» (${DET_TOKEN_RU[bt]}) здесь лишний — в переводе нет «${DET_TOKEN_RU[bt]}».`
+  }
+  // Лишняя форма глагола: действие собрано, но в переводе его нет
+  // («Tengo que iré» → лишнее «iré») — раньше падало в словарный fallback
+  const bVerb = FORMS.get(bt) ?? []
+  if (bVerb.length) {
+    const b0 = bVerb[0]!
+    return `«${bt}» — форма глагола «${b0.verb.es}» (${b0.verb.ru[0] ?? ''}, ${AXIS_RU[b0.axis]}): по переводу этого действия здесь нет, оно лишнее.`
   }
   // Словарный fallback: лишнее известное слово («не то слово вставлено»)
   const w = tokenWord(bt)

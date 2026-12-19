@@ -19,8 +19,9 @@ import { LESSONS } from './data/lessons'
 import { allTemplates } from './phrases/templates'
 import { sampleFill, countTemplate } from './phrases/engine'
 // Формы, которые шаблоны строят на лету (pastOf/futureOf/imperfectOf/
-// gerundOf) — нужны индексу форм, чтобы плитки этих форм раскрашивались
-import { pastOf, imperfectOf, futureOf, gerundOf } from './phrases/es'
+// gerundOf, conditionalOf урока 77, participleOf урока 74) — нужны
+// индексу форм, чтобы плитки этих форм раскрашивались
+import { pastOf, imperfectOf, futureOf, conditionalOf, gerundOf, participleOf } from './phrases/es'
 import { knownSet, normalizePhraseKey, fixKeyFor, addPhraseFix, removePhraseFix } from './progress-core'
 import { phraseKey } from './phrases/schema'
 import { WORD_TIPS, PHRASE_TIPS } from './data/word-tips'
@@ -677,9 +678,9 @@ export function wordForms(w: Word): string[] {
     // имперфект, герундий. Без них в индексе плитки «fue», «estaré»,
     // «comiendo», «compraba» не находили своё слово и стояли серыми
     for (const p of ['1s', '2s', '3s', '1p', '2p', '3p'] as const) {
-      out.push(pastOf(w, p), imperfectOf(w, p), futureOf(w, p))
+      out.push(pastOf(w, p), imperfectOf(w, p), futureOf(w, p), conditionalOf(w, p))
     }
-    out.push(gerundOf(w))
+    out.push(gerundOf(w), participleOf(w))
   }
   if (w.adj) out.push(w.adj.m, w.adj.f, w.adj.mp, w.adj.fp)
   if (w.pronoun?.forms)
