@@ -24,10 +24,10 @@ describe('PosWordsModal: список слов кольца', () => {
     // Div-модалка смонтирована сразу (родитель v-if-ит сам компонент)
     expect(wrapper.find('.modal').exists()).toBe(true)
     const text = wrapper.text()
-    // Заголовок — название части речи (локаль тестов — ru) + счётчик 1/109
-    // (из выученных только hablar; comer — в процессе)
+    // Заголовок — название части речи (локаль тестов — ru) + счётчик 1/113
+    // (из выученных только hablar; comer — в процессе; 4 стем-ченджера урока 76)
     expect(text).toContain('глаголы')
-    expect(text).toContain('1 / 109')
+    expect(text).toContain('1 / 113')
     // Подсказка о группировке
     expect(text).toContain('Сгруппированы по урокам изучения')
     // Группа урока 4 «Базовые глаголы» (hablar, comer, vivir…)

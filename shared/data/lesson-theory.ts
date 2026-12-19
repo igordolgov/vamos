@@ -408,6 +408,25 @@ export const LESSON_THEORY: Record<number, LessonTheory> = {
     'Одно и то же действие в двух временах: Antes yo trabajaba — Раньше я работал, ahora yo trabajo — теперь я работаю. «Раньше» — hablaba, «вчера» — hablé.',
     'Маркеры помогают выбрать время: antes, de niño, normalmente, todos los días → imperfecto; ayer, anoche, la semana pasada → indefinido.',
   ] },
+
+  // ============================================================
+  // A2, волна 5 (76–77): чередование корня («правило сапога»)
+  // и condicional — «мягкая» модальность «бы».
+  // ============================================================
+  76: { points: [
+    '«Правило сапога»: гласный корня меняется ТОЛЬКО под ударением — в формах yo/tú/usted/ellos; nosotros/vosotros сохраняют основу: cierro — cerramos, cuento — contamos, duermo — dormimos.',
+    'Три типа чередования: e→ie (quiero, cierro, entiendo, pienso, pierdo, prefiero), o→ue (puedo, duermo, vuelvo, cuesta, cuento, encuentro), e→i (pido, sigo, sirvo).',
+    'Это не набор исключений — самые частые глаголы языка живут по одному правилу. Окончания обычные (-ar/-er/-ir): меняется только гласный корня.',
+    'Особые случаи: juego (u→ue, единственный частый) и río (e→í с ударением: reír). В indefinido чередования нет: cerré, conté — но durmió/prefirió (e→i или o→u в 3-м лице, как pedir).',
+    'Новые глаголы урока — все по правилу сапога: prefiero (предпочитаю), encuentro (нахожу), cuento (рассказываю), almuerzo (обедаю).',
+  ] },
+  77: { points: [
+    'Condicional = инфинитив + -ía: hablaría (я говорил бы), comería, viviría. Ударение на í.',
+    'Неправильные основы те же, что в futuro: podría, tendría, haría, saldría, diría, querría, sabría, vendría.',
+    'По-русски — «бы» + прошедшее: trabajaría → «работал бы». Поэтому словарь здесь — готовые конструкции, а не парадигма.',
+    'Три задачи: вежливая просьба (¿Podrías ayudarme? — Не мог бы ты помочь?), желание (Me gustaría viajar — Я хотел бы путешествовать), совет (Deberías descansar — Тебе следовало бы отдохнуть).',
+    'Развитие формул урока 39 (¿Podría pagar?, me gustaría): теперь условное работает с любым глаголом.',
+  ] },
 }
 
 /** Все номера уроков с теорией */

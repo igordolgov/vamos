@@ -325,4 +325,22 @@ export const CONSTRUCTIONS: Word[] = [
     fixedEs: '¿Me trae la cuenta, por favor?',
     fixedRu: 'Принесите счёт, пожалуйста?',
   }),
+
+  // --- Condicional (урок 77, грамматическая волна 5): podría /
+  // me gustaría / debería — «мягкая» модальность «бы». Формы —
+  // инфинитив + -ía (основы неправильных совпадают с futuro),
+  // русское соответствие — «бы» + прошедшее (мини-темы
+  // ref-condicional и ref-cortesia) ---
+  cstr('cstr-podria', 'podría', ['мог бы'], 77, {
+    pattern: 'inf',
+    ru: 'Условное от poder: ¿Podrías ayudarme? — Не мог бы ты мне помочь? Развитие формулы урока 39 (¿Podría pagar?) до любого глагола.',
+  }),
+  cstr('cstr-me-gustaria', 'me gustaría', ['я хотел бы'], 77, {
+    pattern: 'inf',
+    ru: 'Вежливое желание: Me gustaría viajar — Я хотел бы путешествовать. Русское «хотелось бы» не зависит от рода.',
+  }),
+  cstr('cstr-deberia', 'debería', ['следовало бы'], 77, {
+    pattern: 'inf',
+    ru: 'Совет через условное: Deberías descansar — Тебе следовало бы отдохнуть. Мягче, чем «должен» (deber, урок 63).',
+  }),
 ]

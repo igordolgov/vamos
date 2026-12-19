@@ -540,6 +540,20 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
   // включать/выключать: свет, экраны и приборы — «включает книгу» нет
   'v-prender': { classes: [], nouns: ['n-luz', 'n-computadora', 'n-television'] },
   'v-apagar': { classes: [], nouns: ['n-luz', 'n-computadora', 'n-television'] },
+
+  // ---------- чередование корня (урок 76) ----------
+  // предпочитать: еда и напитки — родовая генерика («Prefiero el café»);
+  // «предпочитаю дверь/стол» нет (грубый класс thing порождал абсурд)
+  'v-preferir': { classes: ['food', 'drink'], nouns: [] },
+  // находить: теряемое и искомое — «Encuentro la mesa/la vida» нет
+  'v-encontrar': {
+    classes: [],
+    nouns: ['n-telefono', 'n-computadora', 'n-llave', 'n-libro', 'n-carro', 'n-mapa', 'n-maleta',
+      'n-pasaporte', 'n-reloj', 'n-ropa', 'n-camisa', 'n-bolsa', 'n-dinero', 'n-trabajo', 'n-casa',
+      'n-pluma', 'n-lapiz', 'n-perro', 'n-gato'],
+  },
+  // рассказывать: история, пересказ фильма, правда — «рассказываю стол» нет
+  'v-contar': { classes: [], nouns: ['n-historia', 'n-pelicula', 'n-verdad'] },
 }
 
 /** Существительные, допустимые в роли дополнения глагола */

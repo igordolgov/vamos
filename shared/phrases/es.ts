@@ -200,6 +200,25 @@ export function futureOf(verb: Word, person: import('../types').VerbPerson): str
 }
 
 /**
+ * Condicional simple (A2 урок 77): «мог бы / работал бы».
+ * Правильные глаголы: инфинитив + -ía (hablaría, comería).
+ * У неправильных основа совпадает с futuro simple — она берётся из
+ * хранимой формы fut[1s] без -é (poder → podré → podría, tener →
+ * tendría, hacer → haría). Отдельное поле cond не нужно: каждый
+ * неправильный condicional уже обязан иметь футурную основу.
+ */
+const COND_ENDINGS: Record<import('../types').VerbPerson, string> = {
+  '1s': 'ía', '2s': 'ías', '3s': 'ía', '1p': 'íamos', '2p': 'íais', '3p': 'ían',
+}
+
+export function conditionalOf(verb: Word, person: import('../types').VerbPerson): string {
+  const fut1s = verb.verb?.fut?.['1s']
+  // возвратные: инфинитив-основа без -se («me levantaría»)
+  const stem = fut1s ? fut1s.slice(0, -1) : (verb.verb?.refl ?? verb.es)
+  return stem + COND_ENDINGS[person]
+}
+
+/**
  * Причастие прошедшего времени (participio, A2 урок 74 — perfecto
  * compuesto). Неправильные — карта PARTICIPLE_IRREGULAR (visto, hecho,
  * dicho, escrito, puesto, abierto, vuelto и орфографическое leído);

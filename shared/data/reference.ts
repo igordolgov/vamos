@@ -1143,6 +1143,75 @@ const refDosPasados: RefTopic = {
   ],
 }
 
+// Чередование корня (урок 76): «правило сапога» — e→ie / o→ue / e→i
+const refDiptongacion: RefTopic = {
+  id: 'ref-diptongacion',
+  title: 'Чередование корня: «правило сапога»',
+  titleEs: 'Verbos con cambio de raíz',
+  level: 'a2',
+  lesson: 76,
+  summary: 'e→ie, o→ue, e→i меняются только под ударением: cierro — cerramos (nosotros не меняется)',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Тип', 'yo / tú / él / ellos', 'nosotros / vosotros', 'Примеры'],
+      rows: [
+        ['e → ie', 'cierro, cierras', 'cerramos, cerráis', 'querer, cerrar, entender, pensar, perder, preferir'],
+        ['o → ue', 'cuento, cuentas', 'contamos, contáis', 'poder, dormir, volver, costar, contar, encontrar'],
+        ['e → i', 'pido, pides', 'pedimos, pedís', 'pedir, seguir, servir'],
+      ],
+    },
+    { kind: 'points', items: [
+      '«Сапог»: изменения только в формах yo/tú/usted/ellos — графически это «сапог» в таблице спряжения. nosotros/vosotros остаются на правильной основе: cierro — cerramos, cuento — contamos, duermo — dormimos.',
+      'Меняется только гласный УДАРНОГО корня, окончания обычные. Это не исключения — так живут самые частые глаголы языка.',
+      'Особые случаи: juego (u→ue — единственный частый), río (reír: e→í).',
+      'В indefinido чередования обычно нет: cerré, conté, encontré. Но у -ir-глаголов 3-е лицо меняется: durmió (o→u), prefirió, pidió (e→i).',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Prefiero el café', ru: 'Я предпочитаю кофе' },
+      { es: 'No encuentro mi teléfono', ru: 'Я не могу найти телефон' },
+      { es: 'Yo cuento una historia, nosotros contamos chistes', ru: 'Я рассказываю историю, мы рассказываем шутки' },
+      { es: '¿A qué hora almuerzas? — Yo almuerzo a las dos', ru: 'Во сколько ты обедаешь? — Я обедаю в два' },
+    ] },
+  ],
+}
+
+// Condicional simple (урок 77): «мягкая» модальность «бы»
+const refCondicional: RefTopic = {
+  id: 'ref-condicional',
+  title: 'Condicional: «мог бы / хотел бы»',
+  titleEs: 'Condicional simple',
+  level: 'a2',
+  lesson: 77,
+  summary: 'инфинитив + -ía: hablaría, comería; неправильные основы как в futuro: podría, haría, tendría',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Лицо', 'hablar', 'poder (неправ.)', 'Русский'],
+      rows: [
+        ['yo', 'hablaría', 'podría', 'я говорил бы / мог бы'],
+        ['tú', 'hablarías', 'podrías', 'ты говорил бы'],
+        ['él/ella/usted', 'hablaría', 'podría', 'он говорил бы / Вы могли бы'],
+        ['nosotros', 'hablaríamos', 'podríamos', 'мы говорили бы'],
+        ['ustedes/ellos', 'hablarían', 'podrían', 'они говорили бы'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Формула: инфинитив + -ía (ударение на í): hablaría, comería, viviría. Одно окончание на все роды — проще, чем прошедшее.',
+      'Неправильные основы те же, что в futuro simple: podría (podré), tendría (tendré), haría (haré), saldría, diría, querría, sabría, vendría.',
+      'По-русски — «бы» + прошедшее: trabajaría → «работал бы», compraría → «купил бы».',
+      'Три коммуникативные задачи: просьба (¿Podrías ayudarme? — Не мог бы ты помочь?), желание (Me gustaría viajar — Я хотел бы путешествовать), совет (Deberías descansar — Тебе следовало бы отдохнуть).',
+      'Развитие формул урока 39: ¿Podría pagar? и me gustaría были заученными фразами — теперь условное работает с любым глаголом.',
+    ] },
+    { kind: 'examples', items: [
+      { es: '¿Podrías hablar más despacio, por favor?', ru: 'Не мог бы ты говорить медленнее, пожалуйста?' },
+      { es: 'Me gustaría visitar Cuba', ru: 'Я хотел бы посетить Кубу' },
+      { es: 'Deberías dormir más', ru: 'Тебе следовало бы больше спать' },
+      { es: 'Yo compraría una casa en La Habana', ru: 'Я купил бы дом в Гаване' },
+    ] },
+  ],
+}
+
 // Вежливые формы (урок 39, P4): могла бы / хотел бы — «мягкие» просьбы
 const refCortesia: RefTopic = {
   id: 'ref-cortesia',
@@ -1247,6 +1316,8 @@ export const REFERENCE_TOPICS: RefTopic[] = [
   refPorPara,
   refPerfecto,
   refDosPasados,
+  refDiptongacion,
+  refCondicional,
 ]
 
 /** Тема по идентификатору */

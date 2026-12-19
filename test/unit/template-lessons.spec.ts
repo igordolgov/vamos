@@ -85,6 +85,15 @@ const PINS: Array<[string, number, string]> = [
   // якоря — слова урока 75, оба в оси своего шаблона
   ['t-contr-imp-past', 75, 'c-mientras'],
   ['t-contr-antes-ahora', 75, 'adv-de-nino'],
+  // Урок 76 «Чередование корня» (волна 5) — якоря: новые глаголы,
+  // каждый в оси своего шаблона
+  ['t-prefiero-np', 76, 'v-preferir'],
+  ['t-no-encuentro-np', 76, 'v-encontrar'],
+  ['t-almuerzo-hora', 76, 'v-almorzar'],
+  // Урок 77 «Condicional» (волна 5) — конструкции-гейты урока
+  ['t-pron-podria-inf', 77, 'cstr-podria'],
+  ['t-gustaria-inf', 77, 'cstr-me-gustaria'],
+  ['t-pron-deberia-inf', 77, 'cstr-deberia'],
 ]
 
 describe('уроки шаблонов соответствуют учебному плану', () => {

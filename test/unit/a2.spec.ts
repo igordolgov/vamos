@@ -4,9 +4,9 @@
 // волна 2 — возвратные глаголы, imperfecto, futuro simple.
 // ============================================================
 import { describe, it, expect } from 'vitest'
-import { pastOf, imperfectOf, futureOf, reflForm } from '../../shared/phrases/es'
+import { pastOf, imperfectOf, futureOf, reflForm, conjugate, conditionalOf } from '../../shared/phrases/es'
 import { getWord, ALL_WORDS } from '../../shared/data/words'
-import { allTemplates, REFL_VERBS, PRONOUN_CONJ_VERBS } from '../../shared/phrases/templates'
+import { allTemplates, REFL_VERBS, PRONOUN_CONJ_VERBS, PAST_OBJ_VERBS } from '../../shared/phrases/templates'
 import { walkFills, countTemplate } from '../../shared/phrases/engine'
 import { LESSON_WORDS } from '../../shared/data/curriculum'
 import { lessonLevel, lessonsOfLevel, levelMaxLesson, A1_LAST_LESSON } from '../../shared/data/lessons'
@@ -444,7 +444,7 @@ describe('A2: большие числа и цены (урок 47)', () => {
 })
 
 describe('A2: уровень и гейтинг', () => {
-  it('уроки 1–39 — A1, 40–75 — A2 (волны 2–3 + perfecto + контраст)', () => {
+  it('уроки 1–39 — A1, 40–77 — A2 (волны 2–3 + perfecto + контраст + волна 5)', () => {
     expect(lessonLevel(1)).toBe('a1')
     expect(lessonLevel(39)).toBe('a1')
     expect(lessonLevel(40)).toBe('a2')
@@ -454,9 +454,9 @@ describe('A2: уровень и гейтинг', () => {
     expect(lessonLevel(75)).toBe('a2')
     expect(A1_LAST_LESSON).toBe(39)
     expect(lessonsOfLevel('a1').length).toBe(39)
-    expect(lessonsOfLevel('a2').length).toBe(36)
+    expect(lessonsOfLevel('a2').length).toBe(38)
     expect(levelMaxLesson('a1')).toBe(39)
-    expect(levelMaxLesson('a2')).toBe(75)
+    expect(levelMaxLesson('a2')).toBe(77)
   })
   it('шаблоны прошедшего не активны на словаре A1 (гейт adv-anoche)', () => {
     // все слова A1 включая «ayer» (урок 19) — шаблон всё равно заперт
@@ -500,7 +500,7 @@ describe('A2: уровень и гейтинг', () => {
     const lessons = progressByLessons(p, 'a1')
     expect(lessons.length).toBe(39)
     expect(lessons.find((l) => l.number === 40)).toBeUndefined()
-    expect(progressByLessons(p, 'a2').length).toBe(36)
+    expect(progressByLessons(p, 'a2').length).toBe(38)
   })
 })
 
@@ -898,5 +898,204 @@ describe('A2 волна 4: контраст двух прошедших (уро�
     const f = { m: w('adv-de-nino'), s: w('p-yo'), v: w('v-jugar') } as unknown as Fill
     expect(t.render(f, 'aff')).toBe('De niño yo jugaba')
     expect(t.ru(f, 'aff')).toBe('В детстве я играл')
+  })
+})
+
+// ============================================================
+// A2 волна 5 (урок 76): чередование корня — «правило сапога».
+// e→ie / o→ue / e→i меняются ТОЛЬКО под ударением; nosotros/
+// vosotros сохраняют основу. Новые глаголы: prefiero (e→ie),
+// encuentro, cuento, almuerzo (o→ue).
+// ============================================================
+describe('A2 волна 5: чередование корня (урок 76)', () => {
+  it('curriculum 76: ровно четыре глагола-стем-ченджера', () => {
+    const ids = LESSON_WORDS[75]!
+    expect(ids).toEqual(['v-preferir', 'v-encontrar', 'v-contar', 'v-almorzar'])
+  })
+
+  it('сапог: сильные лица меняются, nosotros сохраняет основу', () => {
+    expect(conjugate(w('v-preferir'), '1s')).toBe('prefiero')
+    expect(conjugate(w('v-preferir'), '3s')).toBe('prefiere')
+    expect(conjugate(w('v-preferir'), '1p')).toBe('preferimos')
+    expect(conjugate(w('v-preferir'), '3p')).toBe('prefieren')
+    expect(conjugate(w('v-encontrar'), '1s')).toBe('encuentro')
+    expect(conjugate(w('v-encontrar'), '1p')).toBe('encontramos')
+    expect(conjugate(w('v-contar'), '1s')).toBe('cuento')
+    expect(conjugate(w('v-contar'), '1p')).toBe('contamos')
+    expect(conjugate(w('v-almorzar'), '3s')).toBe('almuerza')
+    expect(conjugate(w('v-almorzar'), '1p')).toBe('almorzamos')
+  })
+
+  it('indefinido: prefirió (e→i как pedir), encontró/contó — правильные, almorcé (z→c)', () => {
+    expect(pastOf(w('v-preferir'), '3s')).toBe('prefirió')
+    expect(pastOf(w('v-preferir'), '3p')).toBe('prefirieron')
+    expect(pastOf(w('v-preferir'), '1s')).toBe('preferí')
+    expect(pastOf(w('v-encontrar'), '1s')).toBe('encontré')
+    expect(pastOf(w('v-encontrar'), '3s')).toBe('encontró')
+    expect(pastOf(w('v-contar'), '3p')).toBe('contaron')
+    expect(pastOf(w('v-almorzar'), '1s')).toBe('almorcé')
+    expect(pastOf(w('v-almorzar'), '3s')).toBe('almorzó')
+  })
+
+  it('новые переходные в пуле прошедшего; almorzar — вне общих пулов', () => {
+    const ids = PAST_OBJ_VERBS.map((v) => v.id)
+    expect(ids).toContain('v-preferir')
+    expect(ids).toContain('v-encontrar')
+    expect(ids).toContain('v-contar')
+    expect(ids).not.toContain('v-almorzar')
+  })
+
+  it('гейты: без слов урока 76 шаблоны заперты, с ними — открыты', () => {
+    const before = new Set(LESSON_WORDS.slice(0, 75).flat())
+    expect(countTemplate(T('t-prefiero-np'), before)).toBe(0)
+    expect(countTemplate(T('t-no-encuentro-np'), before)).toBe(0)
+    expect(countTemplate(T('t-almuerzo-hora'), before)).toBe(0)
+    const full = new Set(ALL_WORDS.map((x) => x.id))
+    expect(countTemplate(T('t-prefiero-np'), full)).toBeGreaterThan(0)
+    expect(countTemplate(T('t-no-encuentro-np'), full)).toBeGreaterThan(0)
+    expect(countTemplate(T('t-almuerzo-hora'), full)).toBeGreaterThan(0)
+  })
+
+  it('t-prefiero-np: «Yo prefiero el café» → «Я предпочитаю кофе» (родовая генерика с артиклем)', () => {
+    const t = T('t-prefiero-np')
+    const f = npFill({ s: w('p-yo') }, 'o', 'n-cafe', 'd-el')
+    expect(t.render(f, 'aff')).toBe('Yo prefiero el café')
+    expect(t.ru(f, 'aff')).toBe('Я предпочитаю кофе')
+  })
+
+  it('t-prefiero-np: отрицание и вопрос: «Yo no prefiero el té», «¿Tú prefieres el café?»', () => {
+    const t = T('t-prefiero-np')
+    const fn = npFill({ s: w('p-yo') }, 'o', 'n-te', 'd-el')
+    expect(t.render(fn, 'neg')).toBe('Yo no prefiero el té')
+    expect(t.ru(fn, 'neg')).toBe('Я не предпочитаю чай')
+    const fq = npFill({ s: w('p-tu') }, 'o', 'n-cafe', 'd-el')
+    expect(t.render(fq, 'yesno')).toBe('¿Tú prefieres el café?')
+    expect(t.ru(fq, 'yesno')).toBe('Ты предпочитаешь кофе?')
+  })
+
+  it('t-no-encuentro-np: «Yo no encuentro mi teléfono» → «Я не нахожу мой телефон»', () => {
+    const t = T('t-no-encuentro-np')
+    const f = npFill({ s: w('p-yo') }, 'o', 'n-telefono', 'p-mi')
+    expect(t.render(f, 'neg')).toBe('Yo no encuentro mi teléfono')
+    expect(t.ru(f, 'neg')).toBe('Я не нахожу мой телефон')
+    const fa = npFill({ s: w('p-yo') }, 'o', 'n-llave', 'p-mi')
+    expect(t.render(fa, 'aff')).toBe('Yo encuentro mi llave')
+    expect(t.ru(fa, 'aff')).toBe('Я нахожу мой ключ')
+  })
+
+  it('t-no-encuentro-np: место и вопрос: «¿Encuentras el hotel?» → «Ты находишь отель?»', () => {
+    const t = T('t-no-encuentro-np')
+    const f = npFill({ s: w('p-tu') }, 'o', 'n-hotel', 'd-el')
+    expect(t.render(f, 'yesno')).toBe('¿Tú encuentras el hotel?')
+    expect(t.ru(f, 'yesno')).toBe('Ты находишь отель?')
+  })
+
+  it('t-almuerzo-hora: «Yo almuerzo a las dos» → «Я обедаю в два часа»; «a la una» → «в час»', () => {
+    const t = T('t-almuerzo-hora')
+    const f = { s: w('p-yo'), num: w('num-dos') } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('Yo almuerzo a las dos')
+    expect(t.ru(f, 'aff')).toBe('Я обедаю в два часа')
+    const f1 = { s: w('p-yo'), num: w('num-uno') } as unknown as Fill
+    expect(t.render(f1, 'aff')).toBe('Yo almuerzo a la una')
+    expect(t.ru(f1, 'aff')).toBe('Я обедаю в час')
+    const fq = { s: w('p-tu'), num: w('num-cinco') } as unknown as Fill
+    expect(t.render(fq, 'yesno')).toBe('¿Tú almuerzas a las cinco?')
+    expect(t.ru(fq, 'yesno')).toBe('Ты обедаешь в пять часов?')
+  })
+
+  it('скан walkFills: новые оси не ломаются и не слипаются на полном словаре', () => {
+    const known = new Set(ALL_WORDS.map((x) => x.id))
+    for (const id of [
+      't-prefiero-np', 't-no-encuentro-np', 't-almuerzo-hora',
+      't-pron-podria-inf', 't-gustaria-inf', 't-pron-deberia-inf',
+    ]) {
+      const t = T(id)
+      walkFills(t, known, (fill, kind) => {
+        const es = t.render(fill, kind)
+        const ru = t.ru(fill, kind)
+        expect(es, es).not.toMatch(/\s{2,}/)
+        expect(ru, ru).not.toMatch(/\s{2,}|undefined|NaN/)
+      }, { maxLeaves: 20000 })
+    }
+  })
+})
+
+// ============================================================
+// A2 волна 5 (урок 77): condicional — «мягкая» модальность «бы»:
+// ¿Podrías ayudarme? / Me gustaría viajar / Deberías descansar.
+// Формы — инфинитив + -ía; неправильные основы = футурные.
+// ============================================================
+describe('A2 волна 5: condicional (урок 77)', () => {
+  it('curriculum 77: три конструкции-гейта', () => {
+    const ids = LESSON_WORDS[76]!
+    expect(ids).toEqual(['cstr-podria', 'cstr-me-gustaria', 'cstr-deberia'])
+  })
+
+  it('conditionalOf: правильные (hablaría/comería/viviría) и неправильные через футурную основу (podría/tendría/haría)', () => {
+    expect(conditionalOf(w('v-hablar'), '1s')).toBe('hablaría')
+    expect(conditionalOf(w('v-comer'), '1s')).toBe('comería')
+    expect(conditionalOf(w('v-vivir'), '1s')).toBe('viviría')
+    expect(conditionalOf(w('v-poder'), '1s')).toBe('podría')
+    expect(conditionalOf(w('v-poder'), '2s')).toBe('podrías')
+    expect(conditionalOf(w('v-poder'), '1p')).toBe('podríamos')
+    expect(conditionalOf(w('v-tener'), '1s')).toBe('tendría')
+    expect(conditionalOf(w('v-hacer'), '1s')).toBe('haría')
+    expect(conditionalOf(w('v-salir'), '1s')).toBe('saldría')
+    expect(conditionalOf(w('v-decir'), '1s')).toBe('diría')
+    expect(conditionalOf(w('v-deber'), '1s')).toBe('debería')
+    expect(conditionalOf(w('v-deber'), '2s')).toBe('deberías')
+  })
+
+  it('гейты: без слов урока 77 шаблоны заперты, с ними — открыты', () => {
+    const before = new Set(LESSON_WORDS.slice(0, 76).flat())
+    expect(countTemplate(T('t-pron-podria-inf'), before)).toBe(0)
+    expect(countTemplate(T('t-gustaria-inf'), before)).toBe(0)
+    expect(countTemplate(T('t-pron-deberia-inf'), before)).toBe(0)
+    const full = new Set(ALL_WORDS.map((x) => x.id))
+    expect(countTemplate(T('t-pron-podria-inf'), full)).toBeGreaterThan(0)
+    expect(countTemplate(T('t-gustaria-inf'), full)).toBeGreaterThan(0)
+    expect(countTemplate(T('t-pron-deberia-inf'), full)).toBeGreaterThan(0)
+  })
+
+  it('t-pron-podria-inf: «Yo podría viajar» → «Я мог бы путешествовать»; ella — «могла бы»', () => {
+    const t = T('t-pron-podria-inf')
+    const f = { s: w('p-yo'), v2: w('v-viajar') } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('Yo podría viajar')
+    expect(t.ru(f, 'aff')).toBe('Я мог бы путешествовать')
+    const ff = { s: w('p-ella'), v2: w('v-dormir') } as unknown as Fill
+    expect(t.render(ff, 'aff')).toBe('Ella podría dormir')
+    expect(t.ru(ff, 'aff')).toBe('Она могла бы спать')
+    const fn = { s: w('p-yo'), v2: w('v-trabajar') } as unknown as Fill
+    expect(t.render(fn, 'neg')).toBe('Yo no podría trabajar')
+    expect(t.ru(fn, 'neg')).toBe('Я не мог бы работать')
+    const fq = { s: w('p-tu'), v2: w('v-venir') } as unknown as Fill
+    expect(t.render(fq, 'yesno')).toBe('¿Tú podrías venir?')
+    expect(t.ru(fq, 'yesno')).toBe('Ты мог бы приходить?')
+  })
+
+  it('t-gustaria-inf: «Me gustaría viajar» → «Мне хотелось бы путешествовать»; вопрос «¿Te gustaría…?»', () => {
+    const t = T('t-gustaria-inf')
+    const f = { v2: w('v-viajar') } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('Me gustaría viajar')
+    expect(t.ru(f, 'aff')).toBe('Мне хотелось бы путешествовать')
+    const fn = { v2: w('v-trabajar') } as unknown as Fill
+    expect(t.render(fn, 'neg')).toBe('No me gustaría trabajar')
+    expect(t.ru(fn, 'neg')).toBe('Мне не хотелось бы работать')
+    const fq = { v2: w('v-vivir') } as unknown as Fill
+    expect(t.render(fq, 'yesno')).toBe('¿Te gustaría vivir?')
+    expect(t.ru(fq, 'yesno')).toBe('Тебе хотелось бы жить?')
+  })
+
+  it('t-pron-deberia-inf: «Tú deberías descansar» → «Тебе следовало бы отдыхать»; usted — «Вам»', () => {
+    const t = T('t-pron-deberia-inf')
+    const f = { s: w('p-tu'), v2: w('v-descansar') } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('Tú deberías descansar')
+    expect(t.ru(f, 'aff')).toBe('Тебе следовало бы отдыхать')
+    const fu = { s: w('p-usted'), v2: w('v-trabajar') } as unknown as Fill
+    expect(t.render(fu, 'aff')).toBe('Usted debería trabajar')
+    expect(t.ru(fu, 'aff')).toBe('Вам следовало бы работать')
+    const fn = { s: w('p-yo'), v2: w('v-comer') } as unknown as Fill
+    expect(t.render(fn, 'neg')).toBe('Yo no debería comer')
+    expect(t.ru(fn, 'neg')).toBe('Мне не следовало бы есть')
   })
 })

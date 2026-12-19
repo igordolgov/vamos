@@ -10,7 +10,7 @@
 import type { GramNumber, VerbPerson, Word } from '../types'
 import { getWord } from '../data/words'
 import { ALL_WORDS, wordsByPos } from '../data/words'
-import { capitalize, conjugate, futureOf, gerundOf, imperfectOf, joinPrepNP, pastOf, participleOf, perfectOf, reflForm } from './es'
+import { capitalize, conjugate, conditionalOf, futureOf, gerundOf, imperfectOf, joinPrepNP, pastOf, participleOf, perfectOf, reflForm } from './es'
 import { ruAdjForNoun, ruAdjForm, ruArticleHint, ruDetCaseForm, ruDetForm, ruGustarForm, ruNounCaseWithDet, ruNounForm, ruNounPhrase } from './ru'
 import { ruAccusative, ruAdjGenitive, ruDetGenitive, ruDative, ruGenitive, ruGenitivePlural, ruNominative, ruPlural, ruQuantityGen } from './ru-morph'
 import { initEngine, npEs, npEsBare, npNumber, npRu, ruPossSwap, esPossSwap, verbPrepRuKey, adjCompatible } from './engine'
@@ -1022,12 +1022,15 @@ export const PAST_BARE_VERBS: Word[] = [
 ].map(getWord)
 
 /** Переходные глаголы в прошедшем: «Comí pan», «Leí el libro»,
- *  «Pagó por la comida» (prepositional pagar — через esObjNP) */
+ *  «Pagó por la comida» (prepositional pagar — через esObjNP).
+ *  Стем-ченджеры урока 76: prefirió (e→i, как pedir), encontró и
+ *  contó — правильный indefinido (чередование только в настоящем) */
 export const PAST_OBJ_VERBS: Word[] = [
   'v-comer', 'v-beber', 'v-leer', 'v-escribir', 'v-ver', 'v-pagar', 'v-buscar',
   'v-terminar', 'v-abrir', 'v-cerrar', 'v-empezar', 'v-comprar', 'v-perder',
   'v-traer', 'v-hacer', 'v-decir', 'v-pedir', 'v-oir', 'v-ganar', 'v-limpiar',
   'v-cocinar', 'v-dar',
+  'v-encontrar', 'v-preferir', 'v-contar',
 ].map(getWord)
 
 /** Русские формы прошедшего С дополнением (как RU_OBJ_FORMS):
@@ -1307,6 +1310,11 @@ const IMP_RU_PAST: Record<string, { m: string; f: string; pl: string }> = {
   'v-limpiar': { m: 'убирал', f: 'убирала', pl: 'убирали' },
   'v-cocinar': { m: 'готовил', f: 'готовила', pl: 'готовили' },
   'v-dar': { m: 'давал', f: 'давала', pl: 'давали' },
+  // стем-ченджеры урока 76: несовершенный вид для imperfecto
+  // («Раньше я находил»), indefinido берёт ruPast («нашёл»)
+  'v-encontrar': { m: 'находил', f: 'находила', pl: 'находили' },
+  'v-preferir': { m: 'предпочитал', f: 'предпочитала', pl: 'предпочитали' },
+  'v-contar': { m: 'рассказывал', f: 'рассказывала', pl: 'рассказывали' },
 }
 
 /** Русский прошедший несовершенный по роду/числу субъекта
@@ -1331,6 +1339,31 @@ function ruImpPastObjFor(verb: Word, pron: Word): string {
   if (ruPluralSubject(pron)) return rp.pl
   return pronGender(pron) === 'f' ? rp.f : rp.m
 }
+
+// ============================================================
+// A2 ВОЛНА 5 (уроки 76–77): чередование корня («сапог») и
+// condicional («бы») — пулы для коммуникативных осей
+// ============================================================
+
+/** Что ищут (урок 76): вещи и животные (в т.ч. еда — «No encuentro
+ *  la sal») + места («No encuentro el hotel»). Абстракции и языки
+ *  не ищут («No encuentro la vida» — нет) */
+const ENCONTRAR_NOUNS: Word[] = [
+  ...THING_NOUNS.filter((w) => w.nounClass === 'thing' || w.nounClass === 'food' || w.nounClass === 'animal'),
+  ...HUMAN_PLACE_NOUNS,
+]
+
+/** Русское условное poder: ruPast — совершенный вид («смог»),
+ *  для «бы» нужен несовершенный (мог бы/могла бы/могли бы) */
+const PODER_COND_RU = { m: 'мог бы', f: 'могла бы', pl: 'могли бы' } as const
+
+/** Инфинитивы condicional (урок 77): «полные без дополнения» +
+ *  действия-желания («Me gustaría viajar» — путешествовать без
+ *  объекта звучит), которых нет в консервативном BARE_OK_VERBS */
+const COND_BARE_VERBS: Word[] = [
+  ...BARE_OK_VERBS,
+  ...['v-viajar', 'v-descansar', 'v-bailar', 'v-cantar', 'v-caminar', 'v-nadar', 'v-jugar'].map(getWord),
+]
 
 /**
  * Русское будущее по лицу субъекта: у глагола с естественной парой вида —
@@ -4949,6 +4982,215 @@ export const TEMPLATES: Template[] = [
       const ruVPres = ruVerbP(v, s)
       if (kind === 'neg') return `${mRu} ${ruPron(s)} ${ruVImp}, теперь ${ruPron(s)} не ${ruVPres}`
       return `${mRu} ${ruPron(s)} ${ruVImp}, теперь ${ruPron(s)} ${ruVPres}`
+    },
+  },
+
+  // ==========================================================
+  // A2 · ЧЕРЕДОВАНИЕ КОРНЯ (урок 76): «правило сапога» — e→ie /
+  // o→ue / e→i меняются ТОЛЬКО под ударением; nosotros/vosotros
+  // сохраняют основу. Новые глаголы урока — prefiero, encuentro,
+  // cuento, almuerzo; формы хранятся в данных (verb.forms),
+  // общие пулы (t-pron-v-do, прошедшее, будущее) подхватывают их
+  // автоматически — здесь только коммуникативные оси.
+  // ==========================================================
+
+  {
+    // «Prefiero el café» — родовое предпочтение: определённый артикль
+    // (генерика), не un («Prefiero un café» = один из, не то). Гейт —
+    // v-preferir: до урока 76 preferir неизвестен
+    id: 't-prefiero-np',
+    lesson: 76,
+    group: 'чередование корня',
+    requires: ['v-preferir'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: CAFE_ORDER_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.definite,
+      },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const verb = conjugate(getWord('v-preferir'), pronPerson(p))
+      const np = npEs(fill, 'o')
+      if (kind === 'neg') return capitalize(`${p.es} no ${verb} ${np}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${verb} ${np}`)}?`
+      return capitalize(`${p.es} ${verb} ${np}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const np = npRu(fill, 'o')
+      if (kind === 'neg') return `${capitalize(ruPron(p))} не предпочитаю ${np}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} предпочитаешь ${np}?`
+      return `${capitalize(ruPron(p))} предпочитаю ${np}`
+    },
+  },
+  {
+    // «No encuentro mi teléfono» — фраза выживания: поиск потерянного.
+    // Определители полные (mi/tu/el/un): «No encuentro mi llave»,
+    // «No encuentro el hotel»; масса голая («No encuentro dinero»)
+    id: 't-no-encuentro-np',
+    lesson: 76,
+    group: 'чередование корня',
+    requires: ['v-encontrar'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: ENCONTRAR_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: true,
+        withAdj: false,
+      },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const verb = conjugate(getWord('v-encontrar'), pronPerson(p))
+      const np = npEs(fill, 'o')
+      if (kind === 'neg') return capitalize(`${p.es} no ${verb} ${np}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${verb} ${np}`)}?`
+      return capitalize(`${p.es} ${verb} ${np}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const np = npRuAcc(fill, 'o', kind !== 'neg')
+      if (kind === 'neg') return `${capitalize(ruPron(p))} не нахожу ${np}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} находишь ${np}?`
+      return `${capitalize(ruPron(p))} нахожу ${np}`
+    },
+  },
+  {
+    // «Almuerzo a las dos» — обед по часам (как acostarse в t-refl-hora,
+    // но без частицы): «в час / в два часа» — механика aLasHour
+    id: 't-almuerzo-hora',
+    lesson: 76,
+    group: 'чередование корня',
+    requires: ['v-almorzar'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'num', words: HOURS_1_12 },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const num = fill.num as Word
+      const verb = conjugate(getWord('v-almorzar'), pronPerson(p))
+      const hour = aLasHour(num)
+      if (kind === 'neg') return capitalize(`${p.es} no ${verb} ${hour}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${verb} ${hour}`)}?`
+      return capitalize(`${p.es} ${verb} ${hour}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const num = fill.num as Word
+      if (kind === 'neg') return `${capitalize(ruPron(p))} не обедаю ${hourRu(num)}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} обедаешь ${hourRu(num)}?`
+      return `${capitalize(ruPron(p))} обедаю ${hourRu(num)}`
+    },
+  },
+
+  // ==========================================================
+  // A2 · CONDICIONAL (урок 77): «мягкая» модальность «бы» —
+  // ¿Podrías ayudarme? (просьба), Me gustaría viajar (желание),
+  // Deberías descansar (совет). Формы — conditionalOf: инфинитив
+  // + -ía, неправильные основы совпадают с futuro (podría, haría).
+  // Развитие формул урока 39 (¿Podría pagar?) до любого глагола.
+  // ==========================================================
+
+  {
+    // «Podría viajar» — возможность/просьба «бы»: формы по лицу
+    // (podría/podrías/podría…), инфинитив — полные без дополнения
+    id: 't-pron-podria-inf',
+    lesson: 77,
+    group: 'condicional',
+    requires: ['cstr-podria'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v2', words: COND_BARE_VERBS },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v2 = fill.v2 as Word
+      const verb = conditionalOf(getWord('v-poder'), pronPerson(p))
+      if (kind === 'neg') return capitalize(`${p.es} no ${verb} ${v2.es}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${verb} ${v2.es}`)}?`
+      return capitalize(`${p.es} ${verb} ${v2.es}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v2 = fill.v2 as Word
+      const inf = v2.verb?.ruInf ?? v2.ru[0]
+      // «мог бы» — несовершенный вид: род (я/она), «Вы (вежл.)» — мн.ч.
+      const cond = ruPluralSubject(p) ? PODER_COND_RU.pl : pronGender(p) === 'f' ? PODER_COND_RU.f : PODER_COND_RU.m
+      if (kind === 'neg') return `${capitalize(ruPron(p))} не ${cond} ${inf}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${cond} ${inf}?`
+      return `${capitalize(ruPron(p))} ${cond} ${inf}`
+    },
+  },
+  {
+    // «Me gustaría viajar» — вежливое желание (aff/neg — «я»,
+    // yesno — «ты»: предложение гостю, как в t-cafe-gustaria).
+    // Русское «хотелось бы» не зависит от рода — удобно для глосса
+    id: 't-gustaria-inf',
+    lesson: 77,
+    group: 'condicional',
+    requires: ['cstr-me-gustaria'],
+    units: [{ kind: 'free', role: 'v2', words: COND_BARE_VERBS }],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const v2 = fill.v2 as Word
+      if (kind === 'neg') return `No me gustaría ${v2.es}`
+      if (kind === 'yesno') return `¿Te gustaría ${v2.es}?`
+      return `Me gustaría ${v2.es}`
+    },
+    ru: (fill, kind) => {
+      const v2 = fill.v2 as Word
+      const inf = v2.verb?.ruInf ?? v2.ru[0]
+      if (kind === 'neg') return `Мне не хотелось бы ${inf}`
+      if (kind === 'yesno') return `Тебе хотелось бы ${inf}?`
+      return `Мне хотелось бы ${inf}`
+    },
+  },
+  {
+    // «Deberías descansar» — совет «бы»: условное от deber, правильный
+    // глагол — deber + -ía (debería/deberías…). Русский — дательный
+    // + «следовало бы» (мягче, чем «должен» урока 63)
+    id: 't-pron-deberia-inf',
+    lesson: 77,
+    group: 'condicional',
+    requires: ['cstr-deberia'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v2', words: COND_BARE_VERBS },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v2 = fill.v2 as Word
+      const verb = conditionalOf(getWord('v-deber'), pronPerson(p))
+      if (kind === 'neg') return capitalize(`${p.es} no ${verb} ${v2.es}`)
+      if (kind === 'yesno') return `¿${capitalize(`${p.es} ${verb} ${v2.es}`)}?`
+      return capitalize(`${p.es} ${verb} ${v2.es}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v2 = fill.v2 as Word
+      const inf = v2.verb?.ruInf ?? v2.ru[0]
+      const dat = capitalize(p.pronoun?.ruDat ?? '')
+      if (kind === 'neg') return `${dat} не следовало бы ${inf}`
+      if (kind === 'yesno') return `${dat} следовало бы ${inf}?`
+      return `${dat} следовало бы ${inf}`
     },
   },
 

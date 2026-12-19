@@ -917,6 +917,59 @@ const VERBS_EXPANSION: Word[] = [
 ]
 
 // ============================================================
+// Глаголы VI (урок 76): чередование корня — «правило сапога».
+// e→ie / o→ue / e→i меняются ТОЛЬКО под ударением (yo/tú/usted/
+// ellos); nosotros/vosotros сохраняют основу (cierro — cerramos).
+// Курс уже знает представителей каждого типа (quiero, puedo, cierro,
+// duermo, pido) — здесь достраиваются самые частотные, которых ещё
+// не было, каждый с известным типом чередования.
+// ============================================================
+const VERBS_STEM_CHANGE: Word[] = [
+  v('v-preferir', 'preferir', ['предпочитать'], 76, {
+    forms: forms(['prefiero', 'prefieres', 'prefiere', 'preferimos', 'preferís', 'prefieren']),
+    // indefinido: e → i в 3-м лице (prefirió), как у pedir/seguir
+    past: forms(['preferí', 'preferiste', 'prefirió', 'preferimos', 'preferisteis', 'prefirieron']),
+    ruPast: ruPast('предпочёл', 'предпочла', 'предпочли'),
+    ruFut: ['предпочту', 'предпочтёшь', 'предпочтёт', 'предпочтём', 'предпочтёте', 'предпочтут'],
+    transitive: true,
+    objClasses: ['food', 'drink', 'thing'],
+    ruInf: 'предпочитать',
+    ruForms: ['предпочитаю', 'предпочитаешь', 'предпочитает', 'предпочитаем', 'предпочитаете', 'предпочитают'],
+  }, { ruHint: 'e → ie: prefiero. Prefiero el café — Я предпочитаю кофе (меняется ударный корень, nosotros — нет: preferimos)' }),
+
+  v('v-encontrar', 'encontrar', ['находить', 'встречать'], 76, {
+    forms: forms(['encuentro', 'encuentras', 'encuentra', 'encontramos', 'encontráis', 'encuentran']),
+    // indefinido правильный (encuentro — только в настоящем)
+    ruPast: ruPast('нашёл', 'нашла', 'нашли'),
+    ruFut: ['найду', 'найдёшь', 'найдёт', 'найдём', 'найдёте', 'найдут'],
+    transitive: true,
+    objClasses: ['thing', 'place'],
+    ruInf: 'находить',
+    ruForms: ['нахожу', 'находишь', 'находит', 'находим', 'находите', 'находят'],
+  }, { ruHint: 'o → ue: encuentro. No encuentro mi teléfono — Не могу найти телефон (самая частая фраза выживания)' }),
+
+  v('v-contar', 'contar', ['рассказывать', 'считать'], 76, {
+    forms: forms(['cuento', 'cuentas', 'cuenta', 'contamos', 'contáis', 'cuentan']),
+    ruPast: ruPast('рассказал', 'рассказала', 'рассказали'),
+    ruFut: ['расскажу', 'расскажешь', 'расскажет', 'расскажем', 'расскажете', 'расскажут'],
+    transitive: true,
+    objClasses: ['abstract'],
+    ruInf: 'рассказывать',
+    ruForms: ['рассказываю', 'рассказываешь', 'рассказывает', 'рассказываем', 'рассказываете', 'рассказывают'],
+  }, { ruHint: 'o → ue: cuento. contar hasta diez — считать до десяти; contar una historia — рассказывать историю' }),
+
+  v('v-almorzar', 'almorzar', ['обедать'], 76, {
+    forms: forms(['almuerzo', 'almuerzas', 'almuerza', 'almorzamos', 'almorzáis', 'almuerzan']),
+    // almorcé — z → c перед e (орфографическое изменение, как buscar)
+    past: forms(['almorcé', 'almorzaste', 'almorzó', 'almorzamos', 'almorzasteis', 'almorzaron']),
+    ruPast: ruPast('пообедал', 'пообедала', 'пообедали'),
+    ruFut: ['пообедаю', 'пообедаешь', 'пообедает', 'пообедаем', 'пообедаете', 'пообедают'],
+    ruInf: 'обедать',
+    ruForms: ['обедаю', 'обедаешь', 'обедает', 'обедаем', 'обедаете', 'обедают'],
+  }, { ruHint: 'o → ue: almuerzo. ¿A qué hora almuerzas? — Во сколько ты обедаешь?' }),
+]
+
+// ============================================================
 // Приветствия и вежливость (конструкции-фразы) — уроки 1 и 3:
 // самые нужные слова любого языка. pattern: 'fixed' — не
 // комбинируются, показываются как готовые фразы.
@@ -986,7 +1039,7 @@ export const EXPANSION_NOUNS: Word[] = [
 
 export const EXPANSION_ADVERBS: Word[] = ADVERBS_DIRECTION
 
-export const EXPANSION_VERBS: Word[] = VERBS_EXPANSION
+export const EXPANSION_VERBS: Word[] = [...VERBS_EXPANSION, ...VERBS_STEM_CHANGE]
 
 export const EXPANSION_CONSTRUCTIONS: Word[] = CONSTRUCTIONS_GREETINGS
 

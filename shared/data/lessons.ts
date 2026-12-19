@@ -132,6 +132,13 @@ export const LESSONS: Lesson[] = [
   // глаголов: контраст тренируется на уже известных действиях
   // =========================================================
   { number: 75, titleRu: 'Два прошедших: контраст', titleEs: 'Dos pasados: indefinido e imperfecto', hintRu: 'Mientras yo trabajaba, ella llegó — Пока я работал, она приехала; de niño — в детстве (imperfecto), ayer — вчера (indefinido)', unlocksFrom: 'Урок 75: «Mientras yo trabajaba, ella llegó» — фон и эпизод в одной фразе' },
+
+  // =========================================================
+  // УРОВЕНЬ A2, ГРАММАТИЧЕСКАЯ ВОЛНА 5 (76–77): систематизация —
+  // чередование корня («правило сапога») и condicional («бы»)
+  // =========================================================
+  { number: 76, titleRu: 'Чередование корня: e→ie, o→ue, e→i', titleEs: 'Verbos con cambio de raíz', hintRu: 'prefiero, encuentro, cuento, almuerzo — «правило сапога»: cierro — cerramos (nosotros не меняется)', unlocksFrom: 'Урок 76: «No encuentro mi teléfono» — первая фраза с чередованием' },
+  { number: 77, titleRu: 'Condicional: мог бы, хотел бы', titleEs: 'Condicional', hintRu: '¿Podrías ayudarme? — Не мог бы ты помочь?; Me gustaría viajar — Я хотел бы путешествовать; Deberías descansar — Тебе следовало бы отдохнуть', unlocksFrom: 'Урок 77: «Me gustaría viajar» — вежливое «бы» на любом глаголе' },
 ]
 
 /** Метаданные урока по номеру */

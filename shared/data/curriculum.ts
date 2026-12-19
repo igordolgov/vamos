@@ -479,4 +479,26 @@ export const LESSON_WORDS: string[][] = [
   [
     'adv-de-nino', 'c-mientras',
   ],
+
+  // ============================================================
+  // УРОВЕНЬ A2, ГРАММАТИЧЕСКАЯ ВОЛНА 5 (уроки 76–77): систематизация
+  // грамматики на уже знакомом материале. 76 — чередование корня
+  // («правило сапога»): e→ie / o→ue / e→i меняются только под
+  // ударением, nosotros/vosotros сохраняют основу. 77 — condicional:
+  // «мягкая» модальность podría / me gustaría / debería.
+  // ============================================================
+
+  // 76. Чередование корня (boot verbs): prefiero (e→ie), encuentro,
+  // cuento (o→ue), almuerzo (o→ue). Паттерн уже известен по
+  // quiero/puedo/cierro/duermo/pido — урок собирает его в правило
+  [
+    'v-preferir', 'v-encontrar', 'v-contar', 'v-almorzar',
+  ],
+
+  // 77. Condicional: вежливая просьба, желание и совет через «бы» —
+  // ¿Podrías ayudarme? (не мог бы ты помочь?), Me gustaría viajar
+  // (хотел бы путешествовать), Deberías descansar (следовало бы отдохнуть)
+  [
+    'cstr-podria', 'cstr-me-gustaria', 'cstr-deberia',
+  ],
 ]
