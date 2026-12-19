@@ -184,6 +184,7 @@ describe('Речевые достижения', () => {
     // + стем-ченджеры урока 76 (4 глагола) и condicional урока 77 (3 конструкции)
     // + imperativo II урока 78 (tan rápido, así, vamos a)
     // + imperativo III урока 79 (vamos al cine, centro)
-    expect(ALL_WORDS.length).toBe(869)
+    // + маркеры «три прошедших» урока 80 (el otro día, todavía no)
+    expect(ALL_WORDS.length).toBe(871)
   })
 })

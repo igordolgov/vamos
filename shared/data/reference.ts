@@ -1289,6 +1289,40 @@ const refImperativoPlace: RefTopic = {
   ],
 }
 
+// Три прошедших (урок 80, волна 7): выбор времени по маркеру
+const refTresPasados: RefTopic = {
+  id: 'ref-tres-pasados',
+  title: 'Три прошедших: выбор по маркеру',
+  titleEs: 'Los tres pasados',
+  level: 'a2',
+  lesson: 80,
+  summary: 'маркер решает: период не закрыт — he trabajado, закрыт — trabajé, фон и привычка — trabajaba',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Маркер', 'Время', 'Пример', 'Русский'],
+      rows: [
+        ['hoy / esta semana / esta mañana / ya', 'perfecto', 'Esta semana he trabajado', 'На этой неделе я работал'],
+        ['ayer / anoche / la semana pasada / el otro día', 'indefinido', 'Ayer trabajé', 'Вчера я работал'],
+        ['antes / de niño / normalmente / todos los días', 'imperfecto', 'Antes trabajaba', 'Раньше я работал'],
+        ['todavía no', 'perfecto: результата нет', 'Todavía no he comido', 'Я ещё не ел'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Тест «отрезка»: если период ещё не закончился к моменту речи (сегодня, эта неделя, это утро) — perfecto: Hoy he descansado. Если отрезок закрыт (вчера, на прошлой неделе, на днях) — indefinido: Ayer descansé.',
+      'По-русски все три времени звучат «работал»: выбор делает МАРКЕР, а не перевод. Русский вид (сов./несов.) не совпадает с выбором испанского времени — «на этой неделе я работал» → he trabajado, «вчера я работал» → trabajé.',
+      '«ещё не» = todavía no + he + причастие: Todavía no he dormido — Я ещё не спал. Пара «уже / ещё не» — Ya he comido / Todavía no he comido — держит семантику результата.',
+      'Через неделю «esta semana» станет закрытым периодом: в понедельник скажешь La semana pasada trabajé, а Esta semana he trabajado — снова про новую неделю.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Esta semana he descansado, ayer trabajé', ru: 'На этой неделе я отдыхал, вчера работал' },
+      { es: 'El otro día trabajé hasta las ocho', ru: 'На днях я работал до восьми' },
+      { es: 'Todavía no he comido, vamos a comer juntos', ru: 'Я ещё не ел, давай поедим вместе' },
+      { es: '— ¿Ya has comido? — Todavía no he comido', ru: '— Ты уже ел? — Я ещё не ел' },
+    ] },
+  ],
+}
+
 // Вежливые формы (урок 39, P4): могла бы / хотел бы — «мягкие» просьбы
 const refCortesia: RefTopic = {
   id: 'ref-cortesia',
@@ -1397,6 +1431,7 @@ export const REFERENCE_TOPICS: RefTopic[] = [
   refCondicional,
   refImperativoNeg,
   refImperativoPlace,
+  refTresPasados,
 ]
 
 /** Тема по идентификатору */

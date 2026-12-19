@@ -995,10 +995,13 @@ function ruNumPhrase(num: Word, noun: Word): string {
 // A2: ПРОШЕДШЕЕ ВРЕМЯ (уроки 40–42) — Pretérito indefinido
 // ============================================================
 
-/** Маркеры прошедшего времени (урок 40): многословные «la semana pasada» —
- *  одна плитка. Только в шаблонах прошедшего времени */
+/** Маркеры прошедшего времени (уроки 40 + 80): многословные «la semana
+ *  pasada» — одна плитка. Только в шаблонах прошедшего времени.
+ *  el otro día (урок 80) — «на днях»: закрытый период, как ayer,
+ *  но недавний — в сессиях урока 80+ подхватывается автоматически */
 export const PAST_MARKERS: Word[] = [
   'adv-ayer', 'adv-anoche', 'adv-semana-pasada', 'adv-mes-pasado', 'adv-ano-pasado',
+  'adv-otro-dia',
 ].map(getWord)
 
 /** Русские формы маркеров (в начале фразы — с заглавной): «На прошлой неделе…» */
@@ -1008,6 +1011,7 @@ const PAST_MARKER_RU: Record<string, string> = {
   'adv-semana-pasada': 'На прошлой неделе',
   'adv-mes-pasado': 'В прошлом месяце',
   'adv-ano-pasado': 'В прошлом году',
+  'adv-otro-dia': 'На днях',
 }
 
 /** Глаголы, полные без дополнения, в прошедшем: «Ayer trabajé»,
@@ -1252,6 +1256,46 @@ export const INTERRUPT_VERBS: Word[] = [
 export const CONTR_IMP_MARKERS: Word[] = [
   'adv-antes', 'adv-de-nino', 'adv-normalmente',
 ].map(getWord)
+
+// ============================================================
+// A2 ВОЛНА 7 (урок 80): ТРИ ПРОШЕДШИХ — выбор времени по маркеру.
+// Perfecto (отрезок не закрыт) против indefinido (отрезок закрыт);
+// русский вид не решает — время выбирает маркер.
+// ============================================================
+
+/** Периоды, ещё НЕ закрытые к моменту речи (perfecto). ya —
+ *  маркер результата, а не периода: в паре с закрытым периодом
+ *  («Ya he descansado, ayer trabajé») звучит о другом — в пару
+ *  не входит */
+export const PERFECT_PERIOD_MARKERS: Word[] = [
+  'adv-hoy', 'adv-esta-semana', 'adv-esta-manana',
+].map(getWord)
+
+/** Глаголы минимальной пары: работают БЕЗ дополнения в обеих
+ *  осях (как PAST_BARE_VERBS), причастия правильные -ado/-ido.
+ *  vivir не входит: «he vivido» без места не звучит — для этого
+ *  есть t-past-estar-place (Anoche estuve en casa) */
+export const CONTR_PERF_PAST_VERBS: Word[] = [
+  'v-trabajar', 'v-dormir', 'v-viajar', 'v-caminar', 'v-descansar',
+].map(getWord)
+
+/** Действия «ещё не сделанные»: результат отсутствует к моменту
+ *  речи — ответ на приглашение «Vamos a comer» (урок 78) и вопрос
+ *  «¿Ya has comido?». Причастия регулярны (leído — орфография,
+ *  escrito — в карте PARTICIPLE_IRREGULAR) */
+export const TODAVIA_NO_VERBS: Word[] = [
+  'v-comer', 'v-beber', 'v-dormir', 'v-descansar', 'v-trabajar',
+  'v-viajar', 'v-leer', 'v-escribir',
+].map(getWord)
+
+/** Русские формы «ещё не …»: вид несовершенный — до сих пор НЕ
+ *  занимался («Я ещё не ел», не «не съел»): «todavía no» описывает
+ *  отсутствие опыта к моменту речи, а не свершившийся факт */
+const TODAVIA_NO_RU: Record<string, string> = {
+  'v-comer': 'ел', 'v-beber': 'пил', 'v-dormir': 'спал',
+  'v-descansar': 'отдыхал', 'v-trabajar': 'работал',
+  'v-viajar': 'путешествовал', 'v-leer': 'читал', 'v-escribir': 'писал',
+}
 
 const CONTR_IMP_MARKER_RU: Record<string, string> = {
   'adv-antes': 'Раньше',
@@ -5016,6 +5060,81 @@ export const TEMPLATES: Template[] = [
       const ruVPres = ruVerbP(v, s)
       if (kind === 'neg') return `${mRu} ${ruPron(s)} ${ruVImp}, теперь ${ruPron(s)} не ${ruVPres}`
       return `${mRu} ${ruPron(s)} ${ruVImp}, теперь ${ruPron(s)} ${ruVPres}`
+    },
+  },
+
+  // ==========================================================
+  // A2 · ВОЛНА 7 (урок 80): ТРИ ПРОШЕДШИХ — выбор времени по
+  // маркеру. Perfecto (отрезок не закрыт: hoy, esta semana) против
+  // indefinido (отрезок закрыт: ayer, la semana pasada, el otro
+  // día) — контраст на уже известных действиях. Русский вид не
+  // решает: «работал» и там и там — время выбирает маркер. Плюс
+  // «ещё не»: Todavía no he comido — результата налицо нет.
+  // Мини-тема справочника: ref-tres-pasados
+  // ==========================================================
+
+  {
+    // Минимальная пара в одной фразе: один субъект, два действия,
+    // маркер каждой части решает время: «Esta semana he descansado,
+    // ayer trabajé». По-русски обе части — несов. вид («отдыхал /
+    // работал»): выбор времени показывает МАРКЕР, не русский перевод
+    id: 't-contr-perf-indef',
+    lesson: 80,
+    group: 'три прошедших',
+    // Гейт — adv-otro-dia урока 80: без него пара открылась бы на
+    // уроке 74 (через PERFECT_MARKERS + PAST_MARKERS)
+    requires: ['adv-otro-dia'],
+    units: [
+      { kind: 'free', role: 'm', words: PERFECT_PERIOD_MARKERS },
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v1', words: CONTR_PERF_PAST_VERBS },
+      { kind: 'free', role: 'm2', words: PAST_MARKERS },
+      { kind: 'free', role: 'v2', words: (chosen) => CONTR_PERF_PAST_VERBS.filter((x) => x.id !== (chosen.v1 as Word | undefined)?.id) },
+    ],
+    variants: ['aff', 'neg'],
+    render: (fill, kind) => {
+      const m = fill.m as Word
+      const s = fill.s as Word
+      const v1 = fill.v1 as Word
+      const m2 = fill.m2 as Word
+      const v2 = fill.v2 as Word
+      const perf = perfectOf(v1, pronPerson(s))
+      const past = pastOf(v2, pronPerson(s))
+      if (kind === 'neg') return capitalize(`${m.es} ${s.es} ${perf}, ${m2.es} ${s.es} no ${past}`)
+      return capitalize(`${m.es} ${s.es} ${perf}, ${m2.es} ${s.es} ${past}`)
+    },
+    ru: (fill, kind) => {
+      const m = fill.m as Word
+      const s = fill.s as Word
+      const v1 = fill.v1 as Word
+      const m2 = fill.m2 as Word
+      const v2 = fill.v2 as Word
+      const mRu = PERFECT_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+      const m2Ru = PAST_MARKER_RU[m2.id] ?? capitalize(m2.ru[0] ?? m2.es)
+      const ruV1 = ruPastForPron(v1, s)
+      const ruV2 = ruPastForPron(v2, s)
+      if (kind === 'neg') return `${mRu} ${ruPron(s)} ${ruV1}, ${m2Ru.toLowerCase()} ${ruPron(s)} не ${ruV2}`
+      return `${mRu} ${ruPron(s)} ${ruV1}, ${m2Ru.toLowerCase()} ${ruPron(s)} ${ruV2}`
+    },
+  },
+  {
+    // «Todavía no he comido» — «ещё не»: результата до сих пор нет.
+    // Ответ на приглашение «Vamos a comer» (урок 78) и на «¿Ya has
+    // comido?» — пара «уже / ещё не» держит семантику результата.
+    // Без субъекта-плитки: «Todavía no he comido» — самая естественная
+    // форма (как «Vamos al cine» без «nosotros»)
+    id: 't-perf-todavia-no',
+    lesson: 80,
+    group: 'спасательные фразы',
+    requires: ['adv-todavia-no'],
+    units: [
+      { kind: 'free', role: 'v', words: TODAVIA_NO_VERBS },
+    ],
+    variants: ['neg'],
+    render: (fill) => `Todavía no ${perfectOf(fill.v as Word, '1s')}`,
+    ru: (fill) => {
+      const v = fill.v as Word
+      return `Я ещё не ${TODAVIA_NO_RU[v.id] ?? ruPastForPron(v, getWord('p-yo'))}`
     },
   },
 

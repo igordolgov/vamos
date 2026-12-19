@@ -452,6 +452,18 @@ export const LESSON_THEORY: Record<number, LessonTheory> = {
     'Вежливый запрет: у «usted» утверждение и запрет — одна форма: hable / No hable (coma / No coma). Правило «наоборот» (-es/-as) работает только на «ты»: hables, comas.',
     'Главная фраза выживания на «вы»: No hable tan rápido, por favor — Не говорите так быстро, пожалуйста (к незнакомому, старшему, чиновнику). Рядом: No hable así — Не говорите так.',
   ] },
+
+  // ============================================================
+  // A2, волна 7 (80): три прошедших — выбор времени по маркеру
+  // (perfecto vs indefinido) и «ещё не»
+  // ============================================================
+  80: { points: [
+    'Маркер решает время: период НЕ закрыт к моменту речи (hoy, esta semana, esta mañana) → he trabajado; период закрыт (ayer, anoche, la semana pasada, el otro día) → trabajé.',
+    'Русский не помогает: «работал» переводит и trabajaba, и trabajé, и he trabajado. Выбор делает не вид глагола, а маркер времени — поэтому контраст тренируется парой в одной фразе: Esta semana he descansado, ayer trabajé — На этой неделе я отдыхал, вчера работал.',
+    'Сводка трёх прошедших: фон и привычка (antes, de niño, normalmente, todos los días) → trabajaba; разовый факт в закрытом периоде (ayer, anoche, el otro día) → trabajé; результат к моменту речи (hoy, ya, esta semana) → he trabajado.',
+    'Фраза выживания: Todavía no he comido — Я ещё не ел (ответ на «Vamos a comer?» урока 78 и на «¿Ya has comido?»). Пара «уже / ещё не» — Ya he comido / Todavía no he comido — держит семантику результата.',
+    'Новые маркеры: el otro día — на днях (закрытый, но недавний период → indefinido: El otro día trabajé — На днях я работал); todavía no — ещё не (результата нет → he + причастие: Todavía no he dormido — Я ещё не спал).',
+  ] },
 }
 
 /** Все номера уроков с теорией */

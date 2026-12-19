@@ -444,7 +444,7 @@ describe('A2: большие числа и цены (урок 47)', () => {
 })
 
 describe('A2: уровень и гейтинг', () => {
-  it('уроки 1–39 — A1, 40–78 — A2 (волны 2–5 + perfecto + контраст + imperativo III)', () => {
+  it('уроки 1–39 — A1, 40–79 — A2 (волны 2–6 + perfecto + контраст + imperativo III); 80 — волна 7', () => {
     expect(lessonLevel(1)).toBe('a1')
     expect(lessonLevel(39)).toBe('a1')
     expect(lessonLevel(40)).toBe('a2')
@@ -452,11 +452,12 @@ describe('A2: уровень и гейтинг', () => {
     expect(lessonLevel(48)).toBe('a2')
     expect(lessonLevel(50)).toBe('a2')
     expect(lessonLevel(75)).toBe('a2')
+    expect(lessonLevel(80)).toBe('a2')
     expect(A1_LAST_LESSON).toBe(39)
     expect(lessonsOfLevel('a1').length).toBe(39)
-    expect(lessonsOfLevel('a2').length).toBe(40)
+    expect(lessonsOfLevel('a2').length).toBe(41)
     expect(levelMaxLesson('a1')).toBe(39)
-    expect(levelMaxLesson('a2')).toBe(79)
+    expect(levelMaxLesson('a2')).toBe(80)
   })
   it('шаблоны прошедшего не активны на словаре A1 (гейт adv-anoche)', () => {
     // все слова A1 включая «ayer» (урок 19) — шаблон всё равно заперт
@@ -500,7 +501,7 @@ describe('A2: уровень и гейтинг', () => {
     const lessons = progressByLessons(p, 'a1')
     expect(lessons.length).toBe(39)
     expect(lessons.find((l) => l.number === 40)).toBeUndefined()
-    expect(progressByLessons(p, 'a2').length).toBe(40)
+    expect(progressByLessons(p, 'a2').length).toBe(41)
   })
 })
 
@@ -1264,6 +1265,108 @@ describe('A2 волна 6: imperativo III (урок 79)', () => {
   it('скан walkFills: оси урока 79 не ломаются на полном словаре', () => {
     const known = new Set(ALL_WORDS.map((x) => x.id))
     for (const id of ['t-vamos-a-place', 't-impU-no-manner']) {
+      const t = T(id)
+      walkFills(t, known, (fill, kind) => {
+        const es = t.render(fill, kind)
+        const ru = t.ru(fill, kind)
+        expect(es, es).not.toMatch(/\s{2,}/)
+        expect(ru, ru).not.toMatch(/\s{2,}|undefined|NaN/)
+      }, { maxLeaves: 20000 })
+    }
+  })
+})
+
+describe('A2 волна 7: три прошедших (урок 80)', () => {
+  it('curriculum 80: маркеры el otro día и todavía no', () => {
+    const ids = LESSON_WORDS[79]!
+    expect(ids).toEqual(['adv-otro-dia', 'adv-todavia-no'])
+  })
+
+  it('маркеры в данных: el otro día — закрытый период, todavía no — «ещё не»', () => {
+    expect(w('adv-otro-dia').es).toBe('el otro día')
+    expect(w('adv-otro-dia').ru[0]).toBe('на днях')
+    expect(w('adv-todavia-no').es).toBe('todavía no')
+    expect(w('adv-todavia-no').ru[0]).toBe('ещё не')
+    expect(lessonLevel(80)).toBe('a2')
+  })
+
+  it('гейты: без слов урока 80 пара прошедших и «todavía no» заперты, с ними — открыты', () => {
+    const before = new Set(LESSON_WORDS.slice(0, 79).flat())
+    expect(countTemplate(T('t-contr-perf-indef'), before)).toBe(0)
+    expect(countTemplate(T('t-perf-todavia-no'), before)).toBe(0)
+    // маркер урока 80 не просачивается в старые шаблоны до урока 80:
+    // «El otro día trabajé» появляется только с уроком 80
+    const full = new Set(ALL_WORDS.map((x) => x.id))
+    expect(countTemplate(T('t-contr-perf-indef'), full)).toBeGreaterThan(0)
+    expect(countTemplate(T('t-perf-todavia-no'), full)).toBeGreaterThan(0)
+    const seenPastMarkers = new Set<string>()
+    walkFills(T('t-past-adv-bare'), before, (fill) => {
+      seenPastMarkers.add((fill.m as Word).id)
+    }, { maxLeaves: 20000 })
+    expect(seenPastMarkers.has('adv-otro-dia')).toBe(false)
+    expect(seenPastMarkers.has('adv-ayer')).toBe(true)
+    walkFills(T('t-past-adv-bare'), full, (fill) => {
+      seenPastMarkers.add((fill.m as Word).id)
+    }, { maxLeaves: 20000 })
+    expect(seenPastMarkers.has('adv-otro-dia')).toBe(true)
+  })
+
+  it('t-contr-perf-indef: «Esta semana he descansado, ayer trabajé» → «На этой неделе я отдыхал, вчера работал»', () => {
+    const t = T('t-contr-perf-indef')
+    const f = (m: string, v1: string, m2: string, v2: string): Fill =>
+      ({ m: w(m), s: w('p-yo'), v1: w(v1), m2: w(m2), v2: w(v2) } as unknown as Fill)
+    // учебниковая пара: esta semana (не закрыт) против la semana pasada (закрыт)
+    expect(t.render(f('adv-esta-semana', 'v-descansar', 'adv-semana-pasada', 'v-trabajar'), 'aff'))
+      .toBe('Esta semana yo he descansado, la semana pasada yo trabajé')
+    expect(t.ru(f('adv-esta-semana', 'v-descansar', 'adv-semana-pasada', 'v-trabajar'), 'aff'))
+      .toBe('На этой неделе я отдыхал, на прошлой неделе я работал')
+    // hoy против ayer; el otro día в оси прошедшего
+    expect(t.render(f('adv-hoy', 'v-caminar', 'adv-ayer', 'v-dormir'), 'aff'))
+      .toBe('Hoy yo he caminado, ayer yo dormí')
+    expect(t.render(f('adv-esta-manana', 'v-viajar', 'adv-otro-dia', 'v-trabajar'), 'aff'))
+      .toBe('Esta mañana yo he viajado, el otro día yo trabajé')
+    expect(t.ru(f('adv-esta-manana', 'v-viajar', 'adv-otro-dia', 'v-trabajar'), 'aff'))
+      .toBe('Сегодня утром я путешествовал, на днях я работал')
+    // отрицание — в закрытой части (как эпизод урока 75)
+    expect(t.render(f('adv-esta-semana', 'v-descansar', 'adv-ayer', 'v-trabajar'), 'neg'))
+      .toBe('Esta semana yo he descansado, ayer yo no trabajé')
+    expect(t.ru(f('adv-esta-semana', 'v-descansar', 'adv-ayer', 'v-trabajar'), 'neg'))
+      .toBe('На этой неделе я отдыхал, вчера я не работал')
+  })
+
+  it('t-perf-todavia-no: «Todavía no he comido» → «Я ещё не ел» (несов. вид)', () => {
+    const t = T('t-perf-todavia-no')
+    const f = (v: string): Fill => ({ v: w(v) } as unknown as Fill)
+    expect(t.render(f('v-comer'), 'neg')).toBe('Todavía no he comido')
+    expect(t.ru(f('v-comer'), 'neg')).toBe('Я ещё не ел')
+    expect(t.render(f('v-dormir'), 'neg')).toBe('Todavía no he dormido')
+    expect(t.ru(f('v-dormir'), 'neg')).toBe('Я ещё не спал')
+    expect(t.render(f('v-escribir'), 'neg')).toBe('Todavía no he escrito')
+    expect(t.ru(f('v-leer'), 'neg')).toBe('Я ещё не читал')
+    expect(t.render(f('v-viajar'), 'neg')).toBe('Todavía no he viajado')
+    expect(t.ru(f('v-viajar'), 'neg')).toBe('Я ещё не путешествовал')
+  })
+
+  it('пул пары: глаголы без дополнения в обеих осях, v1 ≠ v2; «todavía no» — свои действия', () => {
+    const t = T('t-contr-perf-indef')
+    const known = new Set(ALL_WORDS.map((x) => x.id))
+    const pairs = new Set<string>()
+    walkFills(t, known, (fill) => {
+      const v1 = (fill.v1 as Word).id
+      const v2 = (fill.v2 as Word).id
+      expect(v1, `${v1} vs ${v2}`).not.toBe(v2)
+      pairs.add(`${v1}+${v2}`)
+      // маркер пары: «ya» и «todavía no» в пару не входят
+      expect((fill.m as Word).id).not.toBe('adv-ya')
+      expect((fill.m as Word).id).not.toBe('adv-todavia-no')
+    }, { maxLeaves: 20000 })
+    // 5 глаголов × 4 разных вторых = 20 пар действий
+    expect(pairs.size).toBeGreaterThan(15)
+  })
+
+  it('скан walkFills: оси урока 80 не ломаются на полном словаре', () => {
+    const known = new Set(ALL_WORDS.map((x) => x.id))
+    for (const id of ['t-contr-perf-indef', 't-perf-todavia-no']) {
       const t = T(id)
       walkFills(t, known, (fill, kind) => {
         const es = t.render(fill, kind)

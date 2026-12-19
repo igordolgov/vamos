@@ -153,6 +153,12 @@ export const LESSONS: Lesson[] = [
   // запрет (usted-формы Imperativo I в задаче запрета урока 78)
   // =========================================================
   { number: 79, titleRu: 'Imperativo III: «Vamos al cine»', titleEs: 'Imperativo III: «Vamos al cine»', hintRu: 'Vamos al cine — Давай в кино; a + el = al (al centro, a la playa); Vamos a casa — домой (без артикля); No hable tan rápido, por favor — вежливый запрет на «вы»', unlocksFrom: 'Урок 79: «Vamos al cine» — приглашение с направлением' },
+
+  // =========================================================
+  // УРОВЕНЬ A2, ГРАММАТИЧЕСКАЯ ВОЛНА 7 (80): три прошедших —
+  // выбор времени по маркеру (perfecto vs indefinido) и «ещё не»
+  // =========================================================
+  { number: 80, titleRu: 'Три прошедших: выбор по маркеру', titleEs: 'Tres pasados: la elección por el marcador', hintRu: 'Esta semana he descansado, ayer trabajé — маркер решает время: период не закрыт → he trabajado, закрыт (ayer, la semana pasada, el otro día) → trabajé; Todavía no he comido — Я ещё не ел', unlocksFrom: 'Урок 80: «Todavía no he comido» — «ещё не» и выбор прошедшего по маркеру' },
 ]
 
 /** Метаданные урока по номеру */

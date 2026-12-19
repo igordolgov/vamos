@@ -890,4 +890,12 @@ export const PHRASE_TIPS: Record<string, WordTip> = {
     why: '«Vamos a + инфинитив» — приглашение «Давай…»: форма «мы» конструкции ir a (урок 7), но с новой задачей. Vamos a comer — «Давай поедим», не «мы будем есть».',
     hack: 'vamos a… = «пошли…»: Vamos a bailar — Давай танцевать.',
   },
+  't-contr-perf-indef': {
+    why: 'Выбор прошедшего делает МАРКЕР: период не закрыт (esta semana, hoy, esta mañana) — he trabajado; период закрыт (ayer, la semana pasada, el otro día) — trabajé. По-русски обе части звучат «работал/отдыхал» — различие показывает маркер.',
+    hack: 'esta… (не закрыт) → he + причастие; …pasada / ayer / el otro día (закрыт) → форма -é/-ió.',
+  },
+  't-perf-todavia-no': {
+    why: '«Todavía no he comido» — «ещё не»: результата до сих пор нет. Ответ на приглашение «Vamos a comer?» (урок 78) и вопрос «¿Ya has comido?» — пара «уже / ещё не» держит семантику результата.',
+    hack: 'todavía no = «до сих пор не» → he + причастие: Todavía no he dormido — Я ещё не спал.',
+  },
 }
