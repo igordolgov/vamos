@@ -116,6 +116,14 @@ export const ADVERBS: Word[] = [
     ruHint: 'Esta noche comeré pizza — Сегодня вечером я съем пиццу',
   }),
   adv('adv-pronto', 'pronto', ['скоро'], 50, {}),
+
+  // --- A2, урок 75: маркер контраста двух прошедших. de niño —
+  // классический маркер imperfecto («в детстве» = длилось/повторялось):
+  // De niño yo jugaba — В детстве я играл. ТОЛЬКО в оси imperfecto —
+  // в наречные оси настоящего не входит
+  adv('adv-de-nino', 'de niño', ['в детстве'], 75, {}, {
+    ruHint: 'De niño yo jugaba en la calle — В детстве я играл на улице',
+  }),
 ]
 
 /** Вопросительные слова (урок 21) */
@@ -143,6 +151,11 @@ export const CONJUNCTIONS: Word[] = [
   conj('c-que', 'que', ['что (союз)', 'чтобы'], 22),
   conj('c-aunque', 'aunque', ['хотя'], 22),
   conj('c-entonces', 'entonces', ['тогда'], 22),
+  // --- A2, урок 75: союз фона для контраста двух прошедших —
+  // Mientras yo trabajaba, ella llegó — Пока я работал, она приехала
+  conj('c-mientras', 'mientras', ['пока (союз)'], 75, {
+    ruHint: 'mientras + imperfecto — длительный фон: Mientras comía, él salió',
+  }),
 ]
 
 /** Числительные (урок 23: 0–10; урок 34: 11–100) */

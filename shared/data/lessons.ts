@@ -125,6 +125,13 @@ export const LESSONS: Lesson[] = [
   // compuesto — «недавнее» прошедшее (hoy, ya, esta semana)
   // =========================================================
   { number: 74, titleRu: 'Прошедшее: недавнее (perfecto)', titleEs: 'Pasado: perfecto compuesto', hintRu: 'He comido — Я (уже) поел; hoy, ya, esta semana — маркеры недавнего' },
+
+  // =========================================================
+  // УРОВЕНЬ A2, ГРАММАТИЧЕСКАЯ ВОЛНА 4 (75): контраст двух прошедших —
+  // фон (imperfecto) + эпизод (indefinido) в одной фразе. Без новых
+  // глаголов: контраст тренируется на уже известных действиях
+  // =========================================================
+  { number: 75, titleRu: 'Два прошедших: контраст', titleEs: 'Dos pasados: indefinido e imperfecto', hintRu: 'Mientras yo trabajaba, ella llegó — Пока я работал, она приехала; de niño — в детстве (imperfecto), ayer — вчера (indefinido)', unlocksFrom: 'Урок 75: «Mientras yo trabajaba, ella llegó» — фон и эпизод в одной фразе' },
 ]
 
 /** Метаданные урока по номеру */

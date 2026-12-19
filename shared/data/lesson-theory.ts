@@ -396,6 +396,18 @@ export const LESSON_THEORY: Record<number, LessonTheory> = {
     'Маркеры недавнего: hoy, esta semana, esta mañana, ya — «Hoy he comido paella» — Сегодня я (уже) поел паэлью.',
     'Отличие от indefinido (урок 40): «сегодня/на этой неделе» — perfecto (he comido hoy), «вчера/давно» — indefinido (comí ayer).',
   ] },
+
+  // ============================================================
+  // A2, волна 4 (75): контраст двух прошедших — фон (imperfecto)
+  // + эпизод (indefinido) в одной фразе. Без новых глаголов.
+  // ============================================================
+  75: { points: [
+    'Фон + эпизод: длительное действие — imperfecto, вторгающееся — indefinido: Mientras yo trabajaba, ella llegó — Пока я работал, она приехала.',
+    'mientras = «пока», cuando = «когда»: оба открывают фон в imperfecto — Mientras comía, él salió — Пока я ел, он вышел.',
+    'de niño = «в детстве» — маркер imperfecto: De niño yo jugaba — В детстве я играл (многократно). Сравните: Ayer jugué — Вчера я играл (один эпизод, indefinido).',
+    'Одно и то же действие в двух временах: Antes yo trabajaba — Раньше я работал, ahora yo trabajo — теперь я работаю. «Раньше» — hablaba, «вчера» — hablé.',
+    'Маркеры помогают выбрать время: antes, de niño, normalmente, todos los días → imperfecto; ayer, anoche, la semana pasada → indefinido.',
+  ] },
 }
 
 /** Все номера уроков с теорией */

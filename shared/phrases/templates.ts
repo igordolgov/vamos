@@ -1170,16 +1170,18 @@ function hourRu(num: Word): string {
   return `в ${num.ru[0] ?? num.es} ${word}`
 }
 
-/** Маркеры Pretérito imperfecto (урок 49): привычное, повторявшееся.
- *  Противопоставление: «вчера» → trabajé (indefinido), «раньше» → trabajaba */
+/** Маркеры Pretérito imperfecto (урок 49 + de niño урока 75): привычное,
+ *  повторявшееся. Противопоставление: «вчера» → trabajé (indefinido),
+ *  «раньше» → trabajaba */
 export const IMP_MARKERS: Word[] = [
-  'adv-antes', 'adv-normalmente', 'adv-todos-los-dias',
+  'adv-antes', 'adv-normalmente', 'adv-todos-los-dias', 'adv-de-nino',
 ].map(getWord)
 
 const IMP_MARKER_RU: Record<string, string> = {
   'adv-antes': 'Раньше',
   'adv-normalmente': 'Обычно',
   'adv-todos-los-dias': 'Каждый день',
+  'adv-de-nino': 'В детстве',
 }
 
 /** Маркеры Futuro simple (урок 50): планы. «Завтра» — слово A1 (урок 19),
@@ -1219,6 +1221,40 @@ export const PERFECT_OBJ_VERBS: Word[] = [
   'v-comer', 'v-beber', 'v-leer', 'v-escribir', 'v-ver',
   'v-hacer', 'v-comprar', 'v-terminar', 'v-abrir',
 ].map(getWord)
+
+// ============================================================
+// A2 ВОЛНА 4 (урок 75): КОНТРАСТ ДВУХ ПРОШЕДШИХ — фон (imperfecto)
+// + эпизод (indefinido) в одной фразе. Новых глаголов нет: контраст
+// тренируется на уже известных действиях.
+// ============================================================
+
+/** Союзы фона (урок 75 + когда урока 22): открывают длительный фон
+ *  в imperfecto — «Mientras yo trabajaba…», «Cuando yo vivía…» */
+export const CONTR_MARKERS: Word[] = ['c-cuando', 'c-mientras'].map(getWord)
+
+const CONTR_MARKER_RU: Record<string, string> = {
+  'c-cuando': 'Когда',
+  'c-mientras': 'Пока',
+}
+
+/** Глаголы-эпизоды: врываются в фон. Русский ruPast — совершенный вид
+ *  («приехал», «вышел», «вернулся», «пришёл»): эпизод в русском —
+ *  всегда завершённый, в отличие от фона («работал») */
+export const INTERRUPT_VERBS: Word[] = [
+  'v-llegar', 'v-salir', 'v-volver', 'v-venir',
+].map(getWord)
+
+/** Маркеры длительной части в паре «до/теперь» (урок 75): Antes…,
+ *  ahora…; De niño…, ahora…; Normalmente…, ahora… */
+export const CONTR_IMP_MARKERS: Word[] = [
+  'adv-antes', 'adv-de-nino', 'adv-normalmente',
+].map(getWord)
+
+const CONTR_IMP_MARKER_RU: Record<string, string> = {
+  'adv-antes': 'Раньше',
+  'adv-de-nino': 'В детстве',
+  'adv-normalmente': 'Обычно',
+}
 
 /** Действия без дополнения — общая ось для imperfecto и будущего:
  *  шире, чем PAST_BARE_VERBS — «Antes comía» → «Раньше я ел»,
@@ -4826,6 +4862,93 @@ export const TEMPLATES: Template[] = [
       if (m.id === 'adv-ya') return `${capitalize(ruPron(p))} уже ${ruV} ${np}`
       const mRu = PERFECT_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
       return `${mRu} ${ruPron(p)} ${ruV} ${np}`
+    },
+  },
+
+  // ==========================================================
+  // A2 · КОНТРАСТ ДВУХ ПРОШЕДШИХ (урок 75): фон (imperfecto) +
+  // эпизод (indefinido) в одной фразе — «Mientras yo trabajaba,
+  // ella llegó». Самая частая ошибка русскоговорящих: русский вид
+  // («работал/поработал») мапится на два испанских времени неточно,
+  // поэтому контраст тренируется парой в одном предложении.
+  // ==========================================================
+  {
+    // Союз фона + длительное действие (imperfecto) + эпизод (indefinido):
+    // «Mientras yo trabajaba, ella llegó», «Cuando yo comía, él salió».
+    // Русский разносит вид по позициям: фон — «работал», эпизод — «приехал»
+    id: 't-contr-imp-past',
+    lesson: 75,
+    group: 'два прошедших',
+    // Гейт — c-mientras урока 75: без него «Mientras…» открылось бы
+    // сразу после урока 42 (через pastOf глаголов эпизода)
+    requires: ['c-mientras'],
+    units: [
+      { kind: 'free', role: 'm', words: CONTR_MARKERS },
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v1', words: HABIT_BARE_VERBS },
+      // Второй субъект ≠ первый: «Mientras yo trabajaba, yo llegó» — нет
+      { kind: 'free', role: 's2', words: (chosen) => SUBJECT_PRONOUNS.filter((w) => w.id !== (chosen.s as Word | undefined)?.id) },
+      { kind: 'free', role: 'v2', words: (chosen) => INTERRUPT_VERBS.filter((w) => w.id !== (chosen.v1 as Word | undefined)?.id) },
+    ],
+    variants: ['aff', 'neg'],
+    render: (fill, kind) => {
+      const m = fill.m as Word
+      const s = fill.s as Word
+      const v1 = fill.v1 as Word
+      const s2 = fill.s2 as Word
+      const v2 = fill.v2 as Word
+      const imp = imperfectOf(v1, pronPerson(s))
+      const past = pastOf(v2, pronPerson(s2))
+      if (kind === 'neg') return capitalize(`${m.es} ${s.es} ${imp}, ${s2.es} no ${past}`)
+      return capitalize(`${m.es} ${s.es} ${imp}, ${s2.es} ${past}`)
+    },
+    ru: (fill, kind) => {
+      const m = fill.m as Word
+      const s = fill.s as Word
+      const v1 = fill.v1 as Word
+      const s2 = fill.s2 as Word
+      const v2 = fill.v2 as Word
+      const mRu = CONTR_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+      const ruV1 = ruImpPastFor(v1, s)
+      const ruV2 = ruPastForPron(v2, s2)
+      if (kind === 'neg') return `${mRu} ${ruPron(s)} ${ruV1}, ${ruPron(s2)} не ${ruV2}`
+      return `${mRu} ${ruPron(s)} ${ruV1}, ${ruPron(s2)} ${ruV2}`
+    },
+  },
+  {
+    // Одно и то же действие в двух временах — минимальная пара:
+    // «Antes yo trabajaba, ahora yo trabajo». Один глагол на обе части:
+    // форма imperfecto против формы presente — контраст виден напрямую
+    id: 't-contr-antes-ahora',
+    lesson: 75,
+    group: 'два прошедших',
+    // Гейт — adv-de-nino урока 75 (в оси маркеров): пара «до/теперь»
+    // требует уже знакомого imperfecto (урок 49) — раньше смешивать рано
+    requires: ['adv-de-nino'],
+    units: [
+      { kind: 'free', role: 'm', words: CONTR_IMP_MARKERS },
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v', words: HABIT_BARE_VERBS },
+    ],
+    variants: ['aff', 'neg'],
+    render: (fill, kind) => {
+      const m = fill.m as Word
+      const s = fill.s as Word
+      const v = fill.v as Word
+      const imp = imperfectOf(v, pronPerson(s))
+      const pres = conjugate(v, pronPerson(s))
+      if (kind === 'neg') return capitalize(`${m.es} ${s.es} ${imp}, ahora ${s.es} no ${pres}`)
+      return capitalize(`${m.es} ${s.es} ${imp}, ahora ${s.es} ${pres}`)
+    },
+    ru: (fill, kind) => {
+      const m = fill.m as Word
+      const s = fill.s as Word
+      const v = fill.v as Word
+      const mRu = CONTR_IMP_MARKER_RU[m.id] ?? capitalize(m.ru[0] ?? m.es)
+      const ruVImp = ruImpPastFor(v, s)
+      const ruVPres = ruVerbP(v, s)
+      if (kind === 'neg') return `${mRu} ${ruPron(s)} ${ruVImp}, теперь ${ruPron(s)} не ${ruVPres}`
+      return `${mRu} ${ruPron(s)} ${ruVImp}, теперь ${ruPron(s)} ${ruVPres}`
     },
   },
 

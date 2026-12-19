@@ -81,6 +81,10 @@ const PINS: Array<[string, number, string]> = [
   // Урок 32 «Конструкции II» — gerundio, hace + время
   ['t-pron-estar-gerund', 32, 'cstr-estar-gerundio'],
   ['t-hace-tiempo', 32, 'cstr-hace-tiempo'],
+  // Урок 75 «Два прошедших: контраст» (волна 4) — фон + эпизод;
+  // якоря — слова урока 75, оба в оси своего шаблона
+  ['t-contr-imp-past', 75, 'c-mientras'],
+  ['t-contr-antes-ahora', 75, 'adv-de-nino'],
 ]
 
 describe('уроки шаблонов соответствуют учебному плану', () => {

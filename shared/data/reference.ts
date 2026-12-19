@@ -1107,6 +1107,42 @@ const refPerfecto: RefTopic = {
   ],
 }
 
+// Контраст двух прошедших (урок 75): фон + эпизод в одной фразе
+const refDosPasados: RefTopic = {
+  id: 'ref-dos-pasados',
+  title: 'Два прошедших: как выбрать',
+  titleEs: 'Indefinido o imperfecto',
+  level: 'a2',
+  lesson: 75,
+  summary: 'фон — imperfecto, эпизод — indefinido: Mientras yo trabajaba, ella llegó',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Ситуация', 'Время', 'Пример', 'Русский'],
+      rows: [
+        ['длительный фон, привычка', 'imperfecto', 'Mientras yo trabajaba…', 'Пока я работал…'],
+        ['вторгающийся эпизод', 'indefinido', '…ella llegó', '…она приехала'],
+        ['повторявшееся «в детстве»', 'imperfecto', 'De niño yo jugaba', 'В детстве я играл'],
+        ['разовый факт «вчера»', 'indefinido', 'Ayer jugué', 'Вчера я играл (один раз)'],
+        ['до / теперь (одно действие)', 'imp. + presente', 'Antes yo trabajaba, ahora yo trabajo', 'Раньше я работал, теперь я работаю'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Схема рассказа: фон ставит сцену (imperfecto — работали, жил, было темно), эпизод двигает сюжет (indefinido — приехал, увидел, сказал).',
+      'mientras и cuando открывают фон: Mientras comía, él salió — Пока я ел, он вышел. Оба глагола могут стоять и в imperfecto (два фона), но эпизод — всегда indefinido.',
+      'По-русски оба времени звучат «работал»: различие несут маркеры и роль в фразе — «пока/в детстве/обычно» → trabajaba, «вчера/однажды» → trabajó.',
+      'Маркеры imperfecto: antes, de niño, normalmente, todos los días, siempre. Маркеры indefinido: ayer, anoche, la semana pasada, un día.',
+      'Пара «до/теперь» — лучшая тренировка формы: Antes vivía en La Habana, ahora vivo en Moscú.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Mientras yo trabajaba, ella llegó', ru: 'Пока я работал, она приехала' },
+      { es: 'Cuando yo vivía en La Habana, un día llegó mi hermano', ru: 'Когда я жил в Гаване, однажды приехал мой брат' },
+      { es: 'De niño yo jugaba en la calle', ru: 'В детстве я играл на улице' },
+      { es: 'Antes yo dormía bien, ahora yo no duermo bien', ru: 'Раньше я спал хорошо, теперь я не сплю хорошо' },
+    ] },
+  ],
+}
+
 // Вежливые формы (урок 39, P4): могла бы / хотел бы — «мягкие» просьбы
 const refCortesia: RefTopic = {
   id: 'ref-cortesia',
@@ -1210,6 +1246,7 @@ export const REFERENCE_TOPICS: RefTopic[] = [
   refFuturo,
   refPorPara,
   refPerfecto,
+  refDosPasados,
 ]
 
 /** Тема по идентификатору */

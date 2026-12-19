@@ -180,6 +180,7 @@ describe('Речевые достижения', () => {
       'luz', 'mira', 'mire', 'oiga', 'oye', 'prender',
     ])
     // 850 + вежливые формы урока 39 + маркеры перфекта урока 74 (P4)
-    expect(ALL_WORDS.length).toBe(855)
+    // + маркеры контраста урока 75 (волна 4: de niño, mientras)
+    expect(ALL_WORDS.length).toBe(856)
   })
 })

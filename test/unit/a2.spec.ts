@@ -444,18 +444,19 @@ describe('A2: большие числа и цены (урок 47)', () => {
 })
 
 describe('A2: уровень и гейтинг', () => {
-  it('уроки 1–39 — A1, 40–74 — A2 (волны 2–3 + perfecto)', () => {
+  it('уроки 1–39 — A1, 40–75 — A2 (волны 2–3 + perfecto + контраст)', () => {
     expect(lessonLevel(1)).toBe('a1')
     expect(lessonLevel(39)).toBe('a1')
     expect(lessonLevel(40)).toBe('a2')
     expect(lessonLevel(47)).toBe('a2')
     expect(lessonLevel(48)).toBe('a2')
     expect(lessonLevel(50)).toBe('a2')
+    expect(lessonLevel(75)).toBe('a2')
     expect(A1_LAST_LESSON).toBe(39)
     expect(lessonsOfLevel('a1').length).toBe(39)
-    expect(lessonsOfLevel('a2').length).toBe(35)
+    expect(lessonsOfLevel('a2').length).toBe(36)
     expect(levelMaxLesson('a1')).toBe(39)
-    expect(levelMaxLesson('a2')).toBe(74)
+    expect(levelMaxLesson('a2')).toBe(75)
   })
   it('шаблоны прошедшего не активны на словаре A1 (гейт adv-anoche)', () => {
     // все слова A1 включая «ayer» (урок 19) — шаблон всё равно заперт
@@ -499,7 +500,7 @@ describe('A2: уровень и гейтинг', () => {
     const lessons = progressByLessons(p, 'a1')
     expect(lessons.length).toBe(39)
     expect(lessons.find((l) => l.number === 40)).toBeUndefined()
-    expect(progressByLessons(p, 'a2').length).toBe(35)
+    expect(progressByLessons(p, 'a2').length).toBe(36)
   })
 })
 
@@ -793,16 +794,109 @@ describe('A2: вежливое «Вы (вежл.)» — согласование
     const ids = [
       't-past-adv-bare', 't-past-estar-place', 't-past-obj',
       't-past-modal-inf', 't-imp-adv-bare', 't-imp-obj',
+      't-contr-imp-past', 't-contr-antes-ahora',
     ]
     for (const id of ids) {
       const t = T(id)
       walkFills(t, known, (fill, kind) => {
         if ((fill.s as Word).id !== 'p-usted') return
         const ru = t.ru(fill, kind)
-        const m = ru.match(/Вы \(вежл\.\)\s+(не\s+)?(\S+)/)
+        const m = ru.match(/Вы \(вежл\.\)\s+(не\s+)?([^\s,.!?]+)/)
         expect(m, id + ' → ' + ru).toBeTruthy()
         expect(m![2], id + ' → ' + ru).toMatch(/ли(?:сь)?$/)
       }, { maxLeaves: 20000 })
     }
+  })
+})
+
+// ============================================================
+// A2 волна 4 (урок 75): контраст двух прошедших — фон (imperfecto)
+// + эпизод (indefinido) в одной фразе. Новых глаголов нет: только
+// маркеры de niño и mientras; эпизоды — v-llegar/salir/volver/venir
+// с совершенным русским видом ruPast.
+// ============================================================
+describe('A2 волна 4: контраст двух прошедших (урок 75)', () => {
+  it('curriculum 75: только маркеры adv-de-nino и c-mientras', () => {
+    const ids = LESSON_WORDS[74]!
+    expect(ids).toContain('adv-de-nino')
+    expect(ids).toContain('c-mientras')
+    expect(ids.length).toBe(2)
+  })
+
+  it('гейты: без слов урока 75 контраст заперт, с ними — открыт', () => {
+    const before = new Set(LESSON_WORDS.slice(0, 74).flat())
+    expect(countTemplate(T('t-contr-imp-past'), before)).toBe(0)
+    expect(countTemplate(T('t-contr-antes-ahora'), before)).toBe(0)
+    const full = new Set(ALL_WORDS.map((x) => x.id))
+    expect(countTemplate(T('t-contr-imp-past'), full)).toBeGreaterThan(0)
+    expect(countTemplate(T('t-contr-antes-ahora'), full)).toBeGreaterThan(0)
+  })
+
+  it('t-contr-imp-past: «Mientras yo trabajaba, ella llegó» → «Пока я работал, она приехала»', () => {
+    const t = T('t-contr-imp-past')
+    const f = { m: w('c-mientras'), s: w('p-yo'), v1: w('v-trabajar'), s2: w('p-ella'), v2: w('v-llegar') } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('Mientras yo trabajaba, ella llegó')
+    expect(t.ru(f, 'aff')).toBe('Пока я работал, она приехала')
+  })
+
+  it('t-contr-imp-past: cuando + отрицание эпизода: «...ella no llegó» → «...она не приехала»', () => {
+    const t = T('t-contr-imp-past')
+    const f = { m: w('c-cuando'), s: w('p-yo'), v1: w('v-trabajar'), s2: w('p-ella'), v2: w('v-llegar') } as unknown as Fill
+    expect(t.render(f, 'neg')).toBe('Cuando yo trabajaba, ella no llegó')
+    expect(t.ru(f, 'neg')).toBe('Когда я работал, она не приехала')
+  })
+
+  it('t-contr-imp-past: эпизоды venir/salir с совершенным видом, вежливое «Вы»', () => {
+    const t = T('t-contr-imp-past')
+    const f1 = { m: w('c-mientras'), s: w('p-yo'), v1: w('v-comer'), s2: w('p-el'), v2: w('v-venir') } as unknown as Fill
+    expect(t.render(f1, 'aff')).toBe('Mientras yo comía, él vino')
+    expect(t.ru(f1, 'aff')).toBe('Пока я ел, он пришёл')
+    const f2 = { m: w('c-cuando'), s: w('p-ella'), v1: w('v-vivir'), s2: w('p-yo'), v2: w('v-salir') } as unknown as Fill
+    expect(t.render(f2, 'aff')).toBe('Cuando ella vivía, yo salí')
+    expect(t.ru(f2, 'aff')).toBe('Когда она жила, я вышел')
+    const f3 = { m: w('c-mientras'), s: w('p-yo'), v1: w('v-trabajar'), s2: w('p-usted'), v2: w('v-volver') } as unknown as Fill
+    expect(t.ru(f3, 'aff')).toBe('Пока я работал, Вы (вежл.) вернулись')
+  })
+
+  it('t-contr-imp-past: субъекты и глаголы не совпадают; в фразе оба вычисленных глагола (скан walkFills)', () => {
+    const known = new Set(ALL_WORDS.map((x) => x.id))
+    const t = T('t-contr-imp-past')
+    const personOf = (p: Word) => p.pronoun?.person ?? '3s'
+    walkFills(t, known, (fill) => {
+      const s = fill.s as Word
+      const s2 = fill.s2 as Word
+      const v1 = fill.v1 as Word
+      const v2 = fill.v2 as Word
+      expect(s.id, 's ≠ s2').not.toBe(s2.id)
+      expect(v1.id, 'v1 ≠ v2').not.toBe(v2.id)
+      const es = t.render(fill, 'aff')
+      // фон — ровно форма imperfecto первого глагола, эпизод — indefinido второго
+      expect(es, es).toContain(imperfectOf(v1, personOf(s)))
+      expect(es, es).toContain(pastOf(v2, personOf(s2)))
+    }, { maxLeaves: 30000 })
+  })
+
+  it('t-contr-antes-ahora: «Antes yo trabajaba, ahora yo trabajo» → «Раньше я работал, теперь я работаю»', () => {
+    const t = T('t-contr-antes-ahora')
+    const f = { m: w('adv-antes'), s: w('p-yo'), v: w('v-trabajar') } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('Antes yo trabajaba, ahora yo trabajo')
+    expect(t.ru(f, 'aff')).toBe('Раньше я работал, теперь я работаю')
+  })
+
+  it('t-contr-antes-ahora: отрицание и минимальная пара с de niño', () => {
+    const t = T('t-contr-antes-ahora')
+    const f1 = { m: w('adv-antes'), s: w('p-yo'), v: w('v-trabajar') } as unknown as Fill
+    expect(t.render(f1, 'neg')).toBe('Antes yo trabajaba, ahora yo no trabajo')
+    expect(t.ru(f1, 'neg')).toBe('Раньше я работал, теперь я не работаю')
+    const f2 = { m: w('adv-de-nino'), s: w('p-yo'), v: w('v-jugar') } as unknown as Fill
+    expect(t.render(f2, 'aff')).toBe('De niño yo jugaba, ahora yo juego')
+    expect(t.ru(f2, 'aff')).toBe('В детстве я играл, теперь я играю')
+  })
+
+  it('de niño в оси imperfecto: «De niño yo jugaba» → «В детстве я играл»', () => {
+    const t = T('t-imp-adv-bare')
+    const f = { m: w('adv-de-nino'), s: w('p-yo'), v: w('v-jugar') } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('De niño yo jugaba')
+    expect(t.ru(f, 'aff')).toBe('В детстве я играл')
   })
 })

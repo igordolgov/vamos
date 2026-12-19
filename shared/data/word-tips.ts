@@ -874,4 +874,12 @@ export const PHRASE_TIPS: Record<string, WordTip> = {
     why: 'Ответ «потому что» — porque слитно: ¿Por qué estudias? — Porque quiero viajar.',
     hack: 'porque = «по-тому-что» одним словом.',
   },
+  't-contr-imp-past': {
+    why: 'Фон + эпизод: длинное действие — imperfecto (trabajaba), вторгающееся — indefinido (llegó). По-русски оба — «работал/приехал», различие несут роли: «пока я работал» = фон, «она приехала» = событие.',
+    hack: 'фон = камера стоит (работал), эпизод = камера дёрнулась (приехала).',
+  },
+  't-contr-antes-ahora': {
+    why: 'Минимальная пара времён: один глагол, две формы — Antes yo trabajaba (imperfecto), ahora yo trabajo (presente). Так видна разница форм напрямую, без перевода.',
+    hack: '«раньше» + -aba/-ía, «теперь» + форма настоящего.',
+  },
 }
