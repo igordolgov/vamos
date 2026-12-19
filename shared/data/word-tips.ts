@@ -882,4 +882,12 @@ export const PHRASE_TIPS: Record<string, WordTip> = {
     why: 'Минимальная пара времён: один глагол, две формы — Antes yo trabajaba (imperfecto), ahora yo trabajo (presente). Так видна разница форм напрямую, без перевода.',
     hack: '«раньше» + -aba/-ía, «теперь» + форма настоящего.',
   },
+  't-imp-no-manner': {
+    why: 'Запрет = форма «наоборот»: утверждение почти совпадает с формой «он» (habla, come), запрет — с формой «ты» настоящего (hables, comas). «No hables tan rápido» — главная просьба ученика.',
+    hack: 'утверждение = как «он» (habla), запрет = как «ты» (no hables); tan rápido = «так быстро», así = «так».',
+  },
+  't-vamos-a-inf': {
+    why: '«Vamos a + инфинитив» — приглашение «Давай…»: форма «мы» конструкции ir a (урок 7), но с новой задачей. Vamos a comer — «Давай поедим», не «мы будем есть».',
+    hack: 'vamos a… = «пошли…»: Vamos a bailar — Давай танцевать.',
+  },
 }

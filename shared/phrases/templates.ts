@@ -1365,6 +1365,15 @@ const COND_BARE_VERBS: Word[] = [
   ...['v-viajar', 'v-descansar', 'v-bailar', 'v-cantar', 'v-caminar', 'v-nadar', 'v-jugar'].map(getWord),
 ]
 
+/** Инфинитивы приглашения «Vamos a…» (урок 78): действия, которые
+ *  звучат как предложение («Давай танцевать», «Давай поедим»), —
+ *  без модальных и «понимать/приходить», где «Давай понимать»
+ *  не говорят */
+const VAMOS_A_VERBS: Word[] = [
+  'v-comer', 'v-bailar', 'v-cantar', 'v-caminar', 'v-nadar', 'v-jugar',
+  'v-descansar', 'v-viajar', 'v-dormir', 'v-estudiar', 'v-trabajar', 'v-leer',
+].map(getWord)
+
 /**
  * Русское будущее по лицу субъекта: у глагола с естественной парой вида —
  * совершенный вид («куплю», «смогу»), у остальных — несовершенное
@@ -5191,6 +5200,62 @@ export const TEMPLATES: Template[] = [
       if (kind === 'neg') return `${dat} не следовало бы ${inf}`
       if (kind === 'yesno') return `${dat} следовало бы ${inf}?`
       return `${dat} следовало бы ${inf}`
+    },
+  },
+
+  // ==========================================================
+  // A2 · IMPERATIVO II (урок 78): запреты — no + форма «наоборот»
+  // (-ar → -es: hables; -er/-ir → -as: comas, duermas). Формы
+  // impNeg хранятся у глаголов с урока 33 — урок собирает их в
+  // правило. Главная фраза выживания: No hables tan rápido
+  // ==========================================================
+  {
+    // «No hables tan rápido» — запрет + образ действия: антипод
+    // t-imp-manner («Habla despacio, por favor»). Образы — только
+    // «опасные» (tan rápido, así), иначе запрет не звучит:
+    // «No hables despacio» — не говорят
+    id: 't-imp-no-manner',
+    lesson: 78,
+    group: 'спасательные фразы',
+    requires: ['adv-tan-rapido'],
+    units: [
+      { kind: 'free', role: 'v', words: IMP_MANNER_VERBS },
+      { kind: 'free', role: 'a', words: ['adv-tan-rapido', 'adv-asi'].map(getWord) },
+    ],
+    variants: ['neg'],
+    render: (fill, kind) => {
+      const v = fill.v as Word
+      const a = fill.a as Word
+      return `No ${v.verb!.impNeg!} ${a.es}`
+    },
+    ru: (fill, kind) => {
+      const v = fill.v as Word
+      const a = fill.a as Word
+      const imp = v.verb!.ruImpNeg ?? v.verb!.ruImp!
+      return `Не ${imp} ${a.ru[0] ?? a.es}`
+    },
+  },
+  {
+    // «Vamos a comer» — приглашение: форма «мы» конструкции ir a
+    // (урок 7) без местоимения — тонкий смысл «мы» = «давай».
+    // Русский — «давай + инфинитив» (несовершенный вид):
+    // «Давай танцевать», «Давай есть»
+    id: 't-vamos-a-inf',
+    lesson: 78,
+    group: 'модальные глаголы',
+    requires: ['cstr-vamos-a'],
+    units: [{ kind: 'free', role: 'v2', words: VAMOS_A_VERBS }],
+    variants: ['aff', 'yesno'],
+    render: (fill, kind) => {
+      const v2 = fill.v2 as Word
+      if (kind === 'yesno') return `¿Vamos a ${v2.es}?`
+      return capitalize(`vamos a ${v2.es}`)
+    },
+    ru: (fill, kind) => {
+      const v2 = fill.v2 as Word
+      const inf = v2.verb?.ruInf ?? v2.ru[0]
+      if (kind === 'yesno') return `Давай ${inf}?`
+      return capitalize(`давай ${inf}`)
     },
   },
 

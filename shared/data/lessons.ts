@@ -134,11 +134,18 @@ export const LESSONS: Lesson[] = [
   { number: 75, titleRu: 'Два прошедших: контраст', titleEs: 'Dos pasados: indefinido e imperfecto', hintRu: 'Mientras yo trabajaba, ella llegó — Пока я работал, она приехала; de niño — в детстве (imperfecto), ayer — вчера (indefinido)', unlocksFrom: 'Урок 75: «Mientras yo trabajaba, ella llegó» — фон и эпизод в одной фразе' },
 
   // =========================================================
-  // УРОВЕНЬ A2, ГРАММАТИЧЕСКАЯ ВОЛНА 5 (76–77): систематизация —
-  // чередование корня («правило сапога») и condicional («бы»)
+  // УРОВЕНЬ A2, ГРАММАТИЧЕСКАЯ ВОЛНА 5 (76–78): систематизация —
+  // чередование корня («правило сапога»), condicional («бы») и
+  // imperativo II (запреты + «vamos a»)
   // =========================================================
   { number: 76, titleRu: 'Чередование корня: e→ie, o→ue, e→i', titleEs: 'Verbos con cambio de raíz', hintRu: 'prefiero, encuentro, cuento, almuerzo — «правило сапога»: cierro — cerramos (nosotros не меняется)', unlocksFrom: 'Урок 76: «No encuentro mi teléfono» — первая фраза с чередованием' },
   { number: 77, titleRu: 'Condicional: мог бы, хотел бы', titleEs: 'Condicional', hintRu: '¿Podrías ayudarme? — Не мог бы ты помочь?; Me gustaría viajar — Я хотел бы путешествовать; Deberías descansar — Тебе следовало бы отдохнуть', unlocksFrom: 'Урок 77: «Me gustaría viajar» — вежливое «бы» на любом глаголе' },
+
+  // =========================================================
+  // УРОВЕНЬ A2, ГРАММАТИЧЕСКАЯ ВОЛНА 5, ЗАВЕРШЕНИЕ (78): imperativo II —
+  // запреты («наоборот») и приглашение «vamos a» («давай»)
+  // =========================================================
+  { number: 78, titleRu: 'Imperativo II: запреты и «давай»', titleEs: 'Imperativo II: prohibiciones y «vamos a»', hintRu: 'No hables tan rápido — Не говори так быстро; Vamos a comer — Давай поедим; запрет «наоборот»: hables (−ar → -es), comas (−er/−ir → -as)', unlocksFrom: 'Урок 78: «No hables tan rápido» — главная фраза выживания' },
 ]
 
 /** Метаданные урока по номеру */

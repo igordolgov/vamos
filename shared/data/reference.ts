@@ -1212,6 +1212,45 @@ const refCondicional: RefTopic = {
   ],
 }
 
+// Imperativo II (урок 78): запреты «наоборот» и приглашение «vamos a»
+const refImperativoNeg: RefTopic = {
+  id: 'ref-imperativo-neg',
+  title: 'Imperativo II: запреты и «давай»',
+  titleEs: 'Prohibiciones y «vamos a»',
+  level: 'a2',
+  lesson: 78,
+  summary: 'запрет = форма «наоборот»: habla → no hables, come → no comas; Vamos a comer — «давай поедим»',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['глагол', 'делай (tú)', 'запрет (no + …)', 'Русский'],
+      rows: [
+        ['hablar', 'habla', 'no hables', 'говори / не говори'],
+        ['comer', 'come', 'no comas', 'ешь / не ешь'],
+        ['dormir', 'duerme', 'no duermas', 'спи / не спи'],
+        ['cerrar', 'cierra', 'no cierres', 'закрывай / не закрывай'],
+        ['venir', 'ven', 'no vengas', 'иди / не приходи'],
+        ['hacer', 'haz', 'no hagas', 'делай / не делай'],
+        ['poner', 'pon', 'no pongas', 'клади / не клади'],
+        ['salir', 'sal', 'no salgas', 'выходи / не выходи'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Правило «наоборот»: в утверждении форма почти совпадает с формой «он» (habla, come), в запрете — с формой «ты» настоящего: -ar → -es (hables), -er/-ir → -as (comas, duermas).',
+      'Частые неправильные запрета — чанки урока 33: no vengas, no hagas, no pongas, no digas, no vayas, no seas.',
+      'Местоимения: в утверждении приклеиваются (dime — «скажи мне»), в запрете разделяются (no me digas — «не говори мне»).',
+      'Главная фраза выживания: No hables tan rápido, por favor — Не говори так быстро, пожалуйста (tan rápido = «так быстро», así = «так»).',
+      'Приглашение и план: Vamos a + инфинитив = «Давай…» — форма «мы» конструкции ir a (урок 7): Vamos a comer — Давай поедим; ¿Vamos a bailar? — Давай потанцуем?',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'No hables tan rápido, por favor', ru: 'Не говори так быстро, пожалуйста' },
+      { es: 'No esperes aquí', ru: 'Не жди здесь' },
+      { es: 'Vamos a comer, ya es tarde', ru: 'Давай поедим, уже поздно' },
+      { es: '¿Vamos a bailar?', ru: 'Давай потанцуем?' },
+    ] },
+  ],
+}
+
 // Вежливые формы (урок 39, P4): могла бы / хотел бы — «мягкие» просьбы
 const refCortesia: RefTopic = {
   id: 'ref-cortesia',
@@ -1318,6 +1357,7 @@ export const REFERENCE_TOPICS: RefTopic[] = [
   refDosPasados,
   refDiptongacion,
   refCondicional,
+  refImperativoNeg,
 ]
 
 /** Тема по идентификатору */

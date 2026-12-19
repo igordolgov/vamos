@@ -182,6 +182,7 @@ describe('Речевые достижения', () => {
     // 850 + вежливые формы урока 39 + маркеры перфекта урока 74 (P4)
     // + маркеры контраста урока 75 (волна 4: de niño, mientras)
     // + стем-ченджеры урока 76 (4 глагола) и condicional урока 77 (3 конструкции)
-    expect(ALL_WORDS.length).toBe(864)
+    // + imperativo II урока 78 (tan rápido, así, vamos a)
+    expect(ALL_WORDS.length).toBe(867)
   })
 })

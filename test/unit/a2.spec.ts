@@ -454,9 +454,9 @@ describe('A2: уровень и гейтинг', () => {
     expect(lessonLevel(75)).toBe('a2')
     expect(A1_LAST_LESSON).toBe(39)
     expect(lessonsOfLevel('a1').length).toBe(39)
-    expect(lessonsOfLevel('a2').length).toBe(38)
+    expect(lessonsOfLevel('a2').length).toBe(39)
     expect(levelMaxLesson('a1')).toBe(39)
-    expect(levelMaxLesson('a2')).toBe(77)
+    expect(levelMaxLesson('a2')).toBe(78)
   })
   it('шаблоны прошедшего не активны на словаре A1 (гейт adv-anoche)', () => {
     // все слова A1 включая «ayer» (урок 19) — шаблон всё равно заперт
@@ -500,7 +500,7 @@ describe('A2: уровень и гейтинг', () => {
     const lessons = progressByLessons(p, 'a1')
     expect(lessons.length).toBe(39)
     expect(lessons.find((l) => l.number === 40)).toBeUndefined()
-    expect(progressByLessons(p, 'a2').length).toBe(38)
+    expect(progressByLessons(p, 'a2').length).toBe(39)
   })
 })
 
@@ -1097,5 +1097,89 @@ describe('A2 волна 5: condicional (урок 77)', () => {
     const fn = { s: w('p-yo'), v2: w('v-comer') } as unknown as Fill
     expect(t.render(fn, 'neg')).toBe('Yo no debería comer')
     expect(t.ru(fn, 'neg')).toBe('Мне не следовало бы есть')
+  })
+})
+
+// ============================================================
+// A2 волна 5 (урок 78): imperativo II — запреты («наоборот»:
+// -ar → -es, -er/-ir → -as) и приглашение «vamos a» («Давай…»).
+// Формы запретов impNeg уже хранятся у глаголов урока 33 —
+// урок собирает их в правило; новых глаголов нет.
+// ============================================================
+describe('A2 волна 5: imperativo II (урок 78)', () => {
+  it('curriculum 78: два чанка запрета и конструкция приглашения', () => {
+    const ids = LESSON_WORDS[77]!
+    expect(ids).toEqual(['adv-tan-rapido', 'adv-asi', 'cstr-vamos-a'])
+  })
+
+  it('формы запрета уже в данных глаголов (hables, comas, vengas, duermas, hagas) — урок 33', () => {
+    expect(w('v-hablar').verb!.impNeg).toBe('hables')
+    expect(w('v-comer').verb!.impNeg).toBe('comas')
+    expect(w('v-venir').verb!.impNeg).toBe('vengas')
+    expect(w('v-dormir').verb!.impNeg).toBe('duermas')
+    expect(w('v-hacer').verb!.impNeg).toBe('hagas')
+    expect(w('v-cerrar').verb!.impNeg).toBe('cierres')
+  })
+
+  it('гейты: без слов урока 78 запрет и приглашение заперты, с ними — открыты', () => {
+    const before = new Set(LESSON_WORDS.slice(0, 77).flat())
+    expect(countTemplate(T('t-imp-no-manner'), before)).toBe(0)
+    expect(countTemplate(T('t-vamos-a-inf'), before)).toBe(0)
+    const full = new Set(ALL_WORDS.map((x) => x.id))
+    expect(countTemplate(T('t-imp-no-manner'), full)).toBeGreaterThan(0)
+    expect(countTemplate(T('t-vamos-a-inf'), full)).toBeGreaterThan(0)
+  })
+
+  it('t-imp-no-manner: «No hables tan rápido» → «Не говори так быстро»; «No comas así» → «Не ешь так»', () => {
+    const t = T('t-imp-no-manner')
+    const f = { v: w('v-hablar'), a: w('adv-tan-rapido') } as unknown as Fill
+    expect(t.render(f, 'neg')).toBe('No hables tan rápido')
+    expect(t.ru(f, 'neg')).toBe('Не говори так быстро')
+    const f2 = { v: w('v-comer'), a: w('adv-asi') } as unknown as Fill
+    expect(t.render(f2, 'neg')).toBe('No comas así')
+    expect(t.ru(f2, 'neg')).toBe('Не ешь так')
+    // ruImpNeg придет на помощь там, где запрет ≠ утверждение (venir)
+    const f3 = { v: w('v-venir'), a: w('adv-asi') } as unknown as Fill
+    expect(t.ru(f3, 'neg')).toBe('Не приходи так')
+  })
+
+  it('t-vamos-a-inf: «Vamos a comer» → «Давай есть»; вопрос «¿Vamos a bailar?» → «Давай танцевать?»', () => {
+    const t = T('t-vamos-a-inf')
+    const f = { v2: w('v-comer') } as unknown as Fill
+    expect(t.render(f, 'aff')).toBe('Vamos a comer')
+    expect(t.ru(f, 'aff')).toBe('Давай есть')
+    const fq = { v2: w('v-bailar') } as unknown as Fill
+    expect(t.render(fq, 'yesno')).toBe('¿Vamos a bailar?')
+    expect(t.ru(fq, 'yesno')).toBe('Давай танцевать?')
+    const fd = { v2: w('v-dormir') } as unknown as Fill
+    expect(t.render(fd, 'aff')).toBe('Vamos a dormir')
+    expect(t.ru(fd, 'aff')).toBe('Давай спать')
+  })
+
+  it('пул приглашения — только «предлагаемые» действия: без модальных и entender', () => {
+    const ids = ['v-poder', 'v-querer', 'v-deber', 'v-entender', 'v-saber', 'v-conocer']
+    const t = T('t-vamos-a-inf')
+    // ось v2 не содержит ни одного «не приглашаемого» глагола:
+    // перечисляем все заполнения и проверяем отсутствие
+    const known = new Set(ALL_WORDS.map((x) => x.id))
+    const seen = new Set<string>()
+    walkFills(t, known, (fill) => {
+      seen.add((fill.v2 as Word).id)
+    }, { maxLeaves: 20000 })
+    for (const id of ids) expect(seen.has(id), id).toBe(false)
+    expect(seen.size).toBeGreaterThan(5)
+  })
+
+  it('скан walkFills: оси урока 78 не ломаются на полном словаре', () => {
+    const known = new Set(ALL_WORDS.map((x) => x.id))
+    for (const id of ['t-imp-no-manner', 't-vamos-a-inf']) {
+      const t = T(id)
+      walkFills(t, known, (fill, kind) => {
+        const es = t.render(fill, kind)
+        const ru = t.ru(fill, kind)
+        expect(es, es).not.toMatch(/\s{2,}/)
+        expect(ru, ru).not.toMatch(/\s{2,}|undefined|NaN/)
+      }, { maxLeaves: 20000 })
+    }
   })
 })

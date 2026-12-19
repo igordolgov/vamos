@@ -9,17 +9,20 @@
 // ============================================================
 
 /** Слов в словаре */
-export const WORD_TOTAL = 864
+export const WORD_TOTAL = 867
 
 /** Шаблонов фраз */
-export const TEMPLATE_TOTAL = 139
+export const TEMPLATE_TOTAL = 141
 
 /** Миллионы комбинаций фраз (формат футера: «1087,4»).
- *  678,2 — волна 5 (уроки 76–77): чередование корня — prefiero /
+ *  678,2 — волна 5 (уроки 76–78): чередование корня — prefiero /
  *  encuentro / cuento / almuerzo (новые глаголы во всех временных
  *  осях + «No encuentro mi teléfono», «Prefiero el café»,
- *  «Almuerzo a las dos») и condicional («Me gustaría viajar»,
- *  «¿Podrías venir?», «Deberías descansar»). Ранее 642,9 — волна 4
+ *  «Almuerzo a las dos»), condicional («Me gustaría viajar»,
+ *  «¿Podrías venir?», «Deberías descansar») и imperativo II
+ *  (урок 78: запреты «наоборот» — «No hables tan rápido»,
+ *  «No comas así» — и приглашение «Vamos a comer» на 12 действиях;
+ *  +28 фраз — за пределом точности 0,1 млн). Ранее 642,9 — волна 4
  *  (урок 75): контраст двух прошедших («Mientras yo trabajaba,
  *  ella llegó», «Antes… ahora…») + маркер de niño в оси imperfecto.
  *  Ранее 642,7 — P4 (аудит A1–A2): «Es un libro» (сборка со 2-го

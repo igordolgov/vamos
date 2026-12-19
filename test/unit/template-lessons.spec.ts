@@ -94,6 +94,10 @@ const PINS: Array<[string, number, string]> = [
   ['t-pron-podria-inf', 77, 'cstr-podria'],
   ['t-gustaria-inf', 77, 'cstr-me-gustaria'],
   ['t-pron-deberia-inf', 77, 'cstr-deberia'],
+  // Урок 78 «Imperativo II» (волна 5, завершение) — якоря: чанк
+  // запрета «tan rápido» (ось образа) и конструкция приглашения
+  ['t-imp-no-manner', 78, 'adv-tan-rapido'],
+  ['t-vamos-a-inf', 78, 'cstr-vamos-a'],
 ]
 
 describe('уроки шаблонов соответствуют учебному плану', () => {
