@@ -146,6 +146,13 @@ export const LESSONS: Lesson[] = [
   // запреты («наоборот») и приглашение «vamos a» («давай»)
   // =========================================================
   { number: 78, titleRu: 'Imperativo II: запреты и «давай»', titleEs: 'Imperativo II: prohibiciones y «vamos a»', hintRu: 'No hables tan rápido — Не говори так быстро; Vamos a comer — Давай поедим; запрет «наоборот»: hables (−ar → -es), comas (−er/−ir → -as)', unlocksFrom: 'Урок 78: «No hables tan rápido» — главная фраза выживания' },
+
+  // =========================================================
+  // УРОВЕНЬ A2, ГРАММАТИЧЕСКАЯ ВОЛНА 6 (79): imperativo III —
+  // приглашение с направлением («vamos a» + место) и вежливый
+  // запрет (usted-формы Imperativo I в задаче запрета урока 78)
+  // =========================================================
+  { number: 79, titleRu: 'Imperativo III: «Vamos al cine»', titleEs: 'Imperativo III: «Vamos al cine»', hintRu: 'Vamos al cine — Давай в кино; a + el = al (al centro, a la playa); Vamos a casa — домой (без артикля); No hable tan rápido, por favor — вежливый запрет на «вы»', unlocksFrom: 'Урок 79: «Vamos al cine» — приглашение с направлением' },
 ]
 
 /** Метаданные урока по номеру */

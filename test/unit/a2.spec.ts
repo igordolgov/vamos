@@ -444,7 +444,7 @@ describe('A2: большие числа и цены (урок 47)', () => {
 })
 
 describe('A2: уровень и гейтинг', () => {
-  it('уроки 1–39 — A1, 40–77 — A2 (волны 2–3 + perfecto + контраст + волна 5)', () => {
+  it('уроки 1–39 — A1, 40–78 — A2 (волны 2–5 + perfecto + контраст + imperativo III)', () => {
     expect(lessonLevel(1)).toBe('a1')
     expect(lessonLevel(39)).toBe('a1')
     expect(lessonLevel(40)).toBe('a2')
@@ -454,9 +454,9 @@ describe('A2: уровень и гейтинг', () => {
     expect(lessonLevel(75)).toBe('a2')
     expect(A1_LAST_LESSON).toBe(39)
     expect(lessonsOfLevel('a1').length).toBe(39)
-    expect(lessonsOfLevel('a2').length).toBe(39)
+    expect(lessonsOfLevel('a2').length).toBe(40)
     expect(levelMaxLesson('a1')).toBe(39)
-    expect(levelMaxLesson('a2')).toBe(78)
+    expect(levelMaxLesson('a2')).toBe(79)
   })
   it('шаблоны прошедшего не активны на словаре A1 (гейт adv-anoche)', () => {
     // все слова A1 включая «ayer» (урок 19) — шаблон всё равно заперт
@@ -500,7 +500,7 @@ describe('A2: уровень и гейтинг', () => {
     const lessons = progressByLessons(p, 'a1')
     expect(lessons.length).toBe(39)
     expect(lessons.find((l) => l.number === 40)).toBeUndefined()
-    expect(progressByLessons(p, 'a2').length).toBe(39)
+    expect(progressByLessons(p, 'a2').length).toBe(40)
   })
 })
 
@@ -1173,6 +1173,97 @@ describe('A2 волна 5: imperativo II (урок 78)', () => {
   it('скан walkFills: оси урока 78 не ломаются на полном словаре', () => {
     const known = new Set(ALL_WORDS.map((x) => x.id))
     for (const id of ['t-imp-no-manner', 't-vamos-a-inf']) {
+      const t = T(id)
+      walkFills(t, known, (fill, kind) => {
+        const es = t.render(fill, kind)
+        const ru = t.ru(fill, kind)
+        expect(es, es).not.toMatch(/\s{2,}/)
+        expect(ru, ru).not.toMatch(/\s{2,}|undefined|NaN/)
+      }, { maxLeaves: 20000 })
+    }
+  })
+})
+
+// ============================================================
+// A2 волна 6 (урок 79): imperativo III — приглашение с
+// направлением («vamos a» + место: Vamos al cine) и вежливый
+// запрет (usted-формы Imperativo I в задаче запрета урока 78).
+// impU/ruImpU у глаголов уже хранятся (урок 33) — новых форм нет;
+// русское направление — ruCases.a у уже известных мест.
+// ============================================================
+describe('A2 волна 6: imperativo III (урок 79)', () => {
+  it('curriculum 79: конструкция-гейт и место «центр»', () => {
+    const ids = LESSON_WORDS[78]!
+    expect(ids).toEqual(['cstr-vamos-place', 'n-centro'])
+  })
+
+  it('usted-формы уже в данных глаголов (урок 33); русское направление — в ruCases.a мест', () => {
+    expect(w('v-hablar').verb!.impU).toBe('hable')
+    expect(w('v-comer').verb!.impU).toBe('coma')
+    expect(w('v-hablar').verb!.ruImpNegU).toBe('говорите')
+    expect(w('n-cine').ruCases?.a).toBe('в кино')
+    expect(w('n-playa').ruCases?.a).toBe('на пляж')
+    expect(w('n-casa').ruCases?.a).toBe('домой')
+    expect(w('n-centro').ruCases?.a).toBe('в центр')
+    expect(lessonLevel(79)).toBe('a2')
+  })
+
+  it('гейты: без слов урока 79 приглашение с местом заперто, с ними — открыто', () => {
+    const before = new Set(LESSON_WORDS.slice(0, 78).flat())
+    expect(countTemplate(T('t-vamos-a-place'), before)).toBe(0)
+    const full = new Set(ALL_WORDS.map((x) => x.id))
+    expect(countTemplate(T('t-vamos-a-place'), full)).toBeGreaterThan(0)
+    // вежливый запрет живёт на чанке урока 78 (tan rápido) —
+    // до урока 78 его тоже нет
+    const before78 = new Set(LESSON_WORDS.slice(0, 77).flat())
+    expect(countTemplate(T('t-impU-no-manner'), before78)).toBe(0)
+    expect(countTemplate(T('t-impU-no-manner'), full)).toBeGreaterThan(0)
+  })
+
+  it('t-vamos-a-place: «Vamos al cine» → «Давай в кино»; «¿Vamos a la playa?»; «Vamos a casa» → «Давай домой»', () => {
+    const t = T('t-vamos-a-place')
+    const f = (noun: string, det?: string): Fill =>
+      npFill({} as Fill, 'pl', noun, det)
+    // a + el = al; a + la не сливается; дом — без артикля
+    expect(t.render(f('n-cine', 'd-el'), 'aff')).toBe('Vamos al cine')
+    expect(t.ru(f('n-cine', 'd-el'), 'aff')).toBe('Давай в кино')
+    expect(t.render(f('n-playa', 'd-la'), 'yesno')).toBe('¿Vamos a la playa?')
+    expect(t.ru(f('n-playa', 'd-la'), 'yesno')).toBe('Давай на пляж?')
+    expect(t.render(f('n-casa', 'd-la'), 'aff')).toBe('Vamos a casa')
+    expect(t.ru(f('n-casa', 'd-la'), 'aff')).toBe('Давай домой')
+    expect(t.render(f('n-centro', 'd-el'), 'aff')).toBe('Vamos al centro')
+    expect(t.ru(f('n-centro', 'd-el'), 'aff')).toBe('Давай в центр')
+    // fiesta/concierto — «на вечеринку/на концерт» из карты fallback
+    expect(t.ru(f('n-fiesta', 'd-la'), 'aff')).toBe('Давай на вечеринку')
+  })
+
+  it('t-impU-no-manner: «No hable tan rápido, por favor» → «Не говорите так быстро, пожалуйста»', () => {
+    const t = T('t-impU-no-manner')
+    const f = { v: w('v-hablar'), a: w('adv-tan-rapido') } as unknown as Fill
+    expect(t.render(f, 'neg')).toBe('No hable tan rápido, por favor')
+    expect(t.ru(f, 'neg')).toBe('Не говорите так быстро, пожалуйста')
+    const f2 = { v: w('v-comer'), a: w('adv-asi') } as unknown as Fill
+    expect(t.render(f2, 'neg')).toBe('No coma así, por favor')
+    expect(t.ru(f2, 'neg')).toBe('Не ешьте так, пожалуйста')
+  })
+
+  it('пул приглашения — места, куда зовут: без больницы/банка/школы; «casa» — особый случай', () => {
+    const t = T('t-vamos-a-place')
+    const known = new Set(ALL_WORDS.map((x) => x.id))
+    const seen = new Set<string>()
+    walkFills(t, known, (fill) => {
+      seen.add((fill['pl#noun'] as Word).id)
+    }, { maxLeaves: 20000 })
+    for (const id of ['n-hospital', 'n-banco', 'n-escuela', 'n-farmacia']) {
+      expect(seen.has(id), id).toBe(false)
+    }
+    expect(seen.has('n-casa')).toBe(true)
+    expect(seen.size).toBeGreaterThan(10)
+  })
+
+  it('скан walkFills: оси урока 79 не ломаются на полном словаре', () => {
+    const known = new Set(ALL_WORDS.map((x) => x.id))
+    for (const id of ['t-vamos-a-place', 't-impU-no-manner']) {
       const t = T(id)
       walkFills(t, known, (fill, kind) => {
         const es = t.render(fill, kind)

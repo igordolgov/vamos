@@ -1251,6 +1251,44 @@ const refImperativoNeg: RefTopic = {
   ],
 }
 
+// Imperativo III (урок 79): приглашение с направлением
+// («vamos a» + место, контракция al) и вежливый запрет (usted)
+const refImperativoPlace: RefTopic = {
+  id: 'ref-imperativo-place',
+  title: 'Imperativo III: «Vamos al cine»',
+  titleEs: 'Vamos a un lugar',
+  level: 'a2',
+  lesson: 79,
+  summary: 'Vamos a + место — «Давай в…»: al cine, a la playa, a casa; и вежливый запрет No hable tan rápido',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Место', 'Испанский', 'Русский'],
+      rows: [
+        ['el cine', 'Vamos al cine', 'Давай в кино (a + el = al)'],
+        ['el centro', 'Vamos al centro', 'Давай в центр'],
+        ['el mercado', 'Vamos al mercado', 'Давай на рынок'],
+        ['la playa', 'Vamos a la playa', 'Давай на пляж (a + la — не сливается)'],
+        ['la fiesta', '¿Vamos a la fiesta?', 'Давай на вечеринку?'],
+        ['casa', 'Vamos a casa', 'Давай домой (без артикля)'],
+      ],
+    },
+    { kind: 'points', items: [
+      'То же «vamos a» урока 78, но вместо действия — место: Vamos a comer — «давай поедим», Vamos al cine — «давай в кино».',
+      'Контракция обязательна: a + el = al (al cine, al centro, al mercado); перед la/los/las остаётся a (a la playa, a la fiesta).',
+      'Дом — без артикля: Vamos a casa — Давай домой (как en casa — «дома»).',
+      'Русское направление заливается из словаря: «в кино/в парк», «на пляж/на рынок», «домой» — падеж думать не надо.',
+      'Вежливый запрет: у «usted» утверждение и запрет — одна форма (hable / No hable), в отличие от «ты» (habla / no hables): No hable tan rápido, por favor — Не говорите так быстро, пожалуйста.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Vamos al cine, ¿sí?', ru: 'Давай в кино, ладно?' },
+      { es: '¿Vamos a la playa mañana?', ru: 'Давай на пляж завтра?' },
+      { es: 'Vamos a casa, estoy cansado', ru: 'Давай домой, я устал' },
+      { es: 'No hable tan rápido, por favor', ru: 'Не говорите так быстро, пожалуйста' },
+    ] },
+  ],
+}
+
 // Вежливые формы (урок 39, P4): могла бы / хотел бы — «мягкие» просьбы
 const refCortesia: RefTopic = {
   id: 'ref-cortesia',
@@ -1358,6 +1396,7 @@ export const REFERENCE_TOPICS: RefTopic[] = [
   refDiptongacion,
   refCondicional,
   refImperativoNeg,
+  refImperativoPlace,
 ]
 
 /** Тема по идентификатору */

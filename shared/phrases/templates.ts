@@ -1374,6 +1374,31 @@ const VAMOS_A_VERBS: Word[] = [
   'v-descansar', 'v-viajar', 'v-dormir', 'v-estudiar', 'v-trabajar', 'v-leer',
 ].map(getWord)
 
+// ============================================================
+// A2 ВОЛНА 6 (урок 79): imperativo III — приглашение с
+// направлением «vamos a + место» (Vamos al cine) — пул осей
+// ============================================================
+
+/** Места приглашения «Vamos a…»: социальные и прогулочные — куда
+ *  ЗОВУТ (кино, пляж, парк, ресторан), а не куда ходят по нужде
+ *  (больница, банк). Испанская сторона: определённый артикль +
+ *  контракция a + el = al (al cine, al centro), но «a la playa»;
+ *  casa — особый случай «Vamos a casa» (без артикля). Русская
+ *  сторона: готовое направление из ruCases.a («в кино», «на пляж»,
+ *  «домой») — падеж русскоговорящий знает сам */
+export const VAMOS_PLACE_NOUNS: Word[] = [
+  'n-cine', 'n-playa', 'n-parque', 'n-restaurante', 'n-bar', 'n-teatro',
+  'n-museo', 'n-plaza', 'n-mercado', 'n-bodega', 'n-fiesta', 'n-concierto',
+  'n-centro', 'n-casa',
+].map(getWord)
+
+/** Русское направление для приглашений, когда ruCases.a нет
+ *  (fiesta/concierto — класс thing): «на вечеринку», «на концерт» */
+const VAMOS_PLACE_RU: Record<string, string> = {
+  'n-fiesta': 'на вечеринку',
+  'n-concierto': 'на концерт',
+}
+
 /**
  * Русское будущее по лицу субъекта: у глагола с естественной парой вида —
  * совершенный вид («куплю», «смогу»), у остальных — несовершенное
@@ -5256,6 +5281,74 @@ export const TEMPLATES: Template[] = [
       const inf = v2.verb?.ruInf ?? v2.ru[0]
       if (kind === 'yesno') return `Давай ${inf}?`
       return capitalize(`давай ${inf}`)
+    },
+  },
+
+  // ==========================================================
+  // IMPERATIVO III (урок 79, волна 6): приглашение с направлением —
+  // «vamos a» урока 78 принимает МЕСТО вместо инфинитива — и
+  // вежливый запрет: usted-формы Imperativo I (урок 33) в задаче
+  // запрета урока 78. Мини-тема справочника: ref-imperativo-place
+  // ==========================================================
+  {
+    // «Vamos al cine» — приглашение с направлением. Контракция
+    // a + el = al (al cine, al centro), но a + la не сливается
+    // (a la playa, a la fiesta); дом — без артикля: Vamos a casa.
+    // Русский — «давай + направление»: падеж (в кино, на пляж,
+    // домой) берётся из ruCases.a — как в «Voy a la escuela» (урок 14),
+    // но с задачей приглашения, а не маршрута
+    id: 't-vamos-a-place',
+    lesson: 79,
+    group: 'модальные глаголы',
+    requires: ['cstr-vamos-place'],
+    units: [
+      {
+        kind: 'np',
+        role: 'pl',
+        nouns: VAMOS_PLACE_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.definite,
+      },
+    ],
+    variants: ['aff', 'yesno'],
+    render: (fill, kind) => {
+      const noun = fill['pl#noun'] as Word
+      // «a casa» — без артикля; «al cine» / «a la playa» — с артиклем
+      const dest = noun.id === 'n-casa' ? 'a casa' : joinPrepNP('a', npEs(fill, 'pl'))
+      if (kind === 'yesno') return `¿Vamos ${dest}?`
+      return capitalize(`Vamos ${dest}`)
+    },
+    ru: (fill, kind) => {
+      const noun = fill['pl#noun'] as Word
+      const dest = noun.ruCases?.a ?? VAMOS_PLACE_RU[noun.id] ?? noun.ru[0] ?? noun.es
+      if (kind === 'yesno') return `Давай ${dest}?`
+      return capitalize(`Давай ${dest}`)
+    },
+  },
+  {
+    // «No hable tan rápido, por favor» — вежливый запрет: usted-формы
+    // Imperativo I (урок 33: hable, coma — ряды espere/déme) в задаче
+    // запрета урока 78. У «usted» утверждение и запрет совпадают
+    // по форме (hable / No hable): «наоборот» (-es/-as) работает
+    // только на «ты». por favor обязателен — без него запрет на
+    // «вы» звучит грубо
+    id: 't-impU-no-manner',
+    lesson: 79,
+    group: 'спасательные фразы',
+    requires: ['adv-tan-rapido'],
+    units: [
+      { kind: 'free', role: 'v', words: IMPU_MANNER_VERBS },
+      { kind: 'free', role: 'a', words: ['adv-tan-rapido', 'adv-asi'].map(getWord) },
+    ],
+    variants: ['neg'],
+    render: (fill) => `No ${(fill.v as Word).verb!.impU!} ${(fill.a as Word).es}, por favor`,
+    ru: (fill) => {
+      const v = fill.v as Word
+      const a = fill.a as Word
+      return `Не ${v.verb!.ruImpNegU ?? v.verb!.ruImpU!} ${a.ru[0] ?? a.es}, пожалуйста`
     },
   },
 

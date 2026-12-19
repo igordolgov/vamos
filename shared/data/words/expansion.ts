@@ -139,6 +139,8 @@ const RU_CASES: Record<string, Partial<Record<RuCaseKey, string>>> = {
   'n-panaderia': { a: 'в пекарню', en: 'в пекарне', de: 'из пекарни' },
   'n-agromercado': { a: 'на агрорынок', en: 'на агрорынке', de: 'с агрорынка' },
   'n-carniceria': { a: 'в мясную лавку', en: 'в мясной лавке', de: 'из мясной лавки' },
+  // --- Imperativo III (79): «Vamos al centro» → «давай в центр» ---
+  'n-centro': { a: 'в центр', en: 'в центре', de: 'из центра', sobre: 'о центре' },
   // --- Транспорт (45 + 59): «на чём еду» в t-transport-ir. barco/camion
   // добавлены позже и остались без en-case: fallback с именительным
   // давал «еду на корабль / на грузовик» (аудит фраз). Несклоняемые
@@ -992,6 +994,20 @@ const CONSTRUCTIONS_GREETINGS: Word[] = [
 ]
 
 // ============================================================
+// Урок 79 (волна 6): imperativo III — место приглашения
+// «Vamos al centro». centro — «центр города»: куда приглашают
+// в Латинской Америке (Vieja Habana → el centro). Класс place:
+// слово автоматически работает во всех местах-шаблонах движка
+// («Estoy en el centro», «Voy al centro») и в русле ruCases
+// («в центр» — направление для «Давай в центр»)
+// ============================================================
+const NOUNS_WAVE6: Word[] = withRuMeta([
+  n('n-centro', 'centro', 'm', 'centros', ['центр'], 79, 'place', {
+    ruHint: 'el centro — центр города: Vamos al centro — Давай в центр',
+  }),
+])
+
+// ============================================================
 // Урок 66: порядковые числа (прилагательные)
 // ============================================================
 const ORDINALS: Word[] = [
@@ -1035,6 +1051,7 @@ export const EXPANSION_NOUNS: Word[] = [
   ...NOUNS_SEAFOOD,
   ...NOUNS_KITCHEN_CUBA,
   ...NOUNS_SHOPPING_CUBA,
+  ...NOUNS_WAVE6,
 ]
 
 export const EXPANSION_ADVERBS: Word[] = ADVERBS_DIRECTION

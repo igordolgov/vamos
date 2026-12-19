@@ -9,24 +9,28 @@
 // ============================================================
 
 /** Слов в словаре */
-export const WORD_TOTAL = 867
+export const WORD_TOTAL = 869
 
 /** Шаблонов фраз */
-export const TEMPLATE_TOTAL = 141
+export const TEMPLATE_TOTAL = 143
 
 /** Миллионы комбинаций фраз (формат футера: «1087,4»).
- *  678,2 — волна 5 (уроки 76–78): чередование корня — prefiero /
- *  encuentro / cuento / almuerzo (новые глаголы во всех временных
- *  осях + «No encuentro mi teléfono», «Prefiero el café»,
- *  «Almuerzo a las dos»), condicional («Me gustaría viajar»,
- *  «¿Podrías venir?», «Deberías descansar») и imperativo II
- *  (урок 78: запреты «наоборот» — «No hables tan rápido»,
- *  «No comas así» — и приглашение «Vamos a comer» на 12 действиях;
- *  +28 фраз — за пределом точности 0,1 млн). Ранее 642,9 — волна 4
- *  (урок 75): контраст двух прошедших («Mientras yo trabajaba,
- *  ella llegó», «Antes… ahora…») + маркер de niño в оси imperfecto.
- *  Ранее 642,7 — P4 (аудит A1–A2): «Es un libro» (сборка со 2-го
- *  урока), вежливые формы кафе (Me gustaría / ¿Podría pagar? /
+ *  678,2 — волна 6 (урок 79): imperativo III — приглашение с
+ *  направлением («Vamos al cine», «¿Vamos a la playa?», «Vamos a
+ *  casa») на 14 местах и вежливый запрет («No hable tan rápido,
+ *  por favor») + место el centro во всех местах-шаблонах движка;
+ *  +32 фразы — за пределом точности 0,1 млн. Ранее 678,2 — волна 5
+ *  (уроки 76–78): чередование корня — prefiero / encuentro / cuento /
+ *  almuerzo (новые глаголы во всех временных осях + «No encuentro mi
+ *  teléfono», «Prefiero el café», «Almuerzo a las dos»), condicional
+ *  («Me gustaría viajar», «¿Podrías venir?», «Deberías descansar») и
+ *  imperativo II (урок 78: запреты «наоборот» — «No hables tan
+ *  rápido», «No comas así» — и приглашение «Vamos a comer» на 12
+ *  действиях; +28 фраз — за пределом точности 0,1 млн). Ранее 642,9 —
+ *  волна 4 (урок 75): контраст двух прошедших («Mientras yo
+ *  trabajaba, ella llegó», «Antes… ahora…») + маркер de niño в оси
+ *  imperfecto. Ранее 642,7 — P4 (аудит A1–A2): «Es un libro» (сборка
+ *  со 2-го урока), вежливые формы кафе (Me gustaría / ¿Podría pagar? /
  *  ¿Me trae la cuenta?) и perfecto compuesto («Hoy he comido» —
  *  урок 74). Ранее 642,3 — запрет «menos + размерное прилагательное»
  *  в сравнениях («Mi café es menos pequeño que el vino — Мой кофе

@@ -98,6 +98,9 @@ const PINS: Array<[string, number, string]> = [
   // запрета «tan rápido» (ось образа) и конструкция приглашения
   ['t-imp-no-manner', 78, 'adv-tan-rapido'],
   ['t-vamos-a-inf', 78, 'cstr-vamos-a'],
+  // Урок 79 «Imperativo III» (волна 6) — якорь: конструкция
+  // приглашения с направлением (место вместо инфинитива)
+  ['t-vamos-a-place', 79, 'cstr-vamos-place'],
 ]
 
 describe('уроки шаблонов соответствуют учебному плану', () => {
