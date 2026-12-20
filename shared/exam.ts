@@ -19,7 +19,8 @@
 import type { Progress, Word } from './types'
 import { levelMaxLesson, type LevelId } from './data/lessons'
 import { practicePool } from './practice'
-import type { ExerciseKind } from './practice'
+import type { Exercise, ExerciseKind } from './practice'
+import { WORDS_BY_ID } from './data/words'
 
 // Чистая арифметика попыток — из лёгкого ядра (re-export для страниц:
 // они импортируют одним модулем и не думают, где что лежит)
@@ -135,4 +136,40 @@ export function examKindBag(rand: () => number = Math.random): ExerciseKind[] {
 /** Есть ли хоть какой-то сдабываемый экзамен (карточка на дашборде) */
 export function hasExamMaterial(progress: Progress): boolean {
   return EXAMS.some((e) => examGate(progress, e.id).ok)
+}
+
+/**
+ * Урок упражнения (для разбора попытки по темам — по мотивам
+ * Полиглота, где экзамен показывает оценку по каждому уроку).
+ * Фраза смешивает слова разных уроков — берём МАКСИМАЛЬНЫЙ: тема
+ * фразы всегда моложе своих слов (шаблон урока N живёт на словаре
+ * 1–N), поэтому старший урок слова — честный прокси темы вопроса.
+ * Для словного упражнения это точный номер урока.
+ */
+export function exerciseLesson(ex: Exercise): number {
+  let lesson = 0
+  for (const id of ex.wordIds) {
+    const w = WORDS_BY_ID[id]
+    if (w && w.lesson > lesson) lesson = w.lesson
+  }
+  return lesson
+}
+
+/** Слагаемое разбора: урок → верных/неверных в этой попытке */
+export interface ExamLessonStat {
+  lesson: number
+  correct: number
+  wrong: number
+}
+
+/**
+ * Разбор попытки по урокам: только темы с ошибками, отсортированные
+ * по числу промахов (сверху — то, что стоит потренировать перед
+ * пересдачей). Чистые темы не показываем: они не требуют действия.
+ */
+export function examLessonBreakdown(stats: Record<number, { correct: number; wrong: number }>): ExamLessonStat[] {
+  return Object.entries(stats)
+    .map(([n, s]) => ({ lesson: Number(n), correct: s.correct, wrong: s.wrong }))
+    .filter((s) => s.wrong > 0)
+    .sort((a, b) => b.wrong - a.wrong || b.lesson - a.lesson)
 }

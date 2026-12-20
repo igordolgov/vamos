@@ -27,6 +27,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
 import type { WordTip } from '#shared/data/word-tips'
+import { randomPraise } from '#shared/progress-core'
 import { splitRuPrompt } from '#shared/phrases/ru'
 import type { PartOfSpeech } from '#shared/types'
 
@@ -70,6 +71,9 @@ const t = useT()
 /** Выбранные плитки: индексы в исходном массиве tiles */
 const selected = ref<number[]>([])
 const revealed = ref(false)
+// Похвала-вариации (Полиглот): испанское междометие на верный ответ
+// (см. progress-core — лёгкий модуль без словаря)
+const praise = ref('')
 
 // ============================================================
 // Поэтапный режим: выбранные слова хранятся как СТРОКИ (в обычном
@@ -1369,6 +1373,9 @@ function demoKey(w: string, pos: number): string {
 function check() {
   if (revealed.value || builtWords.value.length === 0) return
   revealed.value = true
+  // Похвала-вариации (Полиглот): на верной сборке — испанское
+  // междометие вместо одной «¡Correcto!» (см. progress-core)
+  praise.value = isCorrect.value ? randomPraise() : ''
   clearFlights()
   startOrderDemo()
   startMissingDemo()
@@ -1508,7 +1515,7 @@ onBeforeUnmount(() => {
       .absolute.inset-0.flex.items-center.justify-center(v-if="revealed")
         div.text-center.animate-feedback
           template(v-if="isCorrect")
-            p.text-2xl.font-bold.text-success ✓ {{ t('practice.correct') }}
+            p.text-2xl.font-bold.text-success ✓ {{ praise || t('practice.correct') }}
           template(v-else)
             p.text-base.font-semibold.text-error(class="sm:text-lg") ✗ {{ t('practice.answerWas') }}
             p.text-xl.font-bold.text-base-content(class="sm:text-2xl") {{ answerTiles.join(' ') }}

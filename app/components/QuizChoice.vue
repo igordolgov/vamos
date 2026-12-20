@@ -8,6 +8,7 @@
 // ============================================================
 import { computed, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
+import { randomPraise } from '#shared/progress-core'
 import { splitRuPrompt } from '#shared/phrases/ru'
 import type { WordTip } from '#shared/data/word-tips'
 import SpeakButton from './SpeakButton.vue'
@@ -31,6 +32,9 @@ const emit = defineEmits<{ answered: [correct: boolean]; next: [] }>()
 const t = useT()
 const selected = ref<number | null>(null)
 const revealed = ref(false)
+// Похвала-вариации (Полиглот): испанские междометия вместо одной
+// «¡Correcto!» — выбирается в момент ответа и держится до следующего
+const praise = ref('')
 
 function choose(index: number) {
   if (revealed.value) return
@@ -40,6 +44,7 @@ function choose(index: number) {
   // слушать ли слово ещё раз (кнопка 🔊). Автоозвучка здесь звучала
   // плохо — особенно в аудио-упражнении, где варианты русские
   const correct = index === props.answerIndex
+  praise.value = correct ? randomPraise() : ''
   emit('answered', correct)
 }
 
@@ -127,7 +132,7 @@ const questionParts = computed(() => splitRuPrompt(props.questionRu ?? ''))
       div.text-center.animate-feedback(v-if="revealed")
         template(v-if="isCorrect")
           .flex.items-center.justify-center.gap-2
-            p.text-2xl.font-bold.text-success ✓ {{ t('practice.correct') }}
+            p.text-2xl.font-bold.text-success ✓ {{ praise || t('practice.correct') }}
             // RU → ES: правильное слово и озвучка сразу после проверки
             span.text-2xl.font-bold.text-primary(v-if="answerEs") {{ answerEs }}
             SpeakButton(v-if="answerEs" :text="answerEs")

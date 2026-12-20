@@ -237,6 +237,29 @@ export const ES: Dict = {
   'practice.needWords': 'Primero aprende palabras en las lecciones — la práctica aparecerá enseguida',
   'practice.examLink': 'Rendir el examen — comprobación del nivel',
 
+  // Дрилл спряжений («Спряжения», по мотивам Conjugato): оси = времена
+  // курса, гейт оси — урок, на котором пройдено её правило
+  'practice.conj': 'Conjugaciones',
+  'practice.conjAxisMix': 'Mezcla',
+  'conj.question': 'Escribe la forma del verbo',
+  'conj.irrOnly': 'Solo irregulares',
+  'conj.axisLocked': 'Aparece después de la lección {n}',
+  'conj.accentNote': 'Cuidado con el acento:',
+  'conj.axis.present': 'Presente',
+  'conj.axis.impT': 'Imperativo: tú',
+  'conj.axis.impU': 'Imperativo: usted',
+  'conj.axis.indefinido': 'Indefinido',
+  'conj.axis.imperfecto': 'Imperfecto',
+  'conj.axis.futuro': 'Futuro',
+  'conj.axis.perfecto': 'Perfecto',
+  'conj.axis.condicional': 'Condicional',
+  'conj.axis.impNeg': 'Prohibición (no…)',
+
+  // Автопереход (по мотивам Полиглота «autoswitch»): верный ответ сам
+  // ведёт к следующему упражнению
+  'practice.autoNext': 'Pasar automáticamente tras acertar',
+  'practice.autoNextHint': 'Tras una respuesta correcta no hace falta pulsar «Siguiente» — el ejercicio aparece solo. Con un error el paso automático no se activa: entenderlo es más importante que el ritmo.',
+
   // Экзамен (/exam): строгая проверка уровня — 20 вопросов из пройденного
   // материала, одна попытка на вопрос, без льгот практики
   'exam.title': 'Examen',
@@ -267,6 +290,9 @@ export const ES: Dict = {
   'exam.passBadge': 'aprobado',
   'exam.examMode': 'Examen: pistas desactivadas',
   'exam.time': 'Tiempo: {t}',
+  'exam.lessonsTitle': 'Dónde fallaste más:',
+  'exam.lessonsLesson': 'Lección {n}',
+  'exam.lessonsClean': 'Ningún error: nivel parejo en todas las temas',
 
   // Повторение (флешки-SRS + слабые слова)
   'review.title': 'Repaso',

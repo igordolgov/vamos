@@ -1,0 +1,282 @@
+// ============================================================
+// shared/conj.ts — дрилл спряжений «Спряжения» (режим практики).
+//
+// По мотивам Conjugato («угадай форму»: местоимение + инфинитив →
+// напиши форму) и Полиглота (таблицы спряжения как подсказка урока),
+// но в механике vamos:
+// — только ВСТРЕЧАВШИЕСЯ глаголы (practicePool: слова уроков и
+//   сессий) — незнакомых форм не будет, как в практике и экзамене;
+// — не парадигма-дамп, а ОДНА форма за раз: yo/preferir → «prefiero»;
+// — оси (времена) отпираются гейтами уроков: ось появляется в дрилле
+//   только когда её правило пройдено (настоящее — урок 4,
+//   impT/impU — 33, indefinido — 40, imperfecto — 49, futuro — 50,
+//   perfecto — 74, condicional — 77, запрет (no…) — 78);
+// — набор лиц латиноамериканский (без vosotros) — как во всех
+//   фразах курса;
+// — ответ записывается в статистику САМОГО ГЛАГОЛА (wordIds) —
+//   слабый глагол попадает в «Слабые слова» и SRS.
+//
+// Формы считаются тем же кодом, что генерирует фразы курса
+// (es.ts: pastOf/imperfectOf/futureOf/conditionalOf/participleOf) —
+// дрилл никогда не противоречит фразам практики.
+// ============================================================
+
+import type { VerbPerson, Word } from './types'
+import { conjugate, pastOf, imperfectOf, futureOf, conditionalOf, participleOf, reflPronOf } from './phrases/es'
+import type { Exercise } from './practice'
+
+/** Оси дрилла: id совпадает с ключом i18n conj.axis.<id> */
+export type ConjAxis =
+  | 'present'
+  | 'impT'
+  | 'impU'
+  | 'indefinido'
+  | 'imperfecto'
+  | 'futuro'
+  | 'perfecto'
+  | 'condicional'
+  | 'impNeg'
+
+/** Ось дрилла: id + урок-гейт (правило оси пройдено не позже) */
+export interface ConjAxisDef {
+  id: ConjAxis
+  /** Урок, после которого ось появляется в дрилле */
+  gate: number
+}
+
+/**
+ * Оси дрилла в порядке гейтов. Гейты — по курсу:
+ * настоящее (урок 4, базовые глаголы), императив «ты» и «вы» (урок 33,
+ * спасательные фразы), indefinido (уроки 40–42), imperfecto (49),
+ * futuro (50), perfecto (74), condicional (77), запрет «наоборот» (78).
+ */
+export const CONJ_AXES: ConjAxisDef[] = [
+  { id: 'present', gate: 4 },
+  { id: 'impT', gate: 33 },
+  { id: 'impU', gate: 33 },
+  { id: 'indefinido', gate: 40 },
+  { id: 'imperfecto', gate: 49 },
+  { id: 'futuro', gate: 50 },
+  { id: 'perfecto', gate: 74 },
+  { id: 'condicional', gate: 77 },
+  { id: 'impNeg', gate: 78 },
+]
+
+/** Оси, доступные на границе уроков maxLesson (уровень пользователя) */
+export function conjAxesFor(maxLesson: number): ConjAxisDef[] {
+  return CONJ_AXES.filter((a) => a.gate <= maxLesson)
+}
+
+/** Местоимение-подлежащее для промпта (латиноамериканский набор) */
+export const CONJ_PRONOUNS: Record<VerbPerson, string> = {
+  '1s': 'yo',
+  '2s': 'tú',
+  '3s': 'usted',
+  '1p': 'nosotros',
+  '2p': 'vosotros',
+  '3p': 'ustedes',
+}
+
+/** Лица дрилла: без vosotros (2p) — как во всех фразах курса */
+export const CONJ_PERSONS: VerbPerson[] = ['1s', '2s', '3s', '1p', '3p']
+
+/** Позиция лица в русских кортежах ruForms/ruFut [я, ты, он/она, мы, вы, они] */
+const RU_PERSON_INDEX: Record<VerbPerson, number> = {
+  '1s': 0,
+  '2s': 1,
+  '3s': 2,
+  '1p': 3,
+  '2p': 4,
+  '3p': 5,
+}
+
+/**
+ * Форма глагола по оси и лицу — В ПОЛНОМ ВИДЕ (с возвратной частицей:
+ * levantarse + yo → «me levanto»). Для императивных осей форма одна
+ * (она хранится в данных урока 33: impT/impNeg/impU).
+ */
+export function conjForm(verb: Word, axis: ConjAxis, person: VerbPerson = '2s'): string {
+  const v = verb.verb
+  if (!v) return ''
+  const refl = v.refl
+  switch (axis) {
+    case 'present':
+      return conjugate(verb, person)
+    case 'indefinido': {
+      const f = pastOf(verb, person)
+      return refl ? `${reflPronOf(person)} ${f}` : f
+    }
+    case 'imperfecto': {
+      const f = imperfectOf(verb, person)
+      return refl ? `${reflPronOf(person)} ${f}` : f
+    }
+    case 'futuro': {
+      const f = futureOf(verb, person)
+      return refl ? `${reflPronOf(person)} ${f}` : f
+    }
+    case 'condicional': {
+      const f = conditionalOf(verb, person)
+      return refl ? `${reflPronOf(person)} ${f}` : f
+    }
+    case 'perfecto':
+      // perfecto у возвратных — частица ПЕРЕД haber: «me he levantado»
+      return refl ? `${reflPronOf(person)} ${perfectForm(verb, person)}` : perfectForm(verb, person)
+    case 'impT':
+      return v.impT ?? ''
+    case 'impNeg':
+      return v.impNeg ?? ''
+    case 'impU':
+      return v.impU ?? ''
+  }
+}
+
+/** haber (наст.) + причастие: «he comido», «has visto» */
+function perfectForm(verb: Word, person: VerbPerson): string {
+  const haber: Record<VerbPerson, string> = {
+    '1s': 'he',
+    '2s': 'has',
+    '3s': 'ha',
+    '1p': 'hemos',
+    '2p': 'habéis',
+    '3p': 'han',
+  }
+  return `${haber[person]} ${participleOf(verb)}`
+}
+
+/**
+ * Русский глосс формы (для пояснения после ответа): «prefieres —
+ * ты предпочитаешь». Берётся из данных глагола (ruForms/ruFut/ruPast/
+ * ruImp*); когда данных нет (старые глаголы до ввода полных кортежей)
+ * — undefined, пояснение показывается без русской части.
+ */
+export function conjRuGloss(verb: Word, axis: ConjAxis, person: VerbPerson = '2s'): string | undefined {
+  const v = verb.verb
+  if (!v) return undefined
+  const i = RU_PERSON_INDEX[person]
+  const plural = person === '1p' || person === '2p' || person === '3p'
+  switch (axis) {
+    case 'present':
+      return v.ruForms?.[i]
+    case 'indefinido':
+      // ruPast = [м.р., ж.р., мн.ч.]: «мы/вы/они» — мн.ч., остальные — м.р.
+      return plural ? v.ruPast?.pl : v.ruPast?.m
+    case 'futuro':
+      return v.ruFut?.[i]
+    case 'perfecto':
+      // «He comido» ≈ сов. вид прошедшего: «съел»
+      return plural ? v.ruPast?.pl : v.ruPast?.m
+    case 'impT':
+      return v.ruImp
+    case 'impNeg':
+      return v.ruImpNeg ?? v.ruImp
+    case 'impU':
+      return v.ruImpU
+    // imperfecto/perfecto у глаголов без данных: глосс не выдумываем —
+    // русского прошедшего несовершенного вида в VerbData нет
+    default:
+      return undefined
+  }
+}
+
+/** Правильное настоящее по инфинитиву (для детекции неправильности) */
+function regularPresent(inf: string, person: VerbPerson): string {
+  const stem = inf.slice(0, -2)
+  const ending = inf.slice(-2)
+  if (ending === 'ar') {
+    return {
+      '1s': stem + 'o',
+      '2s': stem + 'as',
+      '3s': stem + 'a',
+      '1p': stem + 'amos',
+      '2p': stem + 'áis',
+      '3p': stem + 'an',
+    }[person]
+  }
+  if (ending === 'er') {
+    return {
+      '1s': stem + 'o',
+      '2s': stem + 'es',
+      '3s': stem + 'e',
+      '1p': stem + 'emos',
+      '2p': stem + 'éis',
+      '3p': stem + 'en',
+    }[person]
+  }
+  return {
+    '1s': stem + 'o',
+    '2s': stem + 'es',
+    '3s': stem + 'e',
+    '1p': stem + 'imos',
+    '2p': stem + 'ís',
+    '3p': stem + 'en',
+  }[person]
+}
+
+/**
+ * Неправильный ли глагол: хранит формы какого-то прошедшего/будущего
+ * (past/imp/fut) ИЛИ его настоящее отклоняется от правильного
+ * спряжения (стем-ченджеры prefiero/encuentro, supплетивы soy/es).
+ * Для фильтра «Только неправильные» (фильтр неправильных — ядро
+ * Conjugato: именно они требуют дрилла).
+ */
+export function isIrregularVerb(verb: Word): boolean {
+  const v = verb.verb
+  if (!v) return false
+  if (v.past || v.imp || v.fut) return true
+  if (!v.forms) return false
+  const inf = v.refl ?? verb.es
+  return CONJ_PERSONS.concat('2p').some((p) => v.forms![p] !== regularPresent(inf, p))
+}
+
+/** Есть ли у глагола форма для оси (императивные оси — только хранимые) */
+export function conjVerbSupports(verb: Word, axis: ConjAxis): boolean {
+  const v = verb.verb
+  if (!v) return false
+  if (axis === 'impT') return Boolean(v.impT)
+  if (axis === 'impNeg') return Boolean(v.impNeg)
+  if (axis === 'impU') return Boolean(v.impU)
+  if (axis === 'perfecto') return !v.refl // «me he levantado» — причастие есть, но ввод двух форм частицы+haber громоздок: возвратные не спрашиваем
+  return true
+}
+
+/**
+ * Пул глаголов оси из заданного источника (встречавшийся материал
+ * практики). irrOnly — фильтр «Только неправильные» (Conjugato).
+ */
+export function conjVerbsForAxis(source: Word[], axis: ConjAxis, irrOnly: boolean): Word[] {
+  const base = source.filter((w) => w.pos === 'verb' && w.verb && conjVerbSupports(w, axis))
+  if (!irrOnly) return base
+  const irr = base.filter(isIrregularVerb)
+  // Правильные нужны как балласт оси, если неправильных на оси мало:
+  // ось без пула ломает сессию — но фильтр должен быть честным,
+  // поэтому пустой пул возвращаем как есть (генератор откатится на ось
+  // с пулом или на тест-выбор)
+  return irr
+}
+
+/**
+ * Упражнение-дрилл: «preferir — предпочитать · tú · Futuro» →
+ * введи «preferirás». Императивные оси — форма без лица (она одна);
+ * для запрета компонент рисует «No …».
+ */
+export function conjExercise(verb: Word, axis: ConjAxis, rand: () => number = Math.random): Exercise | null {
+  const form = conjForm(verb, axis)
+  if (!form) return null
+  const imp = axis === 'impT' || axis === 'impNeg' || axis === 'impU'
+  const person: VerbPerson = imp ? '2s' : CONJ_PERSONS[Math.floor(rand() * CONJ_PERSONS.length)]!
+  const gloss = conjRuGloss(verb, axis, person)
+  const ru = verb.verb?.ruInf ?? verb.ru[0] ?? verb.es
+  return {
+    kind: 'conj',
+    questionEs: verb.es,
+    questionRu: ru,
+    options: [],
+    answerIndex: -1,
+    answerEs: form,
+    typeAnswer: form.toLowerCase(),
+    wordIds: [verb.id],
+    conjAxis: axis,
+    ...(imp ? {} : { conjPerson: person }),
+    explanation: gloss ? `${form} — ${gloss}` : form,
+  }
+}

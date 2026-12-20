@@ -5,7 +5,7 @@
 // Режим закрепления урока: /practice?lesson=N — пул только из
 // слов этого урока (кнопка «Практика» на странице урока).
 // ============================================================
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useT, useLocale } from '~/composables/useI18n'
 import { speakEs, unlockSpeech } from '~/composables/useSpeech'
 import { useProgress, applyAnswer, markAlreadyKnown, likeExercise, dislikeExercise, speakExercise, fixExercisePhrase } from '~/composables/useProgress'
@@ -20,6 +20,7 @@ import QuizChoice from '~/components/QuizChoice.vue'
 import QuizBuild from '~/components/QuizBuild.vue'
 import QuizActive from '~/components/QuizActive.vue'
 import QuizSay from '~/components/QuizSay.vue'
+import QuizConj from '~/components/QuizConj.vue'
 import MicCompare from '~/components/MicCompare.vue'
 import SessionResult from '~/components/SessionResult.vue'
 import SpeakButton from '~/components/SpeakButton.vue'
@@ -202,6 +203,70 @@ function toggleStaged(e: Event) {
 // цветная плитка выдавала бы верное слово
 const colorTiles = computed(() => progress.value.settings.colorTiles ?? true)
 
+// ============================================================
+// ДРИЛЛ СПРЯЖЕНИЙ (kind 'conj', по мотивам Conjugato): ось — чипы
+// над упражнением («микс» — любая доступная уровню), фильтр
+// «Только неправильные». Ось меняется к СЛЕДУЮЩЕМУ упражнению —
+// текущий вопрос не подменяется под рукой
+// ============================================================
+const conjAxisSel = ref<'mix' | import('#shared/practice').ConjAxis>('mix')
+const conjIrregular = ref(false)
+
+/** Чипы осей: «микс» + оси, доступные уровню (гейт ≤ maxLesson);
+ *  закрытые оси видны, но заперты — так видно, что открывается дальше */
+const conjAxisChips = computed(() => {
+  if (!engine.value) return []
+  const chips: Array<{ id: string; label: string; ok: boolean; gate: number }> = [
+    { id: 'mix', label: t('practice.conjAxisMix'), ok: true, gate: 0 },
+  ]
+  for (const a of engine.value.CONJ_AXES) {
+    chips.push({
+      id: a.id,
+      label: t('conj.axis.' + a.id),
+      ok: a.gate <= maxLesson.value,
+      gate: a.gate,
+    })
+  }
+  return chips
+})
+
+const lockedAxisTitle = (gate: number) => t('conj.axisLocked', { n: gate })
+
+// Автопереход при верном ответе (по мотивам Полиглота «autoswitch»):
+// после верного ответа «Дальше» нажимать не нужно — следующее
+// упражнение появляется само. Переключатель — рядом с «Поэтапной
+// сборкой» (оба — настройки потока практики). Неверный ответ
+// автопереход не трогает: разбор ошибки и подсказки важнее темпа
+const autoNext = computed(() => progress.value.settings.autoNext ?? false)
+
+function toggleAutoNext(e: Event) {
+  setProgressSetting('autoNext', (e.target as HTMLInputElement).checked)
+}
+
+const AUTO_NEXT_DELAY_MS = 1100
+let autoTimer: ReturnType<typeof setTimeout> | null = null
+
+function clearAutoTimer() {
+  if (autoTimer) {
+    clearTimeout(autoTimer)
+    autoTimer = null
+  }
+}
+
+watch(lastCorrect, (v) => {
+  clearAutoTimer()
+  if (v !== true || !autoNext.value) return
+  if (mode.value !== 'session' && mode.value !== 'mistakes') return
+  autoTimer = setTimeout(() => {
+    autoTimer = null
+    // Пока таймер шёл, пользователь мог нажать «Дальше» сам
+    // (lastCorrect обнуляется в nextExercise) или выйти в меню
+    if (lastCorrect.value === true && (mode.value === 'session' || mode.value === 'mistakes')) onNext()
+  }, AUTO_NEXT_DELAY_MS)
+})
+
+onUnmounted(clearAutoTimer)
+
 // Закрепление урока: /practice?lesson=N (0 или мусор — весь словарь)
 const lessonFilter = computed(() => {
   const n = Number(route.query.lesson)
@@ -326,6 +391,7 @@ function exerciseSignature(ex: Exercise): string {
   if (ex.kind === 'build') return 'b:' + (ex.answerTiles ?? []).join(' ').toLowerCase()
   if (ex.kind === 'say') return 's:' + (ex.answerEs ?? '').toLowerCase()
   if (ex.kind === 'active') return 'a:' + (ex.questionRu ?? '')
+  if (ex.kind === 'conj') return 'c:' + (ex.conjAxis ?? '') + '|' + (ex.conjPerson ?? '') + '|' + (ex.questionEs ?? '')
   return 'q:' + (ex.questionEs ?? '') + '|' + (ex.questionRu ?? '')
 }
 
@@ -337,6 +403,8 @@ function generateUnique(chosen: ExerciseKind): Exercise | null {
     pool: weakPool.value,
     maxLesson: maxLesson.value,
     usedWordIds,
+    conjAxis: chosen === 'conj' ? conjAxisSel.value : undefined,
+    conjIrregular: chosen === 'conj' ? conjIrregular.value : undefined,
   }
   let ex = engine.value.makeExercise(chosen, progress.value, Math.random, opts)
   for (let i = 0; i < 8 && ex && lastSignature && exerciseSignature(ex) === lastSignature; i++) {
@@ -601,7 +669,7 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
     NuxtLink.btn.btn-ghost.btn-xs(to="/lessons") {{ t('nav.lessons') }}
   .alert.mb-2(v-else-if="engineReady && !hasMaterial" class="bg-primary/10 py-2 border border-primary/40")
     span.text-sm {{ t('practice.needLesson') }}
-  .grid.grid-cols-2.w-full(class="gap-2.5 sm:gap-3 sm:grid-cols-3 lg:grid-cols-6")
+  .grid.grid-cols-2.w-full(class="gap-2.5 sm:gap-3 sm:grid-cols-4 lg:grid-cols-7")
     // Каскад появления: только fade — transform с backdrop-blur
     // («стекло») заставил бы пересчитывать размытие на каждый кадр
     button.glass-card.glass-card--success.anim-fade(type="button" :style="{ '--anim-i': 0 }" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('choice')")
@@ -622,16 +690,22 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
     button.glass-card.glass-card--success.anim-fade(type="button" :style="{ '--anim-i': 5 }" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('say')")
       AppIcon(name="mic" class="glass-card-icon")
       span.glass-card-label {{ t('practice.say') }}
+    // Спряжения (Conjugato-style дрилл): одна форма за раз, ось — чипом
+    button.glass-card.glass-card--accent.anim-fade(type="button" :style="{ '--anim-i': 6 }" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('conj')")
+      AppIcon(name="letter-text" class="glass-card-icon")
+      span.glass-card-label {{ t('practice.conj') }}
 
-  // Поэтапный режим «Сборки фразы»: усложнение по переключателю.
-  // Плитки показываются не все сразу, а шаг за шагом — верное слово
-  // среди похожих (вопросительные с вопросительными, формы глагола
-  // с формами того же глагола)
+  // Настройки потока: поэтапная сборка (усложнение) и автопереход
+  // при верном ответе (упрощение, по мотивам Полиглота «autoswitch»)
   .flex.flex-col.items-center.gap-1.mt-3.mb-2(v-if="engineReady && (hasMaterial || entry > 0)" class="mx-auto max-w-2xl")
     label.flex.items-center.gap-2.cursor-pointer.select-none
       input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="stagedBuild" @change="toggleStaged($event)")
       span.text-sm.font-medium {{ t('practice.staged') }}
     p.text-xs.text-center(class="max-w-md text-base-content/50") {{ t('practice.stagedHint') }}
+    label.flex.items-center.gap-2.cursor-pointer.select-none.mt-2
+      input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="autoNext" @change="toggleAutoNext($event)")
+      span.text-sm.font-medium {{ t('practice.autoNext') }}
+    p.text-xs.text-center(class="max-w-md text-base-content/50") {{ t('practice.autoNextHint') }}
 
   // Экзамен: строгая проверка уровня — вход из меню практики
   // (отдельная страница /exam: 20 вопросов без льгот практики)
@@ -645,8 +719,8 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
 // прыгают в рабочее состояние) — вместо этого та же сетка из плиток
 div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
   .skeleton.h-6.w-40.mb-2(class="sm:w-52")
-  .grid.grid-cols-2.w-full(class="gap-2.5 sm:gap-3 sm:grid-cols-3 lg:grid-cols-6")
-    .skeleton.w-full(v-for="i in 6" :key="i" class="aspect-[5/3] sm:aspect-square")
+  .grid.grid-cols-2.w-full(class="gap-2.5 sm:gap-3 sm:grid-cols-4 lg:grid-cols-7")
+    .skeleton.w-full(v-for="i in 7" :key="i" class="aspect-[5/3] sm:aspect-square")
   .flex.flex-col.items-center.gap-1.mt-3.mb-2(class="mx-auto max-w-2xl")
     .skeleton.h-5.w-36
     .skeleton.h-3.w-72
@@ -758,6 +832,25 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       | +{{ sessionXp }} XP
 
   template(v-if="current")
+    // Чипы осей дрилла спряжений: ось меняется к следующему вопросу;
+    // запертые видны (title «после урока N») — видно, что откроется дальше.
+    // Горизонтальный скролл: 9 чипов в одну строку не влезают на 390px
+    .flex.gap-1.overflow-x-auto.mb-2(v-if="current.kind === 'conj' && conjAxisChips.length" class="pb-1 -mx-1 px-1")
+      button.btn.btn-xs.btn-outline.flex-shrink-0(
+        v-for="c in conjAxisChips"
+        :key="c.id"
+        type="button"
+        :class="conjAxisSel === c.id ? 'btn-primary' : ''"
+        :disabled="!c.ok"
+        :title="c.ok ? c.label : lockedAxisTitle(c.gate)"
+        @click="conjAxisSel = c.id"
+      ) {{ c.label }}
+      button.btn.btn-xs.flex-shrink-0(
+        type="button"
+        :class="conjIrregular ? 'btn-warning' : 'btn-outline'"
+        :title="t('conj.irrOnly')"
+        @click="conjIrregular = !conjIrregular"
+      ) ✳ {{ t('conj.irrOnly') }}
     // Вход упражнения: без анимации — карточка меняется мгновенно.
     // Подъезд снизу (anim-rise) и каскад вариантов при каждом новом
     // упражнении выглядели как мелькание и раздражали (запрос
@@ -815,6 +908,21 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :alt-type-answers="current.altTypeAnswers"
       :explanation="current.explanation"
       @spoken="onSpoken"
+      @answered="onAnswered"
+      @next="onNext"
+    )
+
+    // Спряжения: угадай форму (Conjugato-style дрилл)
+    QuizConj(
+      v-else-if="current.kind === 'conj'"
+      :key="seq"
+      :question-es="current.questionEs ?? ''"
+      :question-ru="current.questionRu ?? ''"
+      :conj-axis="current.conjAxis ?? 'present'"
+      :conj-person="current.conjPerson"
+      :type-answer="current.typeAnswer ?? ''"
+      :answer-es="current.answerEs ?? ''"
+      :explanation="current.explanation"
       @answered="onAnswered"
       @next="onNext"
     )

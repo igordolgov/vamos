@@ -28,6 +28,9 @@ import { WORD_TIPS, PHRASE_TIPS } from './data/word-tips'
 import type { WordTip } from './data/word-tips'
 import type { PartOfSpeech } from './types'
 import type { Fill, Template, Unit } from './phrases/schema'
+// Дрилл спряжений: генератор упражнения + пулы осей (re-export выше —
+// для страниц; здесь — рантайм-импорт для ветки 'conj' в makeExerciseRaw)
+import { conjExercise, conjAxesFor, conjVerbsForAxis } from './conj'
 
 // Лёгкая часть переехала в ./progress-core — re-export для совместимости
 // (тесты и ленивые страницы импортируют как раньше)
@@ -123,7 +126,12 @@ function phraseTip(templateId: string): WordTip {
   return PHRASE_TIPS[templateId] ?? autoPhraseTip()
 }
 
-export type ExerciseKind = 'choice' | 'build' | 'audio' | 'active' | 'say'
+export type ExerciseKind = 'choice' | 'build' | 'audio' | 'active' | 'say' | 'conj'
+
+// Дрилл спряжений («Спряжения», по мотивам Conjugato): оси, пулы и
+// генератор — в shared/conj.ts; re-export для страниц (practice.vue
+// берёт оси для чипов из того же ленивого чанка, что и движок)
+export { CONJ_AXES, conjAxesFor, conjVerbsForAxis, isIrregularVerb, type ConjAxis } from './conj'
 
 /** Одно упражнение */
 export interface Exercise {
@@ -176,7 +184,17 @@ export interface Exercise {
   typeAnswer?: string
   /** Допустимые варианты написания (esAlt): «teléfono» без ударения не считаем ошибкой */
   altTypeAnswers?: string[]
+  /** Дрилл спряжений (kind 'conj'): ось — время/наклонение */
+  conjAxis?: import('./conj').ConjAxis
+  /** Дрилл спряжений: лицо (для императивных осей формы лицо одно — поле пусто) */
+  conjPerson?: import('./types').VerbPerson
 }
+
+// ============================================================
+// Похвала-вариации: re-export из лёгкого progress-core (определение
+// там — QuizChoice импортирует статически, словарь в чанк не тянет)
+// ============================================================
+export { PRAISES, randomPraise } from './progress-core'
 
 /** Перемешать массив (Fisher–Yates) */
 export function shuffle<T>(arr: T[], rand: () => number = Math.random): T[] {
@@ -1089,6 +1107,10 @@ export interface MakeExerciseOpts {
    *  пуле есть неиспользованные, выбор идёт только из них — сессия
    *  не крутит одни и те же слова (жалобы первых занятий) */
   usedWordIds?: Set<string>
+  /** Дрилл спряжений: выбранная ось («mix» — любая доступная) */
+  conjAxis?: import('./conj').ConjAxis | 'mix'
+  /** Дрилл спряжений: фильтр «Только неправильные» */
+  conjIrregular?: boolean
 }
 
 /**
@@ -1441,6 +1463,34 @@ function makeExerciseRaw(
     }
     if (!typeableWord(word2)) return null
     return activeExercise(word2, rand)
+  }
+  if (kind === 'conj') {
+    // ДРИЛЛ СПРЯЖЕНИЙ («Спряжения», по мотивам Conjugato): пул —
+    // встречавшиеся ГЛАГОЛЫ того же мешка, ось — выбранная чипом или
+    // любая доступная уровню («микс»). Императивные оси живут только
+    // на глаголах с хранимыми формами (урок 33+); если на оси пула нет
+    // (уровень не дошёл / фильтр неправильных выхолостил ось) — за 6
+    // попыток пробуем другие оси, иначе null → откат на тест-выбор
+    const verbs = source.filter((w) => w.pos === 'verb' && w.verb)
+    if (!verbs.length) return null
+    const vbag = opts.usedWordIds?.size
+      ? verbs.filter((w) => !opts.usedWordIds!.has(w.id))
+      : verbs
+    const vsource = vbag.length ? vbag : verbs
+    const axes = conjAxesFor(opts.maxLesson ?? LESSONS.length)
+    const wanted: import('./conj').ConjAxis[] =
+      opts.conjAxis && opts.conjAxis !== 'mix'
+        ? [opts.conjAxis]
+        : axes.map((a) => a.id)
+    for (let i = 0; i < 6; i++) {
+      const axis = wanted[Math.floor(rand() * wanted.length)]
+      if (!axis) break
+      const compat = conjVerbsForAxis(vsource, axis, opts.conjIrregular === true)
+      if (!compat.length) continue
+      const verb = compat[Math.floor(rand() * compat.length)]!
+      return conjExercise(verb, axis, rand)
+    }
+    return null
   }
   // build / say — только фразы. «Сборка фразы» — плитки, «Скажи то же
   // самое» — произнести фразу голосом (промпт на русском). Отбор

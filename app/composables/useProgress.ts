@@ -586,6 +586,7 @@ export function setProgressSetting(
     | 'fontSize'
     | 'stagedBuild'
     | 'colorTiles'
+    | 'autoNext'
     | 'soundOn'
     | 'dailyGoal'
     | 'level'

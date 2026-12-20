@@ -23,6 +23,13 @@ import Flashcard from '../../app/components/Flashcard.vue'
 import StreakWidget from '../../app/components/StreakWidget.vue'
 import { getWord } from '../../shared/data/words'
 import { ACHIEVEMENTS } from '../../shared/achievements'
+import { PRAISES } from '../../shared/progress-core'
+
+/** Похвала-вариации (Полиглот): верный ответ показывает одно из
+ *  междометий — asserting на любое из набора */
+function anyPraise(): string[] {
+  return [...PRAISES]
+}
 
 describe('WordCard', () => {
   it('показывает испанское слово и перевод', () => {
@@ -179,8 +186,8 @@ describe('QuizChoice', () => {
     const buttons = wrapper.findAll('button')
     await buttons[0].trigger('click')
     expect(wrapper.emitted('answered')![0]).toEqual([true])
-    // результат + «Дальше» под вариантами
-    expect(wrapper.text()).toContain('¡Correcto!')
+    // результат + «Дальше» под вариантами (похвала — одно из междометий)
+    expect(anyPraise().some((p) => wrapper.text().includes(p))).toBe(true)
     expect(wrapper.find('.animate-feedback').exists()).toBe(true)
     const next = wrapper.findAll('button').at(-1)!
     expect(next.text()).toBe('Дальше')
@@ -605,7 +612,7 @@ describe('QuizBuild — сборка фразы из плиток', () => {
     await checkBtn(wrapper).trigger('click')
     const fb = wrapper.find('.animate-feedback')
     expect(fb.find('p').classes()).toContain('text-success')
-    expect(fb.text()).toContain('¡Correcto!')
+    expect(anyPraise().some((p) => fb.text().includes(p))).toBe(true)
     // фидбек лежит в absolute-контейнере поверх невидимого пула
     expect(fb.element.parentElement!.className).toContain('absolute')
   })

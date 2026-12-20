@@ -20,7 +20,7 @@ import { speakEs, unlockSpeech } from '~/composables/useSpeech'
 import { useProgress } from '~/composables/useProgress'
 import { unlockSound, useSound } from '~/composables/useSound'
 import { useSwipeActions } from '~/composables/useSwipe'
-import { levelMaxLesson } from '#shared/data/lessons'
+import { levelMaxLesson, getLesson } from '#shared/data/lessons'
 import { pluralRu, pluralEs } from '#shared/i18n/plural'
 import type { Exercise, ExerciseKind } from '#shared/practice'
 import type { ExamId } from '#shared/exam-core'
@@ -70,6 +70,9 @@ const lastCorrect = ref<boolean | null>(null)
 const kindBag = ref<ExerciseKind[]>([])
 /** Начало попытки — для «Время: m:ss» в итогах */
 const startedAt = ref(0)
+/** Разбор попытки по урокам (по мотивам Полиглота: «оценка по каждому
+ *  уроку»): урок → верных/неверных. Накапливается в onAnswered */
+const lessonStats = ref<Record<number, { correct: number; wrong: number }>>({})
 
 // Мешок без возврата (как в практике): слова этой попытки не повторяются
 const usedWordIds = new Set<string>()
@@ -137,6 +140,7 @@ function startExam(id: ExamId) {
   outcome.value = null
   usedWordIds.clear()
   lastSignature = null
+  lessonStats.value = {}
   startedAt.value = Date.now()
   mode.value = 'session'
   nextQuestion()
@@ -187,7 +191,22 @@ function onAnswered(correct: boolean) {
   lastCorrect.value = correct
   if (correct) correctCount.value++
   else wrongCount.value++
+  // Разбор по урокам: тема вопроса — старший урок его слов
+  // (exerciseLesson в exam.ts; и слова, и фразы отвечают темой)
+  const les = exam.value?.exerciseLesson(current.value) ?? 0
+  if (les > 0) {
+    const s = lessonStats.value[les] ?? { correct: 0, wrong: 0 }
+    if (correct) s.correct++
+    else s.wrong++
+    lessonStats.value = { ...lessonStats.value, [les]: s }
+  }
 }
+
+/** Темы с ошибками этой попытки: сверху — то, что стоит потренировать
+ *  перед пересдачей (exam.ts: только уроки с промахами) */
+const weakLessons = computed(() =>
+  exam.value ? exam.value.examLessonBreakdown(lessonStats.value) : [],
+)
 
 function onNext() {
   if (mode.value !== 'session' || lastCorrect.value === null) return
@@ -450,6 +469,22 @@ div(v-else-if="mode === 'menu'" aria-busy="true")
     // Разбор порога при провале: сколько верных не хватило
     .alert.w-full.py-2.border(v-if="!outcome.passed" class="bg-warning/10 border-warning/40")
       span.text-sm {{ t('exam.failedBanner', { n: exam?.EXAM_PASS_PERCENT ?? 80, m: requiredCorrect, total: exam?.EXAM_QUESTIONS ?? 20 }) }}
+
+    // Разбор по темам (Полиглот: «оценка по каждому уроку»): уроки с
+    // ошибками этой попытки, сверху — где промахов больше. Названия —
+    // реестр уроков (lessons.ts); клик ведёт на страницу урока
+    .w-full.text-left(v-if="weakLessons.length")
+      p.text-sm.font-semibold(class="text-base-content/70") {{ t('exam.lessonsTitle') }}
+      NuxtLink.flex.items-center.justify-between.gap-2.w-full.mt-1.rounded-lg(
+        v-for="s in weakLessons"
+        :key="s.lesson"
+        to="/lessons"
+        class="bg-warning/10 hover:bg-warning/20 border border-warning/30 px-2 py-1.5"
+      )
+        span.text-sm.min-w-0.truncate
+          b {{ t('exam.lessonsLesson', { n: s.lesson }) }} · {{ locale === 'ru' ? (getLesson(s.lesson)?.titleRu ?? '') : (getLesson(s.lesson)?.titleEs ?? '') }}
+        span.text-xs.shrink-0(class="text-base-content/60") ✓ {{ s.correct }} · ✗ {{ s.wrong }}
+    p.text-sm.text-success(v-else-if="wrongCount === 0") {{ t('exam.lessonsClean') }}
 
     // Новый лучший результат: со ВТОРОЙ попытки — на первой он и так
     // неизбежен (0 → N) и в радости не нуждается

@@ -243,6 +243,29 @@ export const RU = {
   'practice.needWords': 'Сначала изучите слова в уроках — практика появится сразу после',
   'practice.examLink': 'Сдать экзамен — проверка уровня',
 
+  // Дрилл спряжений («Спряжения», по мотивам Conjugato): оси = времена
+  // курса, гейт оси — урок, на котором пройдено её правило
+  'practice.conj': 'Спряжения',
+  'practice.conjAxisMix': 'Микс',
+  'conj.question': 'Напиши форму глагола',
+  'conj.irrOnly': 'Только неправильные',
+  'conj.axisLocked': 'Появится после урока {n}',
+  'conj.accentNote': 'Проверь ударение:',
+  'conj.axis.present': 'Настоящее',
+  'conj.axis.impT': 'Императив: ты',
+  'conj.axis.impU': 'Императив: вы',
+  'conj.axis.indefinido': 'Indefinido',
+  'conj.axis.imperfecto': 'Imperfecto',
+  'conj.axis.futuro': 'Futuro',
+  'conj.axis.perfecto': 'Perfecto',
+  'conj.axis.condicional': 'Condicional',
+  'conj.axis.impNeg': 'Запрет (no…)',
+
+  // Автопереход (по мотивам Полиглота «autoswitch»): верный ответ сам
+  // ведёт к следующему упражнению
+  'practice.autoNext': 'Автопереход при верном ответе',
+  'practice.autoNextHint': 'После верного ответа «Дальше» нажимать не нужно — следующее упражнение появится само. На ошибке автопереход не срабатывает: разбор важнее темпа.',
+
   // Экзамен (/exam): строгая проверка уровня — 20 вопросов из пройденного
   // материала, одна попытка на вопрос, без льгот практики
   'exam.title': 'Экзамен',
@@ -273,6 +296,9 @@ export const RU = {
   'exam.passBadge': 'сдан',
   'exam.examMode': 'Экзамен: подсказки отключены',
   'exam.time': 'Время: {t}',
+  'exam.lessonsTitle': 'Где чаще ошибались:',
+  'exam.lessonsLesson': 'Урок {n}',
+  'exam.lessonsClean': 'Ни одной ошибки — материал ровный по всем темам',
 
   // Повторение (флешки-SRS + слабые слова)
   'review.title': 'Повторение',
