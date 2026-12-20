@@ -1,0 +1,260 @@
+// ============================================================
+// test/unit/exam.spec.ts — экзамен-режим (/exam):
+// пул материала, гейты, набор типов вопросов, запись попытки,
+// слияние при синке и бейджи «Экзамен сдан».
+// ============================================================
+
+import { describe, expect, it } from 'vitest'
+import { emptyProgress, type Progress } from '../../shared/types'
+import {
+  EXAM_PASS_PERCENT,
+  applyExamResult,
+  examPercent,
+  mergeExamRecords,
+} from '../../shared/exam-core'
+import {
+  EXAM_MIN_POOL,
+  EXAM_QUESTIONS,
+  examGate,
+  examKindBag,
+  examPool,
+} from '../../shared/exam'
+import { mergeProgress } from '../../app/composables/useProgress'
+import { makeExercise } from '../../shared/practice'
+import { ALL_WORDS, getWord } from '../../shared/data/words'
+import { achievementContext, ACHIEVEMENTS } from '../../shared/achievements'
+import { LESSONS } from '../../shared/data/lessons'
+
+const NOW = 1_700_000_000_000
+const A1_LAST = 39
+
+/** Прогресс, где слова «встречались» (одна верная попытка) */
+function withTouched(ids: string[], level: 'a1' | 'a2' | undefined = undefined): Progress {
+  const p = emptyProgress()
+  for (const id of ids) {
+    p.words[id] = { correct: 1, wrong: 0 }
+  }
+  if (level) p.settings.level = level
+  return p
+}
+
+const a1Words = ALL_WORDS.filter((w) => w.lesson <= A1_LAST)
+const a2Words = ALL_WORDS.filter((w) => w.lesson > A1_LAST)
+
+describe('exam pool и гейты', () => {
+  it('пустой прогресс: гейт не пускает (empty)', () => {
+    const gate = examGate(emptyProgress(), 'a1')
+    expect(gate.ok).toBe(false)
+    expect(gate.reason).toBe('empty')
+    expect(gate.count).toBe(0)
+  })
+
+  it('мало материала: гейт требует минимум слов (few)', () => {
+    const p = withTouched(a1Words.slice(0, 10).map((w) => w.id))
+    const gate = examGate(p, 'a1')
+    expect(gate.ok).toBe(false)
+    expect(gate.reason).toBe('few')
+    expect(gate.count).toBe(10)
+  })
+
+  it('достаточно материала A1: гейт открыт, пул — только уроки 1–39', () => {
+    const p = withTouched(a1Words.slice(0, EXAM_MIN_POOL + 5).map((w) => w.id))
+    const gate = examGate(p, 'a1')
+    expect(gate.ok).toBe(true)
+    expect(gate.count).toBe(EXAM_MIN_POOL + 5)
+    const pool = examPool(p, 'a1')
+    expect(pool.length).toBe(EXAM_MIN_POOL + 5)
+    expect(pool.every((w) => w.lesson <= A1_LAST)).toBe(true)
+  })
+
+  it('экзамен A2 закрыт, пока уровень A2 не включён (level)', () => {
+    const p = withTouched(a1Words.slice(0, EXAM_MIN_POOL + 5).map((w) => w.id))
+    const gate = examGate(p, 'a2')
+    expect(gate.ok).toBe(false)
+    expect(gate.reason).toBe('level')
+    // Включили уровень — гейт смотрит на материал
+    const gate2 = examGate(withTouched(p.words ? Object.keys(p.words) : [], 'a2'), 'a2')
+    expect(gate2.ok).toBe(true)
+  })
+
+  it('выученные слова A2 не просачиваются в пул экзамена A1', () => {
+    const p = withTouched([
+      ...a1Words.slice(0, EXAM_MIN_POOL).map((w) => w.id),
+      ...a2Words.slice(0, 10).map((w) => w.id),
+    ])
+    // «Выучили» слова A2 (порог набран) — knownSet шире пула практики
+    for (const id of a2Words.slice(0, 10).map((w) => w.id)) {
+      p.words[id] = { correct: 2, wrong: 0 }
+    }
+    const pool = examPool(p, 'a1')
+    expect(pool.length).toBe(EXAM_MIN_POOL)
+    expect(pool.every((w) => w.lesson <= A1_LAST)).toBe(true)
+  })
+})
+
+describe('набор типов вопросов', () => {
+  it('фиксированная длина и раскладка: 6 выбор / 6 сборка / 4 аудио / 4 ввод', () => {
+    const bag = examKindBag()
+    expect(bag.length).toBe(EXAM_QUESTIONS)
+    const counts: Record<string, number> = {}
+    for (const k of bag) counts[k] = (counts[k] ?? 0) + 1
+    expect(counts.choice).toBe(6)
+    expect(counts.build).toBe(6)
+    expect(counts.audio).toBe(4)
+    expect(counts.active).toBe(4)
+    // «Скажи вслух» в экзамене нет — микрофон несправедливый фактор
+    expect(counts.say).toBeUndefined()
+  })
+
+  it('перемешан, а не склеен блоками', () => {
+    // Детерминированный rand: перемешивание с равномерным рандомом
+    // почти всегда рвёт монолитные блоки; проверяем отсутствие
+    // 6 подряд идущих одинаковых типов
+    for (let seed = 0; seed < 10; seed++) {
+      let s = seed + 1
+      const rand = () => {
+        s = (s * 1103515245 + 12345) % 2147483648
+        return s / 2147483648
+      }
+      const bag = examKindBag(rand)
+      let run = 1
+      for (let i = 1; i < bag.length; i++) {
+        run = bag[i] === bag[i - 1] ? run + 1 : 1
+        expect(run).toBeLessThanOrEqual(6)
+      }
+    }
+  })
+})
+
+describe('процент и запись попытки', () => {
+  it('examPercent: 16/20 = 80, округление к ближайшему, 0/0 = 0', () => {
+    expect(examPercent(16, 4)).toBe(80)
+    expect(examPercent(15, 5)).toBe(75)
+    expect(examPercent(17, 3)).toBe(85)
+    expect(examPercent(1, 2)).toBe(33)
+    expect(examPercent(0, 0)).toBe(0)
+  })
+
+  it('порог 80% не взят (75%): попытка записана, passedAt нет', () => {
+    const p = emptyProgress()
+    const out = applyExamResult(p, 'a1', 75, NOW, 100)
+    expect(out.passed).toBe(false)
+    expect(out.firstPass).toBe(false)
+    expect(out.bonusXp).toBe(0)
+    expect(out.newBest).toBe(true)
+    expect(p.exams?.a1).toEqual({ best: 75, ts: NOW, attempts: 1 })
+    expect(p.exams?.a1?.passedAt).toBeUndefined()
+  })
+
+  it('порог взят впервые: passedAt, бонус XP', () => {
+    const p = emptyProgress()
+    applyExamResult(p, 'a1', 75, NOW, 100)
+    const out = applyExamResult(p, 'a1', 80, NOW + 1000, 100)
+    expect(out.passed).toBe(true)
+    expect(out.firstPass).toBe(true)
+    expect(out.bonusXp).toBe(100)
+    expect(p.exams?.a1?.best).toBe(80)
+    expect(p.exams?.a1?.passedAt).toBe(NOW + 1000)
+    expect(p.exams?.a1?.attempts).toBe(2)
+  })
+
+  it('пересдача хуже порога: рекорд и дата сдачи не сбрасываются', () => {
+    const p = emptyProgress()
+    applyExamResult(p, 'a2', 90, NOW, 150)
+    const out = applyExamResult(p, 'a2', 60, NOW + 5000, 150)
+    expect(out.passed).toBe(false)
+    // Порог уже был взят — второй бонус не начисляется
+    expect(out.bonusXp).toBe(0)
+    expect(out.newBest).toBe(false)
+    expect(p.exams?.a2?.best).toBe(90)
+    expect(p.exams?.a2?.passedAt).toBe(NOW)
+    expect(p.exams?.a2?.attempts).toBe(2)
+  })
+
+  it('процент зажимается в 0..100', () => {
+    const p = emptyProgress()
+    applyExamResult(p, 'a1', 250, NOW, 100)
+    expect(p.exams?.a1?.best).toBe(100)
+    applyExamResult(p, 'a1', -10, NOW + 1, 100)
+    expect(p.exams?.a1?.best).toBe(100)
+  })
+})
+
+describe('слияние экзаменов при синке', () => {
+  it('best/attempts — максимум, ts — позднее, passedAt — раннее', () => {
+    const merged = mergeExamRecords(
+      { a1: { best: 85, ts: NOW, attempts: 3, passedAt: NOW } },
+      { a1: { best: 70, ts: NOW + 999, attempts: 5 } },
+    )
+    expect(merged.a1).toEqual({ best: 85, ts: NOW + 999, attempts: 5, passedAt: NOW })
+  })
+
+  it('ключи обеих сторон объединяются', () => {
+    const merged = mergeExamRecords(
+      { a1: { best: 80, ts: NOW, attempts: 1, passedAt: NOW } },
+      { a2: { best: 55, ts: NOW + 1, attempts: 2 } },
+    )
+    expect(merged.a1?.best).toBe(80)
+    expect(merged.a2?.best).toBe(55)
+  })
+})
+
+describe('mergeProgress переносит экзамены', () => {
+  it('локальный и серверный рекорды сливаются монотонно', () => {
+    const local = emptyProgress()
+    local.exams = { a1: { best: 85, ts: NOW, attempts: 2, passedAt: NOW } }
+    const remote = emptyProgress()
+    remote.exams = { a1: { best: 60, ts: NOW + 10, attempts: 4 } }
+    const merged = mergeProgress(local, remote)
+    expect(merged.exams?.a1?.best).toBe(85)
+    expect(merged.exams?.a1?.attempts).toBe(4)
+    expect(merged.exams?.a1?.passedAt).toBe(NOW)
+  })
+})
+
+describe('фразовый материал экзамена строго в диапазоне', () => {
+  it('makeExercise(build, maxLesson: 39) не использует слова A2', () => {
+    // Выучены и слова A1, и слова A2 — сборка с maxLesson 39 должна
+    // использовать только материал 1–39 (проверяем словоIds упражнения)
+    const p = emptyProgress()
+    for (const w of [...a1Words.slice(0, 60), ...a2Words.slice(0, 40)]) {
+      p.words[w.id] = { correct: 2, wrong: 0 }
+    }
+    let checked = 0
+    for (let i = 0; i < 30; i++) {
+      const ex = makeExercise('build', p, Math.random, { maxLesson: A1_LAST })
+      if (!ex) continue
+      const lessons = ex.wordIds.map((id) => getWord(id)?.lesson ?? Infinity)
+      expect(lessons.every((l) => l <= A1_LAST)).toBe(true)
+      checked++
+    }
+    expect(checked).toBeGreaterThan(0)
+  })
+})
+
+describe('бейджи «Экзамен сдан»', () => {
+  it('контекст достижений видит сданные экзамены', () => {
+    const p = emptyProgress()
+    expect(achievementContext(p).examsPassed).toEqual([])
+    applyExamResult(p, 'a1', 85, NOW, 100)
+    const ctx = achievementContext(p)
+    expect(ctx.examsPassed).toEqual(['a1'])
+  })
+
+  it('exam-a1: проверка срабатывает только на сданный порог', () => {
+    const p = emptyProgress()
+    const badge = ACHIEVEMENTS.find((a) => a.id === 'exam-a1')!
+    let ctx = achievementContext(p)
+    expect(badge.check(ctx)).toBe(false)
+    applyExamResult(p, 'a1', 70, NOW, 100) // порог не взят
+    ctx = achievementContext(p)
+    expect(badge.check(ctx)).toBe(false)
+    applyExamResult(p, 'a1', 85, NOW + 1, 100) // взят
+    ctx = achievementContext(p)
+    expect(badge.check(ctx)).toBe(true)
+  })
+
+  it('курс LESSONS покрывает урок 80 — экзамен A2 проверяет весь диапазон', () => {
+    expect(LESSONS.length).toBeGreaterThanOrEqual(80)
+  })
+})

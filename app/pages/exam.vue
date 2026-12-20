@@ -1,0 +1,471 @@
+<script setup lang="ts">
+// ============================================================
+// pages/exam.vue — экзамен-режим: строгая проверка уровня.
+//
+// Отличия от практики (см. shared/exam.ts):
+// — фиксированные 20 вопросов из ПОЙДЕННОГО материала уровня;
+// — одна попытка на вопрос: нет круга «повторение ошибок»,
+//   нет адаптивного упрощения после серии ошибок;
+// — без льгот: нет 👍/👎/✎/⭐, нет XP за ответ, статистика слов
+//   и дневная цель не трогаются (измерение, а не учёба);
+// — «Скажи вслух» исключён (микрофон — несправедливый фактор);
+// — порог 80% → бейдж + разовый бонус XP (recordExam).
+//
+// Выход из сессии (навигация/перезагрузка) = попытка не записана:
+// состояние сессии живёт только на этой странице.
+// ============================================================
+import { computed, onMounted, ref } from 'vue'
+import { useT, useLocale } from '~/composables/useI18n'
+import { speakEs, unlockSpeech } from '~/composables/useSpeech'
+import { useProgress } from '~/composables/useProgress'
+import { unlockSound, useSound } from '~/composables/useSound'
+import { useSwipeActions } from '~/composables/useSwipe'
+import { levelMaxLesson } from '#shared/data/lessons'
+import { pluralRu, pluralEs } from '#shared/i18n/plural'
+import type { Exercise, ExerciseKind } from '#shared/practice'
+import type { ExamId } from '#shared/exam-core'
+import QuizChoice from '~/components/QuizChoice.vue'
+import QuizBuild from '~/components/QuizBuild.vue'
+import QuizActive from '~/components/QuizActive.vue'
+import MicCompare from '~/components/MicCompare.vue'
+import SpeakButton from '~/components/SpeakButton.vue'
+
+const t = useT()
+const locale = useLocale()
+const { progress, progressReady, ensureLoaded, recordExam } = useProgress()
+const { playAnswer } = useSound()
+
+onMounted(() => {
+  void ensureLoaded()
+  // Тяжёлые модули (движок практики + реестр экзаменов) — лениво,
+  // как на странице практики: меню появляется мгновенно
+  void import('#shared/practice').then((practice) => {
+    engine.value = practice
+    // exam.ts импортирует practice.ts — грузятся одним чанком,
+    // но импортируем явно: реестр экзаменов приходит с ним же
+    void import('#shared/exam').then((examApi) => {
+      exam.value = examApi
+    })
+  })
+})
+
+// Ленивые API: движок упражнений + экзаменационный слой
+const engine = ref<Awaited<typeof import('#shared/practice')> | null>(null)
+const exam = ref<Awaited<typeof import('#shared/exam')> | null>(null)
+const ready = computed(() => engine.value !== null && exam.value !== null)
+
+// ============================================================
+// Состояние
+// ============================================================
+const mode = ref<'menu' | 'session' | 'result'>('menu')
+const examId = ref<ExamId | null>(null)
+const current = ref<Exercise | null>(null)
+const index = ref(0)
+/** Монотонный счётчик: ключ компонента — чистое состояние упражнения */
+const seq = ref(0)
+const correctCount = ref(0)
+const wrongCount = ref(0)
+const lastCorrect = ref<boolean | null>(null)
+/** Тип каждого из 20 вопросов — фиксированный «мешок» без адаптивности */
+const kindBag = ref<ExerciseKind[]>([])
+/** Начало попытки — для «Время: m:ss» в итогах */
+const startedAt = ref(0)
+
+// Мешок без возврата (как в практике): слова этой попытки не повторяются
+const usedWordIds = new Set<string>()
+let lastSignature: string | null = null
+
+function exerciseSignature(ex: Exercise): string {
+  if (ex.kind === 'build') return 'b:' + (ex.answerTiles ?? []).join(' ').toLowerCase()
+  return 'q:' + (ex.questionEs ?? '') + '|' + (ex.questionRu ?? '') + '|' + (ex.speak ?? '')
+}
+
+/** Итоги попытки (заполняется в finishExam) */
+interface ExamOutcomeView {
+  /** Процент ЭТОЙ попытки (кольцо показывает её, не рекорд) */
+  percent: number
+  passed: boolean
+  firstPass: boolean
+  newBest: boolean
+  bonusXp: number
+  record: { best: number; attempts: number }
+}
+const outcome = ref<ExamOutcomeView | null>(null)
+
+// ============================================================
+// Меню: карточки экзаменов с гейтом и рекордом
+// ============================================================
+const examCards = computed(() => {
+  if (!exam.value) return []
+  return exam.value.EXAMS.map((def) => {
+    const gate = exam.value!.examGate(progress.value, def.id)
+    const record = progress.value.exams?.[def.id]
+    // Текст гейта собираем в script: для «мало материала» нужен
+    // плюрализм слова ({n} слов/слова/слов)
+    let gateText = ''
+    if (!gate.ok) {
+      if (gate.reason === 'level') gateText = t('exam.gateLevel')
+      else if (gate.reason === 'few') {
+        const w = locale.value === 'ru'
+          ? pluralRu(gate.count, ['слово', 'слова', 'слов'])
+          : pluralEs(gate.count, 'palabra', 'palabras')
+        gateText = t('exam.gateFew', { n: gate.count, w, m: exam.value!.EXAM_MIN_POOL })
+      } else {
+        gateText = t('exam.gateEmpty')
+      }
+    }
+    return { def, gate, record, gateText }
+  })
+})
+
+/** Сколько верных нужно для порога (16 из 20) — для текста провала */
+const requiredCorrect = computed(() => Math.ceil((exam.value?.EXAM_PASS_PERCENT ?? 80) / 100 * (exam.value?.EXAM_QUESTIONS ?? 20)))
+
+// ============================================================
+// Сессия
+// ============================================================
+function startExam(id: ExamId) {
+  if (!ready.value) return
+  // iOS/Safari: разблокировка речи и звука — в жесте клика
+  unlockSpeech()
+  unlockSound()
+  examId.value = id
+  kindBag.value = exam.value!.examKindBag()
+  index.value = 0
+  correctCount.value = 0
+  wrongCount.value = 0
+  outcome.value = null
+  usedWordIds.clear()
+  lastSignature = null
+  startedAt.value = Date.now()
+  mode.value = 'session'
+  nextQuestion()
+}
+
+function generateExamExercise(kind: ExerciseKind): Exercise | null {
+  if (!engine.value || !exam.value || !examId.value) return null
+  const def = exam.value.examDef(examId.value)
+  if (!def) return null
+  const opts = {
+    // Пул слов — строго диапазон экзамена (встречавшийся материал);
+    // maxLesson режет и фразовый материал (ветка сборки и фраз-аудио)
+    pool: exam.value.examPool(progress.value, examId.value),
+    maxLesson: levelMaxLesson(def.level),
+    usedWordIds,
+  }
+  let ex = engine.value.makeExercise(kind, progress.value, Math.random, opts)
+  for (let i = 0; i < 8 && ex && lastSignature && exerciseSignature(ex) === lastSignature; i++) {
+    ex = engine.value.makeExercise(kind, progress.value, Math.random, opts)
+  }
+  if (ex) {
+    lastSignature = exerciseSignature(ex)
+    for (const wid of ex.wordIds) usedWordIds.add(wid)
+  }
+  return ex
+}
+
+function nextQuestion() {
+  lastCorrect.value = null
+  seq.value++
+  const kind = kindBag.value[index.value] ?? 'choice'
+  current.value = generateExamExercise(kind)
+  // Страховка: тип не собрался (мало материала для сборки) — тест-выбор
+  if (!current.value && kind !== 'choice') current.value = generateExamExercise('choice')
+  if (!current.value) {
+    finishExam()
+    return
+  }
+  // Аудио — синхронно в контексте жеста (клик «Старт»/«Дальше»/свайп)
+  const ex = current.value
+  if (ex.kind === 'audio' && ex.speak) void speakEs(ex.speak)
+}
+
+/** Ответ экзаменуемого: одна попытка, статистика слов НЕ пишется */
+function onAnswered(correct: boolean) {
+  if (!current.value || lastCorrect.value !== null) return
+  playAnswer(correct)
+  lastCorrect.value = correct
+  if (correct) correctCount.value++
+  else wrongCount.value++
+}
+
+function onNext() {
+  if (mode.value !== 'session' || lastCorrect.value === null) return
+  index.value++
+  if (index.value >= (exam.value?.EXAM_QUESTIONS ?? 20)) {
+    finishExam()
+    return
+  }
+  nextQuestion()
+}
+
+async function finishExam() {
+  if (!exam.value || !examId.value) return
+  const percent = exam.value.examPercent(correctCount.value, wrongCount.value)
+  const res = await recordExam(examId.value, percent)
+  outcome.value = {
+    percent,
+    passed: res.passed,
+    firstPass: res.firstPass,
+    newBest: res.newBest,
+    bonusXp: res.bonusXp,
+    record: { best: res.record.best, attempts: res.record.attempts },
+  }
+  mode.value = 'result'
+}
+
+/** Пересдача: та же сессия заново (новый мешок типов и вопросов) */
+function retake() {
+  if (examId.value) startExam(examId.value)
+}
+
+function toMenu() {
+  mode.value = 'menu'
+  examId.value = null
+  current.value = null
+}
+
+// «Время: m:ss» попытки в итогах
+const elapsed = computed(() => {
+  if (!startedAt.value) return ''
+  const s = Math.max(0, Math.round((Date.now() - startedAt.value) / 1000))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+})
+
+// Прогресс-бар попытки
+const barWidth = computed(() =>
+  `${Math.round((index.value / (exam.value?.EXAM_QUESTIONS ?? 20)) * 100)}%`,
+)
+
+// Свайп после ответа = «Дальше» (как в практике)
+const { onSwipeStart, onSwipeEnd, onSwipeCancel } = useSwipeActions({
+  onLeft: onNext,
+  onRight: onNext,
+  guard: () => lastCorrect.value !== null,
+})
+
+function speakAudio() {
+  if (current.value?.speak) speakEs(current.value.speak)
+}
+</script>
+
+<template lang="pug">
+h1.text-2xl.font-bold.text-primary {{ t('exam.title') }}
+
+// ============================================================
+// МЕНЮ: карточки экзаменов
+// ============================================================
+div(v-if="mode === 'menu' && progressReady")
+  p.mt-1(class="text-base-content/60") {{ t('exam.subtitle') }}
+  .alert.mt-2(class="bg-info/10 py-2 border border-info/40")
+    span.text-sm {{ t('exam.menuHint') }}
+  p.text-xs.mt-1(class="text-base-content/50") {{ t('exam.rules') }}
+
+  // Скелетон: тяжёлые модули ещё едут
+  .grid.grid-cols-1.gap-2.mt-3(v-if="!ready" aria-busy="true")
+    .skeleton.h-36.w-full(v-for="i in 2" :key="i")
+
+  .grid.grid-cols-1.gap-2.mt-3.max-w-xl(v-else)
+    // Карточка экзамена: медаль/академическая шапочка, рекорд, гейт
+    .card.bg-base-100.shadow-sm.border.border-base-300(
+      v-for="(c, i) in examCards"
+      :key="c.def.id"
+      class="anim-rise"
+      :style="{ '--anim-i': i }"
+    )
+      .card-body(class="p-4 gap-2.5")
+        .flex.items-start.gap-3
+          .flex.flex-col.items-center.gap-1.shrink-0
+            AppIcon(:name="c.def.id === 'a1' ? 'medal' : 'graduation-cap'" class="text-primary text-3xl")
+            // Медаль «сдан» — экзамен уже засчитан
+            .badge.badge-success.badge-sm.gap-1(v-if="c.record?.passedAt")
+              AppIcon(name="circle-check" class="text-xs")
+              | {{ t('exam.passBadge') }}
+          .flex-1.min-w-0
+            h2.card-title.text-lg {{ t(`exam.${c.def.id}.title`) }}
+            p.text-sm(class="text-base-content/60") {{ t(`exam.${c.def.id}.desc`) }}
+            p.text-xs.mt-1(class="text-base-content/50")
+              | {{ t('exam.best', { n: c.record?.best ?? 0 }) }} ·
+              | {{ t('exam.attempts', { n: c.record?.attempts ?? 0 }) }}
+
+        // Гейт: что мешает сдаче
+        .alert.py-2.border(
+          v-if="!c.gate.ok"
+          class="bg-warning/10 border-warning/40"
+        )
+          span.text-sm {{ c.gateText }}
+        // Материал готов: счётчик пула + порог сдачи
+        template(v-else)
+          p.text-xs(class="text-base-content/50")
+            | {{ t('exam.poolReady', { n: c.gate.count }) }} ·
+            | {{ t('exam.needPercent', { n: exam?.EXAM_PASS_PERCENT ?? 80 }) }}
+          button.btn.btn-primary.btn-sm.w-full.mt-1(@click="startExam(c.def.id)")
+            | {{ (c.record?.attempts ?? 0) > 0 ? t('exam.retake') : t('exam.start') }}
+
+// Скелетон меню до чтения прогресса
+div(v-else-if="mode === 'menu'" aria-busy="true")
+  .skeleton.h-6.w-56.mt-1
+  .skeleton.h-10.w-full.mt-2
+  .skeleton.h-36.w-full.mt-3
+  .skeleton.h-36.w-full.mt-2
+
+// ============================================================
+// СЕССИЯ: строгий экзамен
+// ============================================================
+.max-w-xl.mx-auto(
+  v-else-if="mode === 'session'"
+  class="touch-pan-y select-none"
+  @pointerdown.passive="onSwipeStart"
+  @pointerup.passive="onSwipeEnd"
+  @pointercancel.passive="onSwipeCancel"
+)
+  // Баннер строгого режима: льгот практики здесь нет
+  .alert.mb-2(class="bg-warning/10 py-2 border border-warning/40")
+    span.text-sm.font-medium {{ t('exam.examMode') }}
+
+  // Верхняя строка: «Вопрос N из 20» + счёт
+  .flex.items-center.justify-between.mb-1
+    p.text-sm(class="text-base-content/60")
+      | {{ t('practice.progress', { n: index + 1, total: exam?.EXAM_QUESTIONS ?? 20 }) }}
+    p.text-sm.whitespace-nowrap
+      span.font-bold.text-success {{ correctCount }} ✓
+      span.ml-2.font-bold.text-error {{ wrongCount }} ✗
+
+  // Полоса прогресса попытки
+  .h-1.rounded-full.overflow-hidden.mb-2(class="bg-base-200/80 h-1.5" role="progressbar" :aria-valuenow="index" aria-valuemin="0" :aria-valuemax="exam?.EXAM_QUESTIONS ?? 20")
+    .h-full.rounded-full(class="bg-warning transition-all duration-300" :style="{ width: barWidth }")
+
+  template(v-if="current")
+    QuizChoice(
+      v-if="current.kind === 'choice'"
+      :key="seq"
+      :question-es="current.questionEs"
+      :question-ru="current.questionRu"
+      :options="current.options"
+      :answer-index="current.answerIndex"
+      :answer-es="current.answerEs"
+      :tip="current.tip"
+      :option-notes="current.optionNotes"
+      @answered="onAnswered"
+      @next="onNext"
+    )
+
+    QuizBuild(
+      v-else-if="current.kind === 'build'"
+      :key="seq"
+      :tiles="current.tiles ?? []"
+      :answer-tiles="current.answerTiles ?? []"
+      :tile-words="current.tileWords"
+      :alt-answers="current.altAnswers"
+      :hint="current.hint ?? ''"
+      :tip="current.tip"
+      :color-tiles="true"
+      @answered="onAnswered"
+      @next="onNext"
+    )
+
+    QuizActive(
+      v-else-if="current.kind === 'active'"
+      :key="seq"
+      :question-ru="current.questionRu ?? ''"
+      :type-answer="current.typeAnswer ?? ''"
+      :alt-type-answers="current.altTypeAnswers"
+      :explanation="current.explanation"
+      @answered="onAnswered"
+      @next="onNext"
+    )
+
+    // Аудио: озвучка + выбор перевода (как в практике, без микрофона
+    // до ответа — сравнение с эталоном после проверки)
+    template(v-else-if="current.kind === 'audio'")
+      .card.bg-base-100.shadow-lg.border.border-base-300.w-full.mb-2
+        .card-body.p-3.items-center(class="gap-1.5")
+          button.btn.btn-circle.btn-md.btn-success(
+            @click="speakAudio()" :aria-label="t('practice.listen')"
+            v-if="lastCorrect == null && current.speak"
+          )
+            svg(
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="w-7 h-7 text-white"
+              aria-hidden="true"
+            )
+              path(d="M11 5 6 9H2v6h4l5 4V5Z")
+              path(d="M15.54 8.46a5 5 0 0 1 0 7.07")
+              path(d="M19.07 4.93a10 10 0 0 1 0 14.14")
+          .min-h-9.flex.items-center.justify-center.gap-4.mt-2
+            .animate-feedback.flex.items-center.gap-2(v-if="lastCorrect !== null && current.speak")
+              span.text-2xl.font-bold.text-primary {{ current.speak }}
+              SpeakButton(:text="current.speak")
+            MicCompare(v-if="lastCorrect !== null && current.speak" :reference="current.speak")
+
+      QuizChoice(
+        :key="'audio-' + seq"
+        :options="current.options"
+        :answer-index="current.answerIndex"
+        :tip="current.tip"
+        :option-notes="current.optionNotes"
+        @answered="onAnswered"
+        @next="onNext"
+      )
+
+// ============================================================
+// ИТОГИ ПОПЫТКИ: процент, порог, рекорд, бонус
+// ============================================================
+.card.bg-base-100.shadow-lg.border.border-base-300.w-full.max-w-md.mx-auto(
+  v-else-if="mode === 'result' && outcome"
+  class="anim-rise"
+)
+  .card-body(class="p-4 sm:p-5 gap-3 items-center text-center")
+    // Баннер: сдан / не сдан
+    .alert.w-full.py-2.border(
+      :class="outcome.passed ? 'bg-success/10 border-success/40' : 'bg-warning/10 border-warning/40'"
+    )
+      span.font-semibold {{ outcome.passed ? t('exam.passed') : t('exam.failed') }}
+
+    // Кольцо процента (как в итогах сессии)
+    .relative.h-24.w-24
+      .radial-progress.absolute.inset-0(
+        style="--value: 100; --thickness: 0.5rem; --size: 100%; opacity: 0.14"
+        aria-hidden="true"
+      )
+      .radial-progress.absolute.inset-0.font-semibold.anim-pop(
+        :class="outcome.passed ? 'text-success' : 'text-warning'"
+        :style="{ '--value': outcome.percent, '--thickness': '0.5rem', '--size': '100%' }"
+        role="progressbar"
+        :aria-valuenow="outcome.percent"
+      )
+        span.text-lg {{ outcome.percent }}%
+
+    p(class="text-base-content/70")
+      | {{ t('practice.resultCorrect') }}: {{ correctCount }} ·
+      | {{ t('practice.resultWrong') }}: {{ wrongCount }}
+    p.text-sm(class="text-base-content/60") {{ t('exam.time', { t: elapsed }) }}
+
+    // Разбор порога при провале: сколько верных не хватило
+    .alert.w-full.py-2.border(v-if="!outcome.passed" class="bg-warning/10 border-warning/40")
+      span.text-sm {{ t('exam.failedBanner', { n: exam?.EXAM_PASS_PERCENT ?? 80, m: requiredCorrect, total: exam?.EXAM_QUESTIONS ?? 20 }) }}
+
+    // Новый лучший результат: со ВТОРОЙ попытки — на первой он и так
+    // неизбежен (0 → N) и в радости не нуждается
+    p.text-success.font-semibold.anim-pop(v-if="outcome.newBest && outcome.record.attempts > 1") {{ t('exam.newBest') }}
+
+    // Разовый бонус за первую сдачу
+    p.flex.items-center.justify-center.gap-1.font-bold.anim-pop(v-if="outcome.bonusXp > 0" class="text-warning")
+      AppIcon(name="zap" class="text-lg")
+      | {{ t('exam.bonus', { n: outcome.bonusXp }) }}
+
+    // Рекорд попыток
+    p.text-sm(class="text-base-content/50")
+      | {{ t('exam.best', { n: outcome.record.best }) }} ·
+      | {{ t('exam.attempts', { n: outcome.record.attempts }) }}
+
+    .flex.gap-2(class="mt-1.5")
+      button.btn.btn-primary(@click="retake()") {{ t('exam.again') }}
+      button.btn.btn-ghost(@click="toMenu()") {{ t('exam.toMenu') }}
+</template>

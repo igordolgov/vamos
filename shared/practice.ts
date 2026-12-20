@@ -1215,6 +1215,17 @@ function lessonFocusedTemplates(
 }
 
 /**
+ * Идентификаторы слов, укладывающиеся в диапазон уроков (maxLesson).
+ * knownSet — просто набор id без урока, поэтому для строгих сценариев
+ * (экзамен A1 не должен собирать фразы из выученных слов A2) урок
+ * смотрится у слова через getWord. Без maxLesson — без изменений.
+ */
+function withinMaxLesson(ids: Iterable<string>, maxLesson?: number): string[] {
+  if (maxLesson === undefined) return [...ids]
+  return [...ids].filter((id) => (getWord(id)?.lesson ?? Infinity) <= maxLesson)
+}
+
+/**
  * Аудио с фразой для makeExercise: в практике по уроку — «урочная»
  * заливка (та же LESSON_BUILD_SHARE, что у сборок), в общей практике —
  * встречавшийся материал. null — фраза не собралась (мало материала):
@@ -1246,13 +1257,17 @@ function makePhraseAudio(
     return pick ? phraseAudioExercise(pick.fill, pick.templateId, pick.variant, allowed, rand) : null
   }
   // Общая практика: встречавшийся материал — слова с попытками (уроки,
-  // предыдущие сессии) + изученное (knownSet, «Уже знал»)
+  // предыдущие сессии) + изученное (knownSet, «Уже знал»).
+  // opts.maxLesson (если задан) режет и этот набор: экзамен A1 не должен
+  // собирать фразы из слов A2, даже выученных
   const seen = new Set([
     ...ALL_WORDS.filter((w) => {
       const wp = progress.words[w.id]
       return !!wp && (wp.correct > 0 || wp.wrong > 0)
-    }).map((w) => w.id),
-    ...known,
+    })
+      .filter((w) => opts.maxLesson === undefined || w.lesson <= opts.maxLesson)
+      .map((w) => w.id),
+    ...withinMaxLesson(known, opts.maxLesson),
   ])
   const templates = allTemplates().filter((t) => countTemplate(t, seen) > 0)
   for (let i = 0; i < 10; i++) {
@@ -1486,13 +1501,16 @@ function makeExerciseRaw(
   let likedFallback: FillPick | null = null
   // Встречавшийся материал: слово с хотя бы одной попыткой (урок или
   // практика) + изученное. Неизученные вопросительные слова в seen не
-  // попадают сами — их просто не было в ответах пользователя
+  // попадают сами — их просто не было в ответах пользователя.
+  // opts.maxLesson режет диапазон (экзамен A1: фразы только из уроков 1–39)
   const seen = new Set([
     ...ALL_WORDS.filter((w) => {
       const wp = progress.words[w.id]
       return !!wp && (wp.correct > 0 || wp.wrong > 0)
-    }).map((w) => w.id),
-    ...known,
+    })
+      .filter((w) => opts.maxLesson === undefined || w.lesson <= opts.maxLesson)
+      .map((w) => w.id),
+    ...withinMaxLesson(known, opts.maxLesson),
   ])
   // Шаблоны, в которых собирается хотя бы одна фраза из встречавшихся слов
   const templates = allTemplates().filter((t) => countTemplate(t, seen) > 0)

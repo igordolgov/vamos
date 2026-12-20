@@ -11,7 +11,7 @@
 // ============================================================
 
 import { computed, ref } from 'vue'
-import { emptyProgress, type Progress, type SrsCard, type Word } from '#shared/types'
+import { emptyProgress, type ExamResult, type Progress, type SrsCard, type Word } from '#shared/types'
 import {
   starExercise,
   starWord,
@@ -50,6 +50,7 @@ import {
   XP_WRONG,
   type ChestReward,
 } from '#shared/gamify'
+import { mergeExamRecords, applyExamResult, EXAM_BONUS_XP, type ExamId, type ExamOutcome } from '#shared/exam-core'
 
 const LS_KEY = 'vamos.progress'
 
@@ -256,6 +257,11 @@ export function mergeProgress(local: Progress, remote: Progress): Progress {
   // Счётчики ответов: берём максимум (консервативно, без двойного счёта)
   merged.answers.correct = Math.max(local.answers.correct, remote.answers.correct)
   merged.answers.wrong = Math.max(local.answers.wrong, remote.answers.wrong)
+  // Экзамены: лучший результат и число попыток — максимум, дата сдачи —
+  // раннее (сданный экзамен не «рассыпается» при синке между устройствами)
+  if (local.exams || remote.exams) {
+    merged.exams = mergeExamRecords(local.exams, remote.exams)
+  }
   // Геймификация: XP/бустер/заморозки — максимум, тепловая карта —
   // максимум по дням (монотонно, двойного счёта нет)
   mergeGamify(merged, local, remote)
@@ -361,6 +367,42 @@ export async function applyAnswer(ex: Exercise, correct: boolean): Promise<Word[
   if (achieved.length) pendingToasts.value = [...pendingToasts.value, ...achieved]
   scheduleSync()
   return newly
+}
+
+/**
+ * Записать ПОПЫТКУ ЭКЗАМЕНА (/exam): лучший процент, число попыток,
+ * дата первой сдачи. Экзамен — измерение, а не учёба: ответы НЕ
+ * попадают в статистику слов и дневную цель, XP за верный ответ
+ * не начисляется — только разовый бонус за ПЕРВУЮ сдачу порога
+ * (см. EXAM_BONUS_XP) и продление серии дней (занятие было).
+ * Достижения оцениваются тем же механизмом, что в applyAnswer.
+ */
+export async function recordExam(
+  examId: ExamId,
+  percent: number,
+): Promise<ExamOutcome & { record: ExamResult }> {
+  const now = Date.now()
+  const before = progressState.value
+  const next: Progress = JSON.parse(JSON.stringify(progressState.value))
+  const outcome = applyExamResult(next, examId, percent, now, EXAM_BONUS_XP[examId] ?? 0)
+  // Попытка экзамена — занятие: серия дней и тепловая карта продлеваются
+  next.streakDates = touchStreak(next, new Date(now))
+  bumpDayCounts(next, new Date(now))
+  if (outcome.bonusXp > 0) addXp(next, outcome.bonusXp)
+  next.updatedAt = now
+  // Достижения («Экзамен сдан») — до записи состояния, как в applyAnswer
+  const { evaluateAchievements } = await import('#shared/achievements')
+  const achieved = evaluateAchievements(next, now)
+  progressState.value = next
+  lsSet(next)
+  fireMotivation(before, next)
+  if (achieved.length) pendingToasts.value = [...pendingToasts.value, ...achieved]
+  scheduleSync()
+  const record = next.exams?.[examId]
+  return {
+    ...outcome,
+    record: record ?? { best: Math.round(percent), ts: now, attempts: 1 },
+  }
 }
 
 /**
@@ -686,6 +728,7 @@ export function useProgress() {
     syncing,
     ensureLoaded,
     applyAnswer,
+    recordExam,
     claimChest,
     setProgressSetting,
     resetProgress,

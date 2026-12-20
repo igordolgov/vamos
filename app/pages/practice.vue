@@ -633,6 +633,13 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
       span.text-sm.font-medium {{ t('practice.staged') }}
     p.text-xs.text-center(class="max-w-md text-base-content/50") {{ t('practice.stagedHint') }}
 
+  // Экзамен: строгая проверка уровня — вход из меню практики
+  // (отдельная страница /exam: 20 вопросов без льгот практики)
+  .flex.justify-center.mt-2.mb-1
+    NuxtLink.btn.btn-ghost.btn-sm(to="/exam")
+      AppIcon(name="medal" class="text-base")
+      | {{ t('practice.examLink') }}
+
 // Скелетон меню практики: пока прогресс не прочитан, hasMaterial неизвестен
 // (SSR рисует баннер «пройдите урок» и запертые плитки, которые потом
 // прыгают в рабочее состояние) — вместо этого та же сетка из плиток
