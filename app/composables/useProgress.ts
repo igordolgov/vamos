@@ -235,6 +235,25 @@ export function mergeProgress(local: Progress, remote: Progress): Progress {
     }
     merged.srs = srs
   }
+  // «Спряжения»: статистика по осям — максимум по всем трём счётчикам
+  // (монотонно, без двойного счёта между устройствами — как answers).
+  // Максимум и для unresolved: если на другом устройстве время ещё не
+  // разобрано, оно останется в списке после синка (консервативно —
+  // лишняя тренировка, а не потерянная ошибка)
+  if (local.conjAxes || remote.conjAxes) {
+    const axes: NonNullable<Progress['conjAxes']> = { ...(local.conjAxes ?? {}) }
+    for (const [id, st] of Object.entries(remote.conjAxes ?? {})) {
+      const l = axes[id]
+      axes[id] = l
+        ? {
+            correct: Math.max(l.correct, st.correct),
+            wrong: Math.max(l.wrong, st.wrong),
+            unresolved: Math.max(l.unresolved, st.unresolved),
+          }
+        : { ...st }
+    }
+    merged.conjAxes = axes
+  }
   // Дневная цель: у записи выигрывает более поздняя дата (продолжили
   // на другом устройстве); при равных датах — максимум (ответы только растут)
   const ld = local.daily

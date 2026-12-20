@@ -20,7 +20,7 @@ import { unlockSpeech } from '~/composables/useSpeech'
 import { useSwipeActions } from '~/composables/useSwipe'
 import { srsQueue, srsFreshWaiting } from '#shared/srs-queue'
 import { srsDueCount, SRS_SESSION_LIMIT, SRS_NEW_PER_DAY } from '#shared/srs'
-import { weakWords, knownWordsCount } from '#shared/stats'
+import { weakWords, knownWordsCount, conjAxisStats, weakConjAxes } from '#shared/stats'
 import { pluralRu } from '#shared/i18n/plural'
 import type { Word } from '#shared/types'
 import Flashcard from '~/components/Flashcard.vue'
@@ -117,6 +117,20 @@ const { onSwipeStart, onSwipeEnd, onSwipeCancel } = useSwipeActions({
 // ============================================================
 const weak = computed(() => weakWords(progress.value))
 
+// ============================================================
+// Ошибки по временам: статистика осей дрилла «Спряжений» —
+// рейтинг «какие времена чаще ошибаются» + неразобранные
+// (кнопка «Исправить ошибки»). Один верный ответ снимает время
+// со счёта (recordAnswer) — список и целевая сессия ?pool=conj-weak
+// работают с одним набором, как у «Слабых слов»
+// ============================================================
+const conjStats = computed(() => conjAxisStats(progress.value))
+const conjWeak = computed(() => weakConjAxes(progress.value))
+
+function trainConjWeak() {
+  void router.push('/practice?pool=conj-weak')
+}
+
 // Десктоп-разметка меню: колонка «слабых слов» видна, пока прогресс
 // не прочитан (скелетон) или если есть выученные слова. Без неё
 // карточка SRS растягивается на всю ширину (lg:col-span-12).
@@ -192,6 +206,26 @@ div(v-if="mode === 'menu'" :class="weakColumn ? 'lg:grid lg:grid-cols-12 lg:gap-
         button.btn.btn-primary.btn-sm(v-if="weak.length" @click="trainWeak()")
           AppIcon(name="target" class="mr-1.5 inline-block align-[-0.15em]")
           | {{ t('review.weakTrain') }}
+
+    // Ошибки по временам: статистика осей «Спряжений» — рейтинг по
+    // ошибкам (✗ всего · ✓ верных) + неразобранные бейджем; кнопка
+    // ведёт в целевую сессию ?pool=conj-weak. Пока в дрилле не отвечали —
+    // подсказка, что здесь появится (анонс фичи)
+    section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise(v-if="progressReady")
+      .card-body(class="p-3 sm:p-4 gap-2")
+        h2.card-title.text-base
+          AppIcon(name="activity" class="mr-1.5 inline-block align-[-0.15em]")
+          | {{ t('review.conjTitle') }}
+        p(class="text-xs text-base-content/55") {{ t('review.conjHint') }}
+        .divide-y(v-if="conjStats.length" class="lg:grid lg:grid-cols-2 lg:gap-x-4 lg:gap-y-1 lg:divide-y-0")
+          .flex.items-center.gap-2(v-for="s in conjStats" :key="s.axis" class="py-1.5 lg:bg-base-200/50 lg:rounded-lg lg:px-2.5")
+            span.font-semibold.text-primary {{ t('conj.axis.' + s.axis) }}
+            span(class="text-sm text-base-content/50 ml-auto shrink-0 tabular-nums") ✗ {{ s.wrong }} · ✓ {{ s.correct }}
+            span.badge.badge-error.badge-outline.badge-sm.shrink-0(v-if="s.unresolved > 0") {{ t('review.weakErrors', { n: s.unresolved }) }}
+        EmptyState(v-else :text="t('review.conjEmpty')" icon="activity")
+        button.btn.btn-primary.btn-sm(v-if="conjWeak.length" @click="trainConjWeak()")
+          AppIcon(name="target" class="mr-1.5 inline-block align-[-0.15em]")
+          | {{ t('review.conjTrain') }}
 
 // Сессия: карточка + самооценка
 .max-w-xl.mx-auto.w-full(v-else-if="mode === 'session'")

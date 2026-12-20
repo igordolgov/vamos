@@ -13,6 +13,7 @@ import { allTemplates } from './phrases/templates'
 import { countTemplate, gainsTemplate, templateReady, enumerateTemplate, walkFills } from './phrases/engine'
 import type { EnumeratedPhrase } from './phrases/engine'
 import type { Template, PhraseKind, Fill } from './phrases/schema'
+import { CONJ_AXES, type ConjAxis } from './conj'
 import { knownSet, normalizePhraseKey } from './progress-core'
 
 // Лёгкая часть переехала в ./progress-core — re-export для совместимости
@@ -74,6 +75,57 @@ export function weakWords(progress: Progress, limit = Infinity): WeakWord[] {
       a.word.id.localeCompare(b.word.id),
   )
   return out.slice(0, limit)
+}
+
+// ============================================================
+// «Спряжения»: статистика по осям (временам) — работа над ошибками
+// ============================================================
+
+/** Ось в статистике дрилла: попытки, ошибки, неразобранные */
+export interface ConjAxisStat {
+  axis: ConjAxis
+  /** Верных ответов всего */
+  correct: number
+  /** Ошибок всего (история — рейтинг «какие времена чаще ошибаются») */
+  wrong: number
+  /** Неразобранные ошибки: > 0 — ось в списке «исправить» и в целевой
+   *  сессии ?pool=conj-weak; верный ответ снимает разом (recordAnswer) */
+  unresolved: number
+}
+
+/**
+ * Статистика по осям «Спряжений»: все оси с попытками, отсортированные
+ * по «слабости» — больше ошибок выше; при равных — выше доля ошибок;
+ * при равных — ось с более ранним гейтом выше (базовые времена важнее).
+ * Оси без попыток не показываются: ещё не тренились — не ошибка.
+ * Основа раздела «Ошибки по временам» на «Повторении».
+ */
+export function conjAxisStats(progress: Progress): ConjAxisStat[] {
+  const out: ConjAxisStat[] = []
+  for (const a of CONJ_AXES) {
+    const st = progress.conjAxes?.[a.id]
+    if (!st || (st.correct === 0 && st.wrong === 0)) continue
+    out.push({ axis: a.id, correct: st.correct, wrong: st.wrong, unresolved: st.unresolved })
+  }
+  const gate = (axis: ConjAxis) => CONJ_AXES.find((a) => a.id === axis)?.gate ?? 0
+  out.sort(
+    (a, b) =>
+      b.wrong - a.wrong ||
+      b.wrong / (b.correct + b.wrong) - a.wrong / (a.correct + a.wrong) ||
+      gate(a.axis) - gate(b.axis) ||
+      a.axis.localeCompare(b.axis),
+  )
+  return out
+}
+
+/**
+ * Слабые оси: оси с неразобранными ошибками (тот же порядок, что в
+ * conjAxisStats). Кнопка «Исправить ошибки» и сессия ?pool=conj-weak
+ * работают с этим набором; один верный ответ снимает ось из списка —
+ * как у «Слабых слов».
+ */
+export function weakConjAxes(progress: Progress): ConjAxisStat[] {
+  return conjAxisStats(progress).filter((s) => s.unresolved > 0)
 }
 
 // ============================================================

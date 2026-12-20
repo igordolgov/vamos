@@ -100,7 +100,7 @@ const entry = computed(() => engine.value?.entryLesson(progress.value) ?? 0)
 // в режимах урока и слабых слов пул задан и подсказывать нечего.
 // null при пустом пуле: новичку показываетс баннер входного урока
 const poolHint = computed(() => {
-  if (!engineReady.value || lessonFilter.value || weakFilter.value) return null
+  if (!engineReady.value || lessonFilter.value || weakFilter.value || conjWeakFilter.value) return null
   return engine.value?.practiceHint(progress.value) ?? null
 })
 // «Слово/palabra» в форме, подходящей к числу (для текста подсказки)
@@ -350,6 +350,12 @@ const weakPool = computed(() =>
     : undefined,
 )
 
+// Ошибки по временам: /practice?pool=conj-weak — целевая сессия «Спряжений»
+// по слабым осям (раздел «Ошибки по временам» на «Повторении»). Мешок осей
+// с весом по неразобранным ошибкам строит генератор (opts.conjWeak —
+// см. makeExerciseRaw); явный чип оси важнее взвешивания
+const conjWeakFilter = computed(() => route.query.pool === 'conj-weak')
+
 function startWith(k: ExerciseKind | 'mixed') {
   // Движок ещё не догрузился (медленная сеть) — плитка кликабельна
   // только после готовности; на всякий случай тихо игнорируем клик
@@ -466,6 +472,7 @@ function generateUnique(chosen: ExerciseKind): Exercise | null {
     conjAxis: chosen === 'conj' ? conjAxisSel.value : undefined,
     conjIrregular: chosen === 'conj' ? conjIrregular.value : undefined,
     conjMode: chosen === 'conj' ? conjMode.value : undefined,
+    conjWeak: chosen === 'conj' && conjWeakFilter.value ? true : undefined,
   }
   let ex = engine.value.makeExercise(chosen, progress.value, Math.random, opts)
   for (let i = 0; i < 8 && ex && lastSignature && exerciseSignature(ex) === lastSignature; i++) {
@@ -702,6 +709,12 @@ h1.text-2xl.font-bold.text-primary(v-if="mode !== 'session' && mode !== 'mistake
 // Баннер режима слабых слов (счётчик — слова в пуле сессии)
 .alert.mb-2(v-if="weakFilter && (weakPool?.length ?? 0) > 0" class="bg-secondary/10 py-2 border border-secondary/40")
   span.text-sm.font-medium {{ t('practice.weakMode', { n: weakPool?.length ?? 0 }) }}
+  NuxtLink.btn.btn-ghost.btn-xs(to="/practice") {{ t('practice.lessonAll') }}
+
+// Баннер целевой сессии «Ошибок по временам» (?pool=conj-weak):
+// оси дрилла — с весом по неразобранным ошибкам; явный чип оси важнее
+.alert.mb-2(v-if="conjWeakFilter" class="bg-error/10 py-2 border border-error/40")
+  span.text-sm.font-medium {{ t('practice.conjWeakMode') }}
   NuxtLink.btn.btn-ghost.btn-xs(to="/practice") {{ t('practice.lessonAll') }}
 
 // Пул мал, но материал есть: рекомендуем входной урок, который его

@@ -208,6 +208,7 @@ export const ES: Dict = {
   'practice.lessonMode': 'Refuerzo de la lección {n}',
   'practice.lessonAll': 'Toda la práctica',
   'practice.weakMode': 'Refuerzo de palabras débiles ({n})',
+  'practice.conjWeakMode': 'Refuerzo de errores por tiempos — más a menudo se preguntará lo que falla más',
   'practice.repeat': 'Repaso',
   'practice.question': '¿Cómo se traduce?',
   'practice.questionRuEs': '¿Cómo se dice en español?',
@@ -327,6 +328,10 @@ export const ES: Dict = {
   'review.weakErrors': 'errores: {n}',
   'review.weakEmpty': 'Sin errores — ¡así se hace!',
   'review.weakTrain': 'Practicar las débiles',
+  'review.conjTitle': 'Errores por tiempos',
+  'review.conjHint': 'Los tiempos de «Conjugaciones» que cuestan más. Un acierto quita el tiempo de la lista — repásalos en una sesión aparte',
+  'review.conjEmpty': 'Aún no hay respuestas en «Conjugaciones» — haz el ejercicio y aquí verás qué tiempos cuestan más',
+  'review.conjTrain': 'Corregir los errores',
 
   'opps.title': 'Oportunidades',
   'opps.subtitle': 'Aprendes una palabra — sabrás muchas frases',

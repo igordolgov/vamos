@@ -1115,6 +1115,10 @@ export interface MakeExerciseOpts {
   conjIrregular?: boolean
   /** Дрилл спряжений: способ ответа — набрать/сказать/выбрать (settings.conjMode) */
   conjMode?: import('./conj').ConjAnswerMode
+  /** Дрилл спряжений: целевая сессия по слабым осям (?pool=conj-weak,
+   *  раздел «Ошибки по временам») — жребий оси из мешка неразобранных
+   *  ошибок (вес = unresolved); все разобраны — равномерно по всем осям */
+  conjWeak?: boolean
 }
 
 /**
@@ -1524,8 +1528,21 @@ function makeExerciseRaw(
       opts.conjAxis && opts.conjAxis !== 'mix'
         ? [opts.conjAxis]
         : axes.map((a) => a.id)
+    // Целевая сессия «Ошибок по временам» (?pool=conj-weak): жребий оси —
+    // из мешка слабых осей, вес — число неразобранных ошибок (что хуже,
+    // спрашивается чаще; кэп 6 — одна ось не глушит остальные). Явно
+    // выбранная чипом ось важнее взвешивания (сессия по времени X —
+    // значит X). Все ошибки разобраны — обычный равномерный выбор
+    const weakBag: import('./conj').ConjAxis[] =
+      opts.conjWeak && wanted.length > 1
+        ? axes.flatMap((a) => {
+            const n = Math.min(progress.conjAxes?.[a.id]?.unresolved ?? 0, 6)
+            return Array.from({ length: n }, () => a.id)
+          })
+        : []
+    const axisBag = weakBag.length ? weakBag : wanted
     for (let i = 0; i < 6; i++) {
-      const axis = wanted[Math.floor(rand() * wanted.length)]
+      const axis = axisBag[Math.floor(rand() * axisBag.length)]
       if (!axis) break
       const compat = conjVerbsForAxis(vsource, axis, opts.conjIrregular === true)
       if (!compat.length) continue
@@ -1696,6 +1713,23 @@ export function recordAnswer(
     pp.practiced++
     if (correct) pp.correct++
     progress.phrases[ex.phraseKey] = pp
+  }
+  // «Спряжения»: статистика по осям (временам) — id оси → счётчики.
+  // correct/wrong — вся история (рейтинг «какие времена чаще ошибаются»
+  // в разделе «Ошибки по временам» на «Повторении»); unresolved —
+  // неразобранные ошибки в духе «Слабых слов»: верный ответ снимает
+  // их РАЗОМ — время выходит из списка слабых осей и из целевой
+  // сессии ?pool=conj-weak (подсказка раздела обещает ровно это)
+  if (ex.kind === 'conj' && ex.conjAxis) {
+    const st = progress.conjAxes?.[ex.conjAxis] ?? { correct: 0, wrong: 0, unresolved: 0 }
+    if (correct) {
+      st.correct++
+      st.unresolved = 0
+    } else {
+      st.wrong++
+      st.unresolved++
+    }
+    progress.conjAxes = { ...(progress.conjAxes ?? {}), [ex.conjAxis]: st }
   }
   return newlyKnown
 }

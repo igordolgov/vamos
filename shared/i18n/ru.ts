@@ -214,6 +214,7 @@ export const RU = {
   'practice.lessonMode': 'Закрепление урока №{n}',
   'practice.lessonAll': 'Вся практика',
   'practice.weakMode': 'Закрепление слабых слов ({n})',
+  'practice.conjWeakMode': 'Закрепление ошибок по временам — сильнее всего спросят то, где чаще ошибки',
   'practice.repeat': 'Повторение',
   'practice.question': 'Как переводится?',
   'practice.questionRuEs': 'Как это по-испански?',
@@ -333,6 +334,10 @@ export const RU = {
   'review.weakErrors': 'ошибок: {n}',
   'review.weakEmpty': 'Ошибок нет — так держать!',
   'review.weakTrain': 'Потренировать слабые',
+  'review.conjTitle': 'Ошибки по временам',
+  'review.conjHint': 'Какие времена из «Спряжений» даются труднее. Один верный ответ снимает время со счёта — разберите их отдельной сессией',
+  'review.conjEmpty': 'В «Спряжениях» пока не отвечали — пройдите дрилл, здесь покажется, какие времена даются труднее',
+  'review.conjTrain': 'Исправить ошибки',
 
   // Возможности
   'opps.title': 'Возможности',

@@ -426,6 +426,12 @@ export interface Progress {
   phraseFixes?: Record<string, PhraseFix>
   /** Шкала говорения («Скажи вслух»): накопительный индикатор 0..100 */
   speech?: SpeechMeter
+  /** «Спряжения»: статистика по осям (временам) дрилла — id оси →
+   *  счётчики. correct/wrong — вся история (рейтинг «какие времена
+   *  чаще ошибаются»), unresolved — неразобранные ошибки (слабые оси;
+   *  верный ответ снимает их разом — как у «Слабых слов»). Основа
+   *  раздела «Ошибки по временам» на «Повторении» и сессии ?pool=conj-weak */
+  conjAxes?: Record<string, { correct: number; wrong: number; unresolved: number }>
   /** Карточки интервального повторения: id слова → карточка.
    *  Появляются только у выученных слов (knownSet) */
   srs?: Record<string, SrsCard>

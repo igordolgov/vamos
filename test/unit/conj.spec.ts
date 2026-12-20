@@ -20,7 +20,9 @@ import {
 } from '../../shared/conj'
 import { conditionalOf, pastOf, perfectOf, imperfectOf, futureOf, conjugate } from '../../shared/phrases/es'
 import { PRAISES, randomPraise } from '../../shared/progress-core'
-import { makeExercise, rebuildConjExercise, type Exercise } from '../../shared/practice'
+import { makeExercise, recordAnswer, rebuildConjExercise, type Exercise } from '../../shared/practice'
+import { conjAxisStats, weakConjAxes } from '../../shared/stats'
+import { mergeProgress } from '../../app/composables/useProgress'
 import { ALL_WORDS, getWord } from '../../shared/data/words'
 import { exerciseLesson, examLessonBreakdown } from '../../shared/exam'
 
@@ -468,5 +470,109 @@ describe('реактивная перестройка (rebuildConjExercise, за
     for (const opt of rebuilt!.options!) {
       expect(futureForms).not.toContain(opt)
     }
+  })
+})
+
+describe('статистика по осям (запрос пользователя: «какие времена чаще ошибаются»)', () => {
+  it('recordAnswer: ошибка — wrong+1/unresolved+1, верный — correct+1 и unresolved=0', () => {
+    const p = emptyProgress()
+    const ex = conjExercise(getWord('v-hablar'), 'futuro', rand)
+    recordAnswer(p, ex!, false)
+    expect(p.conjAxes?.futuro).toEqual({ correct: 0, wrong: 1, unresolved: 1 })
+    recordAnswer(p, ex!, false)
+    expect(p.conjAxes?.futuro).toEqual({ correct: 0, wrong: 2, unresolved: 2 })
+    // верный ответ снимает все неразобранные разом — как у «Слабых слов»
+    recordAnswer(p, ex!, true)
+    expect(p.conjAxes?.futuro).toEqual({ correct: 1, wrong: 2, unresolved: 0 })
+    // другая ось — свои счётчики
+    const ex2 = conjExercise(getWord('v-hablar'), 'present', rand)
+    recordAnswer(p, ex2!, true)
+    expect(p.conjAxes?.present).toEqual({ correct: 1, wrong: 0, unresolved: 0 })
+    // не-conj упражнение статистику осей не пишет
+    recordAnswer(p, { kind: 'choice', options: [], answerIndex: -1, wordIds: ['v-hablar'] }, true)
+    expect(Object.keys(p.conjAxes ?? {}).sort()).toEqual(['futuro', 'present'])
+  })
+
+  it('conjAxisStats: рейтинг по ошибкам, оси без попыток скрыты', () => {
+    const p = emptyProgress()
+    p.conjAxes = {
+      futuro: { correct: 3, wrong: 5, unresolved: 2 },
+      present: { correct: 40, wrong: 2, unresolved: 0 },
+      indefinido: { correct: 10, wrong: 3, unresolved: 1 },
+      // нулевая ось — попыток нет, не ошибка: не показывается
+      imperfecto: { correct: 0, wrong: 0, unresolved: 0 },
+    }
+    const stats = conjAxisStats(p)
+    expect(stats.map((s) => s.axis)).toEqual(['futuro', 'indefinido', 'present'])
+    expect(stats[0]).toMatchObject({ wrong: 5, unresolved: 2, correct: 3 })
+    // слабые оси — только неразобранные, тот же порядок
+    expect(weakConjAxes(p).map((s) => s.axis)).toEqual(['futuro', 'indefinido'])
+  })
+
+  it('conjWeak генератор: упражнения только со слабых осей, вес по unresolved', () => {
+    const p = touchedUpTo(80)
+    p.conjAxes = {
+      futuro: { correct: 1, wrong: 4, unresolved: 4 },
+      present: { correct: 30, wrong: 1, unresolved: 0 },
+      indefinido: { correct: 5, wrong: 1, unresolved: 1 },
+    }
+    // мешок [indefinido, futuro×4] (порядок осей по гейтам): при случайном
+    // жребии в выборку не попадает разобранная present
+    const seen = new Set<string>()
+    for (let i = 0; i < 60; i++) {
+      const ex = makeExercise('conj', p, Math.random, { maxLesson: 80, conjWeak: true })
+      expect(ex).not.toBeNull()
+      expect(['futuro', 'indefinido']).toContain(ex!.conjAxis)
+      seen.add(ex!.conjAxis!)
+    }
+    // оба веса реализуются (не вырождается в одну ось)
+    expect(seen).toEqual(new Set(['futuro', 'indefinido']))
+    // детерминированный жребий: rand=0 → первый элемент мешка (indefinido),
+    // rand≈1 → последний (futuro — вес 4)
+    expect(makeExercise('conj', p, () => 0, { maxLesson: 80, conjWeak: true })!.conjAxis).toBe('indefinido')
+    expect(makeExercise('conj', p, () => 0.99, { maxLesson: 80, conjWeak: true })!.conjAxis).toBe('futuro')
+  })
+
+  it('conjWeak: все разобраны — fallback на равномерный выбор (не null)', () => {
+    const p = touchedUpTo(39)
+    p.conjAxes = { present: { correct: 30, wrong: 2, unresolved: 0 } }
+    for (let i = 0; i < 20; i++) {
+      const ex = makeExercise('conj', p, Math.random, { maxLesson: 39, conjWeak: true })
+      expect(ex).not.toBeNull()
+      // A1: только present/impT/impU — мешок пуст, оси уровня целиком
+      expect(['present', 'impT', 'impU']).toContain(ex!.conjAxis)
+    }
+  })
+
+  it('conjWeak: явная ось чипа важнее взвешивания', () => {
+    const p = touchedUpTo(80)
+    p.conjAxes = {
+      futuro: { correct: 1, wrong: 4, unresolved: 4 },
+      imperfecto: { correct: 2, wrong: 2, unresolved: 2 },
+    }
+    for (let i = 0; i < 10; i++) {
+      const ex = makeExercise('conj', p, Math.random, { maxLesson: 80, conjWeak: true, conjAxis: 'perfecto' })
+      expect(ex!.conjAxis).toBe('perfecto')
+    }
+  })
+
+  it('mergeProgress: счётчики осей — максимум по всем полям (без двойного счёта)', () => {
+    const local = emptyProgress()
+    local.conjAxes = {
+      futuro: { correct: 5, wrong: 3, unresolved: 2 },
+      present: { correct: 10, wrong: 0, unresolved: 0 },
+    }
+    const remote = emptyProgress()
+    remote.conjAxes = {
+      futuro: { correct: 7, wrong: 1, unresolved: 0 },
+      indefinido: { correct: 4, wrong: 2, unresolved: 1 },
+    }
+    const m = mergeProgress(local, remote)
+    expect(m.conjAxes?.futuro).toEqual({ correct: 7, wrong: 3, unresolved: 2 })
+    expect(m.conjAxes?.present).toEqual({ correct: 10, wrong: 0, unresolved: 0 })
+    expect(m.conjAxes?.indefinido).toEqual({ correct: 4, wrong: 2, unresolved: 1 })
+    // пустые стороны не ломают
+    const m2 = mergeProgress(emptyProgress(), m)
+    expect(m2.conjAxes?.futuro).toEqual({ correct: 7, wrong: 3, unresolved: 2 })
   })
 })
