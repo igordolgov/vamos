@@ -1420,6 +1420,43 @@ export function makeExercise(
   return ex ? applyPhraseFixes(ex, progress.phraseFixes) : ex
 }
 
+/**
+ * Перестроить ТЕКУЩЕЕ упражнение-дрилл на новый способ ответа или ось
+ * (реактивные чипы «Спряжений», запрос пользователя: «при выборе способа
+ * ответа и выборе времени всё реактивно менялось»): тот же глагол, лицо
+ * сохраняется — та же карточка «tú · preferir», другая форма/время.
+ *
+ * mode — новый способ ответа; axis — ось чипа ('mix' к этому моменту
+ * уже развёрнут в конкретную ось показанного упражнения). Возвращает
+ * null, если глагол не живёт на новой оси (императивной формы в данных
+ * нет) — страница тогда берёт свежее упражнение выбранной оси.
+ */
+export function rebuildConjExercise(
+  ex: Exercise,
+  mode: import('./conj').ConjAnswerMode,
+  axis: import('./conj').ConjAxis,
+  progress: Progress,
+  rand: () => number = Math.random,
+  opts: MakeExerciseOpts = {},
+): Exercise | null {
+  if (ex.kind !== 'conj') return null
+  const verb = getWord(ex.wordIds[0] ?? '')
+  if (!verb || !verb.verb) return null
+  // Лицо сохраняем (Conjugato: то же местоимение, другое время/способ);
+  // императивная ось лица не показывает (форма одна) — undefined, и
+  // conjExercise сам зафиксирует '2s'. С императивной на обычную — лицо
+  // выбирается заново (старого нет)
+  const person = ex.conjPerson
+  // Пул — как у генерации (урок / слабые слова / общая практика):
+  // добивка дистракторов «выбрать» не шире материала сессии
+  const pool = pickPool(progress, opts.lesson, opts.pool, opts.maxLesson)
+  const otherVerbs = conjVerbsForAxis(pool, axis, opts.conjIrregular === true).filter(
+    (w) => w.id !== verb.id,
+  )
+  const axes = conjAxesFor(opts.maxLesson ?? LESSONS.length).map((a) => a.id)
+  return conjExercise(verb, axis, rand, mode, axes, otherVerbs, person)
+}
+
 function makeExerciseRaw(
   kind: ExerciseKind,
   progress: Progress,

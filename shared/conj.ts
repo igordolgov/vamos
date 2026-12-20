@@ -355,6 +355,12 @@ function conjChoices(
  *
  * mode='choice' — варианты из conjChoices; если дистракторов меньше
  * двух (экзотика) — честный откат на ввод формы (options пуст).
+ *
+ * fixedPerson — перестройка БЕЗ смены вопроса (реактивные чипы,
+ * запрос пользователя): смена способа ответа/оси не должна подменять
+ * и лицо — та же карточка «tú · preferir», другое время/способ. Для
+ * императивных осей лицо не показывается (форма одна) — параметр
+ * игнорируется.
  */
 export function conjExercise(
   verb: Word,
@@ -363,9 +369,10 @@ export function conjExercise(
   mode: ConjAnswerMode = 'type',
   axes: ConjAxis[] = CONJ_AXES.map((a) => a.id),
   otherVerbs: Word[] = [],
+  fixedPerson?: VerbPerson,
 ): Exercise | null {
   const imp = axis === 'impT' || axis === 'impNeg' || axis === 'impU'
-  const person: VerbPerson = imp ? '2s' : CONJ_PERSONS[Math.floor(rand() * CONJ_PERSONS.length)]!
+  const person: VerbPerson = fixedPerson ?? (imp ? '2s' : CONJ_PERSONS[Math.floor(rand() * CONJ_PERSONS.length)]!)
   const form = conjForm(verb, axis, person)
   if (!form) return null
   const gloss = conjRuGloss(verb, axis, person)

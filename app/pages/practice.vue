@@ -206,15 +206,16 @@ const colorTiles = computed(() => progress.value.settings.colorTiles ?? true)
 // ============================================================
 // ДРИЛЛ СПРЯЖЕНИЙ (kind 'conj', по мотивам Conjugato): ось — чипы
 // над упражнением («микс» — любая доступная уровню), фильтр
-// «Только неправильные». Ось меняется к СЛЕДУЮЩЕМУ упражнению —
-// текущий вопрос не подменяется под рукой
+// «Только неправильные». Смена оси/способа ответа РЕАКТИВНА
+// (запрос пользователя): текущий вопрос перестраивается сразу —
+// тот же глагол и лицо, новое время/способ (см. rebuildConjNow)
 // ============================================================
 const conjAxisSel = ref<'mix' | import('#shared/practice').ConjAxis>('mix')
 const conjIrregular = ref(false)
 
 // Способ ответа (запрос пользователя): «Написать» / «Сказать» /
 // «Выбрать» — чипы над упражнением, хранится в настройках (синк).
-// Как и ось — действует со СЛЕДУЮЩЕГО вопроса: текущий не подменяется
+// Смена чипа перестраивает текущий вопрос сразу (см. rebuildConjNow)
 const conjMode = computed<'type' | 'say' | 'choice'>(
   () => progress.value.settings.conjMode ?? 'type',
 )
@@ -228,6 +229,48 @@ const conjModeChips = computed(() => [
 function setConjMode(m: 'type' | 'say' | 'choice') {
   setProgressSetting('conjMode', m)
 }
+
+/**
+ * Реактивность чипов: смена способа ответа или оси перестраивает
+ * ТЕКУЩИЙ вопрос сразу — не дожидаясь «Дальше». Тот же глагол и лицо
+ * («tú · preferir»), новое время/способ: в «выбрать» варианты
+ * пересобираются под тот же вопрос, в «сказать» появляется микрофон.
+ * Разбор уже на экране (ответ дан) — текущее не трогаем: чип
+ * подействует со следующего вопроса, как раньше. Текущий глагол не
+ * живёт на новой оси (императивной формы в данных нет) — свежее
+ * упражнение выбранной оси, без продвижения по сессии.
+ */
+function rebuildConjNow() {
+  if (!engine.value) return
+  if (mode.value !== 'session' && mode.value !== 'mistakes') return
+  const ex = current.value
+  if (!ex || ex.kind !== 'conj' || lastCorrect.value !== null) return
+  const rebuilt = engine.value.rebuildConjExercise(
+    ex,
+    conjMode.value,
+    conjAxisSel.value === 'mix' ? (ex.conjAxis ?? 'present') : conjAxisSel.value,
+    progress.value,
+    Math.random,
+    {
+      lesson: lessonFilter.value || undefined,
+      pool: weakPool.value,
+      maxLesson: maxLesson.value,
+      conjIrregular: conjIrregular.value,
+    },
+  )
+  if (rebuilt) {
+    current.value = rebuilt
+    lastSignature = exerciseSignature(rebuilt)
+    seq.value++ // перемонтаж с чистым состоянием (ввод/варианты/микрофон)
+    return
+  }
+  nextExercise()
+}
+
+// Чипы меняются только из сессии «Спряжений» — вотчеры безопасно
+// ссылаются на объявленные ниже хелперы сессии (вызовы — после setup)
+watch(conjMode, rebuildConjNow)
+watch(conjAxisSel, rebuildConjNow)
 
 /** Чипы осей: «микс» + оси, доступные уровню (гейт ≤ maxLesson);
  *  закрытые оси видны, но заперты — так видно, что открывается дальше */
@@ -851,7 +894,8 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
 
   template(v-if="current")
     // Способ ответа в «Спряжениях»: Написать / Сказать / Выбрать —
-    // применяется к следующему вопросу, хранится в настройках
+    // чип перестраивает текущий вопрос сразу (rebuildConjNow);
+    // хранится в настройках
     .flex.gap-1.mb-1(v-if="current.kind === 'conj'")
       button.btn.btn-xs.flex-shrink-0(
         v-for="m in conjModeChips"
@@ -860,8 +904,9 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
         :class="conjMode === m.id ? 'btn-primary' : 'btn-outline'"
         @click="setConjMode(m.id)"
       ) {{ m.label }}
-    // Чипы осей дрилла спряжений: ось меняется к следующему вопросу;
-    // запертые видны (title «после урока N») — видно, что откроется дальше.
+    // Чипы осей дрилла спряжений: ось перестраивает текущий вопрос
+    // сразу — тот же глагол, новое время (rebuildConjNow); запертые
+    // видны (title «после урока N») — видно, что откроется дальше.
     // Горизонтальный скролл: 9 чипов в одну строку не влезают на 390px
     .flex.gap-1.overflow-x-auto.mb-2(v-if="current.kind === 'conj' && conjAxisChips.length" class="pb-1 -mx-1 px-1")
       button.btn.btn-xs.btn-outline.flex-shrink-0(
@@ -941,8 +986,8 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
     )
 
     // Спряжения: угадай форму (Conjugato-style дрилл); способ ответа —
-    // из самого упражнения (conjMode зафиксирован при генерации),
-    // чип меняет только СЛЕДУЮЩИЙ вопрос
+    // из самого упражнения, чипы способа/оси перестраивают текущий
+    // вопрос сразу (rebuildConjNow — новый ключ seq)
     QuizConj(
       v-else-if="current.kind === 'conj'"
       :key="seq"

@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { emptyProgress, type Progress } from '../../shared/types'
 import {
   CONJ_AXES,
+  CONJ_PERSONS,
   conjAxesFor,
   conjExercise,
   conjForm,
@@ -19,7 +20,7 @@ import {
 } from '../../shared/conj'
 import { conditionalOf, pastOf, perfectOf, imperfectOf, futureOf, conjugate } from '../../shared/phrases/es'
 import { PRAISES, randomPraise } from '../../shared/progress-core'
-import { makeExercise, type Exercise } from '../../shared/practice'
+import { makeExercise, rebuildConjExercise, type Exercise } from '../../shared/practice'
 import { ALL_WORDS, getWord } from '../../shared/data/words'
 import { exerciseLesson, examLessonBreakdown } from '../../shared/exam'
 
@@ -371,5 +372,101 @@ describe('способ ответа в makeExercise (settings.conjMode)', () => 
     expect(ex).not.toBeNull()
     expect(ex!.conjMode).toBe('type')
     expect(ex!.options!.length).toBe(0)
+  })
+})
+
+describe('реактивная перестройка (rebuildConjExercise, запрос пользователя)', () => {
+  const p80 = touchedUpTo(80)
+
+  it('смена способа type → choice: тот же глагол/ось/лицо, варианты собраны заново', () => {
+    const ex = conjExercise(getWord('v-hablar'), 'present', () => 0, 'type')
+    expect(ex!.conjPerson).toBe('1s')
+    expect(ex!.answerEs).toBe('hablo')
+    const rebuilt = rebuildConjExercise(ex!, 'choice', 'present', p80, Math.random, { maxLesson: 80 })
+    expect(rebuilt).not.toBeNull()
+    expect(rebuilt!.kind).toBe('conj')
+    expect(rebuilt!.wordIds).toEqual(['v-hablar'])
+    expect(rebuilt!.conjAxis).toBe('present')
+    expect(rebuilt!.conjPerson).toBe('1s')
+    expect(rebuilt!.answerEs).toBe(ex!.answerEs)
+    expect(rebuilt!.conjMode).toBe('choice')
+    expect(rebuilt!.options!.length).toBe(4)
+    expect(rebuilt!.options).toContain(ex!.answerEs)
+    expect(rebuilt!.answerIndex).toBe(rebuilt!.options!.indexOf(ex!.answerEs!))
+  })
+
+  it('смена способа choice → type: варианты пусты, вопрос не подменён', () => {
+    const ex = conjExercise(getWord('v-hablar'), 'present', () => 0, 'choice')
+    const rebuilt = rebuildConjExercise(ex!, 'type', 'present', p80, Math.random, { maxLesson: 80 })
+    expect(rebuilt!.conjMode).toBe('type')
+    expect(rebuilt!.options!.length).toBe(0)
+    expect(rebuilt!.typeAnswer).toBe(ex!.typeAnswer)
+    expect(rebuilt!.conjPerson).toBe(ex!.conjPerson)
+    expect(rebuilt!.conjAxis).toBe(ex!.conjAxis)
+  })
+
+  it('смена оси: тот же глагол и лицо, новая форма по оси (tendré)', () => {
+    const tener = getWord('v-tener')
+    const ex = conjExercise(tener, 'present', () => 0)
+    expect(ex!.conjPerson).toBe('1s')
+    const rebuilt = rebuildConjExercise(ex!, 'type', 'futuro', p80, Math.random, { maxLesson: 80 })
+    expect(rebuilt!.conjAxis).toBe('futuro')
+    expect(rebuilt!.conjPerson).toBe('1s')
+    expect(rebuilt!.answerEs).toBe(conjForm(tener, 'futuro', '1s'))
+    expect(rebuilt!.answerEs).toBe('tendré')
+  })
+
+  it('смена оси на императивную: лицо не показывается (форма одна), способ из чипа', () => {
+    const esperar = getWord('v-esperar')
+    const ex = conjExercise(esperar, 'present', () => 0)
+    const rebuilt = rebuildConjExercise(ex!, 'say', 'impU', p80, Math.random, { maxLesson: 80 })
+    expect(rebuilt!.conjAxis).toBe('impU')
+    expect(rebuilt!.conjPerson).toBeUndefined()
+    expect(rebuilt!.answerEs).toBe('espere')
+    expect(rebuilt!.conjMode).toBe('say')
+    expect(rebuilt!.options!.length).toBe(0)
+  })
+
+  it('с императивной на обычную: лицо выбирается заново из латиноамериканского набора', () => {
+    const esperar = getWord('v-esperar')
+    const ex = conjExercise(esperar, 'impU', () => 0)
+    expect(ex!.conjPerson).toBeUndefined()
+    const rebuilt = rebuildConjExercise(ex!, 'type', 'present', p80, Math.random, { maxLesson: 80 })
+    expect(rebuilt!.conjPerson).toBeDefined()
+    expect(CONJ_PERSONS).toContain(rebuilt!.conjPerson!)
+    expect(rebuilt!.answerEs).toBe(conjForm(esperar, 'present', rebuilt!.conjPerson!))
+  })
+
+  it('глагол не живёт на новой оси → null (страница возьмёт свежее упражнение)', () => {
+    const noImpT = ALL_WORDS.find((w) => w.pos === 'verb' && w.verb && w.lesson <= 80 && !w.verb.impT)
+    expect(noImpT).toBeDefined()
+    const ex = conjExercise(noImpT!, 'present', () => 0)
+    const rebuilt = rebuildConjExercise(ex!, 'type', 'impT', p80, Math.random, { maxLesson: 80 })
+    expect(rebuilt).toBeNull()
+  })
+
+  it('упражнение makeExercise перестраивается без смены вопроса (гейты соблюдаются)', () => {
+    const p = touchedUpTo(39)
+    const ex = makeExercise('conj', p, Math.random, { maxLesson: 39, conjAxis: 'present', conjMode: 'choice' })
+    expect(ex!.conjMode).toBe('choice')
+    const rebuilt = rebuildConjExercise(ex!, 'say', ex!.conjAxis!, p, Math.random, { maxLesson: 39 })
+    expect(rebuilt!.wordIds).toEqual(ex!.wordIds)
+    expect(rebuilt!.conjPerson).toBe(ex!.conjPerson)
+    expect(rebuilt!.conjAxis).toBe(ex!.conjAxis)
+    expect(rebuilt!.conjMode).toBe('say')
+    // оси-дистракторы A1: будущих времён в вариантах не будет
+    expect(rebuilt!.conjAxis).not.toBe('futuro')
+  })
+
+  it('в «выбрать» на новой оси дистракторы не заходят в запертые оси', () => {
+    const p39 = touchedUpTo(39)
+    const ex = conjExercise(getWord('v-hablar'), 'present', () => 0, 'type')
+    const rebuilt = rebuildConjExercise(ex!, 'choice', 'present', p39, Math.random, { maxLesson: 39 })
+    expect(rebuilt!.options!.length).toBe(4)
+    // axes = conjAxesFor(39): presente/impT/impU — форм futuro/indefinido нет
+    const futureForms = ['hablaré', 'hablarás', 'hablará', 'hablaremos', 'hablarán']
+    for (const opt of rebuilt!.options!) {
+      expect(futureForms).not.toContain(opt)
+    }
   })
 })
