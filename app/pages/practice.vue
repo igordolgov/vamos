@@ -212,6 +212,23 @@ const colorTiles = computed(() => progress.value.settings.colorTiles ?? true)
 const conjAxisSel = ref<'mix' | import('#shared/practice').ConjAxis>('mix')
 const conjIrregular = ref(false)
 
+// Способ ответа (запрос пользователя): «Написать» / «Сказать» /
+// «Выбрать» — чипы над упражнением, хранится в настройках (синк).
+// Как и ось — действует со СЛЕДУЮЩЕГО вопроса: текущий не подменяется
+const conjMode = computed<'type' | 'say' | 'choice'>(
+  () => progress.value.settings.conjMode ?? 'type',
+)
+
+const conjModeChips = computed(() => [
+  { id: 'type' as const, label: t('conj.modeType') },
+  { id: 'say' as const, label: t('conj.modeSay') },
+  { id: 'choice' as const, label: t('conj.modeChoice') },
+])
+
+function setConjMode(m: 'type' | 'say' | 'choice') {
+  setProgressSetting('conjMode', m)
+}
+
 /** Чипы осей: «микс» + оси, доступные уровню (гейт ≤ maxLesson);
  *  закрытые оси видны, но заперты — так видно, что открывается дальше */
 const conjAxisChips = computed(() => {
@@ -405,6 +422,7 @@ function generateUnique(chosen: ExerciseKind): Exercise | null {
     usedWordIds,
     conjAxis: chosen === 'conj' ? conjAxisSel.value : undefined,
     conjIrregular: chosen === 'conj' ? conjIrregular.value : undefined,
+    conjMode: chosen === 'conj' ? conjMode.value : undefined,
   }
   let ex = engine.value.makeExercise(chosen, progress.value, Math.random, opts)
   for (let i = 0; i < 8 && ex && lastSignature && exerciseSignature(ex) === lastSignature; i++) {
@@ -832,6 +850,16 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       | +{{ sessionXp }} XP
 
   template(v-if="current")
+    // Способ ответа в «Спряжениях»: Написать / Сказать / Выбрать —
+    // применяется к следующему вопросу, хранится в настройках
+    .flex.gap-1.mb-1(v-if="current.kind === 'conj'")
+      button.btn.btn-xs.flex-shrink-0(
+        v-for="m in conjModeChips"
+        :key="m.id"
+        type="button"
+        :class="conjMode === m.id ? 'btn-primary' : 'btn-outline'"
+        @click="setConjMode(m.id)"
+      ) {{ m.label }}
     // Чипы осей дрилла спряжений: ось меняется к следующему вопросу;
     // запертые видны (title «после урока N») — видно, что откроется дальше.
     // Горизонтальный скролл: 9 чипов в одну строку не влезают на 390px
@@ -912,7 +940,9 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       @next="onNext"
     )
 
-    // Спряжения: угадай форму (Conjugato-style дрилл)
+    // Спряжения: угадай форму (Conjugato-style дрилл); способ ответа —
+    // из самого упражнения (conjMode зафиксирован при генерации),
+    // чип меняет только СЛЕДУЮЩИЙ вопрос
     QuizConj(
       v-else-if="current.kind === 'conj'"
       :key="seq"
@@ -920,9 +950,14 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :question-ru="current.questionRu ?? ''"
       :conj-axis="current.conjAxis ?? 'present'"
       :conj-person="current.conjPerson"
+      :mode="current.conjMode ?? 'type'"
+      :options="current.options"
+      :answer-index="current.answerIndex"
+      :option-notes="current.optionNotes"
       :type-answer="current.typeAnswer ?? ''"
       :answer-es="current.answerEs ?? ''"
       :explanation="current.explanation"
+      @spoken="onSpoken"
       @answered="onAnswered"
       @next="onNext"
     )

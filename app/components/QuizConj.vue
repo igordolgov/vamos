@@ -2,26 +2,41 @@
 // ============================================================
 // QuizConj.vue — «Спряжения»: угадай форму глагола.
 //
-// По мотивам Conjugato (pronoun + infinitive → введи форму) и
+// По мотивам Conjugato (pronoun + infinitive → форма) и
 // таблиц-подсказок Полиглота, но в механике vamos: ось (время)
 // подписана ЧИПОМ, а не таблицей — одна форма за раз, только
 // встречавшийся глагол.
 //
-// Проверка — двухступенчатая, в духе приложения («клавиатура без
-// испанской раскладки не превращается в ошибки»):
+// Способ ответа — три режима (запрос пользователя, чипы над
+// упражнением, хранится в settings.conjMode):
+// — «Написать» (type): набрать форму с клавиатуры — как было;
+// — «Сказать» (say): произнести форму голосом (Web Speech API,
+//   es-ES, нечёткая сверка shared/speech.ts; шкала говорения
+//   учитывается, полоса в карточке не дублируется). Браузер без
+//   распознавания (Firefox) — запасной путь «набрать с клавиатуры»;
+// — «Выбрать» (choice): 4 варианта — дистракторы ТОГО ЖЕ глагола
+//   (другие лица той же оси и то же лицо других осей — узнаёшь
+//   и лицо, и время; пояснение неверного варианта: «eres — это
+//   форма для "tú"»).
+//
+// Проверка ввода — двухступенчатая, в духе приложения («клавиатура
+// без испанской раскладки не превращается в ошибки»):
 // — точное совпадение (регистр не важен, УДАРЕНИЯ ВАЖНЫ) — верно;
-// — совпадение без ударений — тоже верно (как во всех вводах
-//   приложения), но с пометкой «Проверь ударение»: в спряжении
-//   ударение различает времена (hablo/habló), каноничная форма
-//   с ударением показывается в фидбеке всегда.
+// — совпадение без ударений — тоже верно, но с пометкой «Проверь
+//   ударение»: в спряжении ударение различает времена (hablo/habló),
+//   каноничная форма с ударением показывается в фидбеке всегда.
 // ============================================================
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
-import { normalizeTyped } from '#shared/progress-core'
+import { useProgress } from '~/composables/useProgress'
+import { useSpeechRecognition, speechRecognitionAvailable } from '~/composables/useSpeechRecognition'
+import { normalizeTyped, randomPraise } from '#shared/progress-core'
+import { spokenCompare, type SpokenCompareResult } from '#shared/speech'
 import { CONJ_PRONOUNS } from '#shared/conj'
 import type { ConjAxis } from '#shared/practice'
 import type { VerbPerson } from '#shared/types'
 import SpeakButton from './SpeakButton.vue'
+import AppIcon from './AppIcon.vue'
 
 const props = defineProps<{
   /** Инфинитив испанский (levantarse) */
@@ -32,6 +47,14 @@ const props = defineProps<{
   conjAxis: ConjAxis
   /** Лицо (для императивных осей не приходит — форма одна) */
   conjPerson?: VerbPerson
+  /** Способ ответа: набрать / сказать / выбрать (conjMode упражнения) */
+  mode?: 'type' | 'say' | 'choice'
+  /** Варианты для режима «выбрать» */
+  options?: string[]
+  /** Индекс верного варианта */
+  answerIndex?: number
+  /** Пояснения дистракторов: вариант → «это форма для "tú"» */
+  optionNotes?: Record<string, string>
   /** Каноничная форма для ввода (нижний регистр) */
   typeAnswer: string
   /** Каноничная форма как показывать (частицы, ударения) */
@@ -40,11 +63,13 @@ const props = defineProps<{
   explanation?: string
 }>()
 
-const emit = defineEmits<{ answered: [correct: boolean]; next: [] }>()
+const emit = defineEmits<{ spoken: []; answered: [correct: boolean]; next: [] }>()
 
 const t = useT()
 const input = ref('')
 const revealed = ref(false)
+/** Итог попытки (say/choice): показывается после revealed */
+const result = ref<'correct' | 'wrong'>('correct')
 const field = ref<HTMLInputElement | null>(null)
 
 /** Подлежащее-местоимение промпта: «tú», для императивов — «(ты)»/«(usted)» */
@@ -58,6 +83,153 @@ const pron = computed(() => {
 const negated = computed(() => props.conjAxis === 'impNeg')
 const canonical = computed(() => (negated.value ? 'No ' + props.answerEs : props.answerEs))
 
+/** Заголовок задания зависит от способа ответа */
+const effMode = computed(() => props.mode ?? 'type')
+const taskText = computed(() =>
+  effMode.value === 'say'
+    ? t('conj.questionSay')
+    : effMode.value === 'choice'
+      ? t('conj.questionChoice')
+      : t('conj.question'),
+)
+
+// ============================================================
+// РЕЖИМ «СКАЗАТЬ»: микрофон (Web Speech API) + запасной ввод.
+// Шкала говорения — общая с «Скажи то же самое» (spoken: +3 сам,
+// +1 за эталоном; typed: +1 / штраф) — но полоса в этой компактной
+// карточке не дублируется, исход только записывается.
+// ============================================================
+const { applySpeechOutcome } = useProgress()
+
+const speechSupported = speechRecognitionAvailable()
+
+/** Как отвечаем: голосом (mic) или набрать (typed) */
+const inputMode = ref<'mic' | 'typed'>(speechSupported ? 'mic' : 'typed')
+
+const {
+  listening: speechListening,
+  interim: speechInterim,
+  failed: speechFailed,
+  start: speechStart,
+  stop: speechStop,
+} = useSpeechRecognition({
+  lang: 'es-ES',
+  fallbackLang: 'es-MX',
+  onFinal: (text) => acceptSpoken(text),
+})
+
+/** Эталон слушали перед речью — «повтор за диктором» (+1 вместо +3) */
+const refListened = ref(false)
+const heard = ref<string | null>(null)
+const compare = ref<SpokenCompareResult | null>(null)
+const spokenAttempts = ref(false)
+let spokenWrong = 0
+
+/** Кандидаты речи: форма и «местоимение + форма» («son», «ustedes son») */
+const sayCandidates = computed(() => {
+  const list = [canonical.value]
+  const p = pron.value
+  if (p) list.push(negated.value ? `${p} no ${props.answerEs}` : `${p} ${canonical.value}`)
+  return list
+})
+
+function toggleSpeech() {
+  if (speechListening.value) {
+    speechStop()
+    return
+  }
+  heard.value = null
+  compare.value = null
+  speechStart()
+}
+
+function retrySpeech() {
+  heard.value = null
+  compare.value = null
+  speechStart()
+}
+
+function acceptSpoken(text: string) {
+  heard.value = text
+  if (revealed.value) return
+  compare.value = spokenCompare(text, sayCandidates.value)
+  if (!compare.value.matched) {
+    // Промежуточная попытка: слова учтём, если пользователь сдастся;
+    // шкалой промежуточные несовпадения не наказываем
+    spokenAttempts.value = true
+    spokenWrong = compare.value.words.filter((w) => !w.ok).length
+    return
+  }
+  applySpeechOutcome({ kind: 'spoken', listened: refListened.value })
+  emit('spoken')
+  revealed.value = true
+  result.value = 'correct'
+  emit('answered', true)
+}
+
+/** «Засчитать верно»: произнёс, а движок ошибся (шум, акцент) */
+function selfAccept() {
+  if (revealed.value) return
+  applySpeechOutcome({ kind: 'self' })
+  emit('spoken')
+  revealed.value = true
+  result.value = 'correct'
+  emit('answered', true)
+}
+
+/** «Показать ответ»: сдаться после неудачных попыток (штраф мягкий) */
+function revealWrong() {
+  if (revealed.value) return
+  applySpeechOutcome(
+    spokenAttempts.value
+      ? { kind: 'failed', wrongWords: spokenWrong }
+      : { kind: 'failed-silent' },
+  )
+  revealed.value = true
+  result.value = 'wrong'
+  emit('answered', false)
+}
+
+// ============================================================
+// РЕЖИМ «ВЫБРАТЬ»: 4 варианта, пояснение неверного
+// ============================================================
+const selected = ref<number | null>(null)
+const praise = ref('')
+
+const isChoice = computed(
+  () => effMode.value === 'choice' && (props.options?.length ?? 0) >= 3 && (props.answerIndex ?? -1) >= 0,
+)
+
+function choose(index: number) {
+  if (revealed.value || !isChoice.value) return
+  selected.value = index
+  revealed.value = true
+  const correct = index === props.answerIndex
+  praise.value = correct ? randomPraise() : ''
+  result.value = correct ? 'correct' : 'wrong'
+  emit('answered', correct)
+}
+
+/** Пояснение выбранного неверного варианта: «eres — это форма для "tú"» */
+const pickedNote = computed(() => {
+  if (selected.value === null || selected.value === props.answerIndex) return null
+  const opt = props.options?.[selected.value]
+  const note = opt ? props.optionNotes?.[opt] : undefined
+  return note ?? null
+})
+
+const isChoiceCorrect = computed(() => selected.value === props.answerIndex)
+
+function choiceBtnClass(index: number): string {
+  if (!revealed.value) return 'btn-outline btn-soft-outline'
+  if (index === props.answerIndex) return 'btn-success'
+  if (index === selected.value) return 'btn-error'
+  return 'btn-ghost'
+}
+
+// ============================================================
+// ВВОД (type и запасной путь say): двухступенчатая проверка
+// ============================================================
 /** Точное совпадение: регистр не важен, ударения ВАЖНЫ */
 const isExact = computed(() => {
   const typed = input.value.trim().toLowerCase()
@@ -88,16 +260,62 @@ const accentMiss = computed(() => !isExact.value && isLoose.value)
 function check() {
   if (revealed.value || !input.value.trim()) return
   revealed.value = true
+  result.value = isCorrect.value ? 'correct' : 'wrong'
   emit('answered', isCorrect.value)
+}
+
+/** Ввод в режиме «Сказать» без микрофона — исход тоже идёт в шкалу */
+function checkSayTyped() {
+  if (revealed.value || !input.value.trim()) return
+  const ok = isCorrect.value
+  applySpeechOutcome(
+    ok
+      ? { kind: 'typed', correct: true, wrongWords: 0 }
+      : { kind: 'typed', correct: false, wrongWords: spokenCompare(input.value, sayCandidates.value).words.filter((w) => !w.ok).length },
+  )
+  revealed.value = true
+  result.value = ok ? 'correct' : 'wrong'
+  emit('answered', ok)
 }
 
 function onNext() {
   emit('next')
 }
 
+/** Нижняя кнопка: в «Сказать» голосом до ответа её нет (микрофон рулит) */
+const showBottomBtn = computed(() => {
+  if (effMode.value === 'say' && inputMode.value === 'mic') return revealed.value
+  return true
+})
+
+/** Что показывать в теле карточки: ввод / микрофон / варианты (взаимоисключающе) */
+const showInput = computed(
+  () => !isChoice.value && (effMode.value !== 'say' || inputMode.value === 'typed'),
+)
+const showMic = computed(() => !isChoice.value && effMode.value === 'say' && inputMode.value === 'mic')
+
+/** Большая кнопка: Дальше / Проверить / (в вариантах до ответа — но-оп) */
+function onMainButton() {
+  if (revealed.value) {
+    onNext()
+    return
+  }
+  if (isChoice.value) return
+  if (effMode.value === 'say') checkSayTyped()
+  else check()
+}
+
+/** На вводе «Проверить» активна только с непустым ответом */
+const needInput = computed(
+  () => (effMode.value === 'type' || (effMode.value === 'say' && inputMode.value === 'typed')) && !revealed.value,
+)
+
 onMounted(() => {
-  // Автофокус: ввод формы — клавиатура нужна сразу
-  void nextTick(() => field.value?.focus())
+  // Автофокус: ввод формы — клавиатура нужна сразу (в «Сказать»
+  // голосом поля нет — фокус не нужен)
+  void nextTick(() => {
+    if (inputMode.value === 'typed') field.value?.focus()
+  })
 })
 </script>
 
@@ -106,7 +324,7 @@ onMounted(() => {
   .card-body(class="gap-2 sm:gap-3 p-3 sm:p-4")
     // Задание: ось чипом + инфинитив + местоимение
     .text-center
-      p(class="text-sm text-base-content/60") {{ t('conj.question') }}
+      p(class="text-sm text-base-content/60") {{ taskText }}
       .badge.badge-sm.badge-primary.badge-outline.mb-1 {{ t('conj.axis.' + conjAxis) }}
       h2.text-xl.font-bold.text-base-content(class="sm:text-2xl")
         | {{ questionEs }}
@@ -115,9 +333,9 @@ onMounted(() => {
         template(v-if="negated") No · {{ pron }}
         template(v-else) {{ pron }}
 
-    // Поле ввода: до проверки — ввод, после — результат. Зона
+    // ВВОД: режим «Написать» и запасной путь «Сказать». Зона
     // зарезервирована (min-h), карточка не прыгает при проверке
-    div(class="min-h-[92px] flex flex-col justify-center")
+    div(v-if="showInput" class="min-h-[92px] flex flex-col justify-center")
       input.input.input-lg.w-full.text-center.text-xl(
         v-if="!revealed"
         ref="field"
@@ -127,24 +345,121 @@ onMounted(() => {
         autocomplete="off"
         autocapitalize="none"
         spellcheck="false"
-        @keyup.enter="check()"
+        @keyup.enter="effMode === 'say' ? checkSayTyped() : check()"
       )
       .text-center(v-else)
-        p.text-2xl.font-bold(class="animate-feedback" :class="isCorrect ? 'text-success' : 'text-error'")
-          | {{ isCorrect ? '✓' : '✗' }} {{ input.trim() }}
-        p(class="text-sm text-base-content/60 mt-1" v-if="!isCorrect") {{ t('practice.answerWas') }}
+        p.text-2xl.font-bold(class="animate-feedback" :class="result === 'correct' ? 'text-success' : 'text-error'")
+          | {{ result === 'correct' ? '✓' : '✗' }} {{ input.trim() }}
+        p(class="text-sm text-base-content/60 mt-1" v-if="result === 'wrong'") {{ t('practice.answerWas') }}
         .flex.items-center.justify-center.gap-2.mt-1
           span.text-2xl.font-bold.text-primary {{ canonical }}
           SpeakButton(:text="answerEs")
         // Совпадение без ударений: верно, но ударение в форме значимо
         p.text-xs.mt-1(v-if="accentMiss" class="text-warning")
           | {{ t('conj.accentNote') }} {{ canonical }}
-        p(class="text-sm mt-1" v-if="explanation" :class="isCorrect ? 'text-base-content/60' : 'text-base-content/70'") {{ explanation }}
+        p(class="text-sm mt-1" v-if="explanation" :class="result === 'correct' ? 'text-base-content/60' : 'text-base-content/70'") {{ explanation }}
 
-    // Кнопка: «Проверить» → «Дальше» на том же месте
+    // СКАЗАТЬ: микрофон → слушаю → распознано
+    .flex.flex-col.items-center.gap-2(v-else-if="showMic")
+      template(v-if="!revealed")
+        button.btn.btn-lg(
+          :class="speechListening ? 'btn-error text-white' : 'bg-green-800 text-white'"
+          @click="toggleSpeech()"
+        )
+          AppIcon(:name="speechListening ? 'square' : 'mic'" class="mr-1")
+          | {{ speechListening ? t('practice.micStop') : t('conj.micSay') }}
+        p.text-xs(v-if="speechListening" class="text-base-content/50")
+          | {{ t('practice.micListening') }} {{ speechInterim }}
+        p.text-xs(v-else-if="!heard" class="text-base-content/40")
+          | {{ t('conj.sayHint') }}
+        // Ошибки движка — объясняющие строки
+        .rounded-xl.text-center(v-if="speechFailed === 'denied'" class="bg-warning/10 p-2 border border-warning/30 w-full")
+          p.text-sm {{ t('practice.micUnavailable') }}
+        .rounded-xl.text-center(v-else-if="speechFailed === 'nospeech'" class="bg-warning/10 p-2 border border-warning/30 w-full")
+          p.text-sm {{ t('practice.micNoSpeech') }}
+        .rounded-xl.text-center(v-else-if="speechFailed === 'network'" class="bg-warning/10 p-2 border border-warning/30 w-full")
+          p.text-sm {{ t('practice.micNetwork') }}
+        // Распознано, но не совпало: подсветка слов, БЕЗ штрафа —
+        // повторить / засчитать верно / показать ответ
+        .rounded-xl.w-full(v-else-if="heard && compare" class="bg-info/10 p-2 border border-info/30")
+          p.text-sm.text-center
+            | {{ t('practice.micHeard') }} «{{ heard }}» — {{ t('practice.micNotAnswer') }}
+          .flex.flex-wrap.justify-center.gap-x-1.mt-1
+            span.text-sm.font-bold(
+              v-for="(w, i) in compare.words"
+              :key="i"
+              :class="w.ok ? 'text-success' : 'text-error line-through'"
+            ) {{ w.word }}
+            span(
+              class="text-sm font-medium text-base-content/50"
+              v-for="(x, i) in compare.extra"
+              :key="'x' + i"
+            ) +{{ x }}
+          .flex.flex-wrap.justify-center.gap-1.mt-1
+            button.btn.btn-xs.btn-outline(@click="retrySpeech()") {{ t('practice.micRetry') }}
+            button.btn.btn-xs.btn-success(@click="selfAccept()") {{ t('practice.sayAccept') }}
+            button.btn.btn-xs.btn-ghost(@click="revealWrong()") {{ t('practice.sayShow') }}
+        // Эталон послушать (пока не говорим). Клик = «повтор за
+        // диктором» → награда +1 вместо +3 (capture — раньше кнопки)
+        .flex.items-center.justify-center.gap-2(v-if="!speechListening && !heard")
+          span.text-xs(class="text-base-content/40") {{ t('practice.micPlayRef') }}
+          span(@click.capture="refListened = true")
+            SpeakButton(:text="answerEs")
+      // Итог попытки — как во вводе
+      .text-center.w-full(v-else class="min-h-[92px] flex flex-col justify-center")
+        p.text-2xl.font-bold(class="animate-feedback" :class="result === 'correct' ? 'text-success' : 'text-error'")
+          | {{ result === 'correct' ? '✓' : '✗' }} {{ heard ?? input.trim() }}
+        p(class="text-sm text-base-content/60 mt-1" v-if="result === 'wrong'") {{ t('practice.answerWas') }}
+        .flex.items-center.justify-center.gap-2.mt-1
+          span.text-2xl.font-bold.text-primary {{ canonical }}
+          SpeakButton(:text="answerEs")
+        p(class="text-sm mt-1" v-if="explanation" :class="result === 'correct' ? 'text-base-content/60' : 'text-base-content/70'") {{ explanation }}
+
+    // Переключатель пути: голос ⇄ клавиатура (только когда микрофон
+    // вообще есть — без Web Speech API переключаться не во что).
+    // Вне веток ввода: доступен и в голосе, и в запасном наборе
+    button.btn.btn-xs.btn-ghost(
+      v-if="!revealed && effMode === 'say' && !isChoice && speechSupported"
+      @click="inputMode = inputMode === 'mic' ? 'typed' : 'mic'"
+    ) {{ inputMode === 'mic' ? t('conj.sayTypedHint') : t('practice.saySwitchMic') }}
+
+    // ВЫБРАТЬ: 4 варианта — формы того же глагола (лицо и время).
+    // Независимый v-if: showInput / showMic / isChoice взаимоисключающи
+    template(v-if="isChoice")
+      .grid.grid-cols-2(class="gap-1.5 sm:gap-2")
+        button.btn.justify-start.text-left.normal-case(
+          class="py-2.5 px-2 sm:p-3 h-auto"
+          v-for="(option, i) in options"
+          :key="i"
+          :class="choiceBtnClass(i)"
+          :disabled="revealed && i !== answerIndex && i !== selected"
+          @click="choose(i)"
+        )
+          span.text-base(class="sm:text-lg") {{ option }}
+          span.ml-auto(v-if="revealed && i === answerIndex") ✓
+          span.ml-auto(v-else-if="revealed && i === selected") ✗
+          span.ml-auto.invisible(v-else) ✓
+
+      // Результат — зарезервированная зона постоянной высоты
+      .min-h-12.flex.items-center.justify-center
+        div.text-center.animate-feedback(v-if="revealed")
+          template(v-if="isChoiceCorrect")
+            p.text-lg.font-bold.text-success ✓ {{ praise }}
+          template(v-else)
+            p.text-sm.font-semibold(class="text-error" v-if="pickedNote") {{ pickedNote }}
+            p.text-sm.font-semibold(class="text-base-content/60") {{ t('practice.answerWas') }}
+          .flex.items-center.justify-center.gap-2.mt-1
+            span.text-2xl.font-bold.text-primary {{ canonical }}
+            SpeakButton(:text="answerEs")
+          p(class="text-sm mt-1" v-if="explanation" :class="isChoiceCorrect ? 'text-base-content/60' : 'text-base-content/70'") {{ explanation }}
+
+    // Кнопка: «Проверить» → «Дальше» на том же месте (в «выбрать» до
+    // ответа невидима — зона кнопки резервируется, раскладка не скачет)
     button.btn.text-lg(
-      :class="revealed ? 'btn-primary' : 'bg-green-800 text-white'"
-      :disabled="!revealed && !input.trim()"
-      @click="revealed ? onNext() : check()"
+      v-if="showBottomBtn"
+      :class="isChoice ? (revealed ? 'btn-primary' : 'btn-primary invisible') : revealed ? 'btn-primary' : 'bg-green-800 text-white'"
+      :disabled="needInput && !input.trim()"
+      :tabindex="isChoice && !revealed ? -1 : 0"
+      @click="onMainButton()"
     ) {{ revealed ? t('practice.next') : t('practice.check') }}
 </template>

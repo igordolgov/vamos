@@ -131,7 +131,7 @@ export type ExerciseKind = 'choice' | 'build' | 'audio' | 'active' | 'say' | 'co
 // Дрилл спряжений («Спряжения», по мотивам Conjugato): оси, пулы и
 // генератор — в shared/conj.ts; re-export для страниц (practice.vue
 // берёт оси для чипов из того же ленивого чанка, что и движок)
-export { CONJ_AXES, conjAxesFor, conjVerbsForAxis, isIrregularVerb, type ConjAxis } from './conj'
+export { CONJ_AXES, conjAxesFor, conjVerbsForAxis, isIrregularVerb, type ConjAxis, type ConjAnswerMode } from './conj'
 
 /** Одно упражнение */
 export interface Exercise {
@@ -188,6 +188,8 @@ export interface Exercise {
   conjAxis?: import('./conj').ConjAxis
   /** Дрилл спряжений: лицо (для императивных осей формы лицо одно — поле пусто) */
   conjPerson?: import('./types').VerbPerson
+  /** Дрилл спряжений: фактически показанный способ ответа (набрать/сказать/выбрать) */
+  conjMode?: import('./conj').ConjAnswerMode
 }
 
 // ============================================================
@@ -1111,6 +1113,8 @@ export interface MakeExerciseOpts {
   conjAxis?: import('./conj').ConjAxis | 'mix'
   /** Дрилл спряжений: фильтр «Только неправильные» */
   conjIrregular?: boolean
+  /** Дрилл спряжений: способ ответа — набрать/сказать/выбрать (settings.conjMode) */
+  conjMode?: import('./conj').ConjAnswerMode
 }
 
 /**
@@ -1478,6 +1482,7 @@ function makeExerciseRaw(
       : verbs
     const vsource = vbag.length ? vbag : verbs
     const axes = conjAxesFor(opts.maxLesson ?? LESSONS.length)
+    const axisIds = axes.map((a) => a.id)
     const wanted: import('./conj').ConjAxis[] =
       opts.conjAxis && opts.conjAxis !== 'mix'
         ? [opts.conjAxis]
@@ -1488,7 +1493,16 @@ function makeExerciseRaw(
       const compat = conjVerbsForAxis(vsource, axis, opts.conjIrregular === true)
       if (!compat.length) continue
       const verb = compat[Math.floor(rand() * compat.length)]!
-      return conjExercise(verb, axis, rand)
+      // otherVerbs — добивка дистракторов режима «выбрать» на императивных
+      // осях (у одного глагола там 1–2 формы): только глаголы ТОЙ ЖЕ оси
+      return conjExercise(
+        verb,
+        axis,
+        rand,
+        opts.conjMode ?? 'type',
+        axisIds,
+        compat.filter((w) => w.id !== verb.id),
+      )
     }
     return null
   }

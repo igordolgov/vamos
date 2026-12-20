@@ -239,3 +239,137 @@ describe('похвала-вариации (Полиглот)', () => {
     }
   })
 })
+
+describe('регрессия: показанное лицо = ожидаемая форма (скриншот пользователя)', () => {
+  it('ser presente: ответ всегда формы показанного лица (ustedes → son, не eres)', () => {
+    const ser = getWord('v-ser')
+    for (let i = 0; i < 60; i++) {
+      const ex = conjExercise(ser, 'present', Math.random)
+      expect(ex).not.toBeNull()
+      expect(ex!.conjPerson).toBeDefined()
+      expect(ex!.answerEs).toBe(conjForm(ser, 'present', ex!.conjPerson!))
+    }
+    // rand = 0.99 → CONJ_PERSONS[4] = '3p' (ustedes) — раньше ожидалось «eres» (2s)
+    expect(conjExercise(ser, 'present', () => 0.99)!.answerEs).toBe('son')
+    expect(conjExercise(ser, 'present', () => 0)!.answerEs).toBe('soy')
+  })
+
+  it('estudiar indefinido: yo → estudié (не estudiaste — форма tú)', () => {
+    const ex = conjExercise(getWord('v-estudiar'), 'indefinido', () => 0)
+    expect(ex!.conjPerson).toBe('1s')
+    expect(ex!.answerEs).toBe('estudié')
+    expect(ex!.answerEs).toBe(pastOf(getWord('v-estudiar'), '1s'))
+  })
+
+  it('инвариант по всем осям и случайным лицам: answerEs = conjForm(лицо)', () => {
+    const verbs = ['v-ser', 'v-estar', 'v-hablar', 'v-estudiar', 'v-tener', 'v-preferir', 'v-levantarse', 'v-esperar']
+    for (const id of verbs) {
+      const verb = getWord(id)
+      for (const a of CONJ_AXES) {
+        if (!conjVerbSupports(verb, a.id)) continue
+        for (let i = 0; i < 12; i++) {
+          const ex = conjExercise(verb, a.id, Math.random)
+          expect(ex).not.toBeNull()
+          const person = ex!.conjPerson ?? '2s'
+          expect(ex!.answerEs).toBe(conjForm(verb, a.id, person))
+          expect(ex!.typeAnswer).toBe(ex!.answerEs!.toLowerCase())
+        }
+      }
+    }
+  })
+})
+
+describe('режим «выбрать» (choice): дистракторы — формы того же глагола', () => {
+  it('4 варианта: верный + 3 других лица той же оси, без дублей, с отметками', () => {
+    const ex = conjExercise(getWord('v-hablar'), 'present', () => 0, 'choice')
+    expect(ex!.conjMode).toBe('choice')
+    expect(ex!.conjPerson).toBe('1s')
+    expect(ex!.answerEs).toBe('hablo')
+    expect(ex!.options!.length).toBe(4)
+    expect(ex!.options).toContain('hablo')
+    expect(new Set(ex!.options!.map((o) => o.toLowerCase())).size).toBe(4)
+    expect(ex!.answerIndex).toBe(ex!.options!.indexOf('hablo'))
+    // дистракторы — другие лица presente (лицо узнаётся, время то же)
+    for (const opt of ex!.options!) {
+      if (opt === 'hablo') continue
+      expect(['hablas', 'habla', 'hablamos', 'hablan']).toContain(opt)
+    }
+    // у каждого дистрактора — пояснение «что это на самом деле»
+    for (const opt of ex!.options!) {
+      if (opt === 'hablo') continue
+      expect(ex!.optionNotes?.[opt]).toMatch(/^это /)
+    }
+  })
+
+  it('дистракторы не заходят в оси будущих уроков (axes гейтится)', () => {
+    const ex = conjExercise(getWord('v-hablar'), 'present', () => 0, 'choice', ['present'])
+    const presentForms = ['hablo', 'hablas', 'habla', 'hablamos', 'hablan']
+    expect(ex!.options!.every((o) => presentForms.includes(o))).toBe(true)
+  })
+
+  it('то же лицо других осей различает ВРЕМЯ (indefinido vs imperfecto)', () => {
+    // axes = только эти две: дистракторы комía/ comería... vs comió...
+    const ex = conjExercise(getWord('v-comer'), 'indefinido', () => 0, 'choice', ['indefinido', 'imperfecto'])
+    expect(ex!.answerEs).toBe('comí')
+    for (const opt of ex!.options!) {
+      if (opt === 'comí') continue
+      // другой лицо indefinido или imperfecto того же лица
+      expect(['comiste', 'comió', 'comimos', 'comieron', 'comía', 'comías', 'comíamos', 'comían']).toContain(opt)
+    }
+  })
+
+  it('императивная ось: форма одна — добивка формами других глаголов той же оси', () => {
+    const ex = conjExercise(getWord('v-esperar'), 'impU', () => 0, 'choice', ['impU'], [
+      getWord('v-hablar'),
+      getWord('v-comer'),
+      getWord('v-estudiar'),
+    ])
+    expect(ex!.conjPerson).toBeUndefined()
+    expect(ex!.options).toContain('espere')
+    expect(new Set(ex!.options!.map((o) => o.toLowerCase())).size).toBe(4)
+    for (const opt of ex!.options!) {
+      if (opt === 'espere') continue
+      // impU других глаголов той же оси (у каждого форма одна)
+      expect(['hable', 'coma', 'estudie']).toContain(opt)
+    }
+  })
+
+  it('мало дистракторов — честный откат на ввод формы (options пуст)', () => {
+    // один глагол, одна ось, никаких otherVerbs — собирать не из чего
+    const ex = conjExercise(getWord('v-esperar'), 'impU', () => 0, 'choice', ['impU'])
+    expect(ex!.options!.length).toBe(0)
+    expect(ex!.conjMode).toBe('choice')
+    expect(ex!.typeAnswer).toBe('espere')
+  })
+})
+
+describe('способ ответа в makeExercise (settings.conjMode)', () => {
+  it('conjMode choice: варианты проставлены, верный внутри', () => {
+    const p = touchedUpTo(80)
+    for (let i = 0; i < 10; i++) {
+      const ex = makeExercise('conj', p, Math.random, { maxLesson: 80, conjAxis: 'present', conjMode: 'choice' })
+      expect(ex).not.toBeNull()
+      expect(ex!.conjMode).toBe('choice')
+      expect(ex!.options!.length).toBeGreaterThanOrEqual(3)
+      expect(ex!.options).toContain(ex!.answerEs)
+      expect(ex!.answerIndex).toBe(ex!.options!.indexOf(ex!.answerEs!))
+    }
+  })
+
+  it('conjMode say: как type — без вариантов, с typeAnswer для запасного ввода', () => {
+    const p = touchedUpTo(80)
+    const ex = makeExercise('conj', p, Math.random, { maxLesson: 80, conjAxis: 'present', conjMode: 'say' })
+    expect(ex).not.toBeNull()
+    expect(ex!.conjMode).toBe('say')
+    expect(ex!.options!.length).toBe(0)
+    expect(ex!.typeAnswer).toBe(ex!.answerEs!.toLowerCase())
+  })
+
+  it('по умолчанию (без conjMode) — «написать»', () => {
+    const p = touchedUpTo(80)
+    const ex = makeExercise('conj', p, Math.random, { maxLesson: 80, conjAxis: 'present' })
+    expect(ex).not.toBeNull()
+    expect(ex!.conjMode).toBe('type')
+    expect(ex!.options!.length).toBe(0)
+  })
+})

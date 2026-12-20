@@ -587,6 +587,7 @@ export function setProgressSetting(
     | 'stagedBuild'
     | 'colorTiles'
     | 'autoNext'
+    | 'conjMode'
     | 'soundOn'
     | 'dailyGoal'
     | 'level'

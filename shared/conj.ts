@@ -25,6 +25,14 @@ import type { VerbPerson, Word } from './types'
 import { conjugate, pastOf, imperfectOf, futureOf, conditionalOf, participleOf, reflPronOf } from './phrases/es'
 import type { Exercise } from './practice'
 
+/**
+ * Способ ответа в дрилле (запрос пользователя): набрать форму
+ * («type», как в Conjugato), сказать голосом («say») или выбрать
+ * из вариантов («choice»). Выбор — чипами над упражнением,
+ * хранится в settings.conjMode.
+ */
+export type ConjAnswerMode = 'type' | 'say' | 'choice'
+
 /** Оси дрилла: id совпадает с ключом i18n conj.axis.<id> */
 export type ConjAxis =
   | 'present'
@@ -255,28 +263,132 @@ export function conjVerbsForAxis(source: Word[], axis: ConjAxis, irrOnly: boolea
 }
 
 /**
- * Упражнение-дрилл: «preferir — предпочитать · tú · Futuro» →
- * введи «preferirás». Императивные оси — форма без лица (она одна);
- * для запрета компонент рисует «No …».
+ * Русские подписи осей — пояснения к дистракторам в режиме
+ * «выбрать» («eres — это настоящее время»). Как и глоссы — по-русски,
+ * как остальные optionNotes в приложении.
  */
-export function conjExercise(verb: Word, axis: ConjAxis, rand: () => number = Math.random): Exercise | null {
-  const form = conjForm(verb, axis)
-  if (!form) return null
+const AXIS_NOTE: Record<ConjAxis, string> = {
+  present: 'настоящее время',
+  impT: 'повелительное: «ты»',
+  impU: 'повелительное: «вы»',
+  indefinido: 'indefinido (прошедшее завершённое)',
+  imperfecto: 'imperfecto (прошедшее незавершённое)',
+  futuro: 'будущее время',
+  perfecto: 'perfecto («he…»)',
+  condicional: 'condicional («…бы»)',
+  impNeg: 'запрет («no…»)',
+}
+
+/** Перемешивание Фишера–Йетса с внешним жребием (детерминизм в тестах) */
+function shuffle<T>(arr: T[], rand: () => number): T[] {
+  const a = [...arr]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[a[i], a[j]] = [a[j]!, a[i]!]
+  }
+  return a
+}
+
+/**
+ * Варианты для режима «выбрать»: верная форма + 3 дистрактора ТОГО ЖЕ
+ * глагола — другие лица той же оси (знаешь лицо) и то же лицо других
+ * осей (знаешь время: comía vs comería). На императивных осях форма
+ * у глагола одна — пул добирается формами других глаголов ТОЙ ЖЕ оси
+ * (otherVerbs). axes — оси, доступные уровню: дистракторы не заходят
+ * в оси, чьи правила ещё не пройдены. Отметки — пояснение «что это
+ * на самом деле» после неверного выбора.
+ */
+function conjChoices(
+  verb: Word,
+  axis: ConjAxis,
+  person: VerbPerson,
+  answer: string,
+  axes: ConjAxis[],
+  otherVerbs: Word[],
+  rand: () => number,
+): { options: string[]; answerIndex: number; notes: Record<string, string> } {
+  const imp = axis === 'impT' || axis === 'impNeg' || axis === 'impU'
+  const seen = new Set([answer.toLowerCase()])
+  const pool: Array<{ form: string; note?: string }> = []
+  const add = (form: string, note?: string) => {
+    if (!form) return
+    const key = form.toLowerCase()
+    if (seen.has(key)) return
+    seen.add(key)
+    pool.push({ form, note })
+  }
+  // 1) та же ось, другие лица (у императивных осей форма одна — пропуск)
+  if (!imp) {
+    for (const p of CONJ_PERSONS) {
+      if (p === person) continue
+      add(conjForm(verb, axis, p), `это форма для «${CONJ_PRONOUNS[p]}»`)
+    }
+  }
+  // 2) другие доступные оси, тот же лицо (у императивных осей лицо не играет роли)
+  for (const a of axes) {
+    if (a === axis) continue
+    if (!conjVerbSupports(verb, a)) continue
+    add(conjForm(verb, a, imp ? '2s' : person), `это ${AXIS_NOTE[a]}`)
+  }
+  // 3) добивка формами других глаголов той же оси (императивы)
+  for (const w of shuffle(otherVerbs, rand)) {
+    if (pool.length >= 3) break
+    const p = CONJ_PERSONS[Math.floor(rand() * CONJ_PERSONS.length)]!
+    add(conjForm(w, axis, p))
+  }
+  const distractors = shuffle(pool, rand).slice(0, 3)
+  const options = shuffle([answer, ...distractors.map((d) => d.form)], rand)
+  const answerIndex = options.findIndex((o) => o === answer)
+  const notes: Record<string, string> = {}
+  for (const d of distractors) if (d.note) notes[d.form] = d.note
+  return { options, answerIndex, notes }
+}
+
+/**
+ * Упражнение-дрилл: «preferir — предпочитать · tú · Futuro» →
+ * введи/скажи/выбери «preferirás». Императивные оси — форма без лица
+ * (она одна); для запрета компонент рисует «No …».
+ *
+ * ЛИЦО ВЫБИРАЕТСЯ ДО ФОРМЫ: раньше форма считалась с дефолтным лицом
+ * '2s', а местоимение для показа выбиралось потом случайно — дрилл
+ * требовал «eres» на вопрос про «ustedes» (скриншот пользователя).
+ *
+ * mode='choice' — варианты из conjChoices; если дистракторов меньше
+ * двух (экзотика) — честный откат на ввод формы (options пуст).
+ */
+export function conjExercise(
+  verb: Word,
+  axis: ConjAxis,
+  rand: () => number = Math.random,
+  mode: ConjAnswerMode = 'type',
+  axes: ConjAxis[] = CONJ_AXES.map((a) => a.id),
+  otherVerbs: Word[] = [],
+): Exercise | null {
   const imp = axis === 'impT' || axis === 'impNeg' || axis === 'impU'
   const person: VerbPerson = imp ? '2s' : CONJ_PERSONS[Math.floor(rand() * CONJ_PERSONS.length)]!
+  const form = conjForm(verb, axis, person)
+  if (!form) return null
   const gloss = conjRuGloss(verb, axis, person)
   const ru = verb.verb?.ruInf ?? verb.ru[0] ?? verb.es
+  const choices =
+    mode === 'choice'
+      ? conjChoices(verb, axis, person, form, axes, otherVerbs, rand)
+      : null
+  const asChoice = choices && choices.options.length >= 3 ? choices : null
   return {
     kind: 'conj',
     questionEs: verb.es,
     questionRu: ru,
-    options: [],
-    answerIndex: -1,
+    ...(asChoice
+      ? { options: asChoice.options, answerIndex: asChoice.answerIndex }
+      : { options: [], answerIndex: -1 }),
     answerEs: form,
     typeAnswer: form.toLowerCase(),
     wordIds: [verb.id],
     conjAxis: axis,
+    conjMode: asChoice ? 'choice' : mode,
     ...(imp ? {} : { conjPerson: person }),
+    ...(asChoice && Object.keys(asChoice.notes).length ? { optionNotes: asChoice.notes } : {}),
     explanation: gloss ? `${form} — ${gloss}` : form,
   }
 }
