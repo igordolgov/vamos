@@ -292,7 +292,7 @@ div(v-if="mode === 'menu' && progressReady")
       class="anim-rise"
       :style="{ '--anim-i': i }"
     )
-      .card-body(class="p-4 gap-2.5")
+      .card-body(class="p-3 gap-2 sm:p-4 sm:gap-2.5")
         .flex.items-start.gap-3
           .flex.flex-col.items-center.gap-1.shrink-0
             AppIcon(:name="c.def.id === 'a1' ? 'medal' : 'graduation-cap'" class="text-primary text-3xl")

@@ -257,6 +257,7 @@ export const RU = {
   'conj.micSay': 'Сказать форму',
   'conj.sayHint': 'Нажми микрофон и произнеси форму',
   'conj.sayTypedHint': 'Набрать форму',
+  'conj.autoVoice': 'Озвучка ответа',
   'conj.irrOnly': 'Только неправильные',
   'conj.axisLocked': 'Появится после урока {n}',
   'conj.accentNote': 'Проверь ударение:',

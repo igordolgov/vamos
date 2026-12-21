@@ -251,6 +251,7 @@ export const ES: Dict = {
   'conj.micSay': 'Di la forma',
   'conj.sayHint': 'Pulsa el micro y pronuncia la forma',
   'conj.sayTypedHint': 'Escribe la forma',
+  'conj.autoVoice': 'Pronunciar la respuesta',
   'conj.irrOnly': 'Solo irregulares',
   'conj.axisLocked': 'Aparece después de la lección {n}',
   'conj.accentNote': 'Cuidado con el acento:',

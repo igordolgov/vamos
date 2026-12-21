@@ -230,6 +230,15 @@ function setConjMode(m: 'type' | 'say' | 'choice') {
   setProgressSetting('conjMode', m)
 }
 
+// Автоозвучка верного ответа в «Спряжениях»: при показе ответа форма
+// произносится сама. Переключатель — чип в ряду способа ответа;
+// настройка синхронизируется, по умолчанию включена
+const conjAutoVoice = computed(() => progress.value.settings.conjAutoVoice !== false)
+
+function toggleConjAutoVoice() {
+  setProgressSetting('conjAutoVoice', !conjAutoVoice.value)
+}
+
 /**
  * Реактивность чипов: смена способа ответа или оси перестраивает
  * ТЕКУЩИЙ вопрос сразу — не дожидаясь «Дальше». Тот же глагол и лицо
@@ -729,8 +738,8 @@ h1.text-2xl.font-bold.text-primary(v-if="mode !== 'session' && mode !== 'mistake
 
 // Меню выбора типа упражнения: клик по карточке сразу запускает
 // сессию. Стеклянные карточки (.glass-card в main.css):
-// на мобильном 2 колонки, пропорция 5:3 (ниже квадрата — меню
-// помещается на экран), от sm — 3, от lg — 5,
+// на мобильном 2 колонки, низкая пропорция 2:1 — всё меню
+// вмещается на экран телефона, от sm — 3, от lg — 5,
 // ширина ограничена (max-w-3xl)
 div.mb-2(v-if="mode === 'menu' && progressReady")
   h2.card-title.text-lg.mb-2(class="sm:text-xl") {{ t('practice.source') }}
@@ -794,7 +803,7 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
 div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
   .skeleton.h-6.w-40.mb-2(class="sm:w-52")
   .grid.grid-cols-2.w-full(class="gap-2.5 sm:gap-3 sm:grid-cols-4 lg:grid-cols-7")
-    .skeleton.w-full(v-for="i in 7" :key="i" class="aspect-[5/3] sm:aspect-square")
+    .skeleton.w-full(v-for="i in 7" :key="i" class="aspect-[2/1] sm:aspect-square")
   .flex.flex-col.items-center.gap-1.mt-3.mb-2(class="mx-auto max-w-2xl")
     .skeleton.h-5.w-36
     .skeleton.h-3.w-72
@@ -908,8 +917,10 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
   template(v-if="current")
     // Способ ответа в «Спряжениях»: Написать / Сказать / Выбрать —
     // чип перестраивает текущий вопрос сразу (rebuildConjNow);
-    // хранится в настройках
-    .flex.gap-1.mb-1(v-if="current.kind === 'conj'")
+    // хранится в настройках. Рядом — чип автоозвучки верного ответа
+    // (settings.conjAutoVoice); горизонтальный скролл — как у осей:
+    // 4 чипа на 390px впритык
+    .flex.gap-1.mb-1.overflow-x-auto(v-if="current.kind === 'conj'" class="pb-1 -mx-1 px-1")
       button.btn.btn-xs.flex-shrink-0(
         v-for="m in conjModeChips"
         :key="m.id"
@@ -917,6 +928,15 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
         :class="conjMode === m.id ? 'btn-primary' : 'btn-outline'"
         @click="setConjMode(m.id)"
       ) {{ m.label }}
+      button.btn.btn-xs.flex-shrink-0(
+        type="button"
+        :class="conjAutoVoice ? 'btn-warning' : 'btn-outline'"
+        :title="t('conj.autoVoice')"
+        :aria-pressed="conjAutoVoice"
+        @click="toggleConjAutoVoice()"
+      )
+        AppIcon(name="volume-2" class="text-sm")
+        | {{ t('conj.autoVoice') }}
     // Чипы осей дрилла спряжений: ось перестраивает текущий вопрос
     // сразу — тот же глагол, новое время (rebuildConjNow); запертые
     // видны (title «после урока N») — видно, что откроется дальше.

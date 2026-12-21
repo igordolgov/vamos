@@ -106,6 +106,19 @@ describe('Активный перевод (RU → ES)', () => {
     expect(normalizeTyped('telefono')).toBe(normalizeTyped('teléfono'))
   })
 
+  it('normalizeTyped: запятая не ошибка (скриншот: «Habla despacio, por favor» был забракован)', () => {
+    // эталон набора «Скажи то же самое» — плитки без пунктуации
+    expect(normalizeTyped('habla despacio por favor')).toBe('habla despacio por favor')
+    // пользователь пишет с запятой и заглавной — тот же ответ
+    expect(normalizeTyped('Habla despacio, por favor')).toBe('habla despacio por favor')
+    expect(normalizeTyped('habla despacio , por favor')).toBe('habla despacio por favor')
+    // запятая без пробела не склеивает слова
+    expect(normalizeTyped('hola,adios')).toBe('hola adios')
+    // то же для точки с запятой и двоеточия
+    expect(normalizeTyped('sí; señor')).toBe('si senor')
+    expect(normalizeTyped('sí: señor')).toBe('si senor')
+  })
+
   it('activeExercise: каноничный ответ, esAlt и артикль через ruHint', () => {
     const ex = activeExercise(getWord('n-telefono'))
     expect(ex.kind).toBe('active')

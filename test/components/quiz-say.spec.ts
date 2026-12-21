@@ -210,6 +210,30 @@ describe('QuizSay: «Скажи то же самое»', () => {
     expect(w.emitted('answered')?.[0]).toEqual([false])
     expect(w.text()).toContain('Los sábados escribo')
   })
+
+  it('запасной путь: набранная запятая не бракует верный ответ (скриншот пользователя)', async () => {
+    // Эталон набора строится из плиток БЕЗ пунктуации («los sábados escribo»),
+    // пользователь пишет фразу естественно — с запятой и заглавной
+    defineMock()
+    const w = mount(QuizSay, {
+      props: { ...BASE, answerEs: 'Habla despacio, por favor', typeAnswer: 'habla despacio, por favor' },
+    })
+    await w.findAll('button').find((b) => b.text().includes('Набрать ответ'))!.trigger('click')
+    await w.find('input').setValue('Habla despacio, por favor')
+    await w.findAll('button').find((b) => b.text().includes('Проверить'))!.trigger('click')
+    expect(w.emitted('answered')?.[0]).toEqual([true])
+  })
+
+  it('запасной путь: запятая без пробела после неё не склеивает слова', async () => {
+    defineMock()
+    const w = mount(QuizSay, {
+      props: { ...BASE, answerEs: 'Habla despacio, por favor', typeAnswer: 'habla despacio por favor' },
+    })
+    await w.findAll('button').find((b) => b.text().includes('Набрать ответ'))!.trigger('click')
+    await w.find('input').setValue('Habla despacio,por favor')
+    await w.findAll('button').find((b) => b.text().includes('Проверить'))!.trigger('click')
+    expect(w.emitted('answered')?.[0]).toEqual([true])
+  })
 })
 
 // ============================================================

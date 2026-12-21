@@ -19,6 +19,10 @@
 //   и лицо, и время; пояснение неверного варианта: «eres — это
 //   форма для "tú"»).
 //
+// Автоозвучка верного ответа (settings.conjAutoVoice, переключатель
+// в чипах сессии): при показе ответа форма произносится сама —
+// услышал форму сразу, не тянсь к кнопке 🔊 (запрос пользователя).
+//
 // Проверка ввода — двухступенчатая, в духе приложения («клавиатура
 // без испанской раскладки не превращается в ошибки»):
 // — точное совпадение (регистр не важен, УДАРЕНИЯ ВАЖНЫ) — верно;
@@ -26,9 +30,10 @@
 //   ударение»: в спряжении ударение различает времена (hablo/habló),
 //   каноничная форма с ударением показывается в фидбеке всегда.
 // ============================================================
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
+import { speakEs } from '~/composables/useSpeech'
 import { useSpeechRecognition, speechRecognitionAvailable } from '~/composables/useSpeechRecognition'
 import { normalizeTyped, randomPraise } from '#shared/progress-core'
 import { spokenCompare, type SpokenCompareResult } from '#shared/speech'
@@ -99,9 +104,21 @@ const taskText = computed(() =>
 // +1 за эталоном; typed: +1 / штраф) — но полоса в этой компактной
 // карточке не дублируется, исход только записывается.
 // ============================================================
-const { applySpeechOutcome } = useProgress()
+const { progress, applySpeechOutcome } = useProgress()
 
 const speechSupported = speechRecognitionAvailable()
+
+// ============================================================
+// Автоозвучка верного ответа: при показе ответа каноничная форма
+// произносится сама (тот же голос, что у кнопки 🔊 рядом).
+// Переключатель — чип в сессии «Спряжений» (practice.vue), настройка
+// settings.conjAutoVoice синхронизируется; по умолчанию включена.
+// ============================================================
+const autoVoice = computed(() => progress.value.settings.conjAutoVoice !== false)
+
+watch(revealed, (v) => {
+  if (v && autoVoice.value) void speakEs(props.answerEs)
+})
 
 /** Как отвечаем: голосом (mic) или набрать (typed) */
 const inputMode = ref<'mic' | 'typed'>(speechSupported ? 'mic' : 'typed')

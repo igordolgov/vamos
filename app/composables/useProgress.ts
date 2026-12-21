@@ -607,6 +607,7 @@ export function setProgressSetting(
     | 'colorTiles'
     | 'autoNext'
     | 'conjMode'
+    | 'conjAutoVoice'
     | 'soundOn'
     | 'dailyGoal'
     | 'level'
