@@ -324,11 +324,27 @@ function conjChoices(
       add(conjForm(verb, axis, p), `это форма для «${CONJ_PRONOUNS[p]}»`)
     }
   }
-  // 2) другие доступные оси, тот же лицо (у императивных осей лицо не играет роли)
+  // 2) другие доступные оси, то же лицо (у императивных осей лицо не
+  //    играет роли). На императивных осях добираем ЕЩЁ ЛИЦАМИ осей-доноров:
+  //    у глагола императивная форма одна, а «мешок без возврата» к концу
+  //    сессии оставляет мало неиспользованных глаголов оси — добивке (3)
+  //    нечем работать, и «выбрать» срывалось на ввод с заголовком
+  //    «Elige…» (скриншот пользователя в davai: говорить · Imperativo tú).
+  //    Лица доноров уже пройдены — presente открывается раньше любого
+  //    императива, так что вариант честен: различает само время
   for (const a of axes) {
     if (a === axis) continue
     if (!conjVerbSupports(verb, a)) continue
     add(conjForm(verb, a, imp ? '2s' : person), `это ${AXIS_NOTE[a]}`)
+    if (imp) {
+      // ещё три случайных лица той же оси-донора («это форма для «usted»»);
+      // три, а не два: impT-ответ нередко совпадает с формой 3s presente
+      // («espera», «come») — один слот съедает дедупликация
+      const ps = shuffle(CONJ_PERSONS, rand)
+        .filter((p) => p !== '2s')
+        .slice(0, 3)
+      for (const p of ps) add(conjForm(verb, a, p), `это форма для «${CONJ_PRONOUNS[p]}»`)
+    }
   }
   // 3) добивка формами других глаголов той же оси (императивы)
   for (const w of shuffle(otherVerbs, rand)) {
@@ -354,7 +370,9 @@ function conjChoices(
  * требовал «eres» на вопрос про «ustedes» (скриншот пользователя).
  *
  * mode='choice' — варианты из conjChoices; если дистракторов меньше
- * двух (экзотика) — честный откат на ввод формы (options пуст).
+ * двух (экзотика) — честный откат на ввод формы: options пуст, а
+ * conjMode понижается до 'type' — заголовок обещает «Escribe…», а не
+ * «Elige…» над полем ввода (упавшая сборка вариантов не должна лгать).
  *
  * fixedPerson — перестройка БЕЗ смены вопроса (реактивные чипы,
  * запрос пользователя): смена способа ответа/оси не должна подменять
@@ -393,7 +411,10 @@ export function conjExercise(
     typeAnswer: form.toLowerCase(),
     wordIds: [verb.id],
     conjAxis: axis,
-    conjMode: asChoice ? 'choice' : mode,
+    // choice, которому не хватило вариантов, честно понижается до ввода:
+    // «Elige…» над полем «escribe…» — рассинхрон заголовка и тела (баг
+    // скриншота davai); say без вариантов валиден (микрофон + запасной ввод)
+    conjMode: asChoice ? 'choice' : mode === 'choice' ? 'type' : mode,
     ...(imp ? {} : { conjPerson: person }),
     ...(asChoice && Object.keys(asChoice.notes).length ? { optionNotes: asChoice.notes } : {}),
     explanation: gloss ? `${form} — ${gloss}` : form,

@@ -337,12 +337,37 @@ describe('режим «выбрать» (choice): дистракторы — ф�
     }
   })
 
-  it('мало дистракторов — честный откат на ввод формы (options пуст)', () => {
-    // один глагол, одна ось, никаких otherVerbs — собирать не из чего
+  it('мало дистракторов — честный откат на ввод: options пуст, conjMode понижается до type', () => {
+    // один глагол, одна ось, никаких otherVerbs и доноров — собирать
+    // не из чего; прежний код оставлял conjMode='choice' с пустыми
+    // вариантами — заголовок обещал «Elige…» над полем ввода (баг
+    // скриншота davai)
     const ex = conjExercise(getWord('v-esperar'), 'impU', () => 0, 'choice', ['impU'])
     expect(ex!.options!.length).toBe(0)
-    expect(ex!.conjMode).toBe('choice')
+    expect(ex!.conjMode).toBe('type')
     expect(ex!.typeAnswer).toBe('espere')
+  })
+
+  it('императивная ось без других глаголов: доноры-лица presente дают 3 дистрактора (регрессия скриншота davai)', () => {
+    // реализм сессии: «мешок без возврата» исчерпал impT-глаголы
+    // (otherVerbs пуст), из осей доступен только presente (в lessons 33–39
+    // прошлого давай-курса) — раньше получался один дистрактор (форма 2s)
+    // и «выбрать» срывалось на ввод с заголовком «Elige…»
+    for (let i = 0; i < 20; i++) {
+      const ex = conjExercise(getWord('v-esperar'), 'impT', Math.random, 'choice', ['present', 'impT'], [])
+      expect(ex!.conjMode).toBe('choice')
+      expect(ex!.options!.length).toBe(4)
+      expect(ex!.options).toContain('espera')
+      expect(ex!.answerIndex).toBe(ex!.options!.indexOf('espera'))
+      expect(new Set(ex!.options!.map((o) => o.toLowerCase())).size).toBe(4)
+      // дистракторы — формы presente того же глагола; impU-форма «espere»
+      // не входит: оси нет в axes (гейт уроков)
+      for (const opt of ex!.options!) {
+        if (opt === 'espera') continue
+        expect(opt).not.toBe('espere')
+        expect(ex!.optionNotes?.[opt]).toMatch(/^это /)
+      }
+    }
   })
 })
 
@@ -374,6 +399,38 @@ describe('способ ответа в makeExercise (settings.conjMode)', () => 
     expect(ex).not.toBeNull()
     expect(ex!.conjMode).toBe('type')
     expect(ex!.options!.length).toBe(0)
+  })
+
+  it('регрессия сессии (скриншот davai): «мешок без возврата» исчерпал impT-глаголы — «выбрать» не срывается на ввод', () => {
+    // Встречались только три impT-глагола (463 XP), сессия съедает их
+    // по одному (usedWordIds): на 4-м вопросе otherVerbs пуст — прежде
+    // получалось «Elige la forma del verbo» над полем ввода
+    const p = emptyProgress()
+    for (const id of ['v-hablar', 'v-comer', 'v-estudiar']) p.words[id] = { correct: 1, wrong: 0 }
+    const usedWordIds = new Set<string>()
+    let answered = 0
+    for (let q = 0; q < 10; q++) {
+      const ex = makeExercise('conj', p, Math.random, {
+        maxLesson: 39,
+        conjAxis: 'impT',
+        conjMode: 'choice',
+        usedWordIds,
+      })
+      if (!ex) break
+      answered++
+      for (const id of ex.wordIds) usedWordIds.add(id)
+      expect(ex.kind).toBe('conj')
+      // инвариант: choice ⇒ варианты собраны; без вариантов ⇒ честный type
+      if (ex.conjMode === 'choice') {
+        expect(ex.options!.length).toBeGreaterThanOrEqual(3)
+        expect(ex.options).toContain(ex.answerEs)
+        expect(ex.answerIndex).toBe(ex.options!.indexOf(ex.answerEs!))
+      } else {
+        expect(ex.conjMode).toBe('type')
+        expect(ex.options!.length).toBe(0)
+      }
+    }
+    expect(answered).toBeGreaterThanOrEqual(3)
   })
 })
 
