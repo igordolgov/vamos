@@ -217,6 +217,12 @@ export const ES: Dict = {
   'practice.next': 'Siguiente',
   'practice.correct': '¡Correcto!',
   'practice.answerWas': 'Respuesta correcta:',
+  // Retroalimentación probabilística (shared/feedback.ts): guía hacia
+  // la respuesta correcta en lugar de la misma etiqueta en cada fallo
+  'feedback.diffEnding': 'Casi — revisa la terminación:',
+  'feedback.diffNear': 'Casi — un par de letras no coincide:',
+  'feedback.softReturn': 'Aún no se fijó — lo repetiremos al final:',
+  'feedback.softCompare': 'Compara con la forma correcta — la diferencia enseña:',
   'practice.needLesson': 'La práctica general repasa lo ya estudiado: las palabras y frases aparecen aquí después de las lecciones y las respuestas. Completa una lección y su material aparecerá en la práctica.',
   'practice.poolHint': 'En la práctica hay {n} {w} — completa la lección {m} para ampliar el repertorio',
   'practice.poolHintGo': 'Abrir la lección',

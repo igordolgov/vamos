@@ -13,6 +13,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { normalizeTyped } from '#shared/progress-core'
+import { classifyTypedDiff, pickWrongLead } from '#shared/feedback'
 import { splitRuPrompt } from '#shared/phrases/ru'
 import SpeakButton from './SpeakButton.vue'
 
@@ -25,6 +26,10 @@ const props = defineProps<{
   altTypeAnswers?: string[]
   /** Краткое пояснение (после ответа) */
   explanation?: string
+  /** Строгий режим (экзамен): обратная связь нейтральная — без
+   *  вероятностных подводок и подсказок-«почти»: экзамен —
+   *  измерение, а не учёба (общий баннер «подсказки отключены») */
+  strict?: boolean
 }>()
 
 const emit = defineEmits<{ answered: [correct: boolean]; next: [] }>()
@@ -33,6 +38,11 @@ const t = useT()
 const input = ref('')
 const revealed = ref(false)
 const field = ref<HTMLInputElement | null>(null)
+/** Подводка к верному ответу при промахе (вероятностная обратная
+ *  связь, shared/feedback.ts): направляющая «почти — сверь конец
+ *  слова» / мягкая «ещё не закрепилось» / обычная метка. В строгом
+ *  режиме (экзамен) не меняется — остаётся нейтральной меткой */
+const leadKey = ref('practice.answerWas')
 
 /** Подсказки в скобках внутри промпта — серым (как в «Сборке фразы») */
 const promptParts = computed(() => splitRuPrompt(props.questionRu ?? ''))
@@ -48,8 +58,16 @@ const isCorrect = computed(() => {
 
 function check() {
   if (revealed.value || !input.value.trim()) return
+  const ok = isCorrect.value
+  // Вероятностная подводка: чем набранное отличается от эталона
+  // (shared/feedback.ts); в экзамене — нейтральная метка без подсказок
+  if (!ok && !props.strict) {
+    leadKey.value = pickWrongLead(
+      classifyTypedDiff(input.value, [props.typeAnswer, ...(props.altTypeAnswers ?? [])]),
+    )
+  }
   revealed.value = true
-  emit('answered', isCorrect.value)
+  emit('answered', ok)
 }
 
 function onNext() {
@@ -95,7 +113,7 @@ onMounted(() => {
       .text-center(v-else)
         p.text-2xl.font-bold(class="animate-feedback" :class="isCorrect ? 'text-success' : 'text-error'")
           | {{ isCorrect ? '✓' : '✗' }} {{ input.trim() }}
-        p(class="text-sm text-base-content/60 mt-1" v-if="!isCorrect") {{ t('practice.answerWas') }}
+        p(class="text-sm text-base-content/60 mt-1" v-if="!isCorrect") {{ t(leadKey) }}
         .flex.items-center.justify-center.gap-2.mt-1
           span.text-2xl.font-bold.text-primary {{ typeAnswer }}
           SpeakButton(:text="typeAnswer")

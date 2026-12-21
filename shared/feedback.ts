@@ -1,0 +1,142 @@
+// ============================================================
+// shared/feedback.ts — вероятностная обратная связь.
+//
+// Принцип из педагогической психологии (запрос пользователя:
+// «фичи из области педагогической психологии», п. ①): вердикт не
+// обязан быть механическим циклом «правильно/неправильно». Иногда
+// обратная связь должна быть НЕЧЁТКОЙ, но НАПРАВЛЯЮЩЕЙ следующий
+// шаг: не «неверно», а «почти — сверь окончание»; не одна и та же
+// метка при каждом промахе, а вариации тона. Ошибка при этом не
+// звучит приговором способности (принцип психологической
+// безопасности): «ещё не закрепилось — повторим в конце» честно
+// описывает механику очереди ошибок, а не ставит оценку.
+//
+// Модуль чистый: без словаря и без i18n — возвращает КЛЮЧИ строк,
+// словари в shared/i18n (ru/es). Решения детерминированы от
+// подмешанного rand — тестируются без случайности.
+// ============================================================
+
+/** Нормализация для сверки набранного с эталоном: нижний регистр,
+ *  пунктуация → пробел, двойные пробелы схлопнуты. УДАРЕНИЯ и ñ
+ *  СОХРАНЕНЫ — по ним классифицируем 'accent' (пометка «проверь
+ *  ударение» — существующий путь conj.accentNote) */
+function collapseTyped(s: string): string {
+  return s.toLowerCase().replace(/[¿?¡!.,;:]/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+/** Снять диакритику (á → a, ñ → n): сравнение «без меток» */
+function stripAccents(s: string): string {
+  return s.normalize('NFD').replace(/\p{M}/gu, '')
+}
+
+/**
+ * Чем набранный ответ отличается от эталона:
+ * — 'exact': совпадает (до проверки дойти не должно — эталон уже
+ *   посчитан верным по своим правилам; оставлено для полноты);
+ * — 'accent': буквы совпадают, расходятся только ударения;
+ * — 'ending': расходится ХВОСТ — одно слово различается на концах
+ *   или одно-два последних символа: в испанском окончание несёт
+ *   лицо/время/род, подсказка «сверь окончание» направляет именно
+ *   туда, не раскрывая ответ;
+ * — 'near': правка ≤ 2 символов, расхождение НЕ на хвосте (основа
+ *   дифтонгуется и т.п.) — «пара букв не сходится»;
+ * — 'far': далёкий текст — конкретной направляющей нет, тон выбирает
+ *   вероятностная подводка (pickWrongLead).
+ */
+export type AnswerDiff = 'exact' | 'accent' | 'ending' | 'near' | 'far'
+
+/** Расстояние Левенштейна: слова и короткие фразы, O(n·m) достаточно */
+function editDistance(a: string, b: string): number {
+  if (a === b) return 0
+  const m = b.length
+  let prev = Array.from({ length: m + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]
+    for (let j = 1; j <= m; j++) {
+      cur[j] = Math.min(
+        prev[j]! + 1, // удаление
+        cur[j - 1]! + 1, // вставка
+        prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1), // замена
+      )
+    }
+    prev = cur
+  }
+  return prev[m]!
+}
+
+/** Индекс первого различающегося символа равных по префиксу строк */
+function firstDiffIndex(a: string, b: string): number {
+  const n = Math.min(a.length, b.length)
+  for (let i = 0; i < n; i++) if (a[i] !== b[i]) return i
+  return n
+}
+
+/** «Хвост» для пары равной длины основы: расхождение на последних
+ *  1–3 символах (основа совпадает) — то, что по-испански зовётся
+ *  окончанием. tailStart — граница хвоста по короткой строке */
+function isTailDiff(a: string, b: string): boolean {
+  const i = firstDiffIndex(a, b)
+  const tailStart = Math.max(1, Math.min(a.length, b.length) - 3)
+  return i >= tailStart
+}
+
+/**
+ * Классификация промаха против ЛУЧШЕГО из допустимых эталонов.
+ * answers — все варианты (typeAnswer + альтернативы, для запретных
+ * осей и «No …», и без частицы). Возвращает самый информативный
+ * класс: exact важнее accent, accent важнее ending/near.
+ */
+export function classifyTypedDiff(typed: string, answers: readonly string[]): AnswerDiff {
+  const t = collapseTyped(typed)
+  if (!t) return 'far'
+  const tPlain = stripAccents(t)
+  const rank: Record<AnswerDiff, number> = { exact: 0, accent: 1, ending: 2, near: 3, far: 4 }
+  let best: AnswerDiff = 'far'
+
+  for (const raw of answers) {
+    const a = collapseTyped(raw)
+    if (!a) continue
+    if (a === t) return 'exact'
+    const aPlain = stripAccents(a)
+    if (aPlain === tPlain) {
+      // Буквы совпадают — расходятся только ударения/ñ
+      if (rank.accent < rank[best]) best = 'accent'
+      continue
+    }
+    const d = editDistance(aPlain, tPlain)
+    if (d > 2) continue // 'far' — ближе к эталону другой вариант
+
+    // Расхождение ≤ 2 символов: куда смотрим?
+    // Мульти-слово: если различается ровно одно слово по позиции —
+    // хвост СЛОВА и есть окончание (buenos→buenas, hablo→hablamos)
+    const tw = tPlain.split(' ')
+    const aw = aPlain.split(' ')
+    let tail = isTailDiff(aPlain, tPlain)
+    if (!tail && tw.length === aw.length && tw.length > 1) {
+      const diffWords = tw.filter((w, i) => w !== aw[i]).length
+      if (diffWords === 1) {
+        const idx = tw.findIndex((w, i) => w !== aw[i])
+        tail = isTailDiff(aw[idx]!, tw[idx]!)
+      }
+    }
+    if (tail && rank.ending < rank[best]) best = 'ending'
+    else if (!tail && rank.near < rank[best]) best = 'near'
+  }
+  return best
+}
+
+/** Вероятностная подводка к верному ответу при промахе — КЛЮЧ i18n.
+ *  Направляющие классы (ending/near) показываются всегда: «почти —
+ *  сверь окончание» ценнее смены тона. Без классификации — бросок:
+ *  ~50% остаётся нейтральная метка «Верный ответ:», ~25% честная
+ *  мягкая («ещё не закрепилось — повторим в конце» — так и работает
+ *  очередь ошибок сессии), ~25% направляющая на сравнение. Обратная
+ *  связь выходит из механического цикла, не теряя действенности. */
+export function pickWrongLead(diff: AnswerDiff, rand: () => number = Math.random): string {
+  if (diff === 'ending') return 'feedback.diffEnding'
+  if (diff === 'near') return 'feedback.diffNear'
+  const r = rand()
+  if (r < 0.5) return 'practice.answerWas'
+  if (r < 0.75) return 'feedback.softReturn'
+  return 'feedback.softCompare'
+}

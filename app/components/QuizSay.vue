@@ -19,6 +19,7 @@ import { useProgress } from '~/composables/useProgress'
 import { spokenCompare, type SpokenCompareResult } from '#shared/speech'
 import { speechLevelIndex, type SpeechOutcome } from '#shared/speech-meter'
 import { normalizeTyped } from '#shared/progress-core'
+import { classifyTypedDiff, pickWrongLead } from '#shared/feedback'
 import { splitRuPrompt } from '#shared/phrases/ru'
 import SpeakButton from './SpeakButton.vue'
 import AppIcon from './AppIcon.vue'
@@ -129,6 +130,11 @@ const compare = ref<SpokenCompareResult | null>(null)
 const revealed = ref(false)
 /** Итог попытки: показывается после revealed */
 const result = ref<'correct' | 'wrong'>('correct')
+/** Подводка к верному ответу при промахе (вероятностная обратная
+ *  связь, shared/feedback.ts): направляющая «почти — сверь…» /
+ *  мягкая «ещё не закрепилось» / обычная метка. У «показать ответ»
+ *  (микрофон) набранного нет — подводка вероятностная */
+const leadKey = ref('practice.answerWas')
 const typed = ref('')
 const field = ref<HTMLInputElement | null>(null)
 
@@ -193,6 +199,9 @@ function selfAccept() {
  *  −(неверные слова последней попытки), а без попыток — 0 */
 function revealWrong() {
   if (revealed.value) return
+  // Набранного текста нет — направляющей по разнице не вывести;
+  // вероятностный тон: мягкая формулировка вместо приговора
+  leadKey.value = pickWrongLead('far')
   recordOutcome(
     spokenAttempts.value
       ? { kind: 'failed', wrongWords: spokenWrong.value }
@@ -222,6 +231,8 @@ const typedVariants = computed(() => {
 function checkTyped() {
   if (revealed.value || !typed.value.trim()) return
   const ok = typedCorrect.value
+  // Вероятностная подводка по разнице с эталоном (shared/feedback.ts)
+  if (!ok) leadKey.value = pickWrongLead(classifyTypedDiff(typed.value, typedVariants.value))
   if (ok) {
     // Набрано верно: голоса не было — +1 (ниже речи вслух)
     recordOutcome({ kind: 'typed', correct: true, wrongWords: 0 })
@@ -357,7 +368,7 @@ onMounted(() => {
         .text-center(v-else)
           p.text-2xl.font-bold(class="animate-feedback" :class="result === 'correct' ? 'text-success' : 'text-error'")
             | {{ result === 'correct' ? '✓' : '✗' }} {{ typed.trim() }}
-          p(class="text-sm text-base-content/60 mt-1" v-if="result === 'wrong'") {{ t('practice.answerWas') }}
+          p(class="text-sm text-base-content/60 mt-1" v-if="result === 'wrong'") {{ t(leadKey) }}
           .flex.items-center.justify-center.gap-2.mt-1
             span.text-2xl.font-bold.text-primary {{ answerEs }}
             SpeakButton(:text="answerEs")

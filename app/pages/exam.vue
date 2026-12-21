@@ -390,6 +390,7 @@ div(v-else-if="mode === 'menu'" aria-busy="true")
       :type-answer="current.typeAnswer ?? ''"
       :alt-type-answers="current.altTypeAnswers"
       :explanation="current.explanation"
+      :strict="true"
       @answered="onAnswered"
       @next="onNext"
     )
