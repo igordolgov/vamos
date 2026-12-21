@@ -5,7 +5,15 @@
 // ============================================================
 
 import { describe, it, expect } from 'vitest'
-import { classifyTypedDiff, pickWrongLead, type AnswerDiff } from '../../shared/feedback'
+import {
+  classifyTypedDiff,
+  pickWrongLead,
+  scaffoldLevel,
+  hintSuffix,
+  hintMask,
+  type AnswerDiff,
+  type Scaffold,
+} from '../../shared/feedback'
 import { DICTS } from '../../shared/i18n'
 
 describe('Классификация промаха', () => {
@@ -79,5 +87,41 @@ describe('Словари: ключи подводок на обоих языка
       expect(DICTS.ru[k]).toBeTruthy()
       expect(DICTS.es[k]).toBeTruthy()
     }
+  })
+  it('ключи лестницы опор на обоих языках', () => {
+    const keys = ['practice.hint', 'practice.hintMore', 'practice.hintLen', 'conj.hintEnding', 'conj.hintNoEnd']
+    for (const k of keys) {
+      expect(DICTS.ru[k]).toBeTruthy()
+      expect(DICTS.es[k]).toBeTruthy()
+    }
+  })
+})
+
+describe('Лестница опор (ZPD, Волна 2)', () => {
+  it('серия верных постепенно снимает опору: full → light → none', () => {
+    expect(scaffoldLevel(0)).toBe<Scaffold>('full')
+    expect(scaffoldLevel(1)).toBe<Scaffold>('full')
+    expect(scaffoldLevel(2)).toBe<Scaffold>('light')
+    expect(scaffoldLevel(3)).toBe<Scaffold>('light')
+    expect(scaffoldLevel(4)).toBe<Scaffold>('none')
+    expect(scaffoldLevel(10)).toBe<Scaffold>('none')
+  })
+
+  it('подсказка-окончание направляет, не раскрывая ответ', () => {
+    expect(hintSuffix('habló')).toBe('-ó')
+    expect(hintSuffix('hable')).toBe('-le')
+    expect(hintSuffix('trabajará')).toBe('-á')
+    // коротким словам — только последняя буква: две из трёх — это ответ
+    expect(hintSuffix('soy')).toBe('-y')
+    expect(hintSuffix('ir')).toBe('-r')
+    expect(hintSuffix('')).toBe('')
+  })
+
+  it('маска показывает скелет формы: первая буква слова + точки', () => {
+    expect(hintMask('habló')).toBe('H ••••')
+    expect(hintMask('no hables')).toBe('N • H •••••')
+    expect(hintMask('soy')).toBe('S ••')
+    expect(hintMask('a')).toBe('A')
+    expect(hintMask('  ')).toBe('')
   })
 })

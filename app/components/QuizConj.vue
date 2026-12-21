@@ -36,7 +36,7 @@ import { useProgress } from '~/composables/useProgress'
 import { speakEs } from '~/composables/useSpeech'
 import { useSpeechRecognition, speechRecognitionAvailable } from '~/composables/useSpeechRecognition'
 import { normalizeTyped, randomPraise } from '#shared/progress-core'
-import { classifyTypedDiff, pickWrongLead } from '#shared/feedback'
+import { classifyTypedDiff, pickWrongLead, hintSuffix, hintMask, type Scaffold } from '#shared/feedback'
 import { spokenCompare, type SpokenCompareResult } from '#shared/speech'
 import { CONJ_PRONOUNS } from '#shared/conj'
 import type { ConjAxis } from '#shared/practice'
@@ -67,6 +67,10 @@ const props = defineProps<{
   answerEs: string
   /** Пояснение после ответа: «prefieres — ты предпочитаешь» */
   explanation?: string
+  /** Лестница опор (ZPD, Волна 2): уровень подсказок перед ответом —
+   *  по серии верных подряд в сессии (practice.vue → scaffoldLevel):
+   *  full — обе ступени, light — только лёгкая, none — без кнопки */
+  scaffold?: Scaffold
 }>()
 
 const emit = defineEmits<{ spoken: []; answered: [correct: boolean]; next: [] }>()
@@ -285,6 +289,31 @@ const typedVariants = computed(() => {
 })
 
 const isCorrect = computed(() => isExact.value || isLoose.value)
+
+// ============================================================
+// ЛЕСТНИЦА ОПОР (ZPD, Волна 2): подсказка ПЕРЕД ответом — ступень 1
+// «конец формы» (направляющая: окончание несёт лицо/время, ответ не
+// раскрывает), ступень 2 — маска «H ••••». Доступность ступеней
+// приходит из практики (scaffold — по серии верных подряд; снятая
+// опора возвращается после промаха). Ряд живёт внутри
+// зарезервированной зоны ввода — «Проверить»/«Дальше» не сдвигаются
+// ============================================================
+const scaffoldLv = computed(() => props.scaffold ?? 'full')
+const canHint = computed(() => scaffoldLv.value !== 'none' && !isChoice.value)
+const hintMax = computed(() => (scaffoldLv.value === 'full' ? 2 : 1))
+const hintLevel = ref(0)
+const hintText = computed(() => {
+  if (hintLevel.value <= 0) return ''
+  if (hintLevel.value === 1) {
+    const end = hintSuffix(props.typeAnswer)
+    return negated.value ? t('conj.hintNoEnd', { end }) : t('conj.hintEnding', { end })
+  }
+  return hintMask(props.typeAnswer)
+})
+const hintMore = computed(() => hintLevel.value < hintMax.value)
+function showHint() {
+  if (hintLevel.value < hintMax.value) hintLevel.value++
+}
 /** Верно без ударения — считаем верным (политика приложения), но
  *  подсвечиваем: в спряжении ударение различает формы (hablo/habló) */
 const accentMiss = computed(() => !isExact.value && isLoose.value)
@@ -373,17 +402,24 @@ onMounted(() => {
     // ВВОД: режим «Написать» и запасной путь «Сказать». Зона
     // зарезервирована (min-h), карточка не прыгает при проверке
     div(v-if="showInput" class="min-h-[92px] flex flex-col justify-center")
-      input.input.input-lg.w-full.text-center.text-xl(
-        v-if="!revealed"
-        ref="field"
-        v-model="input"
-        type="text"
-        :placeholder="t('practice.typeHere')"
-        autocomplete="off"
-        autocapitalize="none"
-        spellcheck="false"
-        @keyup.enter="effMode === 'say' ? checkSayTyped() : check()"
-      )
+      template(v-if="!revealed")
+        input.input.input-lg.w-full.text-center.text-xl(
+          ref="field"
+          v-model="input"
+          type="text"
+          :placeholder="t('practice.typeHere')"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          @keyup.enter="effMode === 'say' ? checkSayTyped() : check()"
+        )
+        // Лестница опор: кнопка/подсказка в зарезервированной строке
+        // (min-h-7) — карточка не прыгает при показе ступеней
+        .flex.items-center.justify-center.gap-2.min-h-7.mt-1(v-if="canHint")
+          p.text-sm.font-medium(class="text-primary/80" v-if="hintText") {{ hintText }}
+          button.btn.btn-ghost.btn-xs(v-if="hintMore" @click="showHint()")
+            AppIcon(name="lightbulb" class="text-sm")
+            | {{ hintLevel === 0 ? t('practice.hint') : t('practice.hintMore') }}
       .text-center(v-else)
         p.text-2xl.font-bold(class="animate-feedback" :class="result === 'correct' ? 'text-success' : 'text-error'")
           | {{ result === 'correct' ? '✓' : '✗' }} {{ input.trim() }}

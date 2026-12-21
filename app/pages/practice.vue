@@ -15,6 +15,7 @@ import { levelMaxLesson, type LevelId } from '#shared/data/lessons'
 import { CHEST_MIN_ANSWERS } from '#shared/gamify'
 import { pluralRu, pluralEs } from '#shared/i18n/plural'
 import { PRACTICE_HINT_THRESHOLD, SESSION_MIN_LENGTH } from '#shared/practice'
+import { scaffoldLevel } from '#shared/feedback'
 import type { Exercise, ExerciseKind } from '#shared/practice'
 import QuizChoice from '~/components/QuizChoice.vue'
 import QuizBuild from '~/components/QuizBuild.vue'
@@ -81,6 +82,10 @@ const wrongCount = ref(0)
 /** Серия неверных ответов ПОДРЯД в сессии — для адаптивной сложности:
  *  сессия должна держать в потоке 70–80% успехов */
 const wrongStreak = ref(0)
+/** Серия верных ответов ПОДРЯД — для лестницы опор (ZPD, Волна 2):
+ *  зона ближайшего развития пройдена — опора снимается постепенно
+ *  (scaffoldLevel), промах возвращает её сразу */
+const goodStreak = ref(0)
 const newWords = ref<Array<{ es: string; ru: string[] }>>([])
 const lastCorrect = ref<boolean | null>(null)
 /** Очередь ошибок для повторения в конце сессии (как в Duolingo):
@@ -110,16 +115,34 @@ const hintWord = computed(() =>
     : pluralEs(poolHint.value?.count ?? 0, 'palabra', 'palabras'),
 )
 
-// Режим «микс» чередует типы упражнений. Адаптивная сложность (лёгкая
-// версия): после двух ошибок подряд следующее упражнение — самый
-// простой тест-выбор, чтобы вернуть пользователя в поток
-// (70–80% успехов); после верного ответа обычное чередование
+// Режим «микс» чередует типы упражнений. Адаптивная сложность в
+// ОБЕ стороны (ZPD): после двух ошибок подряд следующее упражнение —
+// самый простой тест-выбор, чтобы вернуть пользователя в поток
+// (70–80% успехов); после трёх верных подряд — усложнение: вместо
+// тест-выбора — сборка/аудио/активный перевод (серия верных — сигнал,
+// что простой уровень пройден и можно поднять планку)
 function pickKind(): ExerciseKind {
   if (kind.value !== 'mixed') return kind.value
   if (wrongStreak.value >= 2) return 'choice'
+  if (goodStreak.value >= 3) {
+    const hard: ExerciseKind[] = ['build', 'audio', 'active']
+    return hard[Math.floor(Math.random() * hard.length)]!
+  }
   const types: ExerciseKind[] = ['choice', 'build', 'audio']
-  return types[Math.floor(Math.random() * types.length)]
+  return types[Math.floor(Math.random() * types.length)]!
 }
+
+// ============================================================
+// Лестница опор (ZPD + динамическое оценивание, Волна 2):
+// подсказки перед ответом — в «Написать» спряжений и «Активном
+// переводе». Уровень опоры — ПО ТЕКУЩЕМУ ВЫПОЛНЕНИЮ, не тестом
+// уровня: была ошибка (серия 0–1) — полная лестница (окончание +
+// маска «П ••••»); 2–3 верных подряд — только лёгкая (маска снята);
+// 4+ — без кнопки (самостоятельность), промах возвращает лестницу.
+// Уровень считает scaffoldLevel (shared/feedback.ts), в экзамене
+// подсказок нет (QuizActive strict)
+// ============================================================
+const scaffold = computed<'full' | 'light' | 'none'>(() => scaffoldLevel(goodStreak.value))
 
 // ============================================================
 // «Нравится» / «Не нравится» — реакция на фразу в «Сборке фразы».
@@ -400,6 +423,7 @@ function startSession() {
   correctCount.value = 0
   wrongCount.value = 0
   wrongStreak.value = 0
+  goodStreak.value = 0
   newWords.value = []
   // Адаптивная длина (P2): по уникальным словам пула этой сессии;
   // движок ещё не готов — сессия не запускается (startWith проверяет).
@@ -527,9 +551,15 @@ async function onAnswered(correct: boolean) {
   // Повторение ошибок — второй шанс без статистики: счётчики сессии,
   // цель дня, серия дней и прогресс слов в нём не участвуют
   if (mode.value === 'mistakes') return
-  // Адаптивная сложность: считаем серию ошибок (pickKind это учтёт)
-  if (correct) wrongStreak.value = 0
-  else wrongStreak.value++
+  // Адаптивная сложность: считаем серии ошибок и верных подряд
+  // (pickKind учитывает обе; scaffoldLevel — лестницу опор)
+  if (correct) {
+    wrongStreak.value = 0
+    goodStreak.value++
+  } else {
+    wrongStreak.value++
+    goodStreak.value = 0
+  }
   // applyAnswer лениво подтягивает движок и достижения (динамический
   // импорт): отклик интерфейса не ждёт сеть — «Дальше» доступно сразу
   const newly = await applyAnswer(current.value, correct)
@@ -991,7 +1021,8 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       @next="onNext"
     )
 
-    // Активный перевод (RU → ES): вспомнить слово и ввести
+    // Активный перевод (RU → ES): вспомнить слово и ввести.
+    // scaffold — лестница опор по текущему выполнению (ZPD)
     QuizActive(
       v-else-if="current.kind === 'active'"
       :key="seq"
@@ -999,6 +1030,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :type-answer="current.typeAnswer ?? ''"
       :alt-type-answers="current.altTypeAnswers"
       :explanation="current.explanation"
+      :scaffold="scaffold"
       @answered="onAnswered"
       @next="onNext"
     )
@@ -1020,7 +1052,8 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
 
     // Спряжения: угадай форму (Conjugato-style дрилл); способ ответа —
     // из самого упражнения, чипы способа/оси перестраивают текущий
-    // вопрос сразу (rebuildConjNow — новый ключ seq)
+    // вопрос сразу (rebuildConjNow — новый ключ seq). scaffold —
+    // лестница опор по текущему выполнению (ZPD, Волна 2)
     QuizConj(
       v-else-if="current.kind === 'conj'"
       :key="seq"
@@ -1035,6 +1068,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :type-answer="current.typeAnswer ?? ''"
       :answer-es="current.answerEs ?? ''"
       :explanation="current.explanation"
+      :scaffold="scaffold"
       @spoken="onSpoken"
       @answered="onAnswered"
       @next="onNext"

@@ -230,6 +230,13 @@ export const RU = {
   'feedback.diffNear': 'Почти — пара букв не сходится:',
   'feedback.softReturn': 'Ещё не закрепилось — повторим в конце:',
   'feedback.softCompare': 'Сравни с верным — разница и есть урок:',
+  // Лестница опор (ZPD, Волна 2): подсказка перед ответом — доступность
+  // ступеней по серии верных подряд (scaffoldLevel в shared/feedback.ts)
+  'practice.hint': 'Подсказка',
+  'practice.hintMore': 'Ещё подсказка',
+  'practice.hintLen': '{n} букв, на -{ch}',
+  'conj.hintEnding': 'Конец формы: {end}',
+  'conj.hintNoEnd': 'Форма с «no»: {end}',
   'practice.needLesson': 'Общая практика закрепляет уже пройденное: слова и фразы появляются здесь после уроков и ответов. Пройдите урок — и его материал появится в практике.',
   'practice.poolHint': 'В практике пока {n} {w} — пройдите урок {m}, чтобы пополнить пул',
   'practice.poolHintGo': 'Открыть урок',
