@@ -974,6 +974,31 @@ describe('A2 волна 5: чередование корня (урок 76)', () 
     expect(t.ru(fq, 'yesno')).toBe('Ты предпочитаешь кофе?')
   })
 
+  it('t-prefiero-np: согласование по лицам и винительный объекта (жалоба: «Мы предпочитаю вода», «Ты предпочитаешь креветка?»)', () => {
+    const t = T('t-prefiero-np')
+    // все лица, кроме yo/tú (они выше) — форма по ruForms
+    const faces = [
+      ['p-usted', 'Usted prefiere el café', 'Вы (вежл.) предпочитаете кофе'],
+      ['p-el', 'Él prefiere el café', 'Он предпочитает кофе'],
+      ['p-ella', 'Ella prefiere el café', 'Она предпочитает кофе'],
+      ['p-nosotros', 'Nosotros preferimos el agua', 'Мы предпочитаем воду'],
+      // «Вы (мн. ч.)» — в русском тоже «вы»: форма 2-го лица мн.ч. (RU_INDEX 4)
+      ['p-ustedes', 'Ustedes prefieren el café', 'Вы (мн. ч.) предпочитаете кофе'],
+      ['p-ellos', 'Ellos prefieren el café', 'Они (муж.) предпочитают кофе'],
+      ['p-ellas', 'Ellas prefieren el agua', 'Они (жен.) предпочитают воду'],
+    ] as const
+    for (const [pid, es, ru] of faces) {
+      const noun = ru.includes('воду') ? 'n-agua' : 'n-cafe'
+      const f = npFill({ s: w(pid) }, 'o', noun, 'd-el')
+      expect(t.render(f, 'aff'), pid).toBe(es)
+      expect(t.ru(f, 'aff'), pid).toBe(ru)
+    }
+    // прямой объект — винительный: креветку (одушевл. ж.р.), не «креветка»
+    const fc = npFill({ s: w('p-tu') }, 'o', 'n-camaron', 'd-el')
+    expect(t.render(fc, 'yesno')).toBe('¿Tú prefieres el camarón?')
+    expect(t.ru(fc, 'yesno')).toBe('Ты предпочитаешь креветку?')
+  })
+
   it('t-no-encuentro-np: «Yo no encuentro mi teléfono» → «Я не нахожу мой телефон»', () => {
     const t = T('t-no-encuentro-np')
     const f = npFill({ s: w('p-yo') }, 'o', 'n-telefono', 'p-mi')
@@ -989,6 +1014,13 @@ describe('A2 волна 5: чередование корня (урок 76)', () 
     const f = npFill({ s: w('p-tu') }, 'o', 'n-hotel', 'd-el')
     expect(t.render(f, 'yesno')).toBe('¿Tú encuentras el hotel?')
     expect(t.ru(f, 'yesno')).toBe('Ты находишь отель?')
+    // согласование по лицам: «Мы находим», не «Мы нахожу» (жалоба пользователя)
+    const fm = npFill({ s: w('p-nosotros') }, 'o', 'n-telefono', 'p-mi')
+    expect(t.render(fm, 'neg')).toBe('Nosotros no encontramos mi teléfono')
+    expect(t.ru(fm, 'neg')).toBe('Мы не находим мой телефон')
+    const fu = npFill({ s: w('p-usted') }, 'o', 'n-llave', 'p-mi')
+    expect(t.render(fu, 'aff')).toBe('Usted encuentra mi llave')
+    expect(t.ru(fu, 'aff')).toBe('Вы (вежл.) находите мой ключ')
   })
 
   it('t-almuerzo-hora: «Yo almuerzo a las dos» → «Я обедаю в два часа»; «a la una» → «в час»', () => {
@@ -1002,6 +1034,16 @@ describe('A2 волна 5: чередование корня (урок 76)', () 
     const fq = { s: w('p-tu'), num: w('num-cinco') } as unknown as Fill
     expect(t.render(fq, 'yesno')).toBe('¿Tú almuerzas a las cinco?')
     expect(t.ru(fq, 'yesno')).toBe('Ты обедаешь в пять часов?')
+    // согласование по лицам: «Мы обедаем», не «Мы обедаю» (скриншот пользователя)
+    const fm = { s: w('p-nosotros'), num: w('num-uno') } as unknown as Fill
+    expect(t.render(fm, 'neg')).toBe('Nosotros no almorzamos a la una')
+    expect(t.ru(fm, 'neg')).toBe('Мы не обедаем в час')
+    const fu = { s: w('p-ustedes'), num: w('num-dos') } as unknown as Fill
+    expect(t.render(fu, 'aff')).toBe('Ustedes almuerzan a las dos')
+    expect(t.ru(fu, 'aff')).toBe('Вы (мн. ч.) обедаете в два часа')
+    const fo = { s: w('p-ellos'), num: w('num-cinco') } as unknown as Fill
+    expect(t.render(fo, 'yesno')).toBe('¿Ellos almuerzan a las cinco?')
+    expect(t.ru(fo, 'yesno')).toBe('Они (муж.) обедают в пять часов?')
   })
 
   it('скан walkFills: новые оси не ломаются и не слипаются на полном словаре', () => {

@@ -5179,10 +5179,14 @@ export const TEMPLATES: Template[] = [
     },
     ru: (fill, kind) => {
       const p = fill.s as Word
-      const np = npRu(fill, 'o')
-      if (kind === 'neg') return `${capitalize(ruPron(p))} не предпочитаю ${np}`
-      if (kind === 'yesno') return `${capitalize(ruPron(p))} предпочитаешь ${np}?`
-      return `${capitalize(ruPron(p))} предпочитаю ${np}`
+      // форма по лицу: «Мы предпочитаем», не «Мы предпочитаю» (жалоба
+      // пользователя); прямой объект — винительный: «предпочитаю
+      // воду/креветку», не именительный «предпочитаю вода»
+      const verb = ruVerbP(getWord('v-preferir'), p)
+      const np = npRuAcc(fill, 'o')
+      if (kind === 'neg') return `${capitalize(ruPron(p))} не ${verb} ${np}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${verb} ${np}?`
+      return `${capitalize(ruPron(p))} ${verb} ${np}`
     },
   },
   {
@@ -5216,10 +5220,12 @@ export const TEMPLATES: Template[] = [
     },
     ru: (fill, kind) => {
       const p = fill.s as Word
+      // форма по лицу: «Мы находим», не «Мы нахожу» (жалоба пользователя)
+      const verb = ruVerbP(getWord('v-encontrar'), p)
       const np = npRuAcc(fill, 'o', kind !== 'neg')
-      if (kind === 'neg') return `${capitalize(ruPron(p))} не нахожу ${np}`
-      if (kind === 'yesno') return `${capitalize(ruPron(p))} находишь ${np}?`
-      return `${capitalize(ruPron(p))} нахожу ${np}`
+      if (kind === 'neg') return `${capitalize(ruPron(p))} не ${verb} ${np}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${verb} ${np}?`
+      return `${capitalize(ruPron(p))} ${verb} ${np}`
     },
   },
   {
@@ -5246,9 +5252,11 @@ export const TEMPLATES: Template[] = [
     ru: (fill, kind) => {
       const p = fill.s as Word
       const num = fill.num as Word
-      if (kind === 'neg') return `${capitalize(ruPron(p))} не обедаю ${hourRu(num)}`
-      if (kind === 'yesno') return `${capitalize(ruPron(p))} обедаешь ${hourRu(num)}?`
-      return `${capitalize(ruPron(p))} обедаю ${hourRu(num)}`
+      // форма по лицу: «Мы обедаем», не «Мы обедаю» (жалоба пользователя)
+      const verb = ruVerbP(getWord('v-almorzar'), p)
+      if (kind === 'neg') return `${capitalize(ruPron(p))} не ${verb} ${hourRu(num)}`
+      if (kind === 'yesno') return `${capitalize(ruPron(p))} ${verb} ${hourRu(num)}?`
+      return `${capitalize(ruPron(p))} ${verb} ${hourRu(num)}`
     },
   },
 
