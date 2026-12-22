@@ -414,7 +414,7 @@ export const LESSON_THEORY: Record<number, LessonTheory> = {
   // и condicional — «мягкая» модальность «бы».
   // ============================================================
   76: { points: [
-    '«Правило сапога»: гласный корня меняется ТОЛЬКО под ударением — в формах yo/tú/usted/ellos; nosotros/vosotros сохраняют основу: cierro — cerramos, cuento — contamos, duermo — dormimos.',
+    '«Правило сапога»: гласный корня меняется ТОЛЬКО под ударением — в формах yo/tú/usted/ellos; nosotros сохраняет основу: cierro — cerramos, cuento — contamos, duermo — dormimos.',
     'Три типа чередования: e→ie (quiero, cierro, entiendo, pienso, pierdo, prefiero), o→ue (puedo, duermo, vuelvo, cuesta, cuento, encuentro), e→i (pido, sigo, sirvo).',
     'Это не набор исключений — самые частые глаголы языка живут по одному правилу. Окончания обычные (-ar/-er/-ir): меняется только гласный корня.',
     'Особые случаи: juego (u→ue, единственный частый) и río (e→í с ударением: reír). В indefinido чередования нет: cerré, conté — но durmió/prefirió (e→i или o→u в 3-м лице, как pedir).',

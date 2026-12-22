@@ -55,15 +55,17 @@ const POS_SINGULAR: Record<PartOfSpeech, { ru: string; es: string }> = {
 }
 const posSingular = computed(() => POS_SINGULAR[props.word.pos][locale.value === 'es' ? 'es' : 'ru'])
 
-/** Полная парадигма лица: yo, tú, él/ella/Ud., nosotros, vosotros, ellos/ellas/Uds.
- *  (usted спрягается как él/ella, ustedes — как ellos: подпись показывает это) */
-const persons = ['yo', 'tú', 'él/ella/Ud.', 'nosotros', 'vosotros', 'ellos/ellas/Uds.'] as const
+/** Латиноамериканская парадигма: yo, tú, él/ella/Ud., nosotros,
+ *  ellos/ellas/Uds. — пять лиц (usted спрягается как él/ella,
+ *  ustedes — как ellos: подпись показывает это) */
+const persons = ['yo', 'tú', 'él/ella/Ud.', 'nosotros', 'ellos/ellas/Uds.'] as const
 
-/** Спряжение глагола в настоящем времени */
+/** Спряжение глагола в настоящем времени (без 2p — слот хранится
+ *  в данных, но в латиноамериканском курсе не показывается) */
 const conjugationRows = computed(() => {
   const v = props.word.verb
   if (!v) return []
-  const keys = ['1s', '2s', '3s', '1p', '2p', '3p'] as const
+  const keys = ['1s', '2s', '3s', '1p', '3p'] as const
   return persons.map((p, i) => ({
     person: p,
     form: v.forms[keys[i]!],

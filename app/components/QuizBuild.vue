@@ -26,6 +26,7 @@
 // ============================================================
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
+import { useLeadMemory } from '~/composables/useLeadMemory'
 import type { WordTip } from '#shared/data/word-tips'
 import { randomPraise } from '#shared/progress-core'
 import { splitRuPrompt } from '#shared/phrases/ru'
@@ -1389,8 +1390,16 @@ function check() {
   if (revealed.value || builtWords.value.length === 0) return
   revealed.value = true
   // Похвала-вариации (Полиглот): на верной сборке — испанское
-  // междометие вместо одной «¡Correcto!» (см. progress-core)
-  praise.value = isCorrect.value ? randomPraise() : ''
+  // междометие вместо одной «¡Correcto!» (см. progress-core); подряд
+  // одна и та же не повторяется (память сессии)
+  if (isCorrect.value) {
+    const fb = useLeadMemory()
+    const p = randomPraise(Math.random, fb.lastPraise())
+    fb.rememberPraise(p)
+    praise.value = p
+  } else {
+    praise.value = ''
+  }
   clearFlights()
   startOrderDemo()
   startMissingDemo()

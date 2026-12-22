@@ -244,12 +244,14 @@ div(:aria-busy="!progressReady")
           h2.card-title.text-sm {{ t('dash.srsDue', { n: srsDue }) }}
           span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
 
-      // Экзамен: строгая проверка уровня
+      // Экзамен: строгая проверка уровня. Две надписи — ПОЛОВИНЫ
+      // ШИРИНЫ каждая (grid-cols-2): на мобильном flex-row сжимал
+      // их в одну уродливую строку (запрос пользователя)
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block.anim-rise(to="/exam" :style="{ '--anim-i': 3 }")
-        .card-body(class="flex-row justify-between items-center gap-2 p-3")
-          h2.card-title.text-sm.flex.items-center.gap-2
-            AppIcon(name="medal" class="text-primary text-base")
-            | {{ t('dash.exam') }}
+        .card-body(class="grid grid-cols-2 items-center gap-2 p-3")
+          h2.card-title.text-sm.flex.items-center.gap-2(class="min-w-0")
+            AppIcon(name="medal" class="text-primary text-base shrink-0")
+            span {{ t('dash.exam') }}
           span.btn.btn-ghost.btn-sm {{ t('dash.examHint') }}
 
       // Прогресс: подробная статистика — отдельный экран (аудит:

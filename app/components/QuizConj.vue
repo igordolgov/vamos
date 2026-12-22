@@ -32,6 +32,7 @@
 // ============================================================
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useT } from '~/composables/useI18n'
+import { useLeadMemory } from '~/composables/useLeadMemory'
 import { useProgress } from '~/composables/useProgress'
 import { speakEs } from '~/composables/useSpeech'
 import { useSpeechRecognition, speechRecognitionAvailable } from '~/composables/useSpeechRecognition'
@@ -209,7 +210,9 @@ function selfAccept() {
  *  подводка вероятностная: мягкая тональность вместо приговора */
 function revealWrong() {
   if (revealed.value) return
-  leadKey.value = pickWrongLead('far')
+  const fb = useLeadMemory()
+  leadKey.value = pickWrongLead('far', Math.random, fb.recentLeads())
+  fb.rememberLead(leadKey.value)
   applySpeechOutcome(
     spokenAttempts.value
       ? { kind: 'failed', wrongWords: spokenWrong }
@@ -230,12 +233,20 @@ const isChoice = computed(
   () => effMode.value === 'choice' && (props.options?.length ?? 0) >= 3 && (props.answerIndex ?? -1) >= 0,
 )
 
+/** Похвала без повтора подряд (память сессии, useLeadMemory) */
+function nextPraise(): string {
+  const fb = useLeadMemory()
+  const p = randomPraise(Math.random, fb.lastPraise())
+  fb.rememberPraise(p)
+  return p
+}
+
 function choose(index: number) {
   if (revealed.value || !isChoice.value) return
   selected.value = index
   revealed.value = true
   const correct = index === props.answerIndex
-  praise.value = correct ? randomPraise() : ''
+  praise.value = correct ? nextPraise() : ''
   result.value = correct ? 'correct' : 'wrong'
   emit('answered', correct)
 }
@@ -337,8 +348,13 @@ function check() {
   if (revealed.value || !input.value.trim()) return
   const ok = isCorrect.value
   // Вероятностная подводка: чем набранное отличается от эталона
-  // (shared/feedback.ts) — «почти — сверь окончание» и т.п.
-  if (!ok) leadKey.value = pickWrongLead(classifyTypedDiff(input.value, typedVariants.value))
+  // (shared/feedback.ts) — «почти — сверь окончание» и т.п.; недавние
+  // формулировки не повторяются (память сессии)
+  if (!ok) {
+    const fb = useLeadMemory()
+    leadKey.value = pickWrongLead(classifyTypedDiff(input.value, typedVariants.value), Math.random, fb.recentLeads())
+    fb.rememberLead(leadKey.value)
+  }
   revealed.value = true
   result.value = ok ? 'correct' : 'wrong'
   emit('answered', ok)
@@ -348,7 +364,11 @@ function check() {
 function checkSayTyped() {
   if (revealed.value || !input.value.trim()) return
   const ok = isCorrect.value
-  if (!ok) leadKey.value = pickWrongLead(classifyTypedDiff(input.value, typedVariants.value))
+  if (!ok) {
+    const fb = useLeadMemory()
+    leadKey.value = pickWrongLead(classifyTypedDiff(input.value, typedVariants.value), Math.random, fb.recentLeads())
+    fb.rememberLead(leadKey.value)
+  }
   applySpeechOutcome(
     ok
       ? { kind: 'typed', correct: true, wrongWords: 0 }

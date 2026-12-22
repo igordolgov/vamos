@@ -96,7 +96,7 @@ export function autoWordTip(word: Word): WordTip {
     const f = word.verb.forms
     const ending = word.es.endsWith('ar') ? '-ar' : word.es.endsWith('er') ? '-er' : '-ir'
     return {
-      why: `«${word.es}» (${word.ru[0]}). Настоящее время: yo ${f['1s']}, tú ${f['2s']}, él/ella ${f['3s']}, nosotros ${f['1p']}, vosotros ${f['2p']}, ustedes ${f['3p']}.`,
+      why: `«${word.es}» (${word.ru[0]}). Настоящее время: yo ${f['1s']}, tú ${f['2s']}, él/ella ${f['3s']}, nosotros ${f['1p']}, ustedes ${f['3p']}.`,
       hack: `Глаголы на ${ending} меняют только окончание — проговори все лица вслух, форма закрепится.`,
     }
   }

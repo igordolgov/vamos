@@ -132,13 +132,37 @@ export function classifyTypedDiff(typed: string, answers: readonly string[]): An
  *  мягкая («ещё не закрепилось — повторим в конце» — так и работает
  *  очередь ошибок сессии), ~25% направляющая на сравнение. Обратная
  *  связь выходит из механического цикла, не теряя действенности. */
-export function pickWrongLead(diff: AnswerDiff, rand: () => number = Math.random): string {
+/** Мешок вероятностных подводок при промахе без классификации:
+ *  нейтральная метка — половина, мягкие тона — по четверти */
+const WRONG_LEADS: ReadonlyArray<{ key: string; w: number }> = [
+  { key: 'practice.answerWas', w: 0.5 },
+  { key: 'feedback.softReturn', w: 0.25 },
+  { key: 'feedback.softCompare', w: 0.25 },
+]
+
+/**
+ * recent — недавние ключи подводки (память сессии,
+ * app/composables/useLeadMemory.ts): ОДНА И ТА ЖЕ мягкая формулировка
+ * подряд не повторяется (запрос пользователя: «одинаковые сообщения
+ * отвлекают и раздражают») — недавние исключаются из мешка, веса
+ * перенормируются на оставшиеся; если исключены все — мешок полный.
+ */
+export function pickWrongLead(
+  diff: AnswerDiff,
+  rand: () => number = Math.random,
+  recent: readonly string[] = [],
+): string {
   if (diff === 'ending') return 'feedback.diffEnding'
   if (diff === 'near') return 'feedback.diffNear'
-  const r = rand()
-  if (r < 0.5) return 'practice.answerWas'
-  if (r < 0.75) return 'feedback.softReturn'
-  return 'feedback.softCompare'
+  const fresh = WRONG_LEADS.filter((c) => !recent.includes(c.key))
+  const bag = fresh.length > 0 ? fresh : WRONG_LEADS
+  const total = bag.reduce((s, c) => s + c.w, 0)
+  let r = rand() * total
+  for (const c of bag) {
+    r -= c.w
+    if (r < 0) return c.key
+  }
+  return bag[bag.length - 1]!.key
 }
 
 // ============================================================

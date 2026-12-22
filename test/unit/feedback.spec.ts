@@ -17,6 +17,7 @@ import {
   type SelfRating,
 } from '../../shared/feedback'
 import { DICTS } from '../../shared/i18n'
+import { PRAISES, randomPraise } from '../../shared/progress-core'
 
 describe('Классификация промаха', () => {
   it('точное совпадение — exact (до фидбека не доходит, для полноты)', () => {
@@ -79,6 +80,25 @@ describe('Вероятностная подводка к верному отве
     expect(pickWrongLead('far', () => 0.75)).toBe('feedback.softCompare')
     expect(pickWrongLead('far', () => 0.9)).toBe('feedback.softCompare')
     expect(pickWrongLead('accent', () => 0.3)).toBe('practice.answerWas')
+  })
+
+  it('одна и та же подводка подряд не повторяется: недавние исключаются из мешка', () => {
+    // показанная «Ещё не закрепилось — повторим в конце» исключена:
+    // остались метка и «сравни» — веса перенормированы на них
+    expect(pickWrongLead('far', () => 0.1, ['feedback.softReturn'])).toBe('practice.answerWas')
+    expect(pickWrongLead('far', () => 0.9, ['feedback.softReturn'])).toBe('feedback.softCompare')
+    // две недавних — остаётся единственный кандидат, бросок ни при чём
+    expect(pickWrongLead('far', Math.random, ['feedback.softReturn', 'feedback.softCompare'])).toBe('practice.answerWas')
+    expect(pickWrongLead('far', Math.random, ['practice.answerWas', 'feedback.softCompare'])).toBe('feedback.softReturn')
+    // исключены все три — мешок полный (защита от пустого bag)
+    expect(pickWrongLead('far', () => 0.1, ['practice.answerWas', 'feedback.softReturn', 'feedback.softCompare'])).toBe('practice.answerWas')
+  })
+
+  it('похвала: одна и та же подряд не повторяется', () => {
+    expect(randomPraise(() => 0)).toBe('¡Correcto!')
+    const next = randomPraise(() => 0, '¡Correcto!')
+    expect(next).not.toBe('¡Correcto!')
+    expect(PRAISES).toContain(next)
   })
 })
 

@@ -156,7 +156,7 @@ describe('упражнение conj и запись ответа', () => {
     expect(ex!.conjAxis).toBe('present')
     expect(ex!.conjPerson).toBeDefined()
     expect(ex!.typeAnswer).toBe(ex!.answerEs!.toLowerCase())
-    // лицо из латиноамериканского набора: vosotros не спрашивается
+    // лицо из латиноамериканского набора: 2p не спрашивается
     expect(['1s', '2s', '3s', '1p', '3p']).toContain(ex!.conjPerson)
   })
 

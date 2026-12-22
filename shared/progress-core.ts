@@ -29,8 +29,12 @@ import { todayIso } from './streak'
 // ============================================================
 export const PRAISES: readonly string[] = ['¡Correcto!', '¡Bravo!', '¡Muy bien!', '¡Exacto!', '¡Perfecto!', '¡Genial!']
 
-export function randomPraise(rand: () => number = Math.random): string {
-  return PRAISES[Math.floor(rand() * PRAISES.length)]!
+/** Похвала-вариации: одна и та же подряд не повторяется (запрос
+ *  пользователя: «одинаковые сообщения отвлекают») — last исключается
+ *  из мешка (память сессии — app/composables/useLeadMemory.ts) */
+export function randomPraise(rand: () => number = Math.random, last?: string): string {
+  const bag = last && PRAISES.length > 1 ? PRAISES.filter((p) => p !== last) : PRAISES
+  return bag[Math.floor(rand() * bag.length)]!
 }
 
 /**

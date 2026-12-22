@@ -285,7 +285,7 @@ export function levenshtein(a: string, b: string): number {
 const PRONOUNS: Record<'es' | 'ru', ReadonlySet<string>> = {
   es: new Set([
     'yo', 'tu', 'el', 'ella', 'usted', 'nosotros', 'nosotras',
-    'vosotros', 'vosotras', 'ustedes', 'ellos', 'ellas',
+    'ustedes', 'ellos', 'ellas',
   ]),
   ru: new Set(['я', 'ты', 'он', 'она', 'оно', 'мы', 'вы', 'они']),
 }
@@ -302,7 +302,7 @@ const PRONOUNS: Record<'es' | 'ru', ReadonlySet<string>> = {
 const PRONOUNS_ANYWHERE: Record<'es' | 'ru', ReadonlySet<string>> = {
   es: new Set([
     'yo', 'ella', 'usted', 'nosotros', 'nosotras',
-    'vosotros', 'vosotras', 'ustedes', 'ellos', 'ellas',
+    'ustedes', 'ellos', 'ellas',
   ]),
   ru: new Set(['я', 'ты', 'он', 'она', 'оно', 'мы', 'вы', 'они']),
 }

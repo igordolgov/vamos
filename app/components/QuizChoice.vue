@@ -8,6 +8,7 @@
 // ============================================================
 import { computed, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
+import { useLeadMemory } from '~/composables/useLeadMemory'
 import { randomPraise } from '#shared/progress-core'
 import { splitRuPrompt } from '#shared/phrases/ru'
 import type { WordTip } from '#shared/data/word-tips'
@@ -33,6 +34,7 @@ const props = defineProps<{
 const emit = defineEmits<{ answered: [correct: boolean]; next: []; guessed: [] }>()
 
 const t = useT()
+const fb = useLeadMemory()
 const selected = ref<number | null>(null)
 const revealed = ref(false)
 // Похвала-вариации (Полиглот): испанские междометия вместо одной
@@ -47,7 +49,13 @@ function choose(index: number) {
   // слушать ли слово ещё раз (кнопка 🔊). Автоозвучка здесь звучала
   // плохо — особенно в аудио-упражнении, где варианты русские
   const correct = index === props.answerIndex
-  praise.value = correct ? randomPraise() : ''
+  if (correct) {
+    const p = randomPraise(Math.random, fb.lastPraise())
+    fb.rememberPraise(p)
+    praise.value = p
+  } else {
+    praise.value = ''
+  }
   emit('answered', correct)
 }
 

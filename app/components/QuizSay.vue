@@ -14,6 +14,7 @@
 // ============================================================
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
+import { useLeadMemory } from '~/composables/useLeadMemory'
 import { useSpeechRecognition } from '~/composables/useSpeechRecognition'
 import { useProgress } from '~/composables/useProgress'
 import { spokenCompare, type SpokenCompareResult } from '#shared/speech'
@@ -213,8 +214,11 @@ function selfAccept() {
 function revealWrong() {
   if (revealed.value) return
   // Набранного текста нет — направляющей по разнице не вывести;
-  // вероятностный тон: мягкая формулировка вместо приговора
-  leadKey.value = pickWrongLead('far')
+  // вероятностный тон: мягкая формулировка вместо приговора,
+  // недавние формулировки не повторяются (память сессии)
+  const fb = useLeadMemory()
+  leadKey.value = pickWrongLead('far', Math.random, fb.recentLeads())
+  fb.rememberLead(leadKey.value)
   recordOutcome(
     spokenAttempts.value
       ? { kind: 'failed', wrongWords: spokenWrong.value }
@@ -245,7 +249,11 @@ function checkTyped() {
   if (revealed.value || !typed.value.trim()) return
   const ok = typedCorrect.value
   // Вероятностная подводка по разнице с эталоном (shared/feedback.ts)
-  if (!ok) leadKey.value = pickWrongLead(classifyTypedDiff(typed.value, typedVariants.value))
+  if (!ok) {
+    const fb = useLeadMemory()
+    leadKey.value = pickWrongLead(classifyTypedDiff(typed.value, typedVariants.value), Math.random, fb.recentLeads())
+    fb.rememberLead(leadKey.value)
+  }
   if (ok) {
     // Набрано верно: голоса не было — +1 (ниже речи вслух)
     recordOutcome({ kind: 'typed', correct: true, wrongWords: 0 })

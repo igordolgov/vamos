@@ -247,7 +247,7 @@ export function participleOf(verb: Word): string {
 }
 
 /** haber в настоящем — вспомогательный глагол perfecto compuesto
- *  (полная парадигма с vosotros — для карточки; в фразах 3p = han) */
+ *  (парадигма хранится по всем лицам словаря; в фразах 3p = han) */
 const HABER_PRESENT: Record<import('../types').VerbPerson, string> = {
   '1s': 'he', '2s': 'has', '3s': 'ha', '1p': 'hemos', '2p': 'habéis', '3p': 'han',
 }
@@ -264,8 +264,8 @@ export function perfectOf(verb: Word, person: import('../types').VerbPerson): st
 
 /**
  * Возвратная частица по лицу: me/te/se/nos/os/se.
- * (Приложение использует латиноамериканский набор лиц, но os нужен
- * для полной парадигмы на карточке слова.)
+ * (Приложение использует латиноамериканский набор лиц — os в
+ * упражнениях и карточке не появляется, слот хранится для полноты.)
  */
 export function reflPronOf(person: import('../types').VerbPerson): string {
   const p: Record<import('../types').VerbPerson, string> = {

@@ -14,7 +14,7 @@ import { TEMPLATES, npRuAcc } from '../../shared/phrases/templates'
 import type { Fill } from '../../shared/phrases/schema'
 import { getWord, findWord } from '../../shared/data/words'
 
-describe('Правильные спряжения (все лица, включая vosotros)', () => {
+describe('Правильные спряжения (все лица парадигмы)', () => {
   it('-ar: hablar', () => {
     expect(regularForms('hablar')).toEqual({
       '1s': 'hablo', '2s': 'hablas', '3s': 'habla', '1p': 'hablamos', '2p': 'habláis', '3p': 'hablan',
@@ -49,8 +49,8 @@ describe('Правильные спряжения (все лица, включа
     expect(getWord('v-volver').verb!.forms['1s']).toBe('vuelvo')
     expect(getWord('v-recordar').verb!.forms['3p']).toBe('recuerdan')
   })
-  it('vosotros: чередование гласной не затрагивает 2p, у неправильных — своя форма', () => {
-    // у стем-чейндж глаголов в vosotros гласная НЕ меняется
+  it('2p: чередование гласной не затрагивает 2p, у неправильных — своя форма', () => {
+    // у стем-чейндж глаголов в 2p гласная НЕ меняется
     expect(getWord('v-pensar').verb!.forms['2p']).toBe('pensáis')
     expect(getWord('v-querer').verb!.forms['2p']).toBe('queréis')
     expect(getWord('v-cerrar').verb!.forms['2p']).toBe('cerráis')

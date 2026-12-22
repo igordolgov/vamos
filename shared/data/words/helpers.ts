@@ -19,9 +19,9 @@ import type {
 
 /**
  * Правильные формы глагола в настоящем времени по инфинитиву.
- * Лица: yo, tú, usted/él/ella, nosotros, vosotros, ustedes/ellos.
- * (В фразах приложение использует латиноамериканский набор —
- * без vosotros, полная парадигма нужна для карточки слова.)
+ * Рабочие лица курса: yo, tú, usted/él/ella, nosotros, ustedes/ellos.
+ * (Слот 2p хранится в парадигме данных для совместимости, но не
+ * показывается и не спрашивается — латиноамериканский набор лиц.)
  */
 export function regularForms(inf: string): Record<VerbPerson, string> {
   const stem = inf.slice(0, -2)
@@ -36,7 +36,8 @@ export function regularForms(inf: string): Record<VerbPerson, string> {
   return { '1s': stem + 'o', '2s': stem + 'es', '3s': stem + 'e', '1p': stem + 'imos', '2p': stem + 'ís', '3p': stem + 'en' }
 }
 
-/** Формы глагола из массива [yo, tú, usted, nosotros, vosotros, ustedes] */
+/** Формы глагола из массива [yo, tú, usted, nosotros, 2p, ustedes]
+ *  (слот 2p — совместимость парадигмы, в курсе не используется) */
 export function forms(
   arr: [string, string, string, string, string, string],
 ): Record<VerbPerson, string> {

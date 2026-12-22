@@ -294,7 +294,7 @@ const refPronombres: RefTopic = {
   titleEs: 'Los pronombres personales',
   level: 'a1',
   lesson: 1,
-  summary: 'yo, tú, usted, nosotros, ustedes: пять форм вместо шести и когда местоимение можно выбросить',
+  summary: 'yo, tú, usted, nosotros, ustedes: латиноамериканский набор из пяти форм и когда местоимение можно опустить',
   blocks: [
     {
       kind: 'table',
@@ -304,7 +304,7 @@ const refPronombres: RefTopic = {
         ['tú', 'ты', 'неформальное общение'],
         ['usted', 'Вы (вежл.)', 'форма глагола — как он: usted habla'],
         ['él / ella', 'он / она', '—'],
-        ['nosotros', 'мы', 'vosotros в Латинской Америке не используют'],
+        ['nosotros', 'мы', '—'],
         ['ustedes', 'вы (мн.ч.)', 'форма глагола — как они: ustedes hablan'],
         ['ellos / ellas', 'они', '—'],
       ],
@@ -400,7 +400,6 @@ const refPresente: RefTopic = {
     { kind: 'points', items: [
       'Чередование гласной (e→ie, o→ue) в первых лицах: querer → quiero, poder → puedo, dormir → duerme.',
       'Глаголы на -go в «я»: tengo, vengo, salgo, pongo, digo, hago — их стоит выучить столбиком.',
-      'В Латинской Америке vosotros не используется: вместо него ustedes + форма «они».',
     ] },
     { kind: 'examples', items: [
       { es: 'Hablo un poco de español', ru: 'Я немного говорю по-испански' },
@@ -1154,15 +1153,15 @@ const refDiptongacion: RefTopic = {
   blocks: [
     {
       kind: 'table',
-      head: ['Тип', 'yo / tú / él / ellos', 'nosotros / vosotros', 'Примеры'],
+      head: ['Тип', 'yo / tú / él / ellos', 'nosotros', 'Примеры'],
       rows: [
-        ['e → ie', 'cierro, cierras', 'cerramos, cerráis', 'querer, cerrar, entender, pensar, perder, preferir'],
-        ['o → ue', 'cuento, cuentas', 'contamos, contáis', 'poder, dormir, volver, costar, contar, encontrar'],
-        ['e → i', 'pido, pides', 'pedimos, pedís', 'pedir, seguir, servir'],
+        ['e → ie', 'cierro, cierras', 'cerramos', 'querer, cerrar, entender, pensar, perder, preferir'],
+        ['o → ue', 'cuento, cuentas', 'contamos', 'poder, dormir, volver, costar, contar, encontrar'],
+        ['e → i', 'pido, pides', 'pedimos', 'pedir, seguir, servir'],
       ],
     },
     { kind: 'points', items: [
-      '«Сапог»: изменения только в формах yo/tú/usted/ellos — графически это «сапог» в таблице спряжения. nosotros/vosotros остаются на правильной основе: cierro — cerramos, cuento — contamos, duermo — dormimos.',
+      '«Сапог»: изменения только в формах yo/tú/usted/ellos — графически это «сапог» в таблице спряжения. nosotros остаётся на правильной основе: cierro — cerramos, cuento — contamos, duermo — dormimos.',
       'Меняется только гласный УДАРНОГО корня, окончания обычные. Это не исключения — так живут самые частые глаголы языка.',
       'Особые случаи: juego (u→ue — единственный частый), río (reír: e→í).',
       'В indefinido чередования обычно нет: cerré, conté, encontré. Но у -ir-глаголов 3-е лицо меняется: durmió (o→u), prefirió, pidió (e→i).',

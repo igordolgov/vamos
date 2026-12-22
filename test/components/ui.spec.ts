@@ -48,6 +48,10 @@ describe('WordCard', () => {
     expect(text).toContain('hablo')
     expect(text).toContain('hablamos')
     expect(text).toContain('hablan')
+    // латиноамериканская парадигма: слот 2p хранится в данных,
+    // но на карточке НЕ показывается (запрос пользователя)
+    expect(text).not.toContain('habláis')
+    expect(text).not.toContain('vosotros')
   })
 
   it('грамматика (спряжение) свёрнута в details: закрыта по умолчанию, открывается одним кликом (аудит UI/UX)', () => {
