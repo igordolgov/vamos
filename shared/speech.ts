@@ -227,6 +227,13 @@ const CONFUSABLE_GROUPS: ReadonlyArray<readonly string[]> = [
   ['setecientos', 'setecientas'],
   ['ochocientos', 'ochocientas'],
   ['novecientos', 'novecientas'],
+  // es: императивы-коротышки (жалоба: «не распознается слово pon,
+  // haz»): левенштейн работает только от 5 букв, а движок достаривает
+  // «е» в редком односложном «pon» («Pon el libro» → «Pone el libro»)
+  ['pon', 'pone'],
+  // es: «haz»/«has» — омофоны (в Латинской Америке оба «[ас]»), ASR
+  // выбирает частотное «has»; «as» — тот же звук без «h»
+  ['as', 'haz', 'has'],
   // ru: род числительных
   ['один', 'одна', 'одно'],
   ['два', 'две'],

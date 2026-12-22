@@ -125,6 +125,10 @@ describe('Лестница опор (ZPD, Волна 2)', () => {
     expect(hintMask('soy')).toBe('S ••')
     expect(hintMask('a')).toBe('A')
     expect(hintMask('  ')).toBe('')
+    // Пунктуация — не буквы: в маску не попадает и точками не считается
+    // (ответы-фразы «Активного перевода»: «Oye, ¿qué pasa?»)
+    expect(hintMask('oye, ¿qué pasa?')).toBe('O •• Q •• P •••')
+    expect(hintMask('¿me trae la cuenta?')).toBe('M • T ••• L • C •••••')
   })
 })
 

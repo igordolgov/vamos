@@ -159,9 +159,32 @@ describe('spokenMatchesAnswer — принятые фразы', () => {
   })
 
 
-  it('ahí ↔ allí — распознавание путает, свера прощает', () => {
+  it('ahí ↔ allí — распознавание путает, сверка прощает', () => {
     expect(spokenMatchesAnswer('el banco está allí', ['El banco está ahí'])).toBe('El banco está ahí')
     expect(spokenMatchesAnswer('La farmacia está ahí', ['La farmacia está allí'])).toBe('La farmacia está allí')
+  })
+
+  it('императивы-коротышки: «pon» движок вернул как «pone» (жалоба: «не распознается слово pon»)', () => {
+    // левенштейн от 5 букв — односложному «pon» нужна группа похожих
+    expect(spokenMatchesAnswer('Pone', ['pon', 'tú pon'])).toBe('pon')
+    expect(spokenMatchesAnswer('pone', ['pon', 'tú pon'])).toBe('pon')
+    // «tú» — прощаемое местоимение: матч идёт по первому кандидату
+    expect(spokenMatchesAnswer('tú pone', ['pon', 'tú pon'])).toBe('pon')
+    // фраза целиком: «Pon el libro…» → «Pone el libro…»
+    expect(spokenMatchesAnswer('Pone el libro en la mesa', ['Pon el libro en la mesa'])).toBe('Pon el libro en la mesa')
+  })
+
+  it('императивы-коротышки: «haz» ↔ «has»/«as» — омофоны (жалоба: «не распознается слово haz»)', () => {
+    expect(spokenMatchesAnswer('Has', ['haz', 'tú haz'])).toBe('haz')
+    expect(spokenMatchesAnswer('as la cama', ['haz la cama'])).toBe('haz la cama')
+    expect(spokenMatchesAnswer('Haz la cama', ['haz la cama'])).toBe('haz la cama')
+  })
+
+  it('другие формы тех же глаголов по-прежнему не прощаются', () => {
+    expect(spokenMatchesAnswer('pongo', ['pon'])).toBeNull()
+    expect(spokenMatchesAnswer('ponemos', ['pon'])).toBeNull()
+    expect(spokenMatchesAnswer('hago', ['haz'])).toBeNull()
+    expect(spokenMatchesAnswer('hace', ['haz'])).toBeNull()
   })
 })
 

@@ -194,8 +194,10 @@ export function hintSuffix(answer: string): string {
 
 /** Маска второй ступени: первая буква слова + точка на каждую
  *  остальную («habló» → «H ••••», «no hables» → «N • H •••••»).
- *  Форму узнать можно, собрать — ещё нет: между полной опорой и
- *  ответом */
+ *  Пунктуация — не буква: не показывается и точкой не считается
+ *  (ответы-фразы: «Oye, ¿qué pasa?» → «O •• Q •• P •••», без
+ *  «¿» и «?»). Форму узнать можно, собрать — ещё нет: между полной
+ *  опорой и ответом */
 export function hintMask(answer: string): string {
   const a = answer.trim()
   if (!a) return ''
@@ -207,6 +209,7 @@ export function hintMask(answer: string): string {
       first = true
       continue
     }
+    if (!/\p{L}/u.test(ch)) continue
     if (first) {
       out += ch.toUpperCase() + ' '
       first = false

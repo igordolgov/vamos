@@ -65,7 +65,11 @@ const hintLevel = ref(0)
 const hintText = computed(() => {
   if (hintLevel.value <= 0) return ''
   if (hintLevel.value === 1) {
-    const a = props.typeAnswer.replace(/\s/g, '')
+    // Только буквы: у ответов-фраз («Oye, ¿qué pasa?») пунктуация
+    // считалась буквами, и знак вопроса становился «последней
+    // буквой» подсказки (жалоба) — «10 букв, на -a» вместо «13
+    // букв, на -?»
+    const a = props.typeAnswer.replace(/\P{L}/gu, '')
     return t('practice.hintLen', { n: a.length, ch: a.slice(-1) })
   }
   return hintMask(props.typeAnswer)
