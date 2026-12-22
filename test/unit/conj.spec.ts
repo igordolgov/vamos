@@ -633,3 +633,85 @@ describe('статистика по осям (запрос пользовате�
     expect(m2.conjAxes?.futuro).toEqual({ correct: 7, wrong: 3, unresolved: 2 })
   })
 })
+
+describe('безличные глаголы в дрилле (llueve/nieva, запрос пользователя: «как может быть перевод "идти (о снеге)" с usted?»)', () => {
+  const nevar = getWord('v-nevar')
+  const llover = getWord('v-llover')
+
+  it('единственная форма 3-го лица ед.ч. без подлежащего — при любом жребии', () => {
+    for (let i = 0; i < 60; i++) {
+      const ex = conjExercise(nevar, 'present', Math.random)
+      expect(ex).not.toBeNull()
+      expect(ex!.conjImpersonal).toBe(true)
+      // «usted nieva» не существует — подлежащее не показывается
+      expect(ex!.conjPerson).toBeUndefined()
+      expect(ex!.answerEs).toBe('nieva')
+      expect(ex!.typeAnswer).toBe('nieva')
+    }
+    const exL = conjExercise(llover, 'present', Math.random)
+    expect(exL!.conjImpersonal).toBe(true)
+    expect(exL!.answerEs).toBe('llueve')
+  })
+
+  it('fixedPerson игнорируется для безличных (реактивные чипы не возвращают подлежащее)', () => {
+    const ex = conjExercise(nevar, 'present', () => 0, 'type', CONJ_AXES.map((a) => a.id), [], '1s')
+    expect(ex!.conjImpersonal).toBe(true)
+    expect(ex!.conjPerson).toBeUndefined()
+    expect(ex!.answerEs).toBe('nieva')
+  })
+
+  it('глосс единственной формы: «nieva — идёт снег», а не «идёт» от ruForms', () => {
+    const ex = conjExercise(nevar, 'present', () => 0)
+    expect(ex!.explanation).toBe('nieva — идёт снег')
+    expect(conjRuGloss(llover, 'present', '3s')).toBe('идёт дождь')
+    // не-безличный глагол глоссит по-старому
+    expect(conjRuGloss(getWord('v-hablar'), 'present', '1s')).toBe('говорю')
+  })
+
+  it('другие оси — тоже только 3s: nevó / nevaba / nevará / nevaría / ha nevado', () => {
+    expect(conjExercise(nevar, 'indefinido', Math.random)!.answerEs).toBe('nevó')
+    expect(conjExercise(nevar, 'indefinido', Math.random)!.conjPerson).toBeUndefined()
+    expect(conjExercise(nevar, 'imperfecto', Math.random)!.answerEs).toBe('nevaba')
+    expect(conjExercise(nevar, 'futuro', Math.random)!.answerEs).toBe('nevará')
+    expect(conjExercise(nevar, 'condicional', Math.random)!.answerEs).toBe('nevaría')
+    expect(conjExercise(nevar, 'perfecto', Math.random)!.answerEs).toBe('ha nevado')
+  })
+
+  it('императивные оси у безличных не живут (формы нет)', () => {
+    expect(conjVerbSupports(nevar, 'impT')).toBe(false)
+    expect(conjVerbSupports(nevar, 'impU')).toBe(false)
+    expect(conjExercise(nevar, 'impT', Math.random)).toBeNull()
+  })
+
+  it('«выбрать»: только живые формы — никаких nievas/nievo/nievan (скриншот пользователя)', () => {
+    const axes = CONJ_AXES.map((a) => a.id)
+    const alive = new Set(['nieva', 'nevó', 'nevaba', 'nevará', 'nevaría', 'ha nevado'])
+    let built = 0
+    for (let i = 0; i < 40; i++) {
+      const ex = conjExercise(nevar, 'present', Math.random, 'choice', axes)
+      if (!ex?.options.length) continue
+      built++
+      for (const o of ex.options) expect(alive.has(o), 'несуществующая форма: ' + o).toBe(true)
+      expect(ex.options).not.toContain('nievo')
+      expect(ex.options).not.toContain('nievas')
+      expect(ex.options).not.toContain('nievan')
+      expect(ex.conjPerson).toBeUndefined()
+    }
+    // дистракторов хватает из других осей — «выбрать» не вырождается
+    expect(built).toBeGreaterThan(30)
+  })
+
+  it('rebuildConjExercise сохраняет безличность (чип способа/оси не добавляет подлежащее)', () => {
+    const ex = conjExercise(nevar, 'present', () => 0)
+    const rebuilt = rebuildConjExercise(ex!, 'say', 'present', touchedUpTo(80), Math.random, { maxLesson: 80 })
+    expect(rebuilt).not.toBeNull()
+    expect(rebuilt!.conjImpersonal).toBe(true)
+    expect(rebuilt!.conjPerson).toBeUndefined()
+    expect(rebuilt!.answerEs).toBe('nieva')
+  })
+
+  it('isIrregularVerb: безличные со стем-ченджем считаются неправильными (фильтр честен)', () => {
+    expect(isIrregularVerb(nevar)).toBe(true)
+    expect(isIrregularVerb(llover)).toBe(true)
+  })
+})

@@ -22,6 +22,9 @@
 // Автоозвучка верного ответа (settings.conjAutoVoice, переключатель
 // в чипах сессии): при показе ответа форма произносится сама —
 // услышал форму сразу, не тянсь к кнопке 🔊 (запрос пользователя).
+// Озвучка — ВМЕСТЕ с подлежащим: «tú cantas», а не голое «cantas»
+// (запрос пользователя); императивы и безличные (llueve/nieva)
+// подлежащего не имеют — произносится форма («No hables», «Nieva»).
 //
 // Проверка ввода — двухступенчатая, в духе приложения («клавиатура
 // без испанской раскладки не превращается в ошибки»):
@@ -54,6 +57,9 @@ const props = defineProps<{
   conjAxis: ConjAxis
   /** Лицо (для императивных осей не приходит — форма одна) */
   conjPerson?: VerbPerson
+  /** Безличный глагол (llueve/nieva): подлежащего нет — спрашивается
+   *  единственная форма 3-го лица ед.ч. */
+  impersonal?: boolean
   /** Способ ответа: набрать / сказать / выбрать (conjMode упражнения) */
   mode?: 'type' | 'say' | 'choice'
   /** Варианты для режима «выбрать» */
@@ -88,16 +94,33 @@ const result = ref<'correct' | 'wrong'>('correct')
 const leadKey = ref('practice.answerWas')
 const field = ref<HTMLInputElement | null>(null)
 
-/** Подлежащее-местоимение промпта: «tú», для императивов — «(ты)»/«(usted)» */
+/** Подлежащее-местоимение промпта: «tú», для императивов — «(ты)»/«(usted)».
+ *  Безличные глаголы (llueve/nieva) подлежащего не имеют: «usted nieva»
+ *  не существует — промпт показывает метку «безличный» */
 const pron = computed(() => {
+  if (props.impersonal) return ''
   if (props.conjAxis === 'impT' || props.conjAxis === 'impNeg') return 'tú'
   if (props.conjAxis === 'impU') return 'usted'
   return props.conjPerson ? CONJ_PRONOUNS[props.conjPerson] : ''
 })
 
+/** Метка безличного глагола вместо подлежащего */
+const impersonalLabel = computed(() => t('conj.impersonal'))
+
 /** Запрет рисуется с «No …» — каноничный ответ в данных без частицы */
 const negated = computed(() => props.conjAxis === 'impNeg')
 const canonical = computed(() => (negated.value ? 'No ' + props.answerEs : props.answerEs))
+
+/** Текст озвучки (кнопка 🔊 и автоозвучка): с подлежащим «tú cantas»
+ *  (запрос пользователя). Императивы и безличные — без подлежащего:
+ *  «come», «No hables», «Nieva» — так эти формы и звучат в речи */
+const speechText = computed(() => {
+  if (props.impersonal || props.conjAxis === 'impT' || props.conjAxis === 'impU' || props.conjAxis === 'impNeg') {
+    return canonical.value
+  }
+  const p = pron.value
+  return p ? `${p} ${props.answerEs}` : props.answerEs
+})
 
 /** Заголовок задания зависит от способа ответа */
 const effMode = computed(() => props.mode ?? 'type')
@@ -128,7 +151,7 @@ const speechSupported = speechRecognitionAvailable()
 const autoVoice = computed(() => progress.value.settings.conjAutoVoice !== false)
 
 watch(revealed, (v) => {
-  if (v && autoVoice.value) void speakEs(props.answerEs)
+  if (v && autoVoice.value) void speakEs(speechText.value)
 })
 
 /** Как отвечаем: голосом (mic) или набрать (typed) */
@@ -430,8 +453,9 @@ onMounted(() => {
       h2.text-xl.font-bold.text-base-content(class="sm:text-2xl")
         | {{ questionEs }}
       p(class="text-sm text-base-content/60") {{ questionRu }}
-      p.font-semibold.text-primary
-        template(v-if="negated") No · {{ pron }}
+      p.font-semibold(:class="impersonal ? 'text-base-content/50' : 'text-primary'")
+        template(v-if="impersonal") {{ impersonalLabel }}
+        template(v-else-if="negated") No · {{ pron }}
         template(v-else) {{ pron }}
 
     // ВВОД: режим «Написать» и запасной путь «Сказать». Зона
@@ -465,7 +489,7 @@ onMounted(() => {
         p(class="text-sm text-base-content/60 mt-1" v-if="result === 'wrong'") {{ t(leadKey) }}
         .flex.items-center.justify-center.gap-2.mt-1
           span.text-2xl.font-bold.text-primary {{ canonical }}
-          SpeakButton(:text="answerEs")
+          SpeakButton(:text="speechText")
         // Совпадение без ударений: верно, но ударение в форме значимо
         p.text-xs.mt-1(v-if="accentMiss" class="text-warning")
           | {{ t('conj.accentNote') }} {{ canonical }}
@@ -516,7 +540,7 @@ onMounted(() => {
         .flex.items-center.justify-center.gap-2(v-if="!speechListening && !heard")
           span.text-xs(class="text-base-content/40") {{ t('practice.micPlayRef') }}
           span(@click.capture="refListened = true")
-            SpeakButton(:text="answerEs")
+            SpeakButton(:text="speechText")
       // Итог попытки — как во вводе
       .text-center.w-full(v-else class="min-h-[92px] flex flex-col justify-center")
         p.text-2xl.font-bold(class="animate-feedback" :class="result === 'correct' ? 'text-success' : 'text-error'")
@@ -524,7 +548,7 @@ onMounted(() => {
         p(class="text-sm text-base-content/60 mt-1" v-if="result === 'wrong'") {{ t(leadKey) }}
         .flex.items-center.justify-center.gap-2.mt-1
           span.text-2xl.font-bold.text-primary {{ canonical }}
-          SpeakButton(:text="answerEs")
+          SpeakButton(:text="speechText")
         p(class="text-sm mt-1" v-if="explanation" :class="result === 'correct' ? 'text-base-content/60' : 'text-base-content/70'") {{ explanation }}
 
     // Переключатель пути: голос ⇄ клавиатура (только когда микрофон
@@ -562,7 +586,7 @@ onMounted(() => {
             p.text-sm.font-semibold(class="text-base-content/60") {{ t('practice.answerWas') }}
           .flex.items-center.justify-center.gap-2.mt-1
             span.text-2xl.font-bold.text-primary {{ canonical }}
-            SpeakButton(:text="answerEs")
+            SpeakButton(:text="speechText")
           p(class="text-sm mt-1" v-if="explanation" :class="isChoiceCorrect ? 'text-base-content/60' : 'text-base-content/70'") {{ explanation }}
 
     // Кнопка: «Проверить» → «Дальше» на том же месте (в «выбрать» до

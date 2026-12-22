@@ -1101,6 +1101,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :question-ru="current.questionRu ?? ''"
       :conj-axis="current.conjAxis ?? 'present'"
       :conj-person="current.conjPerson"
+      :impersonal="current.conjImpersonal === true"
       :mode="current.conjMode ?? 'type'"
       :options="current.options"
       :answer-index="current.answerIndex"

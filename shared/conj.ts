@@ -165,7 +165,9 @@ export function conjRuGloss(verb: Word, axis: ConjAxis, person: VerbPerson = '2s
   const plural = person === '1p' || person === '2p' || person === '3p'
   switch (axis) {
     case 'present':
-      return v.ruForms?.[i]
+      // Безличные (llueve/nieva): глосс единственной формы — «идёт снег»,
+      // а не «идёт» от ruForms
+      return v.impersonal ? (v.ru3s ?? v.ruForms?.[i]) : v.ruForms?.[i]
     case 'indefinido':
       // ruPast = [м.р., ж.р., мн.ч.]: «мы/вы/они» — мн.ч., остальные — м.р.
       return plural ? v.ruPast?.pl : v.ruPast?.m
@@ -309,6 +311,12 @@ function conjChoices(
   rand: () => number,
 ): { options: string[]; answerIndex: number; notes: Record<string, string> } {
   const imp = axis === 'impT' || axis === 'impNeg' || axis === 'impU'
+  // Безличный глагол (llueve/nieva): форм других лиц НЕ СУЩЕСТВУЕТ —
+  // дистракторы «другие лица той же оси» («nievas», «nievo») выдавали
+  // несуществующие формы за настоящие (скриншот пользователя:
+  // nevar · presente · usted — варианты nievas/nievo). Живые
+  // дистракторы — то же лицо других осей («nevó», «ha nevado»)
+  const impersonal = verb.verb?.impersonal === true
   const seen = new Set([answer.toLowerCase()])
   const pool: Array<{ form: string; note?: string }> = []
   const add = (form: string, note?: string) => {
@@ -318,8 +326,9 @@ function conjChoices(
     seen.add(key)
     pool.push({ form, note })
   }
-  // 1) та же ось, другие лица (у императивных осей форма одна — пропуск)
-  if (!imp) {
+  // 1) та же ось, другие лица (у императивных осей и безличных
+  //    глаголов лицо одно — пропуск)
+  if (!imp && !impersonal) {
     for (const p of CONJ_PERSONS) {
       if (p === person) continue
       add(conjForm(verb, axis, p), `это форма для «${CONJ_PRONOUNS[p]}»`)
@@ -379,7 +388,10 @@ function conjChoices(
  * запрос пользователя): смена способа ответа/оси не должна подменять
  * и лицо — та же карточка «tú · preferir», другое время/способ. Для
  * императивных осей лицо не показывается (форма одна) — параметр
- * игнорируется.
+ * игнорируется. БЕЗЛИЧНЫЕ глаголы (impersonal: llueve, nieva) всегда
+ * спрашиваются в единственной форме 3-го лица ед.ч. БЕЗ подлежащего:
+ * «usted nieva» не существует, как и «yo nievo» — глосс подсказывает
+ * «идёт снег», а не «вы идёте».
  */
 export function conjExercise(
   verb: Word,
@@ -391,7 +403,10 @@ export function conjExercise(
   fixedPerson?: VerbPerson,
 ): Exercise | null {
   const imp = axis === 'impT' || axis === 'impNeg' || axis === 'impU'
-  const person: VerbPerson = fixedPerson ?? (imp ? '2s' : CONJ_PERSONS[Math.floor(rand() * CONJ_PERSONS.length)]!)
+  const impersonal = verb.verb?.impersonal === true
+  const person: VerbPerson = impersonal
+    ? '3s'
+    : (fixedPerson ?? (imp ? '2s' : CONJ_PERSONS[Math.floor(rand() * CONJ_PERSONS.length)]!))
   const form = conjForm(verb, axis, person)
   if (!form) return null
   const gloss = conjRuGloss(verb, axis, person)
@@ -416,7 +431,8 @@ export function conjExercise(
     // «Elige…» над полем «escribe…» — рассинхрон заголовка и тела (баг
     // скриншота davai); say без вариантов валиден (микрофон + запасной ввод)
     conjMode: asChoice ? 'choice' : mode === 'choice' ? 'type' : mode,
-    ...(imp ? {} : { conjPerson: person }),
+    ...(impersonal ? { conjImpersonal: true } : {}),
+    ...(imp || impersonal ? {} : { conjPerson: person }),
     ...(asChoice && Object.keys(asChoice.notes).length ? { optionNotes: asChoice.notes } : {}),
     explanation: gloss ? `${form} — ${gloss}` : form,
   }

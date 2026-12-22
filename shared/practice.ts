@@ -94,6 +94,14 @@ export function autoWordTip(word: Word): WordTip {
   }
   if (word.pos === 'verb' && word.verb) {
     const f = word.verb.forms
+    // Безличные (llueve/nieva): формы других лиц не существуют —
+    // «yo lluevo» в подсказке выдавала несуществующее за норму
+    if (word.verb.impersonal) {
+      return {
+        why: `«${word.es}» (${word.ru[0]}) — безличный глагол: в речи есть только форма 3-го лица ед.ч. — ${f['3s']} (${word.verb.ru3s ?? ''}).`,
+        hack: `О погоде говорят без подлежащего: «Nieva», «Llueve». Запомни единственную форму.`,
+      }
+    }
     const ending = word.es.endsWith('ar') ? '-ar' : word.es.endsWith('er') ? '-er' : '-ir'
     return {
       why: `«${word.es}» (${word.ru[0]}). Настоящее время: yo ${f['1s']}, tú ${f['2s']}, él/ella ${f['3s']}, nosotros ${f['1p']}, ustedes ${f['3p']}.`,
@@ -188,6 +196,8 @@ export interface Exercise {
   conjAxis?: import('./conj').ConjAxis
   /** Дрилл спряжений: лицо (для императивных осей формы лицо одно — поле пусто) */
   conjPerson?: import('./types').VerbPerson
+  /** Дрилл спряжений: безличный глагол (llueve/nieva) — спрашивается без подлежащего */
+  conjImpersonal?: boolean
   /** Дрилл спряжений: фактически показанный способ ответа (набрать/сказать/выбрать) */
   conjMode?: import('./conj').ConjAnswerMode
 }

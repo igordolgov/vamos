@@ -13,6 +13,7 @@ import {
   NUMBERS_ALL,
 } from '../../shared/phrases/templates'
 import { getWord, ALL_WORDS } from '../../shared/data/words'
+import { autoWordTip } from '../../shared/practice'
 import type { Fill, PhraseKind } from '../../shared/phrases/schema'
 
 const T = (id: string) => {
@@ -46,6 +47,29 @@ describe('Урок 38: словарь погоды', () => {
   it('безличные глаголы: в словоформах есть 3-е лицо ед.ч. (llueve/nieva)', () => {
     expect(getWord('v-llover').verb!.forms['3s']).toBe('llueve')
     expect(getWord('v-nevar').verb!.forms['3s']).toBe('nieva')
+  })
+
+  it('безличные глаголы помечены impersonal (дрилл не спрашивает «usted nieva»)', () => {
+    expect(getWord('v-llover').verb!.impersonal).toBe(true)
+    expect(getWord('v-nevar').verb!.impersonal).toBe(true)
+    // глосс единственной формы — для пояснения после ответа
+    expect(getWord('v-nevar').verb!.ru3s).toBe('идёт снег')
+    expect(getWord('v-llover').verb!.ru3s).toBe('идёт дождь')
+    // у обычных глаголов пометки нет
+    expect(getWord('v-hablar').verb!.impersonal).toBeUndefined()
+    expect(getWord('v-hablar').verb!.ru3s).toBeUndefined()
+  })
+
+  it('tip безличного глагола — без несуществующих форм («yo nievo» — нет)', () => {
+    const tip = autoWordTip(getWord('v-nevar'))
+    expect(tip.why).toContain('безличн')
+    expect(tip.why).toContain('nieva')
+    expect(tip.why).toContain('идёт снег')
+    expect(tip.why).not.toContain('nievo')
+    expect(tip.why).not.toContain('yo ')
+    // обычный глагол — перечисление лиц как раньше
+    const tipHablar = autoWordTip(getWord('v-hablar'))
+    expect(tipHablar.why).toContain('yo hablo')
   })
 
   it('погодные существительные исключены из общего пула («Tengo sol» — нет)', () => {
