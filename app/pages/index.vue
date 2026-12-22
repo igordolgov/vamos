@@ -124,6 +124,13 @@ const todayAnswers = computed(() => dailyAnswers(progress.value.daily))
 const goal = computed(() => dailyGoal(progress.value.settings))
 const goalDone = computed(() => todayAnswers.value >= goal.value)
 
+// Кольцо дневной цели: можно скрыть (Настройки → «Цель дня на главной»,
+// settings.goalRingOn). Давление «0/20» мотивирует не всем — внешний
+// аудит UI/UX. Скрытие чисто визуальное: цель по-прежнему считается,
+// серия дней и статистика не меняются; контроль остаётся у пользователя.
+// Без кольца серия дней центрируется в его зоне
+const goalRingOn = computed(() => progress.value.settings.goalRingOn ?? true)
+
 // Первый непройденный урок (кнопка «Продолжить учёбу»): первый урок
 // ТЕКУЩЕГО уровня, где есть невыученные слова. Когда уровень выучен
 // целиком — ведём сразу в Практику (повторять выученное, а не
@@ -267,21 +274,24 @@ div(:aria-busy="!progressReady" class="lg:gap-2 lg:grid lg:grid-cols-4")
           .skeleton.h-8.w-36.mt-1.rounded-full(class="lg:h-12")
 
       // Правая зона героя: кольцо дневной цели — ПО ЦЕНТРУ своей зоны,
-      // серия дней — у правого края
-      .flex.items-center.w-full.gap-3.mt-2(class="lg:flex-1 lg:mt-0")
-        .flex-1.flex.justify-center
-          // Дневная цель: кольцо «ответов сегодня / цель» — всегда видно
-          // (и на 0/20 — кольцо само мотивирует заняться сегодня)
-          GoalRing(
-            v-if="progressReady"
-            class="anim-pop"
-            :count="todayAnswers"
-            :goal="goal"
-            :label="goalDone ? t('dash.goalDone') : t('dash.goal')"
-          )
-          .flex.flex-col.items-center(v-else class="gap-0.5")
-            .skeleton.rounded-full.size-18
-            .skeleton.h-4.w-16
+      // серия дней — у правого края. Кольцо скрывается переключателем
+      // «Цель дня на главной» (Настройки, settings.goalRingOn): без
+      // кольца серия центрируется, кнопка и приветствие не сдвигаются
+      .flex.items-center.w-full.gap-3.mt-2(class="lg:flex-1 lg:mt-0" :class="goalRingOn ? '' : 'justify-center'")
+        template(v-if="goalRingOn")
+          .flex-1.flex.justify-center
+            // Дневная цель: кольцо «ответов сегодня / цель» — всегда видно,
+            // пока включено (и на 0/20 — кольцо само мотивирует заняться сегодня)
+            GoalRing(
+              v-if="progressReady"
+              class="anim-pop"
+              :count="todayAnswers"
+              :goal="goal"
+              :label="goalDone ? t('dash.goalDone') : t('dash.goal')"
+            )
+            .flex.flex-col.items-center(v-else class="gap-0.5")
+              .skeleton.rounded-full.size-18
+              .skeleton.h-4.w-16
         // Серия дней: бейдж появляется СО ВТОРОГО дня подряд —
         // «1 день подряд» на первый день выглядит странно. До того
         // место занято (invisible внутри виджета): кольцо цели не

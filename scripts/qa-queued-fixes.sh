@@ -26,12 +26,12 @@ $AB reload > /dev/null
 sleep 2.5
 $AB eval "(() => { const inp=[...document.querySelectorAll('input[type=search]')][0]; inp.value='gustar'; inp.dispatchEvent(new Event('input',{bubbles:true})); return 'ok' })()" > /dev/null
 sleep 0.8
-$AB eval "(() => { const c=[...document.querySelectorAll('.card')].find(x=>x.querySelector('h3')?.textContent.trim()==='gustar'); if(!c) return 'NO CARD'; const t=c.innerText.replace(/\n/g,' '); return JSON.stringify({ gusto:t.includes('gusto'), gustas:t.includes('gustas'), gusta:t.includes('gusta '), gustamos:t.includes('gustamos'), gustais:t.includes('gustáis'), gustan:t.includes('gustan'), elElla:t.includes('él/ella/Ud.'), ellosEllas:t.includes('ellos/ellas/Uds.'), oldUstedLabel:/usted[^\//]/.test(t), conjLabel:t.includes('Спряжение') }) })()"
+$AB eval "(() => { const c=[...document.querySelectorAll('.card')].find(x=>x.querySelector('h3')?.textContent.trim()==='gustar'); if(!c) return 'NO CARD'; c.querySelector('details')?.setAttribute('open',''); const t=c.innerText.replace(/\n/g,' '); return JSON.stringify({ gusto:t.includes('gusto'), gustas:t.includes('gustas'), gusta:t.includes('gusta '), gustamos:t.includes('gustamos'), gustais:t.includes('gustáis'), gustan:t.includes('gustan'), elElla:t.includes('él/ella/Ud.'), ellosEllas:t.includes('ellos/ellas/Uds.'), oldUstedLabel:/usted[^\//]/.test(t), conjLabel:t.includes('Спряжение') }) })()"
 
 echo "=== 2. Карточка hablar: él/ella/Ud. + vosotros ==="
 $AB eval "(() => { const inp=[...document.querySelectorAll('input[type=search]')][0]; inp.value='hablar'; inp.dispatchEvent(new Event('input',{bubbles:true})); return 'ok' })()" > /dev/null
 sleep 0.8
-$AB eval "(() => { const c=[...document.querySelectorAll('.card')].find(x=>x.querySelector('h3')?.textContent.trim()==='hablar'); if(!c) return 'NO CARD'; const t=c.innerText.replace(/\n/g,' '); return JSON.stringify({ elElla:t.includes('él/ella/Ud.'), ellosEllas:t.includes('ellos/ellas/Uds.'), hablais:t.includes('habláis'), conjLabel:t.includes('Спряжение') }) })()"
+$AB eval "(() => { const c=[...document.querySelectorAll('.card')].find(x=>x.querySelector('h3')?.textContent.trim()==='hablar'); if(!c) return 'NO CARD'; c.querySelector('details')?.setAttribute('open',''); const t=c.innerText.replace(/\n/g,' '); return JSON.stringify({ elElla:t.includes('él/ella/Ud.'), ellosEllas:t.includes('ellos/ellas/Uds.'), hablais:t.includes('habláis'), conjLabel:t.includes('Спряжение') }) })()"
 $AB screenshot /tmp/qa-gustar-card.png > /dev/null
 
 echo "=== 3. Фразы: обход групп, сбор текста ==="

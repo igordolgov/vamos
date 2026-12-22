@@ -26,7 +26,11 @@ const words = computed(() => wordsByLesson(lessonNumber.value))
 const known = computed(() => knownSet(progress.value))
 // Шпаргалка урока: короткая теория перед словами
 const theory = computed(() => theoryOf(lessonNumber.value))
-const theoryOpen = ref(true)
+// Теория СВЁРНУТА по умолчанию (внешний аудит UI/UX: «грамматика —
+// сворачиваемая, закрыта по умолчанию»): пользователь открывает урок
+// за словами — грамматическая шпаргалка не должна отодвигать их под
+// фолд. Открытие — один клик по карточке теории
+const theoryOpen = ref(false)
 
 // Урок A2 при выключенном уровне: показываем подсказку вместо слов
 const lockedByLevel = computed(() =>

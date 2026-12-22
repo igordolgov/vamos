@@ -50,6 +50,25 @@ describe('WordCard', () => {
     expect(text).toContain('hablan')
   })
 
+  it('грамматика (спряжение) свёрнута в details: закрыта по умолчанию, открывается одним кликом (аудит UI/UX)', () => {
+    const wrapper = mount(WordCard, {
+      props: { word: getWord('v-hablar'), status: 'new' },
+    })
+    const det = wrapper.find('details')
+    expect(det.exists()).toBe(true)
+    // Закрыт по умолчанию: полная парадигма не должна встречать слово
+    expect(det.attributes('open')).toBeUndefined()
+    // Заголовок сворачивашего блока + формы остаются в DOM
+    // (textContent): поиск и скринридеры их видят
+    expect(det.find('summary').text()).toContain('Грамматика')
+    expect(det.text()).toContain('hablamos')
+    // У существительного details нет: короткая строка рода остаётся
+    // на поверхности (артикль el/la нужен всегда)
+    const noun = mount(WordCard, { props: { word: getWord('n-casa'), status: 'new' } })
+    expect(noun.find('details').exists()).toBe(false)
+    expect(noun.text()).toContain('ж.р. (la)')
+  })
+
   it('статусы: выучено / в процессе / новое', () => {
     const known = mount(WordCard, { props: { word: getWord('v-ser'), status: 'known' } })
     expect(known.text()).toContain('выучено')

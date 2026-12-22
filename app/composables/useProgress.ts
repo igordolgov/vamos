@@ -610,6 +610,7 @@ export function setProgressSetting(
     | 'conjAutoVoice'
     | 'soundOn'
     | 'dailyGoal'
+    | 'goalRingOn'
     | 'level'
     | 'reminderOn'
     | 'reminderTime',

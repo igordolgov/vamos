@@ -235,6 +235,16 @@ function onDailyGoal(e: Event) {
   setProgressSetting('dailyGoal', value)
 }
 
+// Кольцо дневной цели на дашборде: по умолчанию показывается;
+// скрывается тем, кого «0/20» давит (внешний аудит UI/UX). Сама цель,
+// серия дней и статистика при этом продолжают работать — видимость
+// кольца не влияет на подсчёты
+const goalRingOn = computed(() => progress.value.settings.goalRingOn ?? true)
+
+function onGoalRing(e: Event) {
+  setProgressSetting('goalRingOn', (e.target as HTMLInputElement).checked)
+}
+
 function onReset() {
   resetProgress()
   confirmReset.value = false
@@ -299,6 +309,12 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
       span.text-sm.font-medium {{ t('set.colorTiles') }}
     p(class="-mt-1 text-xs text-base-content/50") {{ t('practice.colorTilesHint') }}
     p(class="mt-0.5 text-xs text-base-content/50") {{ t('set.dailyGoalHint') }}
+    // Кольцо цели на главной: можно скрыть (аудит UI/UX: давление цели —
+    // не для всех; контроль над нагрузкой остаётся у пользователя)
+    label.flex.items-center.gap-2.cursor-pointer.select-none.mt-2
+      input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="goalRingOn" @change="onGoalRing($event)")
+      span.text-sm.font-medium {{ t('set.goalRing') }}
+    p(class="-mt-1 text-xs text-base-content/50") {{ t('set.goalRingHint') }}
     // Напоминание о занятии: тумблер + время (Настройки, запрос пользователя)
     label.flex.items-center.gap-2.cursor-pointer.select-none.mt-2
       input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="reminderOn" @change="onReminder($event)")

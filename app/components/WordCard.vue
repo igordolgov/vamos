@@ -135,22 +135,79 @@ const nounInfo = computed(() => {
       template(v-if="nounInfo")
         | &nbsp;· {{ nounInfo.gender }} · мн.ч.: {{ nounInfo.plural }}
 
-    // Прилагательное: формы
-    p(v-if="adjForms" class="text-[0.8125rem] text-base-content/60")
-      | {{ t('words.forms') }}: {{ adjForms.join(' · ') }}
+    // Грамматика (спряжение глагола, формы прилагательного) —
+    // СВОРАЧИВАЕМАЯ и закрыта по умолчанию (внешний аудит UI/UX:
+    // «технические метки — в подсказку», «длинные грамматические
+    // таблицы без визуальных пауз»): полная парадигма на каждой
+    // карточке превращала урок в технический дашборд, а слова
+    // отодвигала под фолд. Теперь карточка компактна, а формы —
+    // одним тапом. <details> — нативные доступность и клавиатура,
+    // без JS; содержимое остаётся в DOM (поиск/скринридеры)
+    details.grammar(v-if="conjugationRows.length || adjForms" class="mt-0.5")
+      summary.grammar-sum {{ t('words.grammar') }}
+      .pt-1
+        // Прилагательное: формы
+        p(v-if="adjForms" class="text-[0.8125rem] text-base-content/60")
+          | {{ t('words.forms') }}: {{ adjForms.join(' · ') }}
+        // Глагол: спряжение (настоящее время, все лица)
+        template(v-if="conjugationRows.length")
+          p(class="mb-1 text-[0.8125rem] text-base-content/60") {{ t('words.conjugation') }}
+          .grid.grid-cols-2(class="gap-x-3 gap-y-0.5 sm:grid-cols-3")
+            // min-w-0 + break-words: длинная форма не должна расширять ячейку
+            // и выталкивать грид за край узкой карточки (4–5 колонок на десктопе)
+            p(v-for="row in conjugationRows" :key="row.person" class="min-w-0 text-[0.8125rem]")
+              span(class="text-base-content/45") {{ row.person }}
+              span.font-medium.ml-1(class="break-words") {{ row.form }}
 
-    // Глагол: спряжение (настоящее время, все лица)
-    div(v-if="conjugationRows.length" class="mt-0.5")
-      p(class="mb-1 text-[0.8125rem] text-base-content/60") {{ t('words.conjugation') }}
-      .grid.grid-cols-2(class="gap-x-3 gap-y-0.5 sm:grid-cols-3")
-        // min-w-0 + break-words: длинная форма не должна расширять ячейку
-        // и выталкивать грид за край узкой карточки (4–5 колонок на десктопе)
-        p(v-for="row in conjugationRows" :key="row.person" class="min-w-0 text-[0.8125rem]")
-          span(class="text-base-content/45") {{ row.person }}
-          span.font-medium.ml-1(class="break-words") {{ row.form }}
-
-    // Проекция «выучишь — узнаешь»
+    // Проекция «выучишь — узнаешь» (мотивирующая — остаётся видимой)
     p(v-if="unlock && unlock > 0" class="mt-0.5 text-[0.8125rem] text-secondary")
       AppIcon(name="zap" class="mr-1.5 inline-block align-[-0.15em]")
       | {{ t('words.youLearn', { n: unlock.toLocaleString('ru-RU'), w: phrasesWord(unlock, locale) }) }}
 </template>
+
+<style scoped>
+/* Сворачиваемая грамматика: системный маркер <summary> спрятан,
+   вместо него — CSS-каретка (повёрнутый квадрат с правой/нижней
+   границей), вращающаяся при открытии. 180ms на easing анимаций
+   приложения; prefers-reduced-motion — мгновенно */
+.grammar-sum {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-base-content);
+  opacity: 0.55;
+  list-style: none;
+}
+
+.grammar-sum::-webkit-details-marker {
+  display: none;
+}
+
+.grammar-sum::after {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-top: -0.15rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.grammar[open] .grammar-sum {
+  opacity: 0.7;
+}
+
+.grammar[open] .grammar-sum::after {
+  transform: rotate(225deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grammar-sum::after {
+    transition: none;
+  }
+}
+</style>
