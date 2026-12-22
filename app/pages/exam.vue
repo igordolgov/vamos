@@ -365,6 +365,7 @@ div(v-else-if="mode === 'menu'" aria-busy="true")
       :answer-es="current.answerEs"
       :tip="current.tip"
       :option-notes="current.optionNotes"
+      :strict="true"
       @answered="onAnswered"
       @next="onNext"
     )
@@ -379,6 +380,7 @@ div(v-else-if="mode === 'menu'" aria-busy="true")
       :hint="current.hint ?? ''"
       :tip="current.tip"
       :color-tiles="true"
+      :strict="true"
       @answered="onAnswered"
       @next="onNext"
     )
@@ -430,6 +432,7 @@ div(v-else-if="mode === 'menu'" aria-busy="true")
         :answer-index="current.answerIndex"
         :tip="current.tip"
         :option-notes="current.optionNotes"
+        :strict="true"
         @answered="onAnswered"
         @next="onNext"
       )

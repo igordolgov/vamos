@@ -73,7 +73,7 @@ const props = defineProps<{
   scaffold?: Scaffold
 }>()
 
-const emit = defineEmits<{ spoken: []; answered: [correct: boolean]; next: [] }>()
+const emit = defineEmits<{ spoken: []; answered: [correct: boolean]; next: []; guessed: [] }>()
 
 const t = useT()
 const input = ref('')
@@ -318,6 +318,21 @@ function showHint() {
  *  подсвечиваем: в спряжении ударение различает формы (hablo/habló) */
 const accentMiss = computed(() => !isExact.value && isLoose.value)
 
+// ============================================================
+// SRL-мониторинг (Волна 3): честная метка после ВЕРНОГО ответа —
+// «Знал» или «Догадался» (и на вводе, и в «выбрать», и в голосе:
+// догадка возможна в любом способе ответа). «Догадался»
+// emit('guessed') → практика добавит упражнение в очередь
+// повторения сессии: верный ответ с низкой уверенностью — не
+// закрепление. Ряд НИЖЕ кнопки — карточка дорастает вниз,
+// «Дальше» не сдвигается
+// ============================================================
+const tagged = ref(false)
+function tag(knew: boolean) {
+  tagged.value = true
+  if (!knew) emit('guessed')
+}
+
 function check() {
   if (revealed.value || !input.value.trim()) return
   const ok = isCorrect.value
@@ -414,10 +429,14 @@ onMounted(() => {
           @keyup.enter="effMode === 'say' ? checkSayTyped() : check()"
         )
         // Лестница опор: кнопка/подсказка в зарезервированной строке
-        // (min-h-7) — карточка не прыгает при показе ступеней
-        .flex.items-center.justify-center.gap-2.min-h-7.mt-1(v-if="canHint")
+        // (min-h-7) — карточка не прыгает при показе ступеней. Пока
+        // подсказка не открыта, строку занимает ПЛАН (SRL, Волна 3):
+        // «кто делает? → время → окончание». План — не опора: ответ
+        // не раскрывает и живёт на всех уровнях лестницы
+        .flex.items-center.justify-center.gap-2.min-h-7.mt-1
           p.text-sm.font-medium(class="text-primary/80" v-if="hintText") {{ hintText }}
-          button.btn.btn-ghost.btn-xs(v-if="hintMore" @click="showHint()")
+          p.text-xs(v-else class="text-base-content/40") {{ t('srl.planConj') }}
+          button.btn.btn-ghost.btn-xs(v-if="canHint && hintMore" @click="showHint()")
             AppIcon(name="lightbulb" class="text-sm")
             | {{ hintLevel === 0 ? t('practice.hint') : t('practice.hintMore') }}
       .text-center(v-else)
@@ -535,4 +554,11 @@ onMounted(() => {
       :tabindex="isChoice && !revealed ? -1 : 0"
       @click="onMainButton()"
     ) {{ revealed ? t('practice.next') : t('practice.check') }}
+
+    // SRL-мониторинг: честная метка после верного ответа — ниже
+    // кнопки («Дальше» не сдвигается), во всех способах ответа
+    .flex.items-center.justify-center.gap-2(v-if="revealed && result === 'correct' && !tagged")
+      p.text-xs(class="text-base-content/50") {{ t('srl.tagTitle') }}
+      button.btn.btn-ghost.btn-xs(@click="tag(true)") {{ t('srl.knew') }}
+      button.btn.btn-ghost.btn-xs(@click="tag(false)") {{ t('srl.guessed') }}
 </template>

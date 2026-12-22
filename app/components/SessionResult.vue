@@ -12,6 +12,7 @@ import { useT } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
 import { useSound } from '~/composables/useSound'
 import { useSwipeActions } from '~/composables/useSwipe'
+import { sessionSelfNote, type SelfRating, type SessionBias } from '#shared/feedback'
 import type { ChestReward } from '#shared/gamify'
 
 const props = defineProps<{
@@ -24,7 +25,7 @@ const props = defineProps<{
   xp?: number
 }>()
 
-const emit = defineEmits<{ again: []; finish: [] }>()
+const emit = defineEmits<{ again: []; finish: []; rated: [bias: SessionBias] }>()
 
 const t = useT()
 const { claimChest } = useProgress()
@@ -101,6 +102,26 @@ const rewardHint = computed(() => {
   if (r.kind === 'boost') return t('game.chestBoostHint', { n: r.boost ?? 0 })
   return t('game.chestFreezeHint')
 })
+
+// ============================================================
+// SRL-ОЦЕНИВАНИЕ (Волна 3): самооценка сессии — «легко / в самый
+// раз / сложно». Метакогнитивное суждение сравнивается с
+// фактическим процентом верных: sessionSelfNote возвращает
+// калибровочный ответ (подтверждение / бережная калибровка /
+// защита заниженной самооценки) и смещение сложности (bias),
+// которое практика применит к следующей сессии «микса» (@rated):
+// самооценка питает планирование следующего шага — петля SRL
+// замкнулась. Один ответ — без передумывания: суждение честнее
+// ============================================================
+const rated = ref(false)
+const note = ref('')
+function rate(r: SelfRating) {
+  if (rated.value) return
+  const res = sessionSelfNote(r, percent)
+  note.value = t(res.key, { n: percent })
+  rated.value = true
+  emit('rated', res.bias)
+}
 </script>
 
 <template lang="pug">
@@ -140,6 +161,17 @@ const rewardHint = computed(() => {
     p(class="text-base-content/70")
       | {{ t('practice.resultCorrect') }}: {{ correct }} ·
       | {{ t('practice.resultWrong') }}: {{ wrong }}
+
+    // SRL-оценивание: самооценка сессии → калибровочный ответ.
+    // Блок появляется после счёта (итог уже виден) — суждение
+    // informed, а раскладка карточки растёт вниз без сдвига кнопок
+    .w-full(v-if="!rated")
+      p.text-sm(class="text-base-content/60") {{ t('srl.rateTitle') }}
+      .flex.justify-center.gap-1.flex-wrap(class="mt-1")
+        button.btn.btn-outline.btn-xs(@click="rate('easy')") {{ t('srl.rateEasy') }}
+        button.btn.btn-outline.btn-xs(@click="rate('ok')") {{ t('srl.rateOk') }}
+        button.btn.btn-outline.btn-xs(@click="rate('hard')") {{ t('srl.rateHard') }}
+    p.text-sm(v-else class="text-base-content/70 px-2") {{ note }}
 
     // Новые выученные слова
     .w-full(v-if="newWords.length")

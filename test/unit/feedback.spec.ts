@@ -11,8 +11,10 @@ import {
   scaffoldLevel,
   hintSuffix,
   hintMask,
+  sessionSelfNote,
   type AnswerDiff,
   type Scaffold,
+  type SelfRating,
 } from '../../shared/feedback'
 import { DICTS } from '../../shared/i18n'
 
@@ -123,5 +125,60 @@ describe('Лестница опор (ZPD, Волна 2)', () => {
     expect(hintMask('soy')).toBe('S ••')
     expect(hintMask('a')).toBe('A')
     expect(hintMask('  ')).toBe('')
+  })
+})
+
+describe('Самооценка сессии (SRL, Волна 3)', () => {
+  it('«легко» с крепким результатом — подтверждение и планка вверх', () => {
+    expect(sessionSelfNote('easy', 90)).toEqual({ key: 'srl.selfEasyHigh', bias: 'up' })
+    expect(sessionSelfNote('easy', 80)).toEqual({ key: 'srl.selfEasyHigh', bias: 'up' })
+    expect(sessionSelfNote('easy', 60)).toEqual({ key: 'srl.selfEasyMid', bias: 'up' })
+  })
+
+  it('«легко» с низкой точностью — бережная калибровка вниз, без приговора', () => {
+    expect(sessionSelfNote('easy', 40)).toEqual({ key: 'srl.selfEasyLow', bias: 'down' })
+  })
+
+  it('«сложно» с крепким результатом — подтверждение роста, планку не трогаем', () => {
+    expect(sessionSelfNote('hard', 90)).toEqual({ key: 'srl.selfHardHigh', bias: null })
+  })
+
+  it('«сложно» с прохладным результатом — защита самооценки и помягче', () => {
+    expect(sessionSelfNote('hard', 60)).toEqual({ key: 'srl.selfHardMid', bias: 'down' })
+    expect(sessionSelfNote('hard', 30)).toEqual({ key: 'srl.selfHardLow', bias: 'down' })
+  })
+
+  it('«в самый раз»: крепкий результат — держим темп, слабый — помягче', () => {
+    expect(sessionSelfNote('ok', 70)).toEqual({ key: 'srl.selfOkGood', bias: null })
+    expect(sessionSelfNote('ok', 50)).toEqual({ key: 'srl.selfOkTough', bias: 'down' })
+  })
+
+  it('все восемь калибровочных ключей существуют на обоих языках', () => {
+    const ratings: SelfRating[] = ['easy', 'ok', 'hard']
+    const keys = [...new Set(ratings.flatMap((r) => [30, 60, 90].map((p) => sessionSelfNote(r, p).key)))]
+    expect(keys.length).toBe(8)
+    for (const k of keys) {
+      expect(DICTS.ru[k]).toBeTruthy()
+      expect(DICTS.es[k]).toBeTruthy()
+    }
+  })
+
+  it('ключи плана и честной метки на обоих языках', () => {
+    const keys = [
+      'srl.planConj',
+      'srl.planActive',
+      'srl.tagTitle',
+      'srl.knew',
+      'srl.guessed',
+      'practice.guessQueued',
+      'srl.rateTitle',
+      'srl.rateEasy',
+      'srl.rateOk',
+      'srl.rateHard',
+    ]
+    for (const k of keys) {
+      expect(DICTS.ru[k]).toBeTruthy()
+      expect(DICTS.es[k]).toBeTruthy()
+    }
   })
 })

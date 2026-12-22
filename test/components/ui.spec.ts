@@ -189,10 +189,44 @@ describe('QuizChoice', () => {
     // результат + «Дальше» под вариантами (похвала — одно из междометий)
     expect(anyPraise().some((p) => wrapper.text().includes(p))).toBe(true)
     expect(wrapper.find('.animate-feedback').exists()).toBe(true)
-    const next = wrapper.findAll('button').at(-1)!
-    expect(next.text()).toBe('Дальше')
+    // после верного ответа ниже «Дальше» есть ряд честной метки —
+    // кнопку ищем по тексту, не «последнюю в карточке»
+    const next = wrapper.findAll('button').find((b) => b.text() === 'Дальше')!
+    expect(next).toBeTruthy()
     await next.trigger('click')
     expect(wrapper.emitted('next')).toBeTruthy()
+  })
+
+  it('SRL-мониторинг: после верного ответа метка «Догадался» emits guessed, ряд исчезает', async () => {
+    const wrapper = mount(QuizChoice, {
+      props: { questionEs: 'casa', options: ['дом', 'еда', 'книга', 'ночь'], answerIndex: 0 },
+    })
+    await wrapper.findAll('button')[0].trigger('click')
+    const guessed = wrapper.findAll('button').find((b) => b.text() === 'Догадался')
+    expect(guessed, 'метка появляется только после верного ответа').toBeTruthy()
+    await guessed!.trigger('click')
+    expect(wrapper.emitted('guessed')).toBeTruthy()
+    // один ответ — ряд сворачивается
+    expect(wrapper.findAll('button').some((b) => b.text() === 'Догадался')).toBe(false)
+  })
+
+  it('«Знал» — без события guessed (ряд просто сворачивается)', async () => {
+    const wrapper = mount(QuizChoice, {
+      props: { questionEs: 'casa', options: ['дом', 'еда', 'книга', 'ночь'], answerIndex: 0 },
+    })
+    await wrapper.findAll('button')[0].trigger('click')
+    const knew = wrapper.findAll('button').find((b) => b.text() === 'Знал')!
+    await knew.trigger('click')
+    expect(wrapper.emitted('guessed')).toBeFalsy()
+    expect(wrapper.findAll('button').some((b) => b.text() === 'Знал')).toBe(false)
+  })
+
+  it('экзамен (strict): честной метки нет — измерение, а не учёба', async () => {
+    const wrapper = mount(QuizChoice, {
+      props: { questionEs: 'casa', options: ['дом', 'еда', 'книга', 'ночь'], answerIndex: 0, strict: true },
+    })
+    await wrapper.findAll('button')[0].trigger('click')
+    expect(wrapper.findAll('button').some((b) => b.text() === 'Догадался')).toBe(false)
   })
 
   it('вопрос RU→ES: скобочные подсказки («вы (вежл.)») серым', () => {
@@ -416,10 +450,12 @@ describe('QuizBuild — сборка фразы из плиток', () => {
     return btn!
   }
 
-  /** Кнопка «Проверить» — последняя в компоненте */
+  /** Кнопка «Проверить»/«Дальше» — по тексту (не последняя в карточке:
+   *  после верного ответа ниже неё стоит ряд честной метки SRL) */
   function checkBtn(wrapper: ReturnType<typeof mount>) {
-    const all = wrapper.findAll('button')
-    return all[all.length - 1]
+    // после верного ответа ниже «Дальше» появляется ряд честной метки —
+    // кнопку ищем по тексту, не «последнюю в карточке»
+    return wrapper.findAll('button').find((b) => b.text() === 'Проверить' || b.text() === 'Дальше')!
   }
 
   it('собранная в правильном порядке фраза → answered(true)', async () => {

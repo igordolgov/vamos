@@ -25,9 +25,12 @@ const props = defineProps<{
   tip?: WordTip
   /** Что означает каждый отвлекающий вариант: текст варианта → «это …» */
   optionNotes?: Record<string, string>
+  /** Строгий режим (экзамен): без честной метки «знал/догадался» —
+   *  измерение, а не учёба */
+  strict?: boolean
 }>()
 
-const emit = defineEmits<{ answered: [correct: boolean]; next: [] }>()
+const emit = defineEmits<{ answered: [correct: boolean]; next: []; guessed: [] }>()
 
 const t = useT()
 const selected = ref<number | null>(null)
@@ -73,6 +76,22 @@ function btnClass(index: number): string {
  *  — серым, как подсказки-скобки в русских промптах */
 function optionParts(option: string) {
   return splitRuPrompt(option)
+}
+
+// ============================================================
+// SRL-мониторинг (Волна 3): честная метка после ВЕРНОГО ответа —
+// «Знал» или «Догадался». «Догадался» emit('guessed') → практика
+// добавит упражнение в очередь повторения сессии: верный ответ с
+// низкой уверенностью — не закрепление, и повтор в конце честно
+// об этом позаботится (метапознание с реальным следствием).
+// Ряд стоит НИЖЕ кнопки «Дальше» — как tip-блок: карточка
+// дорастает вниз, кнопка не сдвигается. В экзамене (strict) метки
+// нет — экзамен измеряет, а не учит
+// ============================================================
+const tagged = ref(false)
+function tag(knew: boolean) {
+  tagged.value = true
+  if (!knew) emit('guessed')
 }
 
 /** Вопрос RU→ES тоже содержит служебные скобки: «вы (вежл.)»,
@@ -150,6 +169,13 @@ const questionParts = computed(() => splitRuPrompt(props.questionRu ?? ''))
       :tabindex="revealed ? 0 : -1"
       @click="emit('next')"
     ) {{ t('practice.next') }}
+
+    // SRL-мониторинг: честная метка после верного ответа — ниже
+    // кнопки («Дальше» не сдвигается), в экзамене нет
+    .flex.items-center.justify-center.gap-2(v-if="revealed && isCorrect && !strict && !tagged")
+      p.text-xs(class="text-base-content/50") {{ t('srl.tagTitle') }}
+      button.btn.btn-ghost.btn-xs(@click="tag(true)") {{ t('srl.knew') }}
+      button.btn.btn-ghost.btn-xs(@click="tag(false)") {{ t('srl.guessed') }}
 
     // Объяснение ошибки: почему легко путать и лайфхак запоминания,
     // пример употребления. Стоит ПОСЛЕ кнопки «Дальше»: появляясь при

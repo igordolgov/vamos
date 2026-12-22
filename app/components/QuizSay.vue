@@ -39,7 +39,7 @@ const props = defineProps<{
   explanation?: string
 }>()
 
-const emit = defineEmits<{ spoken: []; answered: [correct: boolean]; next: [] }>()
+const emit = defineEmits<{ spoken: []; answered: [correct: boolean]; next: []; guessed: [] }>()
 
 const t = useT()
 
@@ -137,6 +137,19 @@ const result = ref<'correct' | 'wrong'>('correct')
 const leadKey = ref('practice.answerWas')
 const typed = ref('')
 const field = ref<HTMLInputElement | null>(null)
+
+// ============================================================
+// SRL-мониторинг (Волна 3): честная метка после ВЕРНОГО ответа
+// (и голосом, и запасным набором — догадка возможна в обоих).
+// «Догадался» emit('guessed') → практика добавит упражнение в
+// очередь повторения сессии. Ряд НИЖЕ кнопки — карточка дорастает
+// вниз, «Дальше» не сдвигается
+// ============================================================
+const tagged = ref(false)
+function tag(knew: boolean) {
+  tagged.value = true
+  if (!knew) emit('guessed')
+}
 
 const candidates = computed(() => [props.answerEs, ...(props.altAnswers ?? [])])
 
@@ -386,4 +399,11 @@ onMounted(() => {
       @click="revealed ? emit('next') : checkTyped()"
       v-if="inputMode === 'typed' || revealed"
     ) {{ revealed ? t('practice.next') : t('practice.check') }}
+
+    // SRL-мониторинг: честная метка после верного ответа — ниже
+    // кнопки («Дальше» не сдвигается)
+    .flex.items-center.justify-center.gap-2(v-if="revealed && result === 'correct' && !tagged")
+      p.text-xs(class="text-base-content/50") {{ t('srl.tagTitle') }}
+      button.btn.btn-ghost.btn-xs(@click="tag(true)") {{ t('srl.knew') }}
+      button.btn.btn-ghost.btn-xs(@click="tag(false)") {{ t('srl.guessed') }}
 </template>
