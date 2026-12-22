@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # QA: фразы без абсурда после коллокаций — Фразы + Практика (iPhone 14).
 set -u
-cd /home/z/my-project
+cd /home/z/my-project/vamos
 node scripts/seed-demo-progress.mjs
 unreg() { agent-browser eval "(function(){ if ('serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ r.unregister(); }); }); return 'unreg'; } return 'no-sw'; })()" >/dev/null; }
 

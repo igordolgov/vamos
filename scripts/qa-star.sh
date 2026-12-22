@@ -1,6 +1,6 @@
 #!/bin/bash
 # qa-star.sh — «Уже выучил» учитывается в проценте урока
-cd /home/z/my-project
+cd /home/z/my-project/vamos
 PORT=3100
 export PORT
 node .output/server/index.mjs > /tmp/vamos-server.log 2>&1 &

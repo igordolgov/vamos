@@ -9,7 +9,7 @@
 # поэтому извлечение refs только через grep/sed.
 # Сервер и все шаги — в одной сессии; ref-формат [ref=eN] → click @eN.
 set -u
-cd /home/z/my-project
+cd /home/z/my-project/vamos
 
 # первый ref кнопки-варианта (исключая служебные кнопки)
 first_opt_ref() {

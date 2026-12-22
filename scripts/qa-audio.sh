@@ -5,7 +5,7 @@
 # Dev-SW (vite-plugin-pwa, autoUpdate) перезагружает страницу при
 # активации новой версии — в начале QA отписываем SW и стабилизируем.
 set -u
-cd /home/z/my-project
+cd /home/z/my-project/vamos
 
 ref_of() { grep -i "$1" | grep -oE 'ref=e[0-9]+' | head -1 | sed 's/ref=/@/'; }
 

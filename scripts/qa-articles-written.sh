@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # QA: урок артиклей («артикль м.р.») + написание услышанного после ответа.
 set -u
-cd /home/z/my-project
+cd /home/z/my-project/vamos
 
 ref_of() { grep -i "$1" | grep -oE 'ref=e[0-9]+' | head -1 | sed 's/ref=/@/'; }
 

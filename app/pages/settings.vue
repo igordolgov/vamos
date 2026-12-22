@@ -235,11 +235,12 @@ function onDailyGoal(e: Event) {
   setProgressSetting('dailyGoal', value)
 }
 
-// Кольцо дневной цели на дашборде: по умолчанию показывается;
-// скрывается тем, кого «0/20» давит (внешний аудит UI/UX). Сама цель,
-// серия дней и статистика при этом продолжают работать — видимость
-// кольца не влияет на подсчёты
-const goalRingOn = computed(() => progress.value.settings.goalRingOn ?? true)
+// Кольцо дневной цели на дашборде: по умолчанию СКРЫТО (внешний
+// аудит UI/UX: «цель дня — необязательной, включение — только в
+// настройках»; давление «0/20» мотивирует не всем). Включается
+// переключателем ниже; сама цель, серия дней и статистика работают
+// независимо от видимости кольца
+const goalRingOn = computed(() => progress.value.settings.goalRingOn ?? false)
 
 function onGoalRing(e: Event) {
   setProgressSetting('goalRingOn', (e.target as HTMLInputElement).checked)

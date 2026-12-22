@@ -2,7 +2,7 @@
 # poll-check.sh — поллинг check-run «Workers Builds: vamos» по SHA последнего коммита.
 # Токен берётся из remote URL и никогда не печатается.
 set -e
-cd /home/z/my-project
+cd /home/z/my-project/vamos
 SHA=$(git rev-parse HEAD)
 T=$(git config --get remote.origin.url | sed -n 's#https://[^:]*:\([^@]*\)@github.com.*#\1#p')
 if [ -z "$T" ]; then echo "токен не найден"; exit 1; fi

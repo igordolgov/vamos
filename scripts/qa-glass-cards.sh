@@ -3,7 +3,7 @@
 # Скриншоты: iPhone 14 светлая/тёмная, десктоп 1366x768.
 # Плюс регресс: клик по карточке запускает сессию.
 set -u
-cd /home/z/my-project
+cd /home/z/my-project/vamos
 
 pkill -f "nuxt dev" 2>/dev/null; sleep 1
 setsid nohup npx nuxt dev --port 3100 > /tmp/nuxt-dev.log 2>&1 < /dev/null &

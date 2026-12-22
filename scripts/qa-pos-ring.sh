@@ -1,5 +1,6 @@
 #!/bin/bash
-# qa-pos-ring.sh — QA кликабельных колец прогресса (дашборд):
+# qa-pos-ring.sh — QA кликабельных колец прогресса (страница «Прогресс»,
+# /progress — статистика переехала со спокойного дашборда):
 # клик по кольцу открывает модалку со словами ТОЛЬКО этой части речи,
 # сгруппированными по урокам; закрытие — Escape / ✕.
 set -x
@@ -21,7 +22,7 @@ $AB set device "Desktop 1920x1080"
 
 # Демо-прогресс: v-hablar выучен (2 верных), v-comer в процессе (1),
 # n-casa выучено, a-bueno «Уже знал»
-$AB open http://localhost:$PORT/ > /dev/null
+$AB open http://localhost:$PORT/progress > /dev/null
 sleep 2
 $AB storage local set vamos.progress '{"version":1,"words":{"v-hablar":{"correct":2,"wrong":0,"knownAt":1},"v-comer":{"correct":1,"wrong":0},"n-casa":{"correct":3,"wrong":0,"knownAt":2},"a-bueno":{"correct":0,"wrong":0,"star":1}},"phrases":{},"answers":{"correct":5,"wrong":0},"streakDates":[],"achievements":{},"settings":{},"updatedAt":1}' > /dev/null
 $AB reload > /dev/null

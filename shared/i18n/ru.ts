@@ -7,6 +7,7 @@ export const RU = {
   'app.name': '¡Vamos!',
   'app.tagline': 'учим латиноамериканский испанский',
   'nav.dashboard': 'Главная',
+  'nav.progress': 'Прогресс',
   'nav.lessons': 'Уроки',
   'nav.words': 'Слова',
   'nav.phrases': 'Фразы',
@@ -23,7 +24,7 @@ export const RU = {
   'dash.continuePhrases': 'Тренировать фразы',
   'dash.start': 'Начать учёбу',
   'dash.nextLesson': 'Следующий урок',
-  'dash.stats.words': 'выучено слов: {n}',
+  'dash.stats.words': 'Выучено слов: {n}',
   'dash.stats.wordsTotal': '{n} слов',
   'dash.stats.phrases': 'доступно фраз: {n}',
   'dash.stats.phrasesTotal': '{n} возможных фраз',
@@ -86,6 +87,23 @@ export const RU = {
   'streak.risk': 'Сегодня последний шанс сохранить серию {n} дней!',
   'dash.badgesAll': 'Все достижения →',
   'dash.install': 'Установить приложение',
+
+  // Спокойный дашборд (внешний аудит UI/UX: «на главном экране —
+  // одно действие, статистика — отдельно и по запросу»): герой —
+  // продолжение конкретного урока, подробности — на /progress
+  'dash.eyebrow': 'Продолжить изучение',
+  'dash.chooseLesson': 'Выбрать урок',
+  'dash.lessonPos': 'Урок {n} из {m}',
+  'dash.lessonWords': '{n} из {m} слов урока',
+  'dash.levelDoneMeta': 'Слова уровня выучены — закрепим во фразах',
+  'dash.progressCard': 'Прогресс и статистика',
+  'dash.progressOpen': 'Подробнее',
+
+  // Страница «Прогресс» (/progress): подробная статистика —
+  // уровень, тепловая карта, кольца частей речи, фразы, бейджи
+  'progress.title': 'Прогресс',
+  'progress.subtitle': 'Подробная статистика обучения',
+  'progress.wordsKnown': 'Выучено слов',
 
   // Уроки
   'lessons.title': 'Уроки',

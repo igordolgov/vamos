@@ -25,6 +25,10 @@ const p = JSON.parse(fs.readFileSync('/tmp/demo-progress.json', 'utf8'));
 p.words['n-cuenta'] = { correct: 5, wrong: 0, knownAt: 1 };
 p.words['n-menu'] = { correct: 5, wrong: 0, knownAt: 1 };
 p.daily = { date: new Date().toISOString().slice(0,10), count: 7 };
+// Кольцо цели по умолчанию СКРЫТО (аудит UI/UX: давление «0/20» —
+// не для всех, включение в Настройках); для проверки кольца
+// включаем его явно, как сделал бы пользователь
+p.settings = Object.assign({}, p.settings, { goalRingOn: true });
 fs.writeFileSync('/tmp/demo-progress-goal.json', JSON.stringify(p));
 console.log('seed ok');
 "

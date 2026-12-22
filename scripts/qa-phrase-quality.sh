@@ -4,7 +4,7 @@
 # в каждой листаем несколько страниц, декодируем JSON и ищем запрещённое:
 # «большые», «una leche», «чёрный фильм», «молоки»…
 set -e
-cd /home/z/my-project
+cd /home/z/my-project/vamos
 AB="agent-browser"
 mkdir -p .qa-tmp
 

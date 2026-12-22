@@ -141,11 +141,20 @@ header.navbar.shadow-sm.sticky.top-0.z-40(class="bg-base-200/90 backdrop-blur-md
     span.xp-float(v-if="floatDelta !== null" :key="floatSeq") +{{ floatDelta }}
 
   // Навигация (десктоп). Раздел «Фразы» убран по просьбе пользователя —
-  // страница phrases.vue остаётся доступной по прямой ссылке
+  // страница phrases.vue остаётся доступной по прямой ссылке.
+  // «Прогресс» — подробная статистика отдельным экраном (аудит UI/UX:
+  // «статистика — отдельно и по запросу»; со спокойного дашборда
+  // кольца, тепловая карта и бейджи переехали туда).
+  // «Возможности» и «Достижения» на lg прячем: с девятым пунктом меню
+  // не влезало в 1024px — горизонтальный overflow шапки; обе страницы
+  // остаются на виду — ссылки «Все возможности →» и «Все достижения →»
+  // живут на /progress, на xl+ пункты возвращаются в меню
   .navbar-center.hidden(class="lg:flex")
     ul.menu.menu-horizontal.gap-1.text-sm
       li
         NuxtLink(to="/") {{ t('nav.dashboard') }}
+      li
+        NuxtLink(to="/progress") {{ t('nav.progress') }}
       li
         NuxtLink(to="/lessons") {{ t('nav.lessons') }}
       li
@@ -156,9 +165,9 @@ header.navbar.shadow-sm.sticky.top-0.z-40(class="bg-base-200/90 backdrop-blur-md
         NuxtLink(to="/review") {{ t('nav.review') }}
       li
         NuxtLink(to="/reference") {{ t('nav.reference') }}
-      li
+      li(class="hidden xl:block")
         NuxtLink(to="/opportunities") {{ t('nav.opportunities') }}
-      li
+      li(class="hidden xl:block")
         NuxtLink(to="/achievements") {{ t('nav.achievements') }}
 
   // Переключатели (правая часть). Настройки — иконка в правом углу:

@@ -2,7 +2,7 @@
 # qa-browser.sh — QA в браузере (iPhone 14): дашборд, уроки, практика.
 # Запускает прод-сборку, вводит демо-прогресс и проверяет ключевые точки.
 set -x
-cd /home/z/my-project
+cd /home/z/my-project/vamos
 
 PORT=3100
 export PORT

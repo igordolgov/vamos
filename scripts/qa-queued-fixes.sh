@@ -6,7 +6,7 @@
 #   3) страница Фразы: пары «(вообще)» ↔ Me gusta el…, «нет времени» без poco
 #   4) негатив: «no tiene poco/mucho» и «gusta un/una» не встречаются
 set -e
-cd /home/z/my-project
+cd /home/z/my-project/vamos
 PORT=3101
 export PORT
 node .output/server/index.mjs > /tmp/vamos-server.log 2>&1 &

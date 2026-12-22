@@ -7,7 +7,7 @@
 #   3) шрифт: слово 20px, мета-строки 13px
 #   4) «Уже знал» = выучено: тост, бейдж «выучено», звезда в прогрессе,
 #      число доступных фраз на /phrases растёт после пометки
-cd /home/z/my-project
+cd /home/z/my-project/vamos
 PORT=3100
 export PORT
 node .output/server/index.mjs > /tmp/vamos-server.log 2>&1 &

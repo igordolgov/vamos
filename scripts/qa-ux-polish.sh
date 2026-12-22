@@ -4,12 +4,14 @@
 #      («осталось N» + счёт сверху, кнопки реакции ниже по центру),
 #      без горизонтального overflow в режимах «Тест» и «Сборка»;
 #      на sm+ — три элемента в одном ряду
-#   2) дашборд мобильный: тепловая карта сразу под героем/повторениями,
-#      ВЫШЕ колец частей речи («подними выше»)
-#   3) дашборд десктоп 1366×900: тепловая карта в правой колонке,
-#      рядом с кольцом цели дня (герой слева, карта справа),
-#      дашборд по-прежнему без прокрутки и overflow
-#   4) клавиатура: viewport-мета с interactive-widget=resizes-content,
+#   2) тепловая карта ВЫШЕ колец частей речи на 390×844
+#      (davai — на дашборде; vamos — на /progress, куда статистика
+#      переехала со спокойного дашборда)
+#   3) десктоп 1366×900: davai — карта в правой колонке рядом с целью
+#      дня, один экран; vamos — спокойный дашборд (герой + карточки
+#      действий + практика речи) в один экран, статистика на /progress
+#   4) клавиатура: viewport-мета с interactive-widget=resizes-visual
+#      (запрос пользователя — см. nuxt.config),
 #      theme-color в тёмной теме — тёмный (#101419) ДО первой отрисовки,
 #      фон html — тёмный
 # Запуск: APP=davai REPO_DIR=/home/z/my-project/davai PORT=3100 bash scripts/qa-ux-polish.sh
@@ -73,7 +75,7 @@ $AB storage local set "$LS_KEY" "$SEED" > /dev/null
 $AB reload > /dev/null
 sleep 4
 
-# ---------- 1. Меты клавиатуры/темы: resizes-content + тёмный theme-color ----------
+# ---------- 1. Меты клавиатуры/темы: resizes-visual (запрос пользователя) + тёмный theme-color ----------
 $AB eval "(() => JSON.stringify({
   vp: document.querySelector('meta[name=viewport]').content,
   themeColor: document.querySelector('meta[name=theme-color]').content,
@@ -83,40 +85,44 @@ $AB eval "(() => JSON.stringify({
 check /tmp/qa-ux-meta.json
 python3 -c "
 import json; d=json.load(open('/tmp/qa-ux-meta.json.d'))
-assert 'interactive-widget=resizes-content' in d['vp'], f\"viewport без interactive-widget=resizes-content: {d['vp']}\"
+assert 'interactive-widget=resizes-visual' in d['vp'], f\"viewport без interactive-widget=resizes-visual: {d['vp']}\"
 assert d['themeColor'].lower()=='#101419', f\"theme-color в тёмной теме не тёмный: {d['themeColor']}\"
 assert d['htmlBg']<150, f\"фон html светлый (rgb-сумма {d['htmlBg']})\"
 assert d['theme']=='$DARK_THEME', f\"тема не тёмная: {d['theme']}\"
 "
 
-# ---------- 2. Дашборд мобильный 390×844: тепловая карта выше колец ----------
+# ---------- 2. Тепловая карта выше колец (мобильный 390×844) ----------
+# davai — карта и кольца на дашборде; vamos — они живут на /progress
+# (спокойный дашборд), там и проверяем их взаимное расположение
+if [[ $APP == davai ]]; then QA_STAT_URL=/; else QA_STAT_URL=/progress; fi
 $AB set viewport 390 844 > /dev/null
-$AB reload > /dev/null
+$AB open http://localhost:$PORT$QA_STAT_URL > /dev/null
 sleep 4
 $AB eval "(() => {
   const heat=document.querySelector('[role=img]');
   const rings=[...document.querySelectorAll('h2')].find((e)=>e.textContent.trim()==='$RINGS');
-  const greet=[...document.querySelectorAll('h1')].find((e)=>e.textContent.includes('$GREETING'));
   const r=(e)=>e?Math.round(e.getBoundingClientRect().top):-1;
   return JSON.stringify({
-    heat: !!heat, rings: !!rings, greet: !!greet,
-    heatTop: r(heat), ringsTop: r(rings), greetTop: r(greet),
-    heatLeft: heat?Math.round(heat.getBoundingClientRect().left):-1,
+    heat: !!heat, rings: !!rings,
+    heatTop: r(heat), ringsTop: r(rings),
     hov: document.documentElement.scrollWidth - window.innerWidth,
   });
 })()" > /tmp/qa-ux-dash-mob.json
 check /tmp/qa-ux-dash-mob.json
 python3 -c "
 import json; d=json.load(open('/tmp/qa-ux-dash-mob.json.d'))
-assert d['heat'] and d['rings'] and d['greet'], 'мобильный дашборд: нет тепловой карты/колец/героя'
-assert d['heatTop'] > d['greetTop'], 'мобильный: карта выше героя (должна быть под ним)'
+assert d['heat'] and d['rings'], 'мобильный: нет тепловой карты/колец'
 assert d['heatTop'] < d['ringsTop'] - 40, f\"мобильный: карта НЕ выше колец (heat={d['heatTop']}, rings={d['ringsTop']})\"
-assert d['hov']==0, 'мобильный дашборд: горизонтальный overflow'
+assert d['hov']==0, 'мобильный: горизонтальный overflow'
 "
 $AB screenshot /tmp/qa-ux-dash-mob-$APP.png > /dev/null
 
-# ---------- 3. Десктоп 1366×900: карта рядом с целью дня, один экран ----------
+# ---------- 3. Десктоп 1366×900 ----------
+# davai: карта в правой колонке рядом с целью дня, один экран.
+# vamos: спокойный дашборд — герой, строка карточек действий и практика
+# речи в один экран; карта/кольца проверяются на /progress
 $AB set viewport 1366 900 > /dev/null
+if [[ $APP == davai ]]; then
 $AB reload > /dev/null
 sleep 4
 $AB eval "(() => {
@@ -148,6 +154,46 @@ assert d['cardTop'] < d['ringsTop'], 'десктоп: карта ниже кол
 assert d['fit']<=0, f\"десктоп: дашборд не умещается (fit={d['fit']})\"
 assert d['hov']==0, 'десктоп: горизонтальный overflow'
 "
+else
+# Спокойный дашборд: герой + карточки действий + практика речи,
+# без «стены фраз», колец и тепловой карты — всё в один экран
+$AB open http://localhost:$PORT/ > /dev/null
+sleep 4
+$AB eval "(() => JSON.stringify({
+  hero: !!document.querySelector('.hero'),
+  exam: [...document.querySelectorAll('a')].some((a)=>a.getAttribute('href')==='/exam'),
+  progress: [...document.querySelectorAll('a')].some((a)=>a.getAttribute('href')==='/progress'),
+  dialogues: [...document.querySelectorAll('a')].some((a)=>a.getAttribute('href')==='/dialogues'),
+  noPhrasesWall: !document.body.innerText.includes('возможных фраз'),
+  noPosRings: ![...document.querySelectorAll('h2')].some((e)=>e.textContent.trim()==='$RINGS'),
+  fit: document.documentElement.scrollHeight - window.innerHeight,
+  hov: document.documentElement.scrollWidth - window.innerWidth
+}))()" > /tmp/qa-ux-dash-desk.json
+check /tmp/qa-ux-dash-desk.json
+python3 -c "
+import json; d=json.load(open('/tmp/qa-ux-dash-desk.json.d'))
+assert d['hero'], 'десктоп: нет героя'
+assert d['exam'] and d['progress'] and d['dialogues'], 'десктоп: нет карточек действий/прогресса/речи'
+assert d['noPhrasesWall'], 'десктоп: стена фраз вернулась на дашборд'
+assert d['noPosRings'], 'десктоп: кольца частей речи вернулись на дашборд'
+assert d['fit']<=0, f\"десктоп: дашборд не умещается (fit={d['fit']})\"
+assert d['hov']==0, 'десктоп: горизонтальный overflow'
+"
+# Статистика на /progress: карта и кольца на месте, без overflow
+$AB open http://localhost:$PORT/progress > /dev/null
+sleep 4
+$AB eval "(() => JSON.stringify({
+  heat: !!document.querySelector('[role=img]'),
+  rings: [...document.querySelectorAll('h2')].some((e)=>e.textContent.trim()==='$RINGS'),
+  hov: document.documentElement.scrollWidth - window.innerWidth
+}))()" > /tmp/qa-ux-prog-desk.json
+check /tmp/qa-ux-prog-desk.json
+python3 -c "
+import json; d=json.load(open('/tmp/qa-ux-prog-desk.json.d'))
+assert d['heat'] and d['rings'], 'progress: нет тепловой карты/колец'
+assert d['hov']==0, 'progress: горизонтальный overflow'
+"
+fi
 $AB screenshot /tmp/qa-ux-dash-desk-$APP.png > /dev/null
 
 # ---------- 4. Сессия «Тест» 390×844: два ряда, без overflow ----------

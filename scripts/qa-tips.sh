@@ -2,7 +2,7 @@
 # qa-tips.sh — QA объяснений при неверном ответе (iPhone 14):
 # подсказка «почему» + «лайфхак» в тест-выборе, пояснение выбранного варианта.
 set -x
-cd /home/z/my-project
+cd /home/z/my-project/vamos
 
 PORT=3100
 export PORT

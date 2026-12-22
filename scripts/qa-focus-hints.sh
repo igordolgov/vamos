@@ -14,7 +14,7 @@
 # 2) «пропущен le/les» → подсказка 🎯 про получателя действия;
 # 3) страница фраз: группа «le/les (получатель)» — Le doy el libro и т.п.
 set -x
-cd /home/z/my-project
+cd /home/z/my-project/vamos
 
 PORT=3100
 export PORT

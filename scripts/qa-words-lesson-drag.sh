@@ -6,7 +6,7 @@
 #      (бейдж «урок N», клик → /lessons/N)
 #   3) «Сборка фразы»: перетаскивание плиток до «Проверить» меняет
 #      порядок собранной фразы
-cd /home/z/my-project
+cd /home/z/my-project/vamos
 PORT=3100
 export PORT
 node .output/server/index.mjs > /tmp/vamos-server.log 2>&1 &
