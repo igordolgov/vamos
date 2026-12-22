@@ -206,6 +206,35 @@ describe('упражнение conj и запись ответа', () => {
     expect(conjRuGloss(tener, 'indefinido', '1s')).toBe('имел')
     expect(conjRuGloss(tener, 'indefinido', '3p')).toBe('имели')
   })
+
+  it('глосс по лицу дрилла: usted/ustedes → «вы»-форма, не «он/они» (запрос пользователя)', () => {
+    // Подлежащее дрилла 3s/3p — usted/ustedes: «usted gana» = «Вы выигрываете»,
+    // а не «выигрывает» (индекс 2 он-формы)
+    expect(conjRuGloss(getWord('v-ganar'), 'present', '3s')).toBe('выигрываете')
+    expect(conjRuGloss(getWord('v-ganar'), 'present', '3p')).toBe('выигрываете')
+    expect(conjRuGloss(getWord('v-hablar'), 'present', '3s')).toBe('говорите')
+    // «Вы» согласуется по-русски во мн.ч.: «Вы имели», не «Вы имел»
+    expect(conjRuGloss(getWord('v-tener'), 'indefinido', '3s')).toBe('имели')
+    // будущее — тоже «вы»-форма: «Вы выиграете»
+    expect(conjRuGloss(getWord('v-ganar'), 'futuro', '3s')).toBe('выиграете')
+  })
+
+  it('explanation — русский перевод с лицом: «Вы выигрываете», «Ты выигрываешь»', () => {
+    // conjExercise с лицом 3s (rand = 0.42 → индекс CONJ_PERSONS для 3s:
+    // floor(0.42*5)=2 → '3s')
+    const ex = conjExercise(getWord('v-ganar'), 'present', () => 0.42)
+    expect(ex!.conjPerson).toBe('3s')
+    expect(ex!.answerEs).toBe('gana')
+    expect(ex!.explanation).toBe('Вы выигрываете')
+    // tú → «Ты», yo → «Я», nosotros → «Мы»
+    const fixed = (p: string) => conjExercise(getWord('v-ganar'), 'present', () => 0, 'type', CONJ_AXES.map((a) => a.id), [], p as never)
+    expect(fixed('1s')!.explanation).toBe('Я выигрываю')
+    expect(fixed('2s')!.explanation).toBe('Ты выигрываешь')
+    expect(fixed('1p')!.explanation).toBe('Мы выигрываем')
+    expect(fixed('3p')!.explanation).toBe('Вы выигрываете')
+    // императивы — глосс уже с лицом, без подлежащего
+    expect(conjExercise(getWord('v-poner'), 'impT', () => 0)!.explanation).toBe('положи')
+  })
 })
 
 describe('разбор экзамена по урокам (Полиглот)', () => {
@@ -662,7 +691,9 @@ describe('безличные глаголы в дрилле (llueve/nieva, за�
 
   it('глосс единственной формы: «nieva — идёт снег», а не «идёт» от ruForms', () => {
     const ex = conjExercise(nevar, 'present', () => 0)
-    expect(ex!.explanation).toBe('nieva — идёт снег')
+    // внизу — русский перевод без подлежащего («usted nieva» не существует);
+    // «nieva» — жирная строка ответа карточки (speechText)
+    expect(ex!.explanation).toBe('идёт снег')
     expect(conjRuGloss(llover, 'present', '3s')).toBe('идёт дождь')
     // не-безличный глагол глоссит по-старому
     expect(conjRuGloss(getWord('v-hablar'), 'present', '1s')).toBe('говорю')

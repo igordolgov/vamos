@@ -89,14 +89,30 @@ export const CONJ_PRONOUNS: Record<VerbPerson, string> = {
 /** Лица дрилла — латиноамериканский набор, как во всех фразах курса */
 export const CONJ_PERSONS: VerbPerson[] = ['1s', '2s', '3s', '1p', '3p']
 
-/** Позиция лица в русских кортежах ruForms/ruFut [я, ты, он/она, мы, вы, они] */
+/** Позиция лица в русских кортежах ruForms/ruFut [я, ты, он/она, мы, вы, они]
+ *  для глосса дрилла. Подлежащее дрилла — латиноамериканский набор
+ *  (CONJ_PRONOUNS: 3s → usted, 3p → ustedes), поэтому «вы»-форма
+ *  (индекс 4), а не «он/они» (2/5): «usted gana» = «Вы выигрываете»,
+ *  а не «выигрывает» (запрос пользователя) */
 const RU_PERSON_INDEX: Record<VerbPerson, number> = {
   '1s': 0,
   '2s': 1,
-  '3s': 2,
+  '3s': 4,
   '1p': 3,
   '2p': 4,
-  '3p': 5,
+  '3p': 4,
+}
+
+/** Русское подлежащее глосса дрилла — по местоимению промпта:
+ *  yo → «Я», tú → «Ты», usted/ustedes → «Вы» (вежливое, согласуется
+ *  как мн.ч.: «Вы имели»), nosotros → «Мы» */
+const RU_DRILL_PRON: Record<VerbPerson, string> = {
+  '1s': 'Я',
+  '2s': 'Ты',
+  '3s': 'Вы',
+  '1p': 'Мы',
+  '2p': 'Вы',
+  '3p': 'Вы',
 }
 
 /**
@@ -162,12 +178,14 @@ export function conjRuGloss(verb: Word, axis: ConjAxis, person: VerbPerson = '2s
   const v = verb.verb
   if (!v) return undefined
   const i = RU_PERSON_INDEX[person]
-  const plural = person === '1p' || person === '2p' || person === '3p'
+  // «Вы» (usted, как и nosotros/ustedes) согласуется по-русски во мн.ч.:
+  // «Вы имели», не «Вы имел»; tú/yo — м.р. («имел»)
+  const plural = person === '1p' || person === '2p' || person === '3p' || person === '3s'
   switch (axis) {
     case 'present':
       // Безличные (llueve/nieva): глосс единственной формы — «идёт снег»,
-      // а не «идёт» от ruForms
-      return v.impersonal ? (v.ru3s ?? v.ruForms?.[i]) : v.ruForms?.[i]
+      // а не «идёт» от ruForms (фолбэк — 3-е лицо ед.ч., индекс 2)
+      return v.impersonal ? (v.ru3s ?? v.ruForms?.[2]) : v.ruForms?.[i]
     case 'indefinido':
       // ruPast = [м.р., ж.р., мн.ч.]: «мы/вы/они» — мн.ч., остальные — м.р.
       return plural ? v.ruPast?.pl : v.ruPast?.m
@@ -411,6 +429,12 @@ export function conjExercise(
   if (!form) return null
   const gloss = conjRuGloss(verb, axis, person)
   const ru = verb.verb?.ruInf ?? verb.ru[0] ?? verb.es
+  // Русская глосса с лицом: «Вы выигрываете», «Ты выигрываешь» (запрос
+  // пользователя: внизу — «usted gana — Вы выигрываете», а не «gana —
+  // выигрывает»: подлежащее дрилла usted, а не «он»). Полная испанская
+  // фраза («usted gana») — жирная строка ответа карточки; императивы и
+  // безличные — глосс без подлежащего («положите», «идёт снег»)
+  const ruGloss = gloss && !imp && !impersonal ? `${RU_DRILL_PRON[person]} ${gloss}` : gloss
   const choices =
     mode === 'choice'
       ? conjChoices(verb, axis, person, form, axes, otherVerbs, rand)
@@ -434,6 +458,8 @@ export function conjExercise(
     ...(impersonal ? { conjImpersonal: true } : {}),
     ...(imp || impersonal ? {} : { conjPerson: person }),
     ...(asChoice && Object.keys(asChoice.notes).length ? { optionNotes: asChoice.notes } : {}),
-    explanation: gloss ? `${form} — ${gloss}` : form,
+    // Без глосс (imperfecto/condicional старых глаголов) — без строки
+    // перевода: форма с подлежащим уже показана жирной строкой
+    explanation: ruGloss ?? '',
   }
 }

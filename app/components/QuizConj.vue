@@ -111,9 +111,11 @@ const impersonalLabel = computed(() => t('conj.impersonal'))
 const negated = computed(() => props.conjAxis === 'impNeg')
 const canonical = computed(() => (negated.value ? 'No ' + props.answerEs : props.answerEs))
 
-/** Текст озвучки (кнопка 🔊 и автоозвучка): с подлежащим «tú cantas»
- *  (запрос пользователя). Императивы и безличные — без подлежащего:
- *  «come», «No hables», «Nieva» — так эти формы и звучат в речи */
+/** Текст озвучки (кнопка 🔊 и автоозвучка) И жирная строка ответа внизу:
+ *  с подлежащим «usted gana» (запрос пользователя: внизу читается
+ *  «usted gana — Вы выигрываете», перевод — explanation). Императивы
+ *  и безличные — без подлежащего: «come», «No hables», «Nieva» —
+ *  так эти формы и звучат в речи */
 const speechText = computed(() => {
   if (props.impersonal || props.conjAxis === 'impT' || props.conjAxis === 'impU' || props.conjAxis === 'impNeg') {
     return canonical.value
@@ -488,7 +490,7 @@ onMounted(() => {
           | {{ result === 'correct' ? '✓' : '✗' }} {{ input.trim() }}
         p(class="text-sm text-base-content/60 mt-1" v-if="result === 'wrong'") {{ t(leadKey) }}
         .flex.items-center.justify-center.gap-2.mt-1
-          span.text-2xl.font-bold.text-primary {{ canonical }}
+          span.text-2xl.font-bold.text-primary {{ speechText }}
           SpeakButton(:text="speechText")
         // Совпадение без ударений: верно, но ударение в форме значимо
         p.text-xs.mt-1(v-if="accentMiss" class="text-warning")
@@ -547,7 +549,7 @@ onMounted(() => {
           | {{ result === 'correct' ? '✓' : '✗' }} {{ heard ?? input.trim() }}
         p(class="text-sm text-base-content/60 mt-1" v-if="result === 'wrong'") {{ t(leadKey) }}
         .flex.items-center.justify-center.gap-2.mt-1
-          span.text-2xl.font-bold.text-primary {{ canonical }}
+          span.text-2xl.font-bold.text-primary {{ speechText }}
           SpeakButton(:text="speechText")
         p(class="text-sm mt-1" v-if="explanation" :class="result === 'correct' ? 'text-base-content/60' : 'text-base-content/70'") {{ explanation }}
 
@@ -585,7 +587,7 @@ onMounted(() => {
             p.text-sm.font-semibold(class="text-error" v-if="pickedNote") {{ pickedNote }}
             p.text-sm.font-semibold(class="text-base-content/60") {{ t('practice.answerWas') }}
           .flex.items-center.justify-center.gap-2.mt-1
-            span.text-2xl.font-bold.text-primary {{ canonical }}
+            span.text-2xl.font-bold.text-primary {{ speechText }}
             SpeakButton(:text="speechText")
           p(class="text-sm mt-1" v-if="explanation" :class="isChoiceCorrect ? 'text-base-content/60' : 'text-base-content/70'") {{ explanation }}
 
