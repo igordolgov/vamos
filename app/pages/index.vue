@@ -331,19 +331,20 @@ div(:aria-busy="!progressReady")
           h2.card-title.text-sm {{ t('dash.srsDue', { n: srsDue }) }}
           span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
 
-      // Экзамен: строгая проверка уровня. Две надписи — ПОЛОВИНЫ
-      // ШИРИНЫ каждая (grid-cols-2 на мобиле: flex-row сжимал их в
-      // одну уродливую строку); на десктопе — обычная строка
+      // Экзамен: строгая проверка уровня. На мобиле две надписи —
+      // ПОЛОВИНЫ ШИРИНЫ каждая (grid-cols-2: flex-row сжимал их в одну
+      // уродливую строку); на десктопе карточка узкая (четверть строки) —
+      // надписи СТОПКОЙ: заголовок с иконкой, под ним тихий ghost
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block.anim-rise(
         to="/exam"
         :style="{ '--anim-i': 3 }"
         class="transition-colors hover:shadow-md hover:border-primary"
       )
-        .card-body(class="grid grid-cols-2 items-center gap-2 p-3 lg:flex lg:flex-row lg:justify-between")
+        .card-body(class="grid grid-cols-2 items-center gap-2 p-3 lg:flex lg:flex-col lg:items-start lg:justify-center lg:gap-1")
           h2.card-title.text-sm.flex.items-center.gap-2(class="min-w-0")
             AppIcon(name="medal" class="text-primary text-base shrink-0")
             span {{ t('dash.exam') }}
-          span.btn.btn-ghost.btn-sm {{ t('dash.examHint') }}
+          span.btn.btn-ghost.btn-xs(class="lg:mt-0.5") {{ t('dash.examHint') }}
 
       // Прогресс: подробная статистика — отдельный экран (аудит:
       // «статистика — отдельно и по запросу»)
