@@ -9,12 +9,18 @@
 // — без льгот: нет 👍/👎/✎/⭐, нет XP за ответ, статистика слов
 //   и дневная цель не трогаются (измерение, а не учёба);
 // — «Скажи вслух» исключён (микрофон — несправедливый фактор);
-// — порог 80% → бейдж + разовый бонус XP (recordExam).
+// — порог 80% → бейдж + разовый бонус XP (recordExam);
+// — цвета плиток «Сборки» выключены (расцвечивание = подсказка
+//   о части речи — экзамен измеряет, а не учит);
+// — спокойный таймер вопроса: тонкая тающая линия без цифр и
+//   красного (лимиты — EXAM_TIME_LIMITS, в 2–3 раза больше медианного
+//   времени ответа). Время вышло — вопрос неверный, верный ответ
+//   показывается, и через EXAM_TIMEOUT_NEXT_MS экзамен продолжается сам.
 //
 // Выход из сессии (навигация/перезагрузка) = попытка не записана:
 // состояние сессии живёт только на этой странице.
 // ============================================================
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useT, useLocale } from '~/composables/useI18n'
 import { speakEs, unlockSpeech } from '~/composables/useSpeech'
 import { useProgress } from '~/composables/useProgress'
@@ -24,6 +30,7 @@ import { levelMaxLesson, getLesson } from '#shared/data/lessons'
 import { pluralRu, pluralEs } from '#shared/i18n/plural'
 import type { Exercise, ExerciseKind } from '#shared/practice'
 import type { ExamId } from '#shared/exam-core'
+import { EXAM_TIME_DEFAULT_SEC, EXAM_TIME_LIMITS, EXAM_TIMEOUT_NEXT_MS } from '#shared/exam-core'
 import QuizChoice from '~/components/QuizChoice.vue'
 import QuizBuild from '~/components/QuizBuild.vue'
 import QuizActive from '~/components/QuizActive.vue'
@@ -70,6 +77,8 @@ const lastCorrect = ref<boolean | null>(null)
 const kindBag = ref<ExerciseKind[]>([])
 /** Начало попытки — для «Время: m:ss» в итогах */
 const startedAt = ref(0)
+/** Текущий вопрос засчитан как «время вышло» (неверный без выбора) */
+const timedOut = ref(false)
 /** Разбор попытки по урокам (по мотивам Полиглота: «оценка по каждому
  *  уроку»): урок → верных/неверных. Накапливается в onAnswered */
 const lessonStats = ref<Record<number, { correct: number; wrong: number }>>({})
@@ -142,6 +151,9 @@ function startExam(id: ExamId) {
   lastSignature = null
   lessonStats.value = {}
   startedAt.value = Date.now()
+  timedOut.value = false
+  stopTimer()
+  clearAutoNext()
   mode.value = 'session'
   nextQuestion()
 }
@@ -179,15 +191,90 @@ function nextQuestion() {
     finishExam()
     return
   }
+  // Таймер вопроса: лимит по ФАКТИЧЕСКОМУ типу (страховка могла
+  // понизить тип до «выбора»)
+  startTimer(current.value.kind)
   // Аудио — синхронно в контексте жеста (клик «Старт»/«Дальше»/свайп)
   const ex = current.value
   if (ex.kind === 'audio' && ex.speak) void speakEs(ex.speak)
 }
 
+// ============================================================
+// Таймер вопроса (запрос пользователя: «красивый, но не пугающий»):
+// тонкая тающая линия — без цифр, без красного и без звука; на
+// исходе (5 с) линия плавно теплеет до янтарной. Лимит — по типу
+// вопроса (EXAM_TIME_LIMITS: в 2–3 раза больше медианного времени
+// ответа — не подгоняет, а мягко ограничивает зависание).
+// Тикает раз в секунду, плавность ширины делает CSS-переход:
+// каждая новая ширина доезжает за 1 с линейно — линия тает без
+// рывков и без кадрового цикла. Время вышло: вопрос — неверный
+// (без звука ошибки), компонент раскрывает верный ответ, и через
+// EXAM_TIMEOUT_NEXT_MS экзамен продолжается сам
+// ============================================================
+const limitSec = ref(0)
+const leftSec = ref(0)
+let timerInt: number | undefined
+let autoNextTimer: number | undefined
+
+/** Минимальный интерфейс активного упражнения: показать верный ответ
+ *  при «время вышло» (раскрывается как неверный БЕЗ выбора) */
+type QuizReveal = { revealTimeout: () => void }
+/** Активный компонент упражнения ( QuizChoice/QuizBuild/QuizActive) */
+const quizEl = ref<QuizReveal | null>(null)
+
+/** Ширина тающей линии (0–100%): плавно доезжает CSS-переходом */
+const timerWidth = computed(() =>
+  limitSec.value > 0 ? `${Math.max(0, (leftSec.value / limitSec.value) * 100)}%` : '100%',
+)
+
+function stopTimer() {
+  if (timerInt !== undefined) {
+    window.clearInterval(timerInt)
+    timerInt = undefined
+  }
+}
+
+function clearAutoNext() {
+  if (autoNextTimer !== undefined) {
+    window.clearTimeout(autoNextTimer)
+    autoNextTimer = undefined
+  }
+}
+
+/** Запустить таймер текущего вопроса: лимит — по типу упражнения */
+function startTimer(kind: ExerciseKind) {
+  stopTimer()
+  limitSec.value = EXAM_TIME_LIMITS[kind as keyof typeof EXAM_TIME_LIMITS] ?? EXAM_TIME_DEFAULT_SEC
+  leftSec.value = limitSec.value
+  timerInt = window.setInterval(() => {
+    leftSec.value = Math.max(0, leftSec.value - 1)
+    if (leftSec.value <= 0) {
+      stopTimer()
+      onExpired()
+    }
+  }, 1000)
+}
+
+/** Время вышло: вопрос засчитывается как неверный. Компонент
+ *  раскрывает верный ответ (quizEl — активное упражнение), onAnswered
+ *  после этого сам запланирует автопереход */
+function onExpired() {
+  if (mode.value !== 'session' || lastCorrect.value !== null || !current.value) return
+  timedOut.value = true
+  quizEl.value?.revealTimeout()
+}
+
+onBeforeUnmount(() => {
+  stopTimer()
+  clearAutoNext()
+})
+
 /** Ответ экзаменуемого: одна попытка, статистика слов НЕ пишется */
 function onAnswered(correct: boolean) {
   if (!current.value || lastCorrect.value !== null) return
-  playAnswer(correct)
+  // «Время вышло» — без звукового сигнала ошибки: таймер не пугает
+  if (!timedOut.value) playAnswer(correct)
+  stopTimer()
   lastCorrect.value = correct
   if (correct) correctCount.value++
   else wrongCount.value++
@@ -200,6 +287,12 @@ function onAnswered(correct: boolean) {
     else s.wrong++
     lessonStats.value = { ...lessonStats.value, [les]: s }
   }
+  // Автопереход после «время вышло»: пауза — успеть прочитать
+  // и запомнить верный ответ (запрос пользователя). Ручное
+  // «Дальше»/свайп отменяют таймер (onNext гасит autoNextTimer)
+  if (timedOut.value) {
+    autoNextTimer = window.setTimeout(onNext, EXAM_TIMEOUT_NEXT_MS)
+  }
 }
 
 /** Темы с ошибками этой попытки: сверху — то, что стоит потренировать
@@ -209,6 +302,8 @@ const weakLessons = computed(() =>
 )
 
 function onNext() {
+  clearAutoNext()
+  timedOut.value = false
   if (mode.value !== 'session' || lastCorrect.value === null) return
   index.value++
   if (index.value >= (exam.value?.EXAM_QUESTIONS ?? 20)) {
@@ -219,6 +314,8 @@ function onNext() {
 }
 
 async function finishExam() {
+  stopTimer()
+  clearAutoNext()
   if (!exam.value || !examId.value) return
   const percent = exam.value.examPercent(correctCount.value, wrongCount.value)
   const res = await recordExam(examId.value, percent)
@@ -239,6 +336,8 @@ function retake() {
 }
 
 function toMenu() {
+  stopTimer()
+  clearAutoNext()
   mode.value = 'menu'
   examId.value = null
   current.value = null
@@ -354,10 +453,32 @@ div(v-else-if="mode === 'menu'" aria-busy="true")
   .h-1.rounded-full.overflow-hidden.mb-2(class="bg-base-200/80 h-1.5" role="progressbar" :aria-valuenow="index" aria-valuemin="0" :aria-valuemax="exam?.EXAM_QUESTIONS ?? 20")
     .h-full.rounded-full(class="bg-warning transition-all duration-300" :style="{ width: barWidth }")
 
+  // Таймер вопроса: тонкая тающая линия — «красивый, но не пугающий»
+  // (запрос пользователя): без цифр, без красного и без звука; на
+  // исходе (5 с) линия плавно теплеет до янтарной. Время вышло —
+  // на месте линии спокойная метка, верный ответ показывается, и
+  // экзамен продолжается сам через 3 с (строка постоянной высоты —
+  // карточка не прыгает ни при исчезновении линии, ни при метке)
+  .h-4.flex.items-center.mb-2(v-if="current")
+    .h-1.rounded-full.overflow-hidden.w-full(
+      v-if="lastCorrect === null && !timedOut && limitSec > 0"
+      :key="seq"
+      aria-hidden="true"
+      class="bg-base-200/70"
+    )
+      .h-full.rounded-full.exam-timer-fill(
+        :class="leftSec <= 5 ? 'bg-warning/70' : 'bg-base-content/25'"
+        :style="{ width: timerWidth }"
+      )
+    .flex.items-center.min-w-0(v-else-if="timedOut" class="gap-1.5")
+      AppIcon(name="clock" class="text-base shrink-0 text-base-content/50")
+      span.text-xs.truncate(class="text-base-content/60") {{ t('exam.timeUp') }}
+
   template(v-if="current")
     QuizChoice(
       v-if="current.kind === 'choice'"
       :key="seq"
+      ref="quizEl"
       :question-es="current.questionEs"
       :question-ru="current.questionRu"
       :options="current.options"
@@ -370,16 +491,19 @@ div(v-else-if="mode === 'menu'" aria-busy="true")
       @next="onNext"
     )
 
+    // Цвета плиток в экзамене ВЫКЛЮЧЕНЫ (запрос пользователя):
+    // расцвечивание — подсказка о части речи, экзамен измеряет, а не учит
     QuizBuild(
       v-else-if="current.kind === 'build'"
       :key="seq"
+      ref="quizEl"
       :tiles="current.tiles ?? []"
       :answer-tiles="current.answerTiles ?? []"
       :tile-words="current.tileWords"
       :alt-answers="current.altAnswers"
       :hint="current.hint ?? ''"
       :tip="current.tip"
-      :color-tiles="true"
+      :color-tiles="false"
       :strict="true"
       @answered="onAnswered"
       @next="onNext"
@@ -388,6 +512,7 @@ div(v-else-if="mode === 'menu'" aria-busy="true")
     QuizActive(
       v-else-if="current.kind === 'active'"
       :key="seq"
+      ref="quizEl"
       :question-ru="current.questionRu ?? ''"
       :type-answer="current.typeAnswer ?? ''"
       :alt-type-answers="current.altTypeAnswers"
@@ -428,6 +553,7 @@ div(v-else-if="mode === 'menu'" aria-busy="true")
 
       QuizChoice(
         :key="'audio-' + seq"
+        ref="quizEl"
         :options="current.options"
         :answer-index="current.answerIndex"
         :tip="current.tip"
