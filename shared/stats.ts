@@ -461,6 +461,40 @@ export function overallProgress(progress: Progress): number {
   return knownWordsCount(progress) / WORD_COUNT
 }
 
+/**
+ * Прогноз интервальных повторений по дням (для «Прогноза повторений»
+ * на дашборде). Просроченные карточки попадают в «сегодня»: их можно
+ * повторять прямо сейчас. days[0] — сегодня, days[1] — завтра…;
+ * later — карточки за пределами окна. Карточек без расписания (новые
+ * карточки выученных слов) прогноз не считает: они вводятся порцией
+ * в день по квоте SRS_NEW_PER_DAY, а не по сроку.
+ */
+export interface SrsForecast {
+  /** Число карточек по дням: индекс 0 — сегодня */
+  days: number[]
+  /** Карточки позже окна прогноза */
+  later: number
+}
+
+export function srsForecast(progress: Progress, now: number = Date.now(), days = 7): SrsForecast {
+  const srs = progress.srs ?? {}
+  const known = knownSet(progress)
+  const buckets = new Array<number>(days).fill(0)
+  let later = 0
+  const start = new Date(now)
+  start.setHours(0, 0, 0, 0)
+  const dayMs = 86_400_000
+  for (const id of known) {
+    const card = srs[id]
+    if (!card) continue
+    const offset = Math.floor((card.due - start.getTime()) / dayMs)
+    if (offset <= 0) buckets[0] += 1
+    else if (offset < days) buckets[offset] += 1
+    else later += 1
+  }
+  return { days: buckets, later }
+}
+
 /** Сколько верных ответов осталось до «выучено» */
 export function answersToKnown(progress: Progress, wordId: string): number {
   const wp = progress.words[wordId]

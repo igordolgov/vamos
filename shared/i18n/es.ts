@@ -30,7 +30,7 @@ export const ES: Dict = {
   'dash.stats.phrases': 'disponibles: {n} frases',
   'dash.stats.phrasesTotal': '{n} frases posibles',
   'dash.stats.phrasesYou': 'Ya puedes decir {n} {w}',
-  'dash.review': 'Hoy tienes {n} {w} para repasar',
+  'dash.review': 'Palabras en curso: {n}',
   'dash.reviewStart': 'Repasar',
   'dash.srsDue': 'Tarjetas para repasar: {n}',
   'dash.exam': 'Examen: comprobación del nivel',
@@ -95,6 +95,18 @@ export const ES: Dict = {
   'dash.levelDoneMeta': 'Palabras del nivel completadas — practica en frases',
   'dash.progressCard': 'Progreso y estadísticas',
   'dash.progressOpen': 'Detalles',
+
+  // Дашборд на десктопе: дорожка уроков и прогноз повторений (зеркало ru)
+  'dash.roadmapTitle': 'Próximas lecciones',
+  'dash.roadmapAll': 'Todas las lecciones →',
+  'dash.roadmapHint': 'Sesiones cortas cada día dan más que las largas y espaciadas',
+  'dash.roadmapLevelDone': 'Nivel completado — practica en frases',
+  'dash.forecastTitle': 'Previsión de repasos',
+  'dash.forecastHint': 'Repasos espaciados: lo repasado a tiempo queda en la memoria',
+  'dash.forecastWeek': 'Por semana: {n}',
+  'dash.forecastLater': 'Más tarde: {n}',
+  'dash.today': 'Hoy',
+  'dash.tomorrow': 'Mañana',
 
   // Страница «Прогресс» (/progress)
   'progress.title': 'Progreso',
@@ -518,6 +530,7 @@ export const ES: Dict = {
 
   // Práctica de voz en el panel (onda 3)
   'dash.speakTitle': 'Práctica de voz',
+  'dash.speakHint': 'Hablar es la habilidad más difícil y más útil: practíquela cada día',
   'dash.dialogues': 'Diálogos',
   'dash.dialoguesHint': 'Miniconversaciones: escuche y responda',
   'dash.thoughts': 'Traductor de ideas',

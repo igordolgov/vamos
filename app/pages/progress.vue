@@ -115,51 +115,62 @@ const recentBadges = computed(() => {
 h1.text-2xl.font-bold.text-primary {{ t('progress.title') }}
 p(class="text-base-content/60 mb-2") {{ t('progress.subtitle') }}
 
-// Уровень и тепловая карта. Полоса уровня: на мобильных — GameLevelStrip
-// (компактная строка), на десктопе — строка внутри GameCard (дубля нет,
-// как было на дашборде). v-if по progressReady: до чтения localStorage
-// карта показывает нули — разметка не прыгает
-div(v-if="progressReady")
-  GameLevelStrip(:progress="progress" class="mb-2 lg:hidden anim-rise")
-  GameCard(:progress="progress")
+// Уровень и тепловая карта СЛЕВА, счётчики СПРАВА — в ДВЕ КОЛОНКИ
+// на десктопе (запрос пользователя: «размести тепловую карту и
+// статистику рядом, в две колонки»); на мобиле — столбиком.
+// Полоса уровня: на мобильных — GameLevelStrip (компактная строка),
+// на десктопе — строка внутри GameCard (дубля нет, как было на
+// дашборде). v-if по progressReady: до чтения localStorage карта
+// показывает нули — разметка не прыгает
+div(v-if="progressReady" class="grid gap-2 mb-2 lg:grid-cols-2 lg:items-stretch")
+  div
+    GameLevelStrip(:progress="progress" class="mb-2 lg:hidden anim-rise")
+    GameCard(:progress="progress")
+  // Цифры: три понятных показателя + личный счётчик фраз.
+  // До heavy — скелетон той же высоты (числа дорисовываются без прыжка)
+  .card.bg-base-100.shadow-sm.border.border-base-300.anim-rise
+    .card-body(class="gap-3 p-3 sm:p-4 lg:p-4")
+      template(v-if="progressReady")
+        .flex.flex-wrap(class="gap-x-10 gap-y-4")
+          .flex.flex-col(class="gap-0.5")
+            b.text-2xl.font-semibold(class="lg:text-3xl tracking-tight tabular-nums") {{ wordsKnown }}
+            span.text-xs(class="text-base-content/60") {{ t('progress.wordsKnown') }}
+          .flex.flex-col(class="gap-0.5")
+            b.text-2xl.font-semibold(class="lg:text-3xl tracking-tight tabular-nums") {{ answers }}
+            span.text-xs(class="text-base-content/60") {{ t('dash.stats.answers') }}
+          .flex.flex-col(class="gap-0.5")
+            b.text-2xl.font-semibold(class="lg:text-3xl tracking-tight tabular-nums") {{ streak }}
+            span.text-xs(class="text-base-content/60") {{ t('dash.stats.streak') }}
+        // Личный счётчик: сколько фраз ТЫ уже можешь сказать
+        // («0 фраз» новичка не показываем — не мотивирует)
+        div(v-if="phrases.known > 0")
+          p.font-semibold.text-secondary {{ t('dash.stats.phrasesYou', { n: phrasesYou, w: phrasesYouWord }) }}
+          // Общий корпус — маленькой приглушённой строкой: на странице
+          // статистики уместен, но не должен смотреться достижением
+          p.text-xs(v-if="phrasesTotalVisible" class="text-base-content/50")
+            | {{ t('dash.stats.phrasesTotal', { n: formatPhrases(phrases.total, locale) }) }}
+      template(v-else)
+        .flex(class="gap-x-10 gap-y-4 flex-wrap")
+          .flex.flex-col(class="gap-1.5", v-for="i in 3" :key="`stat-ph-${i}`")
+            .skeleton.h-7.w-10
+            .skeleton.h-4.w-20
+        .skeleton.h-6.w-64
 
-// Скелетон той же высоты, пока прогресс читается
+// Скелетон той же высоты, пока прогресс читается (две колонки)
 template(v-else)
-  .card.bg-base-100.shadow-sm.border.border-base-300.mb-2
-    .card-body(class="gap-2 p-3 sm:p-4 lg:p-2.5")
-      .skeleton.h-10.w-full(class="lg:hidden")
-      .skeleton.h-5.w-56(class="hidden lg:block")
-      .skeleton.h-24.w-full
-
-// Цифры: три понятных показателя + личный счётчик фраз.
-// До heavy — скелетон той же высоты (числа дорисовываются без прыжка)
-.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
-  .card-body(class="gap-3 p-3 sm:p-4 lg:p-2.5")
-    template(v-if="progressReady")
-      .flex.flex-wrap(class="gap-x-10 gap-y-4")
-        .flex.flex-col(class="gap-0.5")
-          b.text-2xl.font-semibold(class="tracking-tight tabular-nums") {{ wordsKnown }}
-          span.text-xs(class="text-base-content/60") {{ t('progress.wordsKnown') }}
-        .flex.flex-col(class="gap-0.5")
-          b.text-2xl.font-semibold(class="tracking-tight tabular-nums") {{ answers }}
-          span.text-xs(class="text-base-content/60") {{ t('dash.stats.answers') }}
-        .flex.flex-col(class="gap-0.5")
-          b.text-2xl.font-semibold(class="tracking-tight tabular-nums") {{ streak }}
-          span.text-xs(class="text-base-content/60") {{ t('dash.stats.streak') }}
-      // Личный счётчик: сколько фраз ТЫ уже можешь сказать
-      // («0 фраз» новичка не показываем — не мотивирует)
-      div(v-if="phrases.known > 0")
-        p.font-semibold.text-secondary {{ t('dash.stats.phrasesYou', { n: phrasesYou, w: phrasesYouWord }) }}
-        // Общий корпус — маленькой приглушённой строкой: на странице
-        // статистики уместен, но не должен смотреться достижением
-        p.text-xs(v-if="phrasesTotalVisible" class="text-base-content/50")
-          | {{ t('dash.stats.phrasesTotal', { n: formatPhrases(phrases.total, locale) }) }}
-    template(v-else)
-      .flex(class="gap-x-10 gap-y-4 flex-wrap")
-        .flex.flex-col(class="gap-1.5", v-for="i in 3" :key="`stat-ph-${i}`")
-          .skeleton.h-7.w-10
-          .skeleton.h-4.w-20
-      .skeleton.h-6.w-64
+  .grid.gap-2.mb-2(class="lg:grid-cols-2")
+    .card.bg-base-100.shadow-sm.border.border-base-300
+      .card-body(class="gap-2 p-3 sm:p-4 lg:p-2.5")
+        .skeleton.h-10.w-full(class="lg:hidden")
+        .skeleton.h-5.w-56(class="hidden lg:block")
+        .skeleton.h-24.w-full
+    .card.bg-base-100.shadow-sm.border.border-base-300
+      .card-body(class="gap-3 p-3 sm:p-4")
+        .flex(class="gap-x-10 gap-y-4 flex-wrap")
+          .flex.flex-col(class="gap-1.5", v-for="i in 3" :key="`stat-ph2-${i}`")
+            .skeleton.h-7.w-10
+            .skeleton.h-4.w-20
+        .skeleton.h-6.w-64
 
 // Кольца частей речи: выучен уровень — заголовок-сообщение и
 // спойлер (зеркало старого поведения дашборда на десктопе)
