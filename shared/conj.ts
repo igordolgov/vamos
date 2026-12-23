@@ -22,6 +22,7 @@
 
 import type { VerbPerson, Word } from './types'
 import { conjugate, pastOf, imperfectOf, futureOf, conditionalOf, participleOf, reflPronOf } from './phrases/es'
+import { RU_IMP_PAST } from './ru-imp-past'
 import type { Exercise } from './practice'
 
 /**
@@ -185,31 +186,113 @@ function perfectForm(verb: Word, person: VerbPerson): string {
 }
 
 /**
+ * Русский глосс настоящего для глаголов БЕЗ ruForms в данных.
+ * В VerbData.ruForms их добавлять нельзя: CONJUGATED_VERBS — пул
+ * общих шаблонов фраз — собирается по наличию ruForms (templates.ts),
+ * и estar/gustar в него не годятся (у них свои шаблоны). Формы
+ * глосса дрилла хранятся здесь, формы фраз — в их шаблонах.
+ * ser — без глосса: в русском настоящем связка опускается («eres
+ * médico» = «ты врач»), формы «есть» у связки нет.
+ */
+const PRESENT_GLOSS_FALLBACK: Record<string, string[]> = {
+  'v-estar': ['нахожусь', 'находишься', 'находится', 'находимся', 'находитесь', 'находятся'],
+  'v-gustar': ['нравлюсь', 'нравишься', 'нравится', 'нравимся', 'нравитесь', 'нравятся'],
+}
+
+/**
+ * Русские фразы безличных глаголов по осям (llover/nevar): у безличных
+ * нет подлежащего и лиц — кортежи ruForms/ruPast/ruFut не подходят,
+ * глосс — фраза целиком («llovía» → «шёл дождь», а не «Вы шли…»).
+ * present живёт в данных (ru3s: «идёт дождь»).
+ */
+const IMPERSONAL_GLOSS: Record<string, Partial<Record<ConjAxis, string>>> = {
+  'v-llover': {
+    indefinido: 'пошёл дождь',
+    imperfecto: 'шёл дождь',
+    futuro: 'пойдёт дождь',
+    perfecto: 'пошёл дождь',
+    condicional: 'пошёл бы дождь',
+  },
+  'v-nevar': {
+    indefinido: 'пошёл снег',
+    imperfecto: 'шёл снег',
+    futuro: 'пойдёт снег',
+    perfecto: 'пошёл снег',
+    condicional: 'пошёл бы снег',
+  },
+}
+
+/** Вспомогательный глагол русского будущего («будешь работать») —
+ *  кортеж в порядке ruForms/ruFut: [я, ты, он/она, мы, вы, они].
+ *  Вежливое «Вы» (3s) и ustedes (3p) — «будете» (индекс 4) */
+const RU_FUT_AUX = ['буду', 'будешь', 'будет', 'будем', 'будете', 'будут'] as const
+
+/**
  * Русский глосс формы (для пояснения после ответа): «prefieres —
- * ты предпочитаешь». Берётся из данных глагола (ruForms/ruFut/ruPast/
- * ruImp*); когда данных нет (старые глаголы до ввода полных кортежей)
- * — undefined, пояснение показывается без русской части.
+ * ты предпочитаешь». Источники по осям:
+ * — present: ruForms; у estar/gustar поля в данных нет (добавлять
+ *   нельзя: CONJUGATED_VERBS — пул общих шаблонов фраз — собирается
+ *   по наличию ruForms, и эти глаголы в него не годятся) — формы
+ *   глосса лежат в PRESENT_GLOSS_FALLBACK ниже; у ser настоящего
+ *   русского нет вовсе (связка опускается) — глосса тоже нет;
+ * — indefinido/perfecto: ruPast (совершенный вид: «нашёл», «съел»);
+ *   у глаголов без ruPast — несовершенный из RU_IMP_PAST («говорил»);
+ * — imperfecto: НЕСОВЕРШЕННЫЙ вид — RU_IMP_PAST, у глаголов без
+ *   записи там — ruPast (сам несовершенный: «посещал», «танцевал»);
+ * — futuro: ruFut, без него — аналитическое «будешь + инфинитив»
+ *   (несовершенное будущее грамматично всегда);
+ * — condicional: прошедший + «бы» (несовершенный вид — «мог бы»,
+ *   как в шаблонах condicional урока 77);
+ * — императивы: ruImp/ruImpNeg/ruImpU; безличные (llover/nevar) —
+ *   фраза целиком из IMPERSONAL_GLOSS (подлежащего нет).
  */
 export function conjRuGloss(verb: Word, axis: ConjAxis, person: VerbPerson = '2s'): string | undefined {
   const v = verb.verb
   if (!v) return undefined
+  // Безличные (llover/nevar): глосс — фраза целиком («шёл дождь»):
+  // подлежащего и лиц нет, кортежи «я/ты/вы» не подходят (present —
+  // из ru3s, как раньше)
+  if (v.impersonal) {
+    return IMPERSONAL_GLOSS[verb.id]?.[axis] ?? (axis === 'present' ? (v.ru3s ?? v.ruForms?.[2]) : undefined)
+  }
   const i = RU_PERSON_INDEX[person]
   // «Вы» (usted, как и nosotros/ustedes) согласуется по-русски во мн.ч.:
   // «Вы имели», не «Вы имел»; tú/yo — м.р. («имел»)
   const plural = person === '1p' || person === '2p' || person === '3p' || person === '3s'
   switch (axis) {
     case 'present':
-      // Безличные (llueve/nieva): глосс единственной формы — «идёт снег»,
-      // а не «идёт» от ruForms (фолбэк — 3-е лицо ед.ч., индекс 2)
-      return v.impersonal ? (v.ru3s ?? v.ruForms?.[2]) : v.ruForms?.[i]
-    case 'indefinido':
+      return v.ruForms?.[i] ?? PRESENT_GLOSS_FALLBACK[verb.id]?.[i]
+    case 'indefinido': {
       // ruPast = [м.р., ж.р., мн.ч.]: «мы/вы/они» — мн.ч., остальные — м.р.
-      return plural ? v.ruPast?.pl : v.ruPast?.m
-    case 'futuro':
-      return v.ruFut?.[i]
-    case 'perfecto':
-      // «He comido» ≈ сов. вид прошедшего: «съел»
-      return plural ? v.ruPast?.pl : v.ruPast?.m
+      const past = v.ruPast ?? RU_IMP_PAST[verb.id]
+      return plural ? past?.pl : past?.m
+    }
+    case 'futuro': {
+      // «будешь работать» — несовершенное будущее: грамматично для
+      // любого глагола; скобочное уточнение инфинитива («считать
+      // (полагать)») в глосс не попадает
+      const inf = (v.ruInf ?? verb.ru[0] ?? verb.es).replace(/\s*\([^)]*\)/g, '').trim()
+      return v.ruFut?.[i] ?? `${RU_FUT_AUX[i]} ${inf}`
+    }
+    case 'perfecto': {
+      // «He comido» ≈ прошедшее: «съел» (совершенный вид), фолбэк —
+      // несовершенный RU_IMP_PAST («he hablado» → «говорил»)
+      const past = v.ruPast ?? RU_IMP_PAST[verb.id]
+      return plural ? past?.pl : past?.m
+    }
+    case 'imperfecto': {
+      // «читал/ел/шёл» — несовершенный вид; у глаголов без записи в
+      // RU_IMP_PAST ruPast сам несовершенный («посещал», «был»)
+      const past = RU_IMP_PAST[verb.id] ?? v.ruPast
+      return plural ? past?.pl : past?.m
+    }
+    case 'condicional': {
+      // Русское условное = прошедшее + «бы»; несовершенный вид читается
+      // естественней («мог бы», как PODER_COND_RU в шаблонах урока 77)
+      const past = RU_IMP_PAST[verb.id] ?? v.ruPast
+      const form = plural ? past?.pl : past?.m
+      return form ? `${form} бы` : undefined
+    }
     case 'impT':
       return v.ruImp
     case 'impNeg':
@@ -221,8 +304,6 @@ export function conjRuGloss(verb: Word, axis: ConjAxis, person: VerbPerson = '2s
       return v.ruImpNeg ? `не ${v.ruImpNeg}` : v.ruImp ? `не ${v.ruImp}` : undefined
     case 'impU':
       return v.ruImpU
-    // imperfecto/perfecto у глаголов без данных: глосс не выдумываем —
-    // русского прошедшего несовершенного вида в VerbData нет
     default:
       return undefined
   }

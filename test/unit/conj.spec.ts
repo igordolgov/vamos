@@ -271,6 +271,99 @@ describe('упражнение conj и запись ответа', () => {
     // императивы — глосс уже с лицом, без подлежащего
     expect(conjExercise(getWord('v-poner'), 'impT', () => 0)!.explanation).toBe('положи')
   })
+
+  it('глосс imperfecto — несовершенный вид: «шёл», «ел», «читал» (запрос пользователя)', () => {
+    // Скриншот пользователя: «ir · Imperfecto · usted» — внизу не было
+    // перевода. ruPast ir — совершенный «пошёл», imperfecto — «шёл»
+    expect(conjRuGloss(getWord('v-ir'), 'imperfecto', '3s')).toBe('шли')
+    expect(conjRuGloss(getWord('v-comer'), 'imperfecto', '2s')).toBe('ел')
+    expect(conjRuGloss(getWord('v-leer'), 'imperfecto', '1s')).toBe('читал')
+    // У глаголов без записи в RU_IMP_PAST ruPast сам несовершенный
+    expect(conjRuGloss(getWord('v-visitar'), 'imperfecto', '2s')).toBe('посещал')
+    expect(conjRuGloss(getWord('v-trabajar'), 'imperfecto', '2s')).toBe('работал')
+    // объяснение упражнения несёт глосс с лицом
+    const ex = conjExercise(getWord('v-ir'), 'imperfecto', () => 0, 'type', CONJ_AXES.map((a) => a.id), [], '3s')
+    expect(ex!.explanation).toBe('Вы шли')
+  })
+
+  it('глосс condicional — прошедший + «бы»: «посещал бы», «мог бы» (запрос пользователя)', () => {
+    // Скриншот пользователя: «visitar · Condicional · tú» — внизу не было
+    // перевода. Несовершенный вид для «бы» — как в шаблонах урока 77
+    expect(conjRuGloss(getWord('v-visitar'), 'condicional', '2s')).toBe('посещал бы')
+    expect(conjRuGloss(getWord('v-poder'), 'condicional', '2s')).toBe('мог бы')
+    // «Вы» — мн.ч.: «Вы бы посетили»
+    expect(conjRuGloss(getWord('v-visitar'), 'condicional', '3s')).toBe('посещали бы')
+    const ex = conjExercise(getWord('v-visitar'), 'condicional', () => 0, 'type', CONJ_AXES.map((a) => a.id), [], '2s')
+    expect(ex!.explanation).toBe('Ты посещал бы')
+  })
+
+  it('глосс futuro — ruFut или аналитическое «будешь + инфинитив»', () => {
+    // У большинства глаголов ruFut нет: несовершенное будущее всегда
+    // грамматично; скобочное уточнение инфинитива не попадает в глосс
+    expect(conjRuGloss(getWord('v-hablar'), 'futuro', '2s')).toBe('будешь говорить')
+    expect(conjRuGloss(getWord('v-ir'), 'futuro', '3s')).toBe('будете идти')
+    expect(conjRuGloss(getWord('v-creer'), 'futuro', '2s')).toBe('будешь считать')
+    // ruInf совершенного вида («примерить») — ruFut в данных, не фолбэк
+    expect(conjRuGloss(getWord('v-probar'), 'futuro', '2s')).toBe('примеришь')
+    // ser/estar: будущее «быть» — «будешь» (данные, не «будешь быть»)
+    expect(conjRuGloss(getWord('v-ser'), 'futuro', '2s')).toBe('будешь')
+    expect(conjRuGloss(getWord('v-estar'), 'futuro', '3s')).toBe('будете')
+    expect(conjRuGloss(getWord('v-deber'), 'futuro', '3s')).toBe('будете должны')
+  })
+
+  it('глосс present у estar/gustar без ruForms; у ser связки нет — глосса нет', () => {
+    // В данные ruForms добавлять нельзя (CONJUGATED_VERBS соберёт их
+    // в пул общих шаблонов) — формы глосса в PRESENT_GLOSS_FALLBACK
+    expect(conjRuGloss(getWord('v-estar'), 'present', '2s')).toBe('находишься')
+    expect(conjRuGloss(getWord('v-estar'), 'present', '3s')).toBe('находитесь')
+    expect(conjRuGloss(getWord('v-gustar'), 'present', '2s')).toBe('нравишься')
+    // В русском настоящем связка опускается («eres médico» = «ты врач»)
+    expect(conjRuGloss(getWord('v-ser'), 'present', '2s')).toBeUndefined()
+  })
+
+  it('глосс indefinido/perfecto у глаголов без ruPast — несовершенный вид', () => {
+    // hablar и др. глаголы без ruPast: «habló» → «говорил» (вид неточен,
+    // но перевод честен — раньше глосса не было вовсе)
+    expect(conjRuGloss(getWord('v-hablar'), 'indefinido', '1s')).toBe('говорил')
+    expect(conjRuGloss(getWord('v-gustar'), 'indefinido', '3s')).toBe('нравились')
+    expect(conjRuGloss(getWord('v-pensar'), 'perfecto', '2s')).toBe('думал')
+  })
+
+  it('безличные глаголы — фраза целиком: «шёл дождь», «пойдёт снег»', () => {
+    // Подлежащего нет: «usted llovía» не существует, «Вы шли» не подходит
+    expect(conjRuGloss(getWord('v-llover'), 'present', '3s')).toBe('идёт дождь')
+    expect(conjRuGloss(getWord('v-llover'), 'imperfecto', '3s')).toBe('шёл дождь')
+    expect(conjRuGloss(getWord('v-llover'), 'indefinido', '3s')).toBe('пошёл дождь')
+    expect(conjRuGloss(getWord('v-llover'), 'futuro', '3s')).toBe('пойдёт дождь')
+    expect(conjRuGloss(getWord('v-nevar'), 'imperfecto', '3s')).toBe('шёл снег')
+    expect(conjRuGloss(getWord('v-nevar'), 'condicional', '3s')).toBe('пошёл бы снег')
+    const ex = conjExercise(getWord('v-llover'), 'imperfecto', () => 0)
+    expect(ex!.conjImpersonal).toBe(true)
+    expect(ex!.explanation).toBe('шёл дождь')
+  })
+
+  it('ПОЛНОТА: у каждой спрашиваемой пары «глагол × ось» есть русский глосс', () => {
+    // Жалоба пользователя: перевод показывался не везде (imperfecto и
+    // condicional — никогда, у части глаголов — futuro и indefinido).
+    // Инвариант: conjVerbSupports-пары × лица дрилла — все с глоссом.
+    // Единственное исключение — ser·present: в русском настоящем у
+    // связки формы нет («eres médico» = «ты врач»)
+    const persons = ['1s', '2s', '3s', '1p', '3p'] as const
+    for (const w of ALL_WORDS.filter((x) => x.verb)) {
+      for (const a of CONJ_AXES) {
+        if (!conjVerbSupports(w, a.id)) continue
+        for (const p of persons) {
+          const gloss = conjRuGloss(w, a.id, p)
+          if (w.id === 'v-ser' && a.id === 'present') {
+            expect(gloss).toBeUndefined()
+            continue
+          }
+          expect(gloss, `${w.es} · ${a.id} · ${p}`).toBeTruthy()
+          expect(gloss!.trim().length, `${w.es} · ${a.id} · ${p}`).toBeGreaterThan(0)
+        }
+      }
+    }
+  })
 })
 
 describe('разбор экзамена по урокам (Полиглот)', () => {

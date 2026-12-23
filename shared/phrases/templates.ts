@@ -16,6 +16,7 @@ import { ruAccusative, ruAdjGenitive, ruDetGenitive, ruDative, ruGenitive, ruGen
 import { initEngine, npEs, npEsBare, npNumber, npRu, ruPossSwap, esPossSwap, verbPrepRuKey, adjCompatible } from './engine'
 import type { PossCtx } from './engine'
 import { LLEVAR_CARRY_NOUNS, NEG_BEFORE_ADVERB_RU, TENER_NOUN_IDS, TENER_PLURAL_IDS, adjPersonCompatible, adjSemCompatible, compNounOk, verbObjAllowedNouns } from './collocations'
+import { RU_IMP_PAST as IMP_RU_PAST } from '../ru-imp-past'
 import type { Fill, PhraseKind, Template } from './schema'
 
 // ============================================================
@@ -1313,53 +1314,13 @@ const HABIT_BARE_VERBS: Word[] = [
   ...PAST_BARE_VERBS.slice(4),
 ]
 
-/** Несовершенный вид русского прошедшего для imperfecto («читал»,
+/**
+ * Несовершенный вид русского прошедшего для imperfecto («читал»,
  *  не «прочитал»: ruPast данных описывает indefinido — «Antes leía
- *  libros» → «Раньше я читал книги», а не «прочитал») */
-const IMP_RU_PAST: Record<string, { m: string; f: string; pl: string }> = {
-  'v-trabajar': { m: 'работал', f: 'работала', pl: 'работали' },
-  'v-estudiar': { m: 'занимался', f: 'занималась', pl: 'занимались' },
-  'v-vivir': { m: 'жил', f: 'жила', pl: 'жили' },
-  'v-dormir': { m: 'спал', f: 'спала', pl: 'спали' },
-  'v-comer': { m: 'ел', f: 'ела', pl: 'ели' },
-  'v-beber': { m: 'пил', f: 'пила', pl: 'пили' },
-  'v-jugar': { m: 'играл', f: 'играла', pl: 'играли' },
-  'v-viajar': { m: 'путешествовал', f: 'путешествовала', pl: 'путешествовали' },
-  'v-caminar': { m: 'гулял', f: 'гуляла', pl: 'гуляли' },
-  'v-descansar': { m: 'отдыхал', f: 'отдыхала', pl: 'отдыхали' },
-  'v-bailar': { m: 'танцевал', f: 'танцевала', pl: 'танцевали' },
-  'v-cantar': { m: 'пел', f: 'пела', pl: 'пели' },
-  'v-correr': { m: 'бегал', f: 'бегала', pl: 'бегали' },
-  'v-nadar': { m: 'плавал', f: 'плавала', pl: 'плавали' },
-  'v-salir': { m: 'выходил', f: 'выходила', pl: 'выходили' },
-  'v-llegar': { m: 'приезжал', f: 'приезжала', pl: 'приезжали' },
-  'v-volver': { m: 'возвращался', f: 'возвращалась', pl: 'возвращались' },
-  'v-leer': { m: 'читал', f: 'читала', pl: 'читали' },
-  'v-escribir': { m: 'писал', f: 'писала', pl: 'писали' },
-  'v-ver': { m: 'видел', f: 'видела', pl: 'видели' },
-  'v-pagar': { m: 'платил', f: 'платила', pl: 'платили' },
-  'v-buscar': { m: 'искал', f: 'искала', pl: 'искали' },
-  'v-terminar': { m: 'заканчивал', f: 'заканчивала', pl: 'заканчивали' },
-  'v-abrir': { m: 'открывал', f: 'открывала', pl: 'открывали' },
-  'v-cerrar': { m: 'закрывал', f: 'закрывала', pl: 'закрывали' },
-  'v-empezar': { m: 'начинал', f: 'начинала', pl: 'начинали' },
-  'v-comprar': { m: 'покупал', f: 'покупала', pl: 'покупали' },
-  'v-perder': { m: 'терял', f: 'теряла', pl: 'теряли' },
-  'v-traer': { m: 'приносил', f: 'приносила', pl: 'приносили' },
-  'v-hacer': { m: 'делал', f: 'делала', pl: 'делали' },
-  'v-decir': { m: 'говорил', f: 'говорила', pl: 'говорили' },
-  'v-pedir': { m: 'просил', f: 'просила', pl: 'просили' },
-  'v-oir': { m: 'слышал', f: 'слышала', pl: 'слышали' },
-  'v-ganar': { m: 'выигрывал', f: 'выигрывала', pl: 'выигрывали' },
-  'v-limpiar': { m: 'убирал', f: 'убирала', pl: 'убирали' },
-  'v-cocinar': { m: 'готовил', f: 'готовила', pl: 'готовили' },
-  'v-dar': { m: 'давал', f: 'давала', pl: 'давали' },
-  // стем-ченджеры урока 76: несовершенный вид для imperfecto
-  // («Раньше я находил»), indefinido берёт ruPast («нашёл»)
-  'v-encontrar': { m: 'находил', f: 'находила', pl: 'находили' },
-  'v-preferir': { m: 'предпочитал', f: 'предпочитала', pl: 'предпочитали' },
-  'v-contar': { m: 'рассказывал', f: 'рассказывала', pl: 'рассказывали' },
-}
+ *  libros» → «Раньше я читал книги», а не «прочитал»). Карта живёт в
+ *  общем модуле shared/ru-imp-past.ts (импорт в шапке файла) — глосс
+ *  дрилла «Спряжений» (оси imperfecto/condicional) читает ту же таблицу.
+ */
 
 /** Русский прошедший несовершенный по роду/числу субъекта
  *  (вежливое «Вы» — мн.ч., как в ruPastForPron) */
