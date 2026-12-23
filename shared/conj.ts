@@ -213,7 +213,12 @@ export function conjRuGloss(verb: Word, axis: ConjAxis, person: VerbPerson = '2s
     case 'impT':
       return v.ruImp
     case 'impNeg':
-      return v.ruImpNeg ?? v.ruImp
+      // Ответ «No hables» — перевод «не говори», а не «говори» (запрос
+      // пользователя). И ruImpNeg, и фолбэк ruImp хранятся БЕЗ частицы
+      // «не» — шаблоны фраз добавляют «Не …» сами (templates.ts), здесь
+      // то же правило: «не» + императив. Лексически другой корень
+      // (venir: «иди» → «не приходи») уже лежит в ruImpNeg целиком
+      return v.ruImpNeg ? `не ${v.ruImpNeg}` : v.ruImp ? `не ${v.ruImp}` : undefined
     case 'impU':
       return v.ruImpU
     // imperfecto/perfecto у глаголов без данных: глосс не выдумываем —

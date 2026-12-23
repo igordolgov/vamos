@@ -137,6 +137,22 @@ body {
   background-color: var(--color-base-200);
 }
 
+/* ── Клавиатура не прячет кнопку «Проверить» (запрос пользователя) ──
+   При interactive-widget=resizes-visual лейаут не перестраивается над
+   клавиатурой, и кнопка под полем ввода остаётся за ней. Пока поле в
+   фокусе, useKbReveal (QuizActive/QuizConj) выставляет --kb-inset =
+   высота клавиатуры: body добирает padding-bottom — появляется запас
+   прокрутки ПОД кнопкой; html получает scroll-padding-bottom —
+   scrollIntoView подводит кнопку к кромке клавиатуры. Клавиатура
+   ушла — переменная 0, оба отступа исчезают */
+html {
+  scroll-padding-bottom: var(--kb-inset, 0px);
+}
+
+body {
+  padding-bottom: var(--kb-inset, 0px);
+}
+
 /* Активный пункт меню в шапке (десктоп) */
 .navbar-center ul.menu a.router-link-active {
   background-color: var(--color-primary);

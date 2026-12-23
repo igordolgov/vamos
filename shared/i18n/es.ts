@@ -225,7 +225,7 @@ export const ES: Dict = {
   'practice.stagedStep': 'Paso {n} de {total}',
   'practice.colorTilesHint': 'Fichas en color: verbo, objeto, adjetivo, pronombre, adverbio y preposición, cada uno de su color',
   'practice.mistakesLeft': 'Quedan por repasar: {n}',
-  'practice.mistakesBanner': 'Repetimos errores y suposiciones — cada una hasta responderla sin fallos',
+  'practice.mistakesBanner': 'Repetimos errores y suposiciones',
   'practice.legendVerb': 'verbo',
   'practice.legendNoun': 'objeto',
   'practice.legendAdj': 'adjetivo',

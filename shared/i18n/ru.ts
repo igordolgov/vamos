@@ -235,7 +235,7 @@ export const RU = {
   'practice.stagedStep': 'Шаг {n} из {total}',
   'practice.colorTilesHint': 'Цветные плитки: глагол, предмет, прилагательное, местоимение, наречие, предлог — каждый своим цветом',
   'practice.mistakesLeft': 'Осталось разобрать: {n}',
-  'practice.mistakesBanner': 'Повторяем ошибки и догадки — каждую до верного ответа',
+  'practice.mistakesBanner': 'Повторяем ошибки и догадки',
   'practice.legendVerb': 'глагол',
   'practice.legendNoun': 'предмет',
   'practice.legendAdj': 'прилагательное',

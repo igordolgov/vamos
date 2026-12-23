@@ -634,3 +634,15 @@ div(v-else-if="mode === 'menu'" aria-busy="true")
       button.btn.btn-primary(@click="retake()") {{ t('exam.again') }}
       button.btn.btn-ghost(@click="toMenu()") {{ t('exam.toMenu') }}
 </template>
+
+<style scoped>
+/* «Шляпка» конца дуги у daisyui рисуется через ::after и позиционируется
+   translate(calc(var(--size) / 2 - 50%)). Проценты в translate считаются
+   от самого псевдоэлемента (его ширина = --thickness), поэтому при
+   --size: 100% сдвиг равен нулю: зелёная точка остаётся в центре кольца
+   и накрывает проценты (скриншот пользователя). Прячем её — дугу рисует
+   ::before; та же правка уже стоит в SessionResult/GoalRing/StatRing */
+.radial-progress::after {
+  display: none;
+}
+</style>

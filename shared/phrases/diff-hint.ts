@@ -219,7 +219,12 @@ function formGlossRu(ref: VerbFormRef): string | null {
   }
   if (ref.axis === 'inf') return vb.ruInf ?? ref.verb.ru[0] ?? null
   if (ref.axis === 'impT') return vb.ruImp ?? null
-  if (ref.axis === 'impNeg') return vb.ruImpNeg ?? vb.ruImp ?? null
+  // Запрет: «не говори», а не «говори» — как в глоссе Спряжений
+  // (conj.ts): ruImpNeg/ruImp хранятся без частицы «не»
+  if (ref.axis === 'impNeg') {
+    const g = vb.ruImpNeg ?? vb.ruImp
+    return g ? `не ${g}` : null
+  }
   if (ref.axis === 'impU') return vb.ruImpU ?? null
   return null
 }

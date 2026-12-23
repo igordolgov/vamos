@@ -231,6 +231,18 @@ describe('упражнение conj и запись ответа', () => {
     expect(conjRuGloss(tener, 'indefinido', '3p')).toBe('имели')
   })
 
+  it('глосс запрета: «No hables» → «не говори», не «говори» (запрос пользователя)', () => {
+    // ruImpNeg в данных БЕЗ «не» (шаблоны фраз добавляют «Не …» сами);
+    // фолбэк на утвердительный ruImp тоже требует «не»
+    expect(conjRuGloss(getWord('v-hablar'), 'impNeg', '2s')).toBe('не говори')
+    // лексически другой корень: ven → «иди», запрет — «не приходи»
+    expect(conjRuGloss(getWord('v-venir'), 'impNeg', '2s')).toBe('не приходи')
+    // упражнение несёт готовый перевод в explanation (строка снизу)
+    const ex = conjExercise(getWord('v-hablar'), 'impNeg', () => 0)
+    expect(ex!.answerEs).toBe('hables')
+    expect(ex!.explanation).toBe('не говори')
+  })
+
   it('глосс по лицу дрилла: usted/ustedes → «вы»-форма, не «он/они» (запрос пользователя)', () => {
     // Подлежащее дрилла 3s/3p — usted/ustedes: «usted gana» = «Вы выигрываете»,
     // а не «выигрывает» (индекс 2 он-формы)
