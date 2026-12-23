@@ -400,6 +400,22 @@ export function esNounDisplay(w: Word): string {
   return `(${article}) ${w.es}`
 }
 
+/**
+ * Вопрос RU→ES для определителя: понятный ruHint БЕЗ примеров в
+ * скобках. Примеры «много (mucha gente, muchos libros)» были в
+ * вопросе и практики, и экзамена как «уточнение» — но подсказывали
+ * ответ и сбивали: видя «mucha», пользователь вводил её, а верным
+ * считался только базовый род «mucho» (жалоба пользователя). Теперь
+ * вопрос — чистый перевод, примеры согласования остаются на карточке
+ * слова (там они учат и ничего не подсказывают — ответ уже виден),
+ * а согласованные формы принимаются как верные (activeExercise).
+ */
+export function determinerQuestionRu(word: Word): string {
+  const hint = word.ruHint ?? word.ru[0]!
+  const main = hint.split('(')[0]!.trim()
+  return main || word.ru[0]!
+}
+
 /** Упражнение «выбор варианта» по слову */
 export function wordChoiceExercise(
   word: Word,
@@ -432,9 +448,11 @@ export function wordChoiceExercise(
   const options = shuffle([answer, ...distractors], rand)
   const answerIndex = options.findIndex((o) => o === answer)
   // Вопрос RU→ES: у артиклей перевод-маркер («(ж.р.)») сам по себе
-  // двусмысленен (la и una обе «ж.р.») — берём понятный ruHint
+  // двусмысленен (la и una обе «ж.р.») — берём понятный ruHint;
+  // скобочные примеры (d-mucho) из вопроса убраны — подсказывали
+  // ответ (жалоба пользователя: и в практике, и в экзамене)
   const ruQuestion =
-    word.pos === 'determiner' ? (word.ruHint ?? word.ru[0]!) : word.ru[0]!
+    word.pos === 'determiner' ? determinerQuestionRu(word) : word.ru[0]!
   return {
     kind: 'choice',
     questionEs: esRu ? word.es : undefined,
@@ -1055,9 +1073,19 @@ export function lessonPool(lesson: number): Word[] {
 
 /** Упражнение «активный перевод» (RU → ES): вспомнить и ВВЕСТИ слово */
 export function activeExercise(word: Word, rand: () => number = Math.random): Exercise {
-  // Артикли: перевод-маркер («(ж.р.)») двусмысленен — берём понятный ruHint
-  const questionRu = word.pos === 'determiner' ? (word.ruHint ?? word.ru[0]!) : word.ru[0]!
+  // Артикли: перевод-маркер («(ж.р.)») двусмысленен — берём понятный
+  // ruHint; скобочные примеры («mucha gente…») из вопроса убраны —
+  // подсказывали ответ (жалоба пользователя)
+  const questionRu = word.pos === 'determiner' ? determinerQuestionRu(word) : word.ru[0]!
   const alts = (word.esAlt ?? []).map((s) => s.toLowerCase())
+  // «Много»/«мало» не задают род и число существительного — испанская
+  // форма согласуется с определяемым: засчитываем ЛЮБУЮ форму слова
+  // (mucha/muchos/muchas у «mucho», poca/pocos/pocas у «poco»). Раньше
+  // верным был только базовый род, а пример в вопросе прямо провоцировал
+  // ввод согласованной формы
+  if (word.pos === 'determiner' && word.adj) {
+    alts.push(word.adj.f.toLowerCase(), word.adj.mp.toLowerCase(), word.adj.fp.toLowerCase())
+  }
   return {
     kind: 'active',
     questionRu,

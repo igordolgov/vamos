@@ -266,26 +266,42 @@ describe('makeExercise', () => {
 })
 
 // ============================================================
-// Вопрос определителя количества (жалоба: в практике урока 2
-// «выберите ответ на "mucho trabajo, mucha gente, muchos libros"»
-// — непонятно, что выбирать). Вопросом RU→ES у определителей
-// служит ruHint: он обязан начинаться с русского перевода,
-// примеры — в скобках (рендерятся серым), и не содержать
-// формы-ответа («mucho» не должен быть виден в вопросе)
+// Вопрос определителя количества (жалоба пользователя: «много
+// (mucha gente, muchos libros)» — странное уточнение в скобках,
+// появляется и в экзамене, подсказывает и сбивает: видя «mucha»,
+// вводишь её, а верным считался только базовый род «mucho»).
+// Вопрос теперь БЕЗ скобочных примеров — и в практике, и в экзамене
+// (общий determinerQuestionRu); примеры согласования остались на
+// карточке слова. Род/число «много»/«мало» не задаёт — любая
+// согласованная форма засчитывается как верный ответ
 // ============================================================
 describe('d-mucho: вопрос упражнений RU→ES', () => {
-  it('ruHint начинается с «много», примеры — косвенные формы в скобках', () => {
-    const w = getWord('d-mucho')
-    expect(w.ruHint).toMatch(/^много \(/)
-    expect(w.ruHint).not.toMatch(/\bmucho\b/) // форма-ответ не светится в вопросе
-  })
-
-  it('choice RU→ES и active берут вопрос из ruHint', () => {
+  it('вопрос choice RU→ES и active — «много» без примеров-подсказок', () => {
     const w = getWord('d-mucho')
     const ex = wordChoiceExercise(w, ALL_WORDS, 'ru-es', Math.random)
     expect(ex.kind).toBe('choice')
-    expect(ex.questionRu).toBe('много (mucha gente, muchos libros)')
+    expect(ex.questionRu).toBe('много')
+    expect(ex.questionRu).not.toMatch(/\bmucho|much[aos]\b/) // форма-ответ не светится в вопросе
     const act = activeExercise(w)
-    expect(act.questionRu).toBe('много (mucha gente, muchos libros)')
+    expect(act.questionRu).toBe('много')
+  })
+
+  it('вопрос артикля — ruHint без скобок, не тронут', () => {
+    const ex = wordChoiceExercise(getWord('d-el'), ALL_WORDS, 'ru-es', Math.random)
+    expect(ex.questionRu).toBe('определённый артикль мужского рода')
+    const act = activeExercise(getWord('d-el'))
+    expect(act.questionRu).toBe('определённый артикль мужского рода')
+  })
+
+  it('active: «много» засчитывает согласованные формы (mucha/muchos/muchas)', () => {
+    const act = activeExercise(getWord('d-mucho'))
+    expect(act.typeAnswer).toBe('mucho')
+    expect(act.altTypeAnswers).toEqual(expect.arrayContaining(['mucha', 'muchos', 'muchas']))
+  })
+
+  it('active: «мало» тоже принимает формы (poca/pocos/pocas)', () => {
+    const act = activeExercise(getWord('d-poco'))
+    expect(act.questionRu).toBe('мало')
+    expect(act.altTypeAnswers).toEqual(expect.arrayContaining(['poca', 'pocos', 'pocas']))
   })
 })
