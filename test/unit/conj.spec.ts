@@ -322,11 +322,44 @@ describe('упражнение conj и запись ответа', () => {
   })
 
   it('глосс indefinido/perfecto у глаголов без ruPast — несовершенный вид', () => {
-    // hablar и др. глаголы без ruPast: «habló» → «говорил» (вид неточен,
-    // но перевод честен — раньше глосса не было вовсе)
+    // hablar и др. глаголы без ruPast и без записи в RU_PERF_PAST:
+    // «habló» → «говорил» (вид неточен, но перевод честен — раньше
+    // глосса не было вовсе)
     expect(conjRuGloss(getWord('v-hablar'), 'indefinido', '1s')).toBe('говорил')
     expect(conjRuGloss(getWord('v-gustar'), 'indefinido', '3s')).toBe('нравились')
-    expect(conjRuGloss(getWord('v-pensar'), 'perfecto', '2s')).toBe('думал')
+  })
+
+  it('совершенный вид для завершённого прошлого (RU_PERF_PAST)', () => {
+    // Замечание пользователя: «Tú has preguntado» — «Ты спросил»,
+    // а не «Ты спрашивал»: ruPast preguntar несовершенный («спрашивал»),
+    // завершённое единичное действие читается совершенным видом
+    expect(conjRuGloss(getWord('v-preguntar'), 'perfecto', '2s')).toBe('спросил')
+    expect(conjRuGloss(getWord('v-preguntar'), 'indefinido', '1s')).toBe('спросил')
+    // «Вы» (3s, как usted) и «они» — мн.ч. («Вы спросили»)
+    expect(conjRuGloss(getWord('v-preguntar'), 'perfecto', '3s')).toBe('спросили')
+    expect(conjRuGloss(getWord('v-preguntar'), 'perfecto', '3p')).toBe('спросили')
+    expect(conjRuGloss(getWord('v-responder'), 'perfecto', '2s')).toBe('ответил')
+    expect(conjRuGloss(getWord('v-escuchar'), 'perfecto', '2s')).toBe('послушал')
+    expect(conjRuGloss(getWord('v-cocinar'), 'perfecto', '2s')).toBe('приготовил')
+    expect(conjRuGloss(getWord('v-llamar'), 'indefinido', '1s')).toBe('позвонил')
+    expect(conjRuGloss(getWord('v-dejar'), 'perfecto', '2s')).toBe('оставил')
+    expect(conjRuGloss(getWord('v-pensar'), 'perfecto', '2s')).toBe('подумал')
+  })
+
+  it('несовершенный вид не тронут: imperfecto/condicional и длительные глаголы', () => {
+    // imperfecto/condicional читают RU_IMP_PAST/ruPast как раньше
+    expect(conjRuGloss(getWord('v-preguntar'), 'imperfecto', '2s')).toBe('спрашивал')
+    expect(conjRuGloss(getWord('v-preguntar'), 'condicional', '2s')).toBe('спрашивал бы')
+    expect(conjRuGloss(getWord('v-cocinar'), 'imperfecto', '2s')).toBe('готовил')
+    // длительные глаголы без записи в RU_PERF_PAST — как раньше
+    // («has trabajado» → «работал»: несовершенный вид честен)
+    expect(conjRuGloss(getWord('v-trabajar'), 'perfecto', '2s')).toBe('работал')
+  })
+
+  it('глосс упражнения: «Tú has preguntado — Ты спросил»', () => {
+    const ex = conjExercise(getWord('v-preguntar'), 'perfecto', rand, 'type', undefined, undefined, '2s')
+    expect(ex!.explanation).toBe('Ты спросил')
+    expect(ex!.answerEs).toBe('has preguntado')
   })
 
   it('безличные глаголы — фраза целиком: «шёл дождь», «пойдёт снег»', () => {

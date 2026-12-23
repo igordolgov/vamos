@@ -23,6 +23,7 @@
 import type { VerbPerson, Word } from './types'
 import { conjugate, pastOf, imperfectOf, futureOf, conditionalOf, participleOf, reflPronOf } from './phrases/es'
 import { RU_IMP_PAST } from './ru-imp-past'
+import { RU_PERF_PAST } from './ru-perf-past'
 import type { Exercise } from './practice'
 
 /**
@@ -235,8 +236,10 @@ const RU_FUT_AUX = ['буду', 'будешь', 'будет', 'будем', 'б�
  *   по наличию ruForms, и эти глаголы в него не годятся) — формы
  *   глосса лежат в PRESENT_GLOSS_FALLBACK ниже; у ser настоящего
  *   русского нет вовсе (связка опускается) — глосса тоже нет;
- * — indefinido/perfecto: ruPast (совершенный вид: «нашёл», «съел»);
- *   у глаголов без ruPast — несовершенный из RU_IMP_PAST («говорил»);
+ * — indefinido/perfecto: совершенный вид — RU_PERF_PAST (у глаголов,
+ *   чей ruPast несовершенный: «спрашивал» → «спросил»), иначе ruPast
+ *   (сам совершенный: «нашёл», «съел»); у глаголов без ruPast —
+ *   несовершенный из RU_IMP_PAST («говорил»);
  * — imperfecto: НЕСОВЕРШЕННЫЙ вид — RU_IMP_PAST, у глаголов без
  *   записи там — ruPast (сам несовершенный: «посещал», «танцевал»);
  * — futuro: ruFut, без него — аналитическое «будешь + инфинитив»
@@ -264,7 +267,9 @@ export function conjRuGloss(verb: Word, axis: ConjAxis, person: VerbPerson = '2s
       return v.ruForms?.[i] ?? PRESENT_GLOSS_FALLBACK[verb.id]?.[i]
     case 'indefinido': {
       // ruPast = [м.р., ж.р., мн.ч.]: «мы/вы/они» — мн.ч., остальные — м.р.
-      const past = v.ruPast ?? RU_IMP_PAST[verb.id]
+      // RU_PERF_PAST — для глаголов с несовершенным ruPast (завершённое
+      // единичное действие читается совершенным видом: «спросил»)
+      const past = RU_PERF_PAST[verb.id] ?? v.ruPast ?? RU_IMP_PAST[verb.id]
       return plural ? past?.pl : past?.m
     }
     case 'futuro': {
@@ -275,9 +280,12 @@ export function conjRuGloss(verb: Word, axis: ConjAxis, person: VerbPerson = '2s
       return v.ruFut?.[i] ?? `${RU_FUT_AUX[i]} ${inf}`
     }
     case 'perfecto': {
-      // «He comido» ≈ прошедшее: «съел» (совершенный вид), фолбэк —
-      // несовершенный RU_IMP_PAST («he hablado» → «говорил»)
-      const past = v.ruPast ?? RU_IMP_PAST[verb.id]
+      // «He comido» ≈ прошедшее: «съел» (совершенный вид). ruPast у
+      // части глаголов несовершенный («спрашивал») — совершенный берём
+      // из RU_PERF_PAST (замечание пользователя: «Tú has preguntado» —
+      // «Ты спросил», а не «Ты спрашивал»); фолбэк — несовершенный
+      // RU_IMP_PAST («he hablado» → «говорил», вид неточен, но честен)
+      const past = RU_PERF_PAST[verb.id] ?? v.ruPast ?? RU_IMP_PAST[verb.id]
       return plural ? past?.pl : past?.m
     }
     case 'imperfecto': {
