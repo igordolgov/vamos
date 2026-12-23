@@ -368,7 +368,10 @@ function toggleAutoNext(e: Event) {
   setProgressSetting('autoNext', (e.target as HTMLInputElement).checked)
 }
 
-const AUTO_NEXT_DELAY_MS = 1100
+// Две секунды, а не «сразу»: прочитать и запомнить ответ (запрос
+// пользователя). Неверный ответ автопереход не трогает: разбор
+// ошибки и подсказки важнее темпа
+const AUTO_NEXT_DELAY_MS = 2000
 let autoTimer: ReturnType<typeof setTimeout> | null = null
 
 function clearAutoTimer() {

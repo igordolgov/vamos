@@ -116,9 +116,25 @@ const RU_DRILL_PRON: Record<VerbPerson, string> = {
 }
 
 /**
+ * Форма «ustedes» вежливого императива: в данных хранится форма
+ * «usted» (урок 33: hable, coma), а ось дрилла «Императив: вы»
+ * спрашивает МНОЖЕСТВЕННОЕ «вы» — как весь латиноамериканский курс
+ * (единственное «вы» мн. числа — ustedes): hable → hablen,
+ * coma → coman, lea → lean (запрос пользователя «lean/hablen»).
+ * Прибавление «-n» без исключений: обе формы — present subjuntivo
+ * (usted = 3s, ustedes = 3p того же субъюнктива), 3p = 3s + n.
+ * Проверяется тестом по всем глаголам с impU (conj.spec).
+ */
+export function impUForm(verb: Word): string {
+  const f = verb.verb?.impU
+  return f ? `${f}n` : ''
+}
+
+/**
  * Форма глагола по оси и лицу — В ПОЛНОМ ВИДЕ (с возвратной частицей:
- * levantarse + yo → «me levanto»). Для императивных осей форма одна
- * (она хранится в данных урока 33: impT/impNeg/impU).
+ * levantarse + yo → «me levanto»). Для императивных осей форма одна:
+ * impT/impNeg хранятся в данных урока 33, impU — форма «ustedes»
+ * (императив «usted» из данных + «-n», см. impUForm).
  */
 export function conjForm(verb: Word, axis: ConjAxis, person: VerbPerson = '2s'): string {
   const v = verb.verb
@@ -151,7 +167,7 @@ export function conjForm(verb: Word, axis: ConjAxis, person: VerbPerson = '2s'):
     case 'impNeg':
       return v.impNeg ?? ''
     case 'impU':
-      return v.impU ?? ''
+      return impUForm(verb)
   }
 }
 
@@ -291,7 +307,7 @@ export function conjVerbsForAxis(source: Word[], axis: ConjAxis, irrOnly: boolea
 const AXIS_NOTE: Record<ConjAxis, string> = {
   present: 'настоящее время',
   impT: 'повелительное: «ты»',
-  impU: 'повелительное: «вы»',
+  impU: 'повелительное: «вы» (ustedes)',
   indefinido: 'indefinido (прошедшее завершённое)',
   imperfecto: 'imperfecto (прошедшее незавершённое)',
   futuro: 'будущее время',

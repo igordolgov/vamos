@@ -33,7 +33,7 @@
 //   ударение»: в спряжении ударение различает времена (hablo/habló),
 //   каноничная форма с ударением показывается в фидбеке всегда.
 // ============================================================
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { useLeadMemory } from '~/composables/useLeadMemory'
 import { useProgress } from '~/composables/useProgress'
@@ -43,9 +43,12 @@ import { normalizeTyped, randomPraise } from '#shared/progress-core'
 import { classifyTypedDiff, pickWrongLead, hintSuffix, hintMask, type Scaffold } from '#shared/feedback'
 import { spokenCompare, type SpokenCompareResult } from '#shared/speech'
 import { CONJ_PRONOUNS } from '#shared/conj'
+import { getRefTopic } from '#shared/data/reference'
+import type { RefTopic } from '#shared/data/reference'
 import type { ConjAxis } from '#shared/practice'
 import type { VerbPerson } from '#shared/types'
 import SpeakButton from './SpeakButton.vue'
+import RefTopicBody from './RefTopicBody.vue'
 import AppIcon from './AppIcon.vue'
 
 const props = defineProps<{
@@ -94,13 +97,15 @@ const result = ref<'correct' | 'wrong'>('correct')
 const leadKey = ref('practice.answerWas')
 const field = ref<HTMLInputElement | null>(null)
 
-/** Подлежащее-местоимение промпта: «tú», для императивов — «(ты)»/«(usted)».
+/** Подлежащее-местоимение промпта: «tú», императив «ты» — тоже «tú»,
+ *  императив «вы» — «ustedes» (ось impU спрашивает множественную
+ *  вежливую форму «hablen/lean», запрос пользователя).
  *  Безличные глаголы (llueve/nieva) подлежащего не имеют: «usted nieva»
  *  не существует — промпт показывает метку «безличный» */
 const pron = computed(() => {
   if (props.impersonal) return ''
   if (props.conjAxis === 'impT' || props.conjAxis === 'impNeg') return 'tú'
-  if (props.conjAxis === 'impU') return 'usted'
+  if (props.conjAxis === 'impU') return 'ustedes'
   return props.conjPerson ? CONJ_PRONOUNS[props.conjPerson] : ''
 })
 
@@ -149,11 +154,25 @@ const speechSupported = speechRecognitionAvailable()
 // произносится сама (тот же голос, что у кнопки 🔊 рядом).
 // Переключатель — чип в сессии «Спряжений» (practice.vue), настройка
 // settings.conjAutoVoice синхронизируется; по умолчанию включена.
+// ПОРЯДОК «ЗВУК — ПОТОМ ДИКТОР» (запрос пользователя): звук ответа
+// играется мгновенно (practice.vue onAnswered → playAnswer), а
+// озвучка — через короткую паузу: колокольчик успевает прозвучать,
+// потом голос. Отложенный speak разрешён: sticky-активация браузера
+// уже есть (ответ — из жеста), и автопереход давно вызывает speak
+// из таймера (nextExercise). Таймер гасится при уходе с вопроса
 // ============================================================
 const autoVoice = computed(() => progress.value.settings.conjAutoVoice !== false)
 
+const AUTO_VOICE_DELAY_MS = 700
+let voiceTimer: ReturnType<typeof setTimeout> | null = null
+
 watch(revealed, (v) => {
-  if (v && autoVoice.value) void speakEs(speechText.value)
+  if (!v || !autoVoice.value) return
+  if (voiceTimer) clearTimeout(voiceTimer)
+  voiceTimer = setTimeout(() => {
+    voiceTimer = null
+    void speakEs(speechText.value)
+  }, AUTO_VOICE_DELAY_MS)
 })
 
 /** Как отвечаем: голосом (mic) или набрать (typed) */
@@ -408,6 +427,58 @@ function onNext() {
   emit('next')
 }
 
+// ============================================================
+// СПРАВКА О ФОРМЕ (запрос пользователя): чип оси под заданием
+// («Настоящее», «Imperfecto»…) кликабелен — открывает модалку с темой
+// справочника про эту форму: когда употребляется, как строится,
+// чему соответствует по-русски. Данные — общий Справочник
+// (shared/data/reference.ts), тот же рендер (RefTopicBody), что и на
+// странице «Справочник»
+// ============================================================
+const AXIS_REF: Record<ConjAxis, string> = {
+  present: 'ref-presente',
+  impT: 'ref-imperativo',
+  impU: 'ref-imperativo',
+  impNeg: 'ref-imperativo-neg',
+  indefinido: 'ref-indefinido',
+  imperfecto: 'ref-imperfecto',
+  futuro: 'ref-futuro',
+  perfecto: 'ref-perfecto',
+  condicional: 'ref-condicional',
+}
+
+const refTopic = ref<RefTopic | null>(null)
+const refModalEl = ref<HTMLDialogElement | null>(null)
+
+function openFormRef() {
+  refTopic.value = getRefTopic(AXIS_REF[props.conjAxis]) ?? null
+  if (!refTopic.value) return
+  // Блокируем скролл фона, пока модалка открыта (как в /reference);
+  // showModal — нативный dialog (Esc и бекдроп закрывают сами)
+  document.documentElement.style.overflow = 'hidden'
+  const el = refModalEl.value
+  if (el && !el.open && typeof el.showModal === 'function') el.showModal()
+}
+
+/** Идемпотентно: @close срабатывает и от Esc/бекдропа нативного dialog */
+function onRefClose() {
+  refTopic.value = null
+  document.documentElement.style.overflow = ''
+}
+
+function closeRefModal() {
+  refModalEl.value?.close()
+  onRefClose()
+}
+
+onUnmounted(() => {
+  // Страховки при уходе с вопроса/сессии: не оставить
+  // заблокированный скролл и висящий таймер озвучки
+  if (refModalEl.value?.open) refModalEl.value.close()
+  document.documentElement.style.overflow = ''
+  if (voiceTimer) clearTimeout(voiceTimer)
+})
+
 /** Нижняя кнопка: в «Сказать» голосом до ответа её нет (микрофон рулит) */
 const showBottomBtn = computed(() => {
   if (effMode.value === 'say' && inputMode.value === 'mic') return revealed.value
@@ -448,10 +519,17 @@ onMounted(() => {
 <template lang="pug">
 .card.bg-base-100.shadow-lg.border.border-base-300.w-full
   .card-body(class="gap-2 sm:gap-3 p-3 sm:p-4")
-    // Задание: ось чипом + инфинитив + местоимение
+    // Задание: ось чипом (клик — справка о форме) + инфинитив + местоимение
     .text-center
       p(class="text-sm text-base-content/60") {{ taskText }}
-      .badge.badge-sm.badge-primary.badge-outline.mb-1 {{ t('conj.axis.' + conjAxis) }}
+      button.badge.badge-sm.badge-primary.badge-outline.mb-1.cursor-pointer.inline-flex.items-center(
+        class="gap-1 transition-colors hover:bg-primary/10 focus-visible:bg-primary/10"
+        :title="t('conj.formRef')"
+        :aria-label="t('conj.formRef')"
+        @click="openFormRef()"
+      )
+        AppIcon(name="book-open" class="text-xs")
+        span {{ t('conj.axis.' + conjAxis) }}
       h2.text-xl.font-bold.text-base-content(class="sm:text-2xl")
         | {{ questionEs }}
       p(class="text-sm text-base-content/60") {{ questionRu }}
@@ -607,4 +685,25 @@ onMounted(() => {
       p.text-xs(class="text-base-content/50") {{ t('srl.tagTitle') }}
       button.btn.btn-ghost.btn-xs(@click="tag(true)") {{ t('srl.knew') }}
       button.btn.btn-ghost.btn-xs(@click="tag(false)") {{ t('srl.guessed') }}
+
+    // Справка о форме (клик по чипу оси): модалка с темой справочника —
+    // когда употребляется форма, как строится, чему соответствует
+    // по-русски. Sticky-шапка — заголовок и крест видны при скролле
+    dialog.modal(ref="refModalEl" @close="onRefClose")
+      .modal-box(class="max-w-3xl overflow-y-auto")
+        .sticky.top-0.z-10.flex.items-start.justify-between.gap-3(
+          class="bg-base-100 pb-2 mb-2 border-b border-base-300"
+        )
+          h2.card-title.text-lg.truncate {{ refTopic?.title }}
+          button.btn.btn-ghost.btn-sm.btn-circle(
+            :aria-label="t('common.close')"
+            :title="t('common.close')"
+            @click="closeRefModal"
+          )
+            AppIcon(name="x" class="text-base")
+        .flex.flex-col.gap-3(v-if="refTopic")
+          RefTopicBody(:blocks="refTopic.blocks" lang="es" :speak="speakEs" :tap-hint="t('reference.tapToHear')")
+          p.text-xs(class="text-base-content/50" v-if="refTopic.lesson") {{ t('reference.lesson') }} {{ refTopic.lesson }}
+      form(method="dialog").modal-backdrop
+        button(:aria-label="t('common.close')")
 </template>

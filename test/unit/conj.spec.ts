@@ -16,6 +16,7 @@ import {
   conjRuGloss,
   conjVerbSupports,
   conjVerbsForAxis,
+  impUForm,
   isIrregularVerb,
 } from '../../shared/conj'
 import { conditionalOf, pastOf, perfectOf, imperfectOf, futureOf, conjugate } from '../../shared/phrases/es'
@@ -102,14 +103,37 @@ describe('формы совпадают с хелперами курса (es.ts)
     expect(conjVerbSupports(v, 'present')).toBe(true)
   })
 
-  it('императивные оси — только хранимые формы (урок 33)', () => {
+  it('императивные оси: impT/impNeg — хранимые формы, impU — форма ustedes (урок 33)', () => {
     const esperar = getWord('v-esperar')
     expect(conjForm(esperar, 'impT')).toBe('espera')
     expect(conjForm(esperar, 'impNeg')).toBe('esperes')
-    expect(conjForm(esperar, 'impU')).toBe('espere')
+    // «вы» дрилла — ustedes: хранимая форма «usted» + «-n»
+    expect(conjForm(esperar, 'impU')).toBe('esperen')
     // у глагола без императива в данных ось не даётся
     const comer = getWord('v-comer')
     if (!comer.verb?.impT) expect(conjVerbSupports(comer, 'impT')).toBe(false)
+  })
+
+  it('форма ustedes = impU + n у всех глаголов (запрос «lean/hablen»): явные пары', () => {
+    // Пары «usted → ustedes» — present subjuntivo 3s → 3p, правило без
+    // исключений (субъюнктив 3p = 3s + n); проверяем явными ожиданиями
+    // частых глаголов…
+    expect(impUForm(getWord('v-hablar'))).toBe('hablen')
+    expect(impUForm(getWord('v-leer'))).toBe('lean')
+    expect(impUForm(getWord('v-comer'))).toBe('coman')
+    expect(impUForm(getWord('v-hacer'))).toBe('hagan')
+    expect(impUForm(getWord('v-venir'))).toBe('vengan')
+    expect(impUForm(getWord('v-poner'))).toBe('pongan')
+    expect(impUForm(getWord('v-dormir'))).toBe('duerman')
+    // …и автоматически по ВСЕМ глаголам с impU: форма вежливого
+    // императива всегда кончается на гласную (субъюнктив 3s),
+    // прибавление «-n» даёт корректную форму ustedes
+    const withImpU = ALL_WORDS.filter((w) => w.pos === 'verb' && w.verb?.impU)
+    expect(withImpU.length).toBeGreaterThan(10)
+    for (const v of withImpU) {
+      expect(v.verb!.impU).toMatch(/[ae]$/)
+      expect(impUForm(v)).toBe(`${v.verb!.impU}n`)
+    }
   })
 })
 
@@ -164,7 +188,7 @@ describe('упражнение conj и запись ответа', () => {
     const ex = conjExercise(getWord('v-esperar'), 'impU', rand)
     expect(ex).not.toBeNull()
     expect(ex!.conjPerson).toBeUndefined()
-    expect(ex!.answerEs).toBe('espere')
+    expect(ex!.answerEs).toBe('esperen')
     // в typeAnswer нет «no» — частицу рисует компонент (запрет)
     const neg = conjExercise(getWord('v-esperar'), 'impNeg', rand)
     expect(neg!.typeAnswer).toBe('esperes')
@@ -357,12 +381,12 @@ describe('режим «выбрать» (choice): дистракторы — ф�
       getWord('v-estudiar'),
     ])
     expect(ex!.conjPerson).toBeUndefined()
-    expect(ex!.options).toContain('espere')
+    expect(ex!.options).toContain('esperen')
     expect(new Set(ex!.options!.map((o) => o.toLowerCase())).size).toBe(4)
     for (const opt of ex!.options!) {
-      if (opt === 'espere') continue
-      // impU других глаголов той же оси (у каждого форма одна)
-      expect(['hable', 'coma', 'estudie']).toContain(opt)
+      if (opt === 'esperen') continue
+      // impU-форма «ustedes» других глаголов той же оси (у каждого одна)
+      expect(['hablen', 'coman', 'estudien']).toContain(opt)
     }
   })
 
@@ -374,7 +398,7 @@ describe('режим «выбрать» (choice): дистракторы — ф�
     const ex = conjExercise(getWord('v-esperar'), 'impU', () => 0, 'choice', ['impU'])
     expect(ex!.options!.length).toBe(0)
     expect(ex!.conjMode).toBe('type')
-    expect(ex!.typeAnswer).toBe('espere')
+    expect(ex!.typeAnswer).toBe('esperen')
   })
 
   it('императивная ось без других глаголов: доноры-лица presente дают 3 дистрактора (регрессия скриншота davai)', () => {
@@ -389,11 +413,11 @@ describe('режим «выбрать» (choice): дистракторы — ф�
       expect(ex!.options).toContain('espera')
       expect(ex!.answerIndex).toBe(ex!.options!.indexOf('espera'))
       expect(new Set(ex!.options!.map((o) => o.toLowerCase())).size).toBe(4)
-      // дистракторы — формы presente того же глагола; impU-форма «espere»
+      // дистракторы — формы presente того же глагола; impU-форма «esperen»
       // не входит: оси нет в axes (гейт уроков)
       for (const opt of ex!.options!) {
         if (opt === 'espera') continue
-        expect(opt).not.toBe('espere')
+        expect(opt).not.toBe('esperen')
         expect(ex!.optionNotes?.[opt]).toMatch(/^это /)
       }
     }
@@ -510,7 +534,7 @@ describe('реактивная перестройка (rebuildConjExercise, за
     const rebuilt = rebuildConjExercise(ex!, 'say', 'impU', p80, Math.random, { maxLesson: 80 })
     expect(rebuilt!.conjAxis).toBe('impU')
     expect(rebuilt!.conjPerson).toBeUndefined()
-    expect(rebuilt!.answerEs).toBe('espere')
+    expect(rebuilt!.answerEs).toBe('esperen')
     expect(rebuilt!.conjMode).toBe('say')
     expect(rebuilt!.options!.length).toBe(0)
   })

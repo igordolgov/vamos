@@ -311,18 +311,21 @@ export const ES: Dict = {
   'conj.impersonal': 'Impersonal — sin sujeto',
   'conj.axis.present': 'Presente',
   'conj.axis.impT': 'Imperativo: tú',
-  'conj.axis.impU': 'Imperativo: usted',
+  'conj.axis.impU': 'Imperativo: ustedes',
   'conj.axis.indefinido': 'Indefinido',
   'conj.axis.imperfecto': 'Imperfecto',
   'conj.axis.futuro': 'Futuro',
   'conj.axis.perfecto': 'Perfecto',
   'conj.axis.condicional': 'Condicional',
   'conj.axis.impNeg': 'Prohibición (no…)',
+  // Справка о форме: чип оси в «Спряженнях» кликабелен — открывает
+  // тему справочника про это время/наклонение (запрос пользователя)
+  'conj.formRef': 'Guía de la forma: cuándo se usa y cómo se forma',
 
   // Автопереход (по мотивам Полиглота «autoswitch»): верный ответ сам
   // ведёт к следующему упражнению
   'practice.autoNext': 'Pasar automáticamente tras acertar',
-  'practice.autoNextHint': 'Tras una respuesta correcta no hace falta pulsar «Siguiente» — el ejercicio aparece solo. Con un error el paso automático no se activa: entenderlo es más importante que el ritmo.',
+  'practice.autoNextHint': 'Tras una respuesta correcta no hace falta pulsar «Siguiente» — dos segundos después aparece el siguiente ejercicio, para que puedas leer y memorizar la respuesta. Con un error el paso automático no se activa: entenderlo es más importante que el ritmo.',
 
   // Экзамен (/exam): строгая проверка уровня — 20 вопросов из пройденного
   // материала, одна попытка на вопрос, без льгот практики
