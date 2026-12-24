@@ -2,17 +2,19 @@
 // ============================================================
 // lessons.vue — список уроков с прогрессом.
 //
-// УРОВНИ: A1 (уроки 1–39) доступен всегда; A2 (40+) —
-// по переключателю «A1 / A2». Выбор хранится в прогрессе
+// УРОВНИ: A1 (уроки 1–39) доступен всегда; старшие — по переключателю
+// (A1/A2/B1/B2, цикл по LEVELS). Выбор хранится в прогрессе
 // (settings.level): в A2-уроках — прошедшее время, сравнения,
 // здоровье, транспорт, одежда; пока уровень не включён, его
 // уроки и слова не показываются и не попадают в практику.
+// Уровни без уроков (B1/B2 до наполнения) деактивированы в
+// переключателе — появятся сами, когда LESSONS дорастёт
 // ============================================================
 import { computed, onMounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
 import { progressByLessons } from '#shared/stats'
-import { lessonsOfLevel, lessonLevel, type LevelId } from '#shared/data/lessons'
+import { lessonsOfLevel, LEVELS, type LevelId } from '#shared/data/lessons'
 import LessonCard from '~/components/LessonCard.vue'
 
 const t = useT()
@@ -35,38 +37,46 @@ function onLevel(e: Event) {
 const lessons = computed(() => progressByLessons(progress.value, shownLevel.value))
 const totalKnown = computed(() => lessons.value.reduce((acc, l) => acc + l.known, 0))
 
-function isA2(levelId: LevelId): boolean {
-  return levelId === 'a2'
-}
 const lessonsMeta = computed(() => lessonsOfLevel(shownLevel.value))
-const lessonLevelOf = (n: number) => lessonLevel(n)
+
+// Уровень наполнен? Пустые уровни деактивируются в переключателе
+// (подпись серым, клик невозможен) — вместо пустой сетки на экране
+function hasLessons(lvl: LevelId): boolean {
+  return lessonsOfLevel(lvl).length > 0
+}
+
+// Подзаголовок уровня: ключи i18n lessons.subtitle (a1) / subtitleA2 /
+// subtitleB1 / subtitleB2
+const subtitleKey = computed(() => {
+  if (shownLevel.value === 'a1') return 'lessons.subtitle'
+  if (shownLevel.value === 'a2') return 'lessons.subtitleA2'
+  return `lessons.subtitle${shownLevel.value.toUpperCase()}`
+})
 </script>
 
 <template lang="pug">
 .flex.items-center.justify-between.gap-2.flex-wrap
   h1.text-2xl.font-bold.text-primary {{ t('lessons.title') }}
-  // Переключатель уровня: A1 — база, A2 — продолжение (скелетон —
-  // до загрузки прогресса выбранный уровень неизвестен)
+  // Переключатель уровня: цикл по LEVELS (A1…B2); уровни без уроков
+  // деактивированы. Скелетон — до загрузки прогресса выбранный уровень
+  // неизвестен
   .join.join-sm.border.border-base-300.rounded-lg.overflow-hidden(role="group" :aria-label="t('lessons.level')" v-if="progressReady")
     button.join-item.btn.btn-sm(
-      :class="shownLevel === 'a1' ? 'btn-primary' : 'btn-ghost'"
-      :value="'a1'"
+      v-for="lvl in LEVELS" :key="lvl"
+      :class="shownLevel === lvl ? 'btn-primary' : 'btn-ghost'"
+      :disabled="!hasLessons(lvl)"
+      :value="lvl"
       @click="onLevel"
-    ) A1
-    button.join-item.btn.btn-sm(
-      :class="shownLevel === 'a2' ? 'btn-primary' : 'btn-ghost'"
-      :value="'a2'"
-      @click="onLevel"
-    ) A2
+    ) {{ lvl.toUpperCase() }}
   .skeleton.h-9.w-24.rounded-lg(v-else='')
 
-p(class="text-base-content/60 mb-2") {{ shownLevel === 'a1' ? t('lessons.subtitle') : t('lessons.subtitleA2') }}
+p(class="text-base-content/60 mb-2") {{ t(subtitleKey) }}
 
 // Сетка уроков: карточки с прогрессом — только после чтения прогресса,
 // иначе SSR рисует нулевые проценты, а после загрузки они «прыгают».
 // На десктопе 5–8 колонок: уроков десятки (A1 — 39) — узкая сетка
 // растягивала страницу в длинный столбик и оставляла пустые поля
-.grid.grid-cols-2(v-if="progressReady" class="md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7 2xl:grid-cols-8 gap-2 lg:gap-2")
+.grid.grid-cols-2(v-if="progressReady && lessonsMeta.length" class="md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7 2xl:grid-cols-8 gap-2 lg:gap-2")
   LessonCard.anim-rise(
     v-for="(lesson, i) in lessonsMeta"
     :key="lesson.number"
@@ -79,8 +89,14 @@ p(class="text-base-content/60 mb-2") {{ shownLevel === 'a1' ? t('lessons.subtitl
     :total="lessons.find((l) => l.number === lesson.number)?.total ?? 0"
   )
 
+// Страховка: уровень выбран, но уроков ещё нет (в норме переключатель
+// деактивирует пустые уровни — это состояние экзотическое: старый
+// прогресс с уровнем, из которого уроки удалили)
+p.alert.mt-2(v-if="progressReady && !lessonsMeta.length" class="bg-info/10 border border-info/40 text-sm")
+  span {{ t('lessons.levelEmpty') }}
+
 // Скелетон сетки уроков — той же раскладки
-.grid.grid-cols-2(v-else='' aria-busy="true" class="md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7 2xl:grid-cols-8 gap-2 lg:gap-2")
+.grid.grid-cols-2(v-else-if="!progressReady" aria-busy="true" class="md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7 2xl:grid-cols-8 gap-2 lg:gap-2")
   .card.bg-base-100.shadow-sm.border.border-base-300.h-full(v-for="i in 12" :key="i")
     .card-body.p-3(class="gap-1.5")
       .flex.items-center.justify-between

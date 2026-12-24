@@ -19,7 +19,7 @@ import type { PartOfSpeech } from '#shared/types'
 import { useT, useLocale } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
 import { currentStreak } from '#shared/streak'
-import { LESSONS, lessonsOfLevel, type LevelId } from '#shared/data/lessons'
+import { LESSONS, lessonsOfLevel, LEVEL_ORDER, LEVELS, type LevelId } from '#shared/data/lessons'
 import { formatPhrases, phrasesWord } from '#shared/i18n/plural'
 import GameLevelStrip from '~/components/GameLevelStrip.vue'
 import GameCard from '~/components/GameCard.vue'
@@ -87,12 +87,17 @@ const levelDone = computed(() => {
   const lessons = heavy.value.stats.progressByLessons(progress.value, userLevel.value)
   return lessons.length > 0 && lessons.every((l) => l.total === 0 || l.known >= l.total)
 })
-const a2Done = computed(() => {
-  if (!heavy.value) return false
-  const lessons = heavy.value.stats.progressByLessons(progress.value, 'a2')
-  return lessons.length > 0 && lessons.every((l) => l.total === 0 || l.known >= l.total)
-})
-const posDoneTitle = computed(() => (a2Done.value ? t('dash.posAllDone') : t('dash.posNextLevel')))
+// Следующий наполненный уровень выше активного (для подсказки под
+// спойлером: «Включить уроки B1»); null — уровней выше нет — тогда
+// заголовок «Ты выучил все слова» (раньше был захардкожен A2)
+const nextContentLevel = computed<LevelId | null>(() =>
+  LEVELS.find(
+    (lv) => LEVEL_ORDER[lv] > LEVEL_ORDER[userLevel.value] && lessonsOfLevel(lv).length > 0,
+  ) ?? null,
+)
+const posDoneTitle = computed(() =>
+  nextContentLevel.value ? t('dash.posNextLevel') : t('dash.posAllDone'),
+)
 
 // «Выучите слово — откроются фразы»: топ-3 проекции; когда весь
 // словарь выучен — секция исчезает, заголовок не висит над пустотой
@@ -209,7 +214,7 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
     template(v-else)
       .flex.items-center.justify-between(class="flex-wrap gap-2")
         h2.card-title.text-lg {{ posDoneTitle }}
-        NuxtLink.btn.btn-ghost.btn-sm(v-if="!a2Done" to="/lessons") {{ t('dash.posNextLevelCta') }}
+        NuxtLink.btn.btn-ghost.btn-sm(v-if="nextContentLevel" to="/lessons") {{ t('dash.posNextLevelCta', { level: nextContentLevel.toUpperCase() }) }}
       .collapse.collapse-arrow.border.border-base-300.rounded-xl(class="bg-base-200/40 mt-1")
         input(type="checkbox")
         .collapse-title.text-sm.font-medium(class="py-2.5 min-h-0") {{ t('dash.progressByPos') }}

@@ -17,7 +17,7 @@
 // ============================================================
 
 import type { Progress, Word } from './types'
-import { levelMaxLesson, type LevelId } from './data/lessons'
+import { levelMaxLesson, LEVEL_ORDER, type LevelId } from './data/lessons'
 import { practicePool } from './practice'
 import type { Exercise, ExerciseKind } from './practice'
 import { WORDS_BY_ID } from './data/words'
@@ -55,7 +55,9 @@ export interface ExamDef {
   bonusXp: number
 }
 
-/** Экзамены приложения (порядок = порядок в меню) */
+/** Экзамены приложения (порядок = порядок в меню). B1/B2 добавляются
+ *  сюда одной строкой + ключи i18n exam.b1/exam.b2, когда материал
+ *  уровней наполнен (пул EXAM_MIN_POOL не соберётся — карточку не показываем) */
 export const EXAMS: ExamDef[] = [
   // A1: уроки 1–39 — базовый словарь и настоящее время
   { id: 'a1', level: 'a1', bonusXp: EXAM_BONUS_XP.a1 },
@@ -96,17 +98,21 @@ export interface ExamGate {
   ok: boolean
   /** Слов в пуле (для сообщений) */
   count: number
-  /** Причина отказа: пусто / мало материала / уровень A2 не включён */
+  /** Причина отказа: пусто / мало материала / уровень экзамена не включён */
   reason?: 'empty' | 'few' | 'level'
 }
 
-/** Гейт экзамена: достаточно ли материала (и включён ли уровень A2) */
+/** Гейт экзамена: достаточно ли материала (и включён ли уровень экзамена).
+ *  Сравнение LEVEL_ORDER (не строк!): пользователь уровня b1 продолжает
+ *  видеть экзамен a2 — тот ниже по курсу; экзамен выше активного уровня
+ *  заперт, пока уровень не включён на странице уроков */
 export function examGate(progress: Progress, examId: ExamId): ExamGate {
   const def = examDef(examId)
   if (!def) return { ok: false, count: 0, reason: 'empty' }
-  // Экзамен A2 подтверждает уровень A2 — сам уровень должен быть
+  // Экзамен подтверждает свой уровень — сам уровень должен быть
   // включён на странице уроков (settings.level), иначе сдача «на бумаге»
-  if (def.level === 'a2' && progress.settings.level !== 'a2') {
+  const active = progress.settings.level ?? 'a1'
+  if (LEVEL_ORDER[def.level] > LEVEL_ORDER[active]) {
     return { ok: false, count: 0, reason: 'level' }
   }
   const count = examPool(progress, examId).length

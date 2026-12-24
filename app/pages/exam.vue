@@ -107,6 +107,14 @@ const outcome = ref<ExamOutcomeView | null>(null)
 // ============================================================
 // Меню: карточки экзаменов с гейтом и рекордом
 // ============================================================
+// Иконка карточки экзамена по уровню (b1/b2 появятся вместе с самими
+// экзаменами — EXAMS, см. shared/exam.ts)
+const EXAM_ICONS: Record<string, string> = {
+  a1: 'medal',
+  a2: 'graduation-cap',
+}
+const examIcon = (id: string): string => EXAM_ICONS[id] ?? 'graduation-cap'
+
 const examCards = computed(() => {
   if (!exam.value) return []
   return exam.value.EXAMS.map((def) => {
@@ -116,7 +124,7 @@ const examCards = computed(() => {
     // плюрализм слова ({n} слов/слова/слов)
     let gateText = ''
     if (!gate.ok) {
-      if (gate.reason === 'level') gateText = t('exam.gateLevel')
+      if (gate.reason === 'level') gateText = t('exam.gateLevel', { level: def.level.toUpperCase() })
       else if (gate.reason === 'few') {
         const w = locale.value === 'ru'
           ? pluralRu(gate.count, ['слово', 'слова', 'слов'])
@@ -394,7 +402,7 @@ div(v-if="mode === 'menu' && progressReady")
       .card-body(class="p-3 gap-2 sm:p-4 sm:gap-2.5")
         .flex.items-start.gap-3
           .flex.flex-col.items-center.gap-1.shrink-0
-            AppIcon(:name="c.def.id === 'a1' ? 'medal' : 'graduation-cap'" class="text-primary text-3xl")
+            AppIcon(:name="examIcon(c.def.id)" class="text-primary text-3xl")
             // Медаль «сдан» — экзамен уже засчитан
             .badge.badge-success.badge-sm.gap-1(v-if="c.record?.passedAt")
               AppIcon(name="circle-check" class="text-xs")
