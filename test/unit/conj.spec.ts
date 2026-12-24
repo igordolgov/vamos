@@ -255,7 +255,7 @@ describe('упражнение conj и запись ответа', () => {
     expect(conjRuGloss(getWord('v-ganar'), 'futuro', '3s')).toBe('выиграете')
   })
 
-  it('explanation — русский перевод с лицом: «Вы выигрываете», «Ты выигрываешь»', () => {
+  it('explanation — русский перевод с лицом: «Вы выигрываете», «ты выигрываешь»', () => {
     // conjExercise с лицом 3s (rand = 0.42 → индекс CONJ_PERSONS для 3s:
     // floor(0.42*5)=2 → '3s')
     const ex = conjExercise(getWord('v-ganar'), 'present', () => 0.42)
@@ -264,9 +264,9 @@ describe('упражнение conj и запись ответа', () => {
     expect(ex!.explanation).toBe('Вы выигрываете')
     // tú → «Ты», yo → «Я», nosotros → «Мы»
     const fixed = (p: string) => conjExercise(getWord('v-ganar'), 'present', () => 0, 'type', CONJ_AXES.map((a) => a.id), [], p as never)
-    expect(fixed('1s')!.explanation).toBe('Я выигрываю')
-    expect(fixed('2s')!.explanation).toBe('Ты выигрываешь')
-    expect(fixed('1p')!.explanation).toBe('Мы выигрываем')
+    expect(fixed('1s')!.explanation).toBe('я выигрываю')
+    expect(fixed('2s')!.explanation).toBe('ты выигрываешь')
+    expect(fixed('1p')!.explanation).toBe('мы выигрываем')
     expect(fixed('3p')!.explanation).toBe('Вы выигрываете')
     // императивы — глосс уже с лицом, без подлежащего
     expect(conjExercise(getWord('v-poner'), 'impT', () => 0)!.explanation).toBe('положи')
@@ -294,7 +294,7 @@ describe('упражнение conj и запись ответа', () => {
     // «Вы» — мн.ч.: «Вы бы посетили»
     expect(conjRuGloss(getWord('v-visitar'), 'condicional', '3s')).toBe('посещали бы')
     const ex = conjExercise(getWord('v-visitar'), 'condicional', () => 0, 'type', CONJ_AXES.map((a) => a.id), [], '2s')
-    expect(ex!.explanation).toBe('Ты посещал бы')
+    expect(ex!.explanation).toBe('ты посещал бы')
   })
 
   it('глосс futuro — ruFut или аналитическое «будешь + инфинитив»', () => {
@@ -356,9 +356,9 @@ describe('упражнение conj и запись ответа', () => {
     expect(conjRuGloss(getWord('v-trabajar'), 'perfecto', '2s')).toBe('работал')
   })
 
-  it('глосс упражнения: «Tú has preguntado — Ты спросил»', () => {
+  it('глосс упражнения: «Tú has preguntado — ты спросил»', () => {
     const ex = conjExercise(getWord('v-preguntar'), 'perfecto', rand, 'type', undefined, undefined, '2s')
-    expect(ex!.explanation).toBe('Ты спросил')
+    expect(ex!.explanation).toBe('ты спросил')
     expect(ex!.answerEs).toBe('has preguntado')
   })
 
