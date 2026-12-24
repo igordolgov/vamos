@@ -236,6 +236,8 @@ const PARTICIPLE_IRREGULAR: Record<string, string> = {
   'v-leer': 'leído',
   'v-oir': 'oído',
   'v-resolver': 'resuelto',
+  // B2: freír — ударное í (frito — только в прилагательном «жареный»)
+  'v-freir': 'freído',
 }
 
 export function participleOf(verb: Word): string {
@@ -369,6 +371,13 @@ const SUBJ_IRREGULAR: Record<string, Record<import('../types').VerbPerson, strin
   'v-resolver': { '1s': 'resuelva', '2s': 'resuelvas', '3s': 'resuelva', '1p': 'resolvamos', '2p': 'resolváis', '3p': 'resuelvan' },
   'v-sugerir': { '1s': 'sugiera', '2s': 'sugieras', '3s': 'sugiera', '1p': 'sugiramos', '2p': 'sugiráis', '3p': 'sugieran' },
   'v-recomendar': { '1s': 'recomiende', '2s': 'recomiendes', '3s': 'recomiende', '1p': 'recomendemos', '2p': 'recomendéis', '3p': 'recomiendan' },
+  // B2: boot verbs новых глаголов (yo-основа даёт 1s/2s/3s/3p —
+  // «сапог» расклеивается в nosotros/vosotros — полная парадигма)
+  'v-aprobar': { '1s': 'apruebe', '2s': 'apruebes', '3s': 'apruebe', '1p': 'aprobemos', '2p': 'aprobéis', '3p': 'aprueben' },
+  'v-gobernar': { '1s': 'gobierne', '2s': 'gobiernes', '3s': 'gobierne', '1p': 'gobernemos', '2p': 'gobernéis', '3p': 'gobiernen' },
+  'v-defender': { '1s': 'defienda', '2s': 'defiendas', '3s': 'defienda', '1p': 'defendamos', '2p': 'defendáis', '3p': 'defiendan' },
+  'v-advertir': { '1s': 'advierta', '2s': 'adviertas', '3s': 'advierta', '1p': 'advirtamos', '2p': 'advirtáis', '3p': 'adviertan' },
+  'v-freir': { '1s': 'fría', '2s': 'frías', '3s': 'fría', '1p': 'friamos', '2p': 'friáis', '3p': 'frían' },
 }
 
 /**
@@ -440,4 +449,45 @@ export function impSubjunctiveOf(verb: Word, person: import('../types').VerbPers
     '1s': 'iera', '2s': 'ieras', '3s': 'iera', '1p': 'iéramos', '2p': 'ierais', '3p': 'ieran',
   }
   return stem + p[person]
+}
+
+// ============================================================
+// Перфектные формы B2 (уроки 121–124, 154): haber + причастие
+// в трёх «режимах» — condicional compuesto («сделал бы уже»),
+// futuro perfecto («к моменту сделаю») и pluscuamperfecto de
+// subjuntivo («если бы сделал раньше»). Механика та же, что у
+// perfectOf (A2): вспомогательный haber + причастие — причастие
+// у перфектных форм НЕ меняется по лицам и числам.
+// ============================================================
+
+/** haber в condicional: habría, habrías… (на «бы» в прошлом) */
+const HABER_COND: Record<import('../types').VerbPerson, string> = {
+  '1s': 'habría', '2s': 'habrías', '3s': 'habría', '1p': 'habríamos', '2p': 'habríais', '3p': 'habrían',
+}
+
+/** haber в futuro: habré, habrás… («к пятнице закончу») */
+const HABER_FUT: Record<import('../types').VerbPerson, string> = {
+  '1s': 'habré', '2s': 'habrás', '3s': 'habrá', '1p': 'habremos', '2p': 'habréis', '3p': 'habrán',
+}
+
+/** Condicional compuesto (B2, урок 121): habría + причастие */
+export function condPerfectOf(verb: Word, person: import('../types').VerbPerson): string {
+  return `${HABER_COND[person]} ${participleOf(verb)}`
+}
+
+/** Futuro perfecto (B2, уроки 123–124): habré + причастие */
+export function futPerfectOf(verb: Word, person: import('../types').VerbPerson): string {
+  return `${HABER_FUT[person]} ${participleOf(verb)}`
+}
+
+/** Pluscuamperfecto de subjuntivo (B2, уроки 122, 154): hubiera + причастие —
+ *  haber в imperfecto de subjuntivo + причастие. Слова v-haber в
+ *  корпусе нет (hay живёт в конструкции cstr-hay) — формы хранит
+ *  константа (как HABER_PRESENT выше) */
+const HABER_IMP_SUBJ: Record<import('../types').VerbPerson, string> = {
+  '1s': 'hubiera', '2s': 'hubieras', '3s': 'hubiera', '1p': 'hubiéramos', '2p': 'hubierais', '3p': 'hubieran',
+}
+
+export function impSubjPerfectOf(verb: Word, person: import('../types').VerbPerson): string {
+  return `${HABER_IMP_SUBJ[person]} ${participleOf(verb)}`
 }

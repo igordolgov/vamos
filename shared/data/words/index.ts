@@ -14,6 +14,7 @@ import { NOUNS } from './nouns'
 import { VERBS } from './verbs'
 import { EXPANSION_ADJECTIVES, EXPANSION_ADVERBS, EXPANSION_CONSTRUCTIONS, EXPANSION_NOUNS, EXPANSION_VERBS } from './expansion'
 import { B1_WORDS } from './b1'
+import { B2_WORDS } from './b2'
 
 // Лёгкая часть переехала в ../pos — re-export для совместимости
 // (тесты и ленивые страницы импортируют как раньше)
@@ -56,6 +57,10 @@ function buildAllWords(): Word[] {
     // Уровень B1 (уроки 81–120): subjuntivo-конструкции, коннекторы
     // и тематическая лексика порогового уровня
     ...B1_WORDS,
+    // Уровень B2 (уроки 121–160): перфектные формы haber, коннекторы
+    // аргументации, se accidental/impersonal, идиомы и лексика
+    // верхнего уровня
+    ...B2_WORDS,
   ]
   return raw.map((w) => {
     const lesson = lessonOf.get(w.id)

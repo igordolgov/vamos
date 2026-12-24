@@ -206,7 +206,54 @@ export const LESSONS: Lesson[] = [
   { number: 117, titleRu: 'Косвенная речь: сказал, что', titleEs: 'Estilo indirecto I', hintRu: 'Dijo que estaba cansado — Он сказал, что он устал; dijo que + прошедшее: чужие слова пересказываются формой прошлого' },
   { number: 118, titleRu: 'Косвенная речь: вопросы', titleEs: 'Estilo indirecto II', hintRu: 'Me preguntó si tenía tiempo — Он спросил, есть ли у меня время; preguntó si/dónde/cuándo + прошедшее' },
   { number: 119, titleRu: 'Цели и планы', titleEs: 'Metas y planes', hintRu: 'Mi meta es viajar — Моя цель — путешествовать; ¿Cuál es el plan? — Какой план?; el proyecto, el objetivo; Ojalá haya llegado — Надеюсь, он уже приехал' },
-  { number: 120, titleRu: 'Se vende: пассив', titleEs: 'La pasiva con se', hintRu: 'Se habla español aquí — Здесь говорят по-испански; Se vende casa — Продаётся дом; Se busca cocinero — Ищется повар; кто делает — неважно', unlocksFrom: 'Урок 120: «Se habla español aquí» — безличный пассив' },
+  { number: 120, titleRu: 'Se vende: пассив', titleEs: 'La pasiva con se', hintRu: 'Se habla español aquí — Здесь говорят по-испански; Se vende casa — Продаётся дом; Se busca cocinero — Ищется повар; кто делает — неважно', unlocksFrom: 'Урок 120: «Se habla español aquí» — безличный пассив' },  // =========================================================
+  // УРОВЕНЬ B2 (121–160): перфектные формы haber, коннекторы
+  // аргументации, глаголы с предлогами, se accidental и безличная
+  // молва, идиомы + тематическая лексика верхнего уровня.
+  // Главная грамматическая новинка — haber + причастие в трёх
+  // режимах: habría hecho («сделал бы уже»), habré hecho
+  // («к моменту сделаю»), si hubiera hecho («если бы сделал»).
+  // =========================================================
+  { number: 121, titleRu: 'Habría hecho: condicional compuesto', titleEs: 'Condicional compuesto', hintRu: 'Yo habría terminado el informe — Я бы уже закончил отчёт; habría + причастие: действие случилось бы раньше, если бы…' },
+  { number: 122, titleRu: 'Si hubiera…, habría…: нереальное прошлое', titleEs: 'Si + pluscuamperfecto', hintRu: 'Si hubiera tenido tiempo, habría viajado — Если бы было время, я бы поехал (но не было и не поехал); si + hubiera + причастие → habría + причастие' },
+  { number: 123, titleRu: 'Habré terminado: futuro perfecto', titleEs: 'Futuro perfecto', hintRu: 'Para el viernes habré terminado todo — К пятнице я закончу всё; habré + причастие: действие будет ЗАВЕРШЕНО к моменту' },
+  { number: 124, titleRu: 'Наверное, уже приехал', titleEs: 'Suposiciones sobre el pasado', hintRu: 'Seguramente habrá llegado — Наверное, он уже приехал; habré/habrán + причастие = догадка о прошлом (не уверенность)' },
+  { number: 125, titleRu: 'Además y por lo tanto', titleEs: 'Conectores I', hintRu: 'Además, es barato — К тому же это дёшево; por lo tanto — следовательно; no obstante — тем не менее' },
+  { number: 126, titleRu: 'Es decir, o sea', titleEs: 'Conectores II', hintRu: 'Es decir, mañana — То есть завтра; o sea — иначе говоря; de todos modos — в любом случае' },
+  { number: 127, titleRu: 'Verbo + preposición I', titleEs: 'Verbo + preposición I', hintRu: 'Depende de ti — Зависит от тебя; Confío en ti — Доверяю тебе; Recurro a mi familia — Обращаюсь к семье: глагол просит СВОЙ предлог' },
+  { number: 128, titleRu: 'Verbo + preposición II', titleEs: 'Verbo + preposición II', hintRu: 'Me ocupo de los niños — Я занимаюсь детьми; Se casa con María — Он женится на Марии; Sueño con viajar — Мечтаю путешествовать' },
+  { number: 129, titleRu: 'Мотив и следствие', titleEs: 'Motivo y consecuencia', hintRu: '¿Cuál es el motivo? — Какая причина?; Como consecuencia… — Как следствие…; la causa — причина' },
+  { number: 130, titleRu: 'Ni siquiera: усиление отрицания', titleEs: 'Ni siquiera', hintRu: 'Ni siquiera me llamó — Он даже не позвонил; Apenas duermo — Я почти не сплю; Desgraciadamente — К сожалению' },
+  { number: 131, titleRu: 'Карьера: повышение и пенсия', titleEs: 'La carrera', hintRu: 'Recibí un ascenso — Я получил повышение; la jubilación — пенсия; están en huelga — они бастуют; La familia se reúne en diciembre' },
+  { number: 132, titleRu: 'Бизнес и переговоры', titleEs: 'Los negocios', hintRu: 'Llegamos a un acuerdo — Мы пришли к соглашению; Cerramos el trato — Мы закрыли сделку; Negociamos el precio — Обговариваем цену' },
+  { number: 133, titleRu: 'Кредит и долги', titleEs: 'Créditos y deudas', hintRu: 'Pedir un préstamo — Взять кредит; Tengo muchas deudas — У меня много долгов; la hipoteca, el interés (процент!)' },
+  { number: 134, titleRu: 'Происшествия', titleEs: 'Incidentes', hintRu: 'Hubo un incendio — Был пожар; Robaron mi teléfono — У меня украли телефон; el ladrón — вор; el bombero — пожарный' },
+  { number: 135, titleRu: 'Политика', titleEs: 'La política', hintRu: 'Las elecciones son en abril — Выборы в апреле; Mi voto es secreto — Мой голос тайный; El presidente gobierna el país' },
+  { number: 136, titleRu: 'Экология II', titleEs: 'El medio ambiente II', hintRu: 'Las fábricas contaminan el agua — Заводы загрязняют воду; Protejo la naturaleza — Я защищаю природу; las especies en peligro' },
+  { number: 137, titleRu: 'Образование', titleEs: 'La educación', hintRu: 'Aprobé el examen — Я сдал экзамен; Suspender el examen — завалить экзамен; la beca — стипендия; el título — диплом' },
+  { number: 138, titleRu: 'Технологии', titleEs: 'La tecnología', hintRu: 'Descargo la aplicación — Я скачиваю приложение; Cambiar la contraseña — Сменить пароль; Actualizo el sistema' },
+  { number: 139, titleRu: 'Искусство', titleEs: 'El arte', hintRu: 'Una obra de arte — Произведение искусства; Voy a la exposición — Иду на выставку; La banda actúa hoy — Группа выступает сегодня' },
+  { number: 140, titleRu: 'Спорт', titleEs: 'El deporte', hintRu: 'El partido terminó en empate — Матч закончился ничьей; el árbitro — судья; Entreno todos los días — Я тренируюсь каждый день' },
+  { number: 141, titleRu: 'Готовка и вкус', titleEs: 'La cocina', hintRu: 'Frío huevo — Я жарю яйцо (freír: frío/freímos); Huevo frito — Яичница; La carne está cruda — Мясо сырое' },
+  { number: 142, titleRu: 'Закон', titleEs: 'La ley', hintRu: 'Cometió un delito — Он совершил преступление; el juez — судья (м.р.!); El juez lo condenó — Судья его приговорил; el testigo — свидетель' },
+  { number: 143, titleRu: 'Документы и переезд', titleEs: 'Documentos', hintRu: 'Necesito un visado — Мне нужна виза; Vivo en el extranjero — Я живу за границей; los trámites — оформление' },
+  { number: 144, titleRu: 'Глаголы B2 I: оценка', titleEs: 'Verbos B2 I', hintRu: 'Criticó mi decisión — Он раскритиковал моё решение; Defiendo mi opinión — Я отстаиваю мнение; Reconozco mi error — Признаю ошибку; Te advierto — Предупреждаю' },
+  { number: 145, titleRu: 'Глаголы B2 II: изменения', titleEs: 'Verbos B2 II', hintRu: 'Reduzco el gasto — Я сокращаю расходы; El servicio mejoró — Сервис улучшился; Surgió un problema — Возникла проблема; ¿Qué ocurre? — Что происходит?' },
+  { number: 146, titleRu: 'Прилагательные B2', titleEs: 'Adjetivos B2', hintRu: 'Un problema complejo — Сложная проблема; Una explicación sencilla — Простое объяснение; Un error grave — Серьёзная ошибка; un carro fiable — надёжный' },
+  { number: 147, titleRu: 'Абстрактные B2', titleEs: 'Ideas B2', hintRu: 'Las ventajas y desventajas — Плюсы и минусы; El efecto del clima — Влияние климата; Un nuevo enfoque — Новый подход' },
+  { number: 148, titleRu: 'Эмоции III', titleEs: 'Las emociones III', hintRu: 'La angustia de la espera — Тоска ожидания; Con asombro — С удивлением; Sin rencor — Без обиды; con cariño — с нежностью' },
+  { number: 149, titleRu: 'Характер II', titleEs: 'El carácter II', hintRu: 'Es muy atento — Он очень внимательный; Una pregunta atrevida — Дерзкий вопрос; severo — строгий; hipócrita — лицемерный' },
+  { number: 150, titleRu: 'Общество II', titleEs: 'La sociedad II', hintRu: 'El consumo de energía — Потребление энергии; Los impuestos suben — Налоги растут; la desigualdad — неравенство' },
+  { number: 151, titleRu: 'Se me olvidó: нечаянность', titleEs: 'El se accidental', hintRu: 'Se me olvidaron las llaves — Я забыл ключи («само забылось»); виноватого нет — действие нечаянное' },
+  { number: 152, titleRu: 'Se dice que: молва', titleEs: 'Se dice que…', hintRu: 'Se dice que va a llover — Говорят, что будет дождь; источник не назван — говорят вообще' },
+  { number: 153, titleRu: 'Aunque sea: уступка', titleEs: 'Aunque sea…', hintRu: 'Iré aunque sea por una hora — Пойду, хотя бы на час; соглашаюсь на минимум' },
+  { number: 154, titleRu: 'Si hubiera sabido: два шага в прошлое', titleEs: 'Pluscuamperfecto de subjuntivo', hintRu: 'Si hubiera sabido la verdad, habría dicho algo — Если бы я знал правду, я бы что-нибудь сказал; действие ещё РАНЬШЕ нереального' },
+  { number: 155, titleRu: 'Идиомы I', titleEs: 'Modismos I', hintRu: 'Metí la pata — Я сел в лужу; Echo de menos a mi familia — Скучаю по семье; Me da igual — Мне всё равно' },
+  { number: 156, titleRu: 'Идиомы II', titleEs: 'Modismos II', hintRu: 'No me di cuenta del error — Я не заметил ошибки; La lluvia echó a perder el viaje — Дождь испортил поездку; ¡Me tomas el pelo! — Ты меня разыгрываешь!' },
+  { number: 157, titleRu: 'Косвенная речь III: будущее', titleEs: 'Estilo indirecto III', hintRu: 'Dijo que vendría — Он сказал, что придёт; futuro → condicional: vendrá → vendría; Al parecer, todo salió bien' },
+  { number: 158, titleRu: 'Аргументация', titleEs: 'Argumentación', hintRu: 'Por un lado… por otro lado… — С одной стороны… с другой стороны…; Un buen argumento — Хороший аргумент' },
+  { number: 159, titleRu: 'Ojalá hubiera: сожаление', titleEs: 'Ojalá + pluscuamperfecto', hintRu: 'Ojalá hubiera estudiado antes — Хоть бы я учился раньше! (уже не изменить)' },
+  { number: 160, titleRu: 'Финал: достижения', titleEs: 'Logros y recuerdos', hintRu: 'Cada logro cuenta — Каждое достижение важно; Un buen recuerdo — Хорошее воспоминание; ¡Felicidades por tu logro! — Поздравляю!' },
 ]
 
 /** Метаданные урока по номеру */

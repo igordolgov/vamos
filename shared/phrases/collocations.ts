@@ -220,6 +220,30 @@ export const ADJ_NOUN_CLASSES: Record<string, readonly NounClass[]> = {
   'a-posible': ['abstract'],
   'a-imposible': ['abstract'],
   'a-conveniente': ['abstract'],
+  // B2 (уроки 132–149): сложность и простота — о понятиях; надёжность —
+  // о вещах и транспорте; известность — о людях и местах; характер —
+  // только о людях; кухня (урок 141) — только еда
+  'a-complejo': ['abstract'],
+  'a-sencillo': ['abstract'],
+  'a-preciso': ['abstract'],
+  'a-detallado': ['abstract'],
+  'a-fiable': ['thing', 'transport'],
+  'a-rentable': ['abstract'],
+  'a-sostenible': ['abstract'],
+  'a-grave': ['abstract'],
+  'a-conocido': ['person', 'family', 'place', 'abstract'],
+  'a-desconocido': ['person', 'family', 'place', 'abstract'],
+  'a-ambicioso': ['person', 'family'],
+  'a-atento': ['person', 'family'],
+  'a-hipocrita': ['person', 'family'],
+  'a-atrevido': ['person', 'family'],
+  'a-honesto': ['person', 'family'],
+  'a-severo': ['person', 'family'],
+  'a-sensible': ['person', 'family', 'abstract'],
+  'a-frito': ['food'],
+  'a-sabroso': ['food'],
+  'a-crudo': ['food'],
+  'a-picante': ['food'],
 }
 
 /** Отдельные существительные, разрешённые поверх классов */
@@ -535,7 +559,7 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
 
   // ---------- начинать/заканчивать/изучать/есть: «ем воду», «начинаю жизнь» — нет ----------
   // напитки — только beber; соль и масло не «едят» (аудит сочетаемости)
-  'v-comer': { classes: ['food'], deny: ['n-sal', 'n-aceite'], nouns: [] },
+  'v-comer': { classes: ['food'], deny: ['n-sal', 'n-aceite', 'n-comida'], nouns: [] },
   'v-empezar': { classes: [], nouns: ['n-libro', 'n-trabajo', 'n-historia', 'n-pelicula'] },
   'v-terminar': { classes: [], nouns: ['n-libro', 'n-trabajo', 'n-historia', 'n-pelicula'] },
   'v-estudiar': { classes: ['language'], nouns: ['n-palabra', 'n-historia'] },

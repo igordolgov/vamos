@@ -10,7 +10,7 @@
 import type { GramNumber, VerbPerson, Word } from '../types'
 import { getWord } from '../data/words'
 import { ALL_WORDS, wordsByPos } from '../data/words'
-import { capitalize, conjugate, conditionalOf, futureOf, gerundOf, imperfectOf, impSubjunctiveOf, joinPrepNP, pastOf, participleOf, perfectOf, reflForm, subjunctiveOf } from './es'
+import { capitalize, conjugate, conditionalOf, futureOf, gerundOf, imperfectOf, impSubjunctiveOf, joinPrepNP, nounForm, pastOf, participleOf, perfectOf, reflForm, subjunctiveOf, condPerfectOf, futPerfectOf, impSubjPerfectOf } from './es'
 import { ruAdjForNoun, ruAdjForm, ruArticleHint, ruDetCaseForm, ruDetForm, ruGustarForm, ruNounCaseWithDet, ruNounForm, ruNounPhrase } from './ru'
 import { ruAccusative, ruAdjGenitive, ruDetGenitive, ruDative, ruGenitive, ruGenitivePlural, ruNominative, ruPlural, ruQuantityGen } from './ru-morph'
 import { initEngine, npEs, npEsBare, npNumber, npRu, ruPossSwap, esPossSwap, verbPrepRuKey, adjCompatible } from './engine'
@@ -18,6 +18,7 @@ import type { PossCtx } from './engine'
 import { LLEVAR_CARRY_NOUNS, NEG_BEFORE_ADVERB_RU, TENER_NOUN_IDS, TENER_PLURAL_IDS, adjPersonCompatible, adjSemCompatible, compNounOk, verbObjAllowedNouns } from './collocations'
 import { B1_TENER_ONLY_IDS } from '../data/words/b1'
 import { RU_IMP_PAST as IMP_RU_PAST } from '../ru-imp-past'
+import { RU_PERF_PAST } from '../ru-perf-past'
 import type { Fill, PhraseKind, Template } from './schema'
 
 // ============================================================
@@ -1550,6 +1551,25 @@ const PASSIVE_JOB_NOUNS: Word[] = [
   'n-cocinero', 'n-camarero', 'n-maestro', 'n-medico', 'n-conductor',
   'n-secretario', 'n-traductor', 'n-programador', 'n-contador',
 ].map(getWord)
+
+/** Глаголы догадок и молвы «Seguramente habrá llegado» /
+ *  «Se dice que viene»: ежедневные действия с честными
+ *  причастиями и совершенным русским прошедшим */
+const SUPPOSE_VERBS: Word[] = [
+  'v-llegar', 'v-volver', 'v-salir', 'v-dormir', 'v-perder', 'v-encontrar', 'v-empezar',
+].map(getWord)
+
+/** Что «само забывается» (se accidental, урок 151): важные мелочи
+ *  дня — ключи, телефон, пароль; во мн.ч. глагол меняется: olvidan */
+const FORGOTTEN_NOUNS: Word[] = [
+  'n-llave', 'n-telefono', 'n-libro', 'n-carta', 'n-pasaporte',
+  'n-contrasena', 'n-visado',
+].map(getWord)
+
+/** Вспомогательный глагол русского будущего («будешь работать») —
+ *  кортеж [я, ты, он/она, мы, вы, они]; вежливое «Вы» (3s) и
+ *  ustedes (3p) — «будете» (индекс 4). Зеркало RU_FUT_AUX из conj.ts */
+const RU_FUT_AUX = ['буду', 'будешь', 'будет', 'будем', 'будете', 'будут'] as const
 
 /** Русское будущее для subjuntivo-шаблонов «надеюсь/сомневаюсь, что …»:
  *  ruFut глагола («придёшь»), иначе «будешь + инфинитив» (несовершенное
@@ -6576,6 +6596,258 @@ export const TEMPLATES: Template[] = [
     ru: (fill) => {
       const noun = fill['o#noun'] as Word
       return `Ищется ${noun.ru[0]}`
+    },
+  },
+
+  // ==========================================================
+  // B2 (уроки 121–124, 151–159): перфектные формы haber,
+  // se accidental, безличная молва, косвенная речь III.
+  // haber + причастие в трёх режимах: habría hecho («сделал бы
+  // уже»), habré hecho («к моменту сделаю»), si hubiera hecho
+  // («если бы сделал»). Причастие — participleOf (freír → freído
+  // учтён). Русский: «бы» + прошедшее, будущее, «наверное, уже».
+  // ==========================================================
+
+  {
+    // Condicional compuesto: «Yo habría terminado el informe» →
+    // «Я бы уже закончил отчёт» — то, что случилось бы раньше,
+    // если бы… (отрицание в главной части)
+    id: 't-condperf',
+    lesson: 121,
+    group: 'condicional compuesto',
+    requires: ['cstr-habria'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'verbObj', verbRole: 'v', verbs: PAST_OBJ_VERBS, nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: false },
+    ],
+    variants: ['aff', 'neg'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const verb = condPerfectOf(v, pronPerson(p))
+      const np = esObjNP(v, npEs(fill, 'o'))
+      if (kind === 'neg') return capitalize(`${p.es} no ${verb} ${np}`)
+      return capitalize(`${p.es} ${verb} ${np}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      // «бы» не склоняется: «я бы закончил», «она бы закончила»,
+      // «Вы бы закончили» — форма по роду/числу субъекта
+      const ruV = `${ruPastForPron(v, p)} бы`
+      const np = ruObjNP(v, npRuAcc(fill, 'o', true))
+      if (kind === 'neg') return `${capitalize(ruPron(p))} бы не ${ruPastForPron(v, p)} ${np}`
+      return `${capitalize(ruPron(p))} ${ruV} ${np}`
+    },
+  },
+  {
+    // Futuro perfecto: «Yo habré terminado el informe» →
+    // «Я закончу отчёт (к тому моменту)» — действие будет
+    // ЗАВЕРШЕНО к моменту
+    id: 't-futperf',
+    lesson: 123,
+    group: 'futuro perfecto',
+    requires: ['cstr-habre'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'verbObj', verbRole: 'v', verbs: PAST_OBJ_VERBS, nounRole: 'o', nouns: THING_NOUNS, number: 'sg', detSet: 'object', bareAuto: true, withAdj: false },
+    ],
+    variants: ['aff', 'neg'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const verb = futPerfectOf(v, pronPerson(p))
+      const np = esObjNP(v, npEs(fill, 'o'))
+      if (kind === 'neg') return capitalize(`${p.es} no ${verb} ${np}`)
+      return capitalize(`${p.es} ${verb} ${np}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      // совершенное будущее из ruFut; без него — аналитическое
+      // «буду + инфинитив» (грамматично всегда)
+      const i = ruIndexFor(p)
+      const inf = (v.verb?.ruInf ?? v.ru[0] ?? v.es).replace(/\s*\([^)]*\)/g, '').trim()
+      const ruV = v.verb?.ruFut?.[i] ?? `${RU_FUT_AUX[i]} ${inf}`
+      const np = ruObjNP(v, npRuAcc(fill, 'o', true))
+      if (kind === 'neg') return `${capitalize(ruPron(p))} не ${ruV} ${np}`
+      return `${capitalize(ruPron(p))} ${ruV} ${np}`
+    },
+  },
+  {
+    // Догадка о прошлом: «Seguramente habrá llegado» →
+    // «Наверное, я уже приехал» — habré/habrán как предположение
+    id: 't-suppose-perf',
+    lesson: 124,
+    group: 'futuro perfecto',
+    requires: ['adv-seguramente'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v', words: SUPPOSE_VERBS },
+    ],
+    variants: ['aff'],
+    render: (fill) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      return capitalize(`Seguramente ${futPerfectOf(v, pronPerson(p))}`)
+    },
+    ru: (fill) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      // «наверное, уже + прошедшее»: совершенный вид (ruPast данных —
+      // «приехал», «вернулся»)
+      const rp = RU_PERF_PAST[v.id] ?? { m: ruPastForPron(v, p), f: ruPastForPron(v, p), pl: ruPastForPron(v, p) }
+      const ruV = ruPluralSubject(p) ? rp.pl : pronGender(p) === 'f' ? rp.f : rp.m
+      return `Наверное, ${ruPron(p).toLowerCase()} уже ${ruV}`
+    },
+  },
+  {
+    // Si + pluscuamperfecto: «Si hubiera tenido tiempo,
+    // habría viajado» → «Если бы у меня было время, я бы поехал»
+    // — нереальное условие в ПРОШЛОМ (оба действия не случились)
+    id: 't-si-hubiera',
+    lesson: 122,
+    group: 'нереальные условия',
+    requires: ['cstr-si-hubiera'],
+    units: [
+      { kind: 'free', role: 'x', words: SI_CONDITION_NOUNS },
+      { kind: 'free', role: 'v2', words: SI_COND_VERBS },
+    ],
+    variants: ['aff'],
+    render: (fill) => {
+      const noun = fill.x as Word
+      const v2 = fill.v2 as Word
+      return capitalize(`Si ${impSubjPerfectOf(getWord('v-tener'), '1s')} ${noun.es}, ${condPerfectOf(v2, '1s')}`)
+    },
+    ru: (fill) => {
+      const noun = fill.x as Word
+      const v2 = fill.v2 as Word
+      const was = SI_NOUN_WAS[noun.id] ?? 'было'
+      // «бы» в глоссе (путешествовал бы) — «я» без повторного «бы»
+      const ruV = `${IMP_RU_PAST[v2.id]?.m ?? v2.verb?.ruPast?.m ?? v2.verb?.ruInf ?? v2.ru[0]} бы`
+      return `Если бы у меня ${was} ${noun.ru[0]}, я ${ruV}`
+    },
+  },
+  {
+    // Se accidental: «Se me olvidaron las llaves» → «Я забыл
+    // ключи» — действие «случилось само», вины не видно
+    id: 't-se-me-olvido',
+    lesson: 151,
+    group: 'se accidental',
+    requires: ['cstr-se-me-olvido'],
+    units: [
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: FORGOTTEN_NOUNS,
+        number: 'any',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        // только определённый артикль: «Se me olvidan LAS llaves» —
+        // голая форма («Se me olvidan llaves») не звучит, а un/una
+        // («одна из ключей») меняет смысл
+        detFilter: (d) => !!d.det?.definite,
+      },
+    ],
+    variants: ['aff'],
+    render: (fill) => {
+      const num = fill['o#num'] === 'pl' ? 'pl' : 'sg'
+      // npEs включает определённый артикль из fill: «Se me olvidan las llaves»
+      return capitalize(`Se me ${num === 'pl' ? 'olvidan' : 'olvida'} ${npEs(fill, 'o')}`)
+    },
+    ru: (fill) => {
+      const noun = fill['o#noun'] as Word
+      const num = fill['o#num'] === 'pl' ? 'pl' : 'sg'
+      // совершенный вид olvidar — «забыл»; винительный мн.ч.
+      // неодушевлённых = именительный: «Я забыл ключи»
+      return `Я забыл ${num === 'pl' ? ruPlural(noun) : noun.ru[0] ?? noun.es}`
+    },
+  },
+  {
+    // Безличная молва: «Se dice que llegará» →
+    // «Говорят, что он придёт» — источник не назван
+    id: 't-se-dice-que',
+    lesson: 152,
+    group: 'se impersonal',
+    requires: ['cstr-se-dice-que'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v', words: SUPPOSE_VERBS },
+    ],
+    variants: ['aff', 'neg'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      // молва о будущем: «Se dice que llegará mañana» — будущее,
+      // не настоящее; подлежащее-местоимение в испанском опускается
+      // (форма несёт лицо), по-русски появляется: «говорят, что он приедет»
+      const verb = futureOf(v, pronPerson(p))
+      if (kind === 'neg') return capitalize(`Se dice que no ${verb}`)
+      return capitalize(`Se dice que ${verb}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      // молва о будущем: «говорят, что придёт»
+      const ruV = ruFutureForPron(v, p)
+      if (kind === 'neg') return `Говорят, что ${ruPron(p).toLowerCase()} не ${ruV}`
+      return `Говорят, что ${ruPron(p).toLowerCase()} ${ruV}`
+    },
+  },
+  {
+    // Косвенная речь III: «Dijo que vendría» → «Он сказал, что
+    // придёт» — futuro сдвигается на condicional (vendrá → vendría)
+    id: 't-indirect-futuro',
+    lesson: 157,
+    group: 'косвенная речь',
+    requires: ['cstr-dijo-que'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v', words: INDIRECT_VERBS },
+    ],
+    variants: ['aff', 'neg'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const said = pastOf(getWord('v-decir'), pronPerson(p))
+      const verb = conditionalOf(v, pronPerson(p))
+      if (kind === 'neg') return capitalize(`${p.es} ${said} que no ${verb}`)
+      return capitalize(`${p.es} ${said} que ${verb}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      // русский не сдвигает будущее: «придёт» и в прямой, и в
+      // косвенной речи — сдвиг показывает только испанская форма
+      const ruV = ruFutureForPron(v, p)
+      const said = ruPluralSubject(p) ? 'сказали' : pronGender(p) === 'f' ? 'сказала' : 'сказал'
+      if (kind === 'neg') return `${capitalize(ruPron(p))} ${said}, что не ${ruV}`
+      return `${capitalize(ruPron(p))} ${said}, что ${ruV}`
+    },
+  },
+  {
+    // Ojalá + pluscuamperfecto: «Ojalá hubiera llegado» →
+    // «Хоть бы приехал раньше!» — сожаление о прошлом
+    id: 't-ojala-hubiera',
+    lesson: 159,
+    group: 'subjuntivo',
+    requires: ['cstr-ojala-hubiera'],
+    units: [
+      { kind: 'free', role: 'v', words: SUPPOSE_VERBS },
+    ],
+    variants: ['aff'],
+    render: (fill) => {
+      const v = fill.v as Word
+      return capitalize(`Ojalá ${impSubjPerfectOf(v, '1s')}`)
+    },
+    ru: (fill) => {
+      const v = fill.v as Word
+      // совершенный вид из данных («приехал») — сожаление о НЕслучившемся
+      // читается совершенным: «Хоть бы приехал раньше!»; несовершенный —
+      // фолбэк («Хоть бы спал раньше!»)
+      const m = v.verb?.ruPast?.m ?? RU_PERF_PAST[v.id]?.m ?? IMP_RU_PAST[v.id]?.m ?? v.verb?.ruInf ?? v.ru[0] ?? v.es
+      return `Хоть бы ${m} раньше!`
     },
   },
 ]

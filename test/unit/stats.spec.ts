@@ -76,15 +76,17 @@ describe('Статистика', () => {
 
   it('phraseStatsOfLevel: в границах уровня, при выученном уровне числа совпадают', () => {
     const { phraseStatsOfLevel: statsOfLevel, totalPhrases: allTotal } = { phraseStatsOfLevel, totalPhrases }
-    // выучен весь словарь: B1 (уроки 81–120 — весь текущий корпус; B2
-    // пока пуст и кумулятивен) совпадает с глобальным тоталом
+    // выучен весь словарь: B2 (верхний уровень — весь корпус)
+    // совпадает с глобальным тоталом
     const full = withWords(ALL_WORDS.map((w) => w.id))
+    const b2 = statsOfLevel(full, 'b2')
+    expect(b2.total).toBe(allTotal())
+    expect(b2.known).toBe(b2.total) // всё выучено — дубль прячет сам себя
+    // B1 наполнен: «до B1 включительно» — уроки ≤120, меньше полного
+    // корпуса (B2-слова в счётчик не входят)
     const b1 = statsOfLevel(full, 'b1')
-    expect(b1.total).toBe(allTotal())
-    expect(b1.known).toBe(b1.total) // всё выучено — дубль прячет сам себя
-    // B2 без своих слов = B1: слова «до уровня включительно»,
-    // пустой уровень не сжимает счётчик до нуля
-    expect(statsOfLevel(full, 'b2').total).toBe(b1.total)
+    expect(b1.total).toBeLessThan(b2.total)
+    expect(b1.known).toBe(b1.total)
     // A2 — только фразы на словах A1+A2: меньше полного корпуса
     const a2 = statsOfLevel(full, 'a2')
     expect(a2.total).toBeLessThan(b1.total)

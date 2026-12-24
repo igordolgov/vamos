@@ -805,4 +805,225 @@ export const LESSON_WORDS: string[][] = [
   [
     'cstr-se-vende', 'cstr-se-alquila', 'cstr-se-busca',
   ],
+
+  // ============================================================
+  // УРОВЕНЬ B2 (уроки 121–160) — включается переключателем «B2».
+  // Грамматическое ядро — перфектные формы haber (121–124):
+  // condicional compuesto, si + pluscuamperfecto, futuro perfecto
+  // и предположение о прошлом; коннекторы аргументации и глаголы
+  // с предлогами (125–130); тематическая лексика верхнего уровня
+  // (131–150); финал: se accidental, se dice que, идиомы и
+  // аргументация (151–160).
+  // ============================================================
+
+  // 121. Condicional compuesto — habría + причастие: то, что
+  // случилось бы РАНЬШЕ, если бы…: Habría terminado el informe
+  // (Я бы уже закончил отчёт)
+  [
+    'cstr-habria',
+  ],
+  // 122. Si hubiera…, habría… — нереальное условие в ПРОШЛОМ:
+  // Si hubiera tenido tiempo, habría viajado (не было и не поехал)
+  [
+    'cstr-si-hubiera',
+  ],
+  // 123. Futuro perfecto — habré + причастие: действие будет
+  // ЗАВЕРШЕНО к моменту: Para el viernes habré terminado todo
+  [
+    'cstr-habre',
+  ],
+  // 124. Предположение о прошлом — habré/habrán как догадка:
+  // Seguramente habrá llegado (наверное, уже приехал)
+  [
+    'adv-seguramente',
+  ],
+  // 125. Además y por lo tanto — коннекторы рассуждения I:
+  // кроме того, следовательно, тем не менее
+  [
+    'c-ademas', 'c-por-lo-tanto', 'c-no-obstante',
+  ],
+  // 126. Es decir, o sea — коннекторы рассуждения II:
+  // то есть, иначе говоря, в любом случае
+  [
+    'c-es-decir', 'c-o-sea', 'adv-de-todos-modos',
+  ],
+  // 127. Verbo + preposición I — depender de, confiar en,
+  // recurrir a: глагол просит СВОЙ предлог
+  [
+    'v-depender', 'v-confiar', 'v-recurrir',
+  ],
+  // 128. Verbo + preposición II — ocuparse de, casarse con,
+  // soñar con: возвратные и мечтания со «своими» предлогами
+  [
+    'v-ocuparse', 'v-casarse', 'v-sonar',
+  ],
+  // 129. Мотив и следствие — motivo, causa, consecuencia:
+  // el motivo por el que… (причина, по которой…)
+  [
+    'n-motivo', 'n-causa', 'n-consecuencia',
+  ],
+  // 130. Ni siquiera — усиление отрицания: даже не;
+  // desgraciadamente — к сожалению (mientras/apenas — уже в A1–A2)
+  [
+    'adv-ni-siquiera', 'adv-desgraciadamente',
+  ],
+
+  // --- B2, лексическая волна (131–150): темы верхнего уровня ---
+
+  // 131. Карьера: повышение и пенсия — ascenso, jubilación,
+  // huelga; reunirse (собраться), dimitir (уволиться по-своему;
+  // solicitar — уже в B1)
+  [
+    'n-ascenso', 'n-jubilacion', 'n-huelga', 'v-reunirse', 'v-dimitir',
+  ],
+  // 132. Бизнес и переговоры — acuerdo, trato, inversión;
+  // negociar (обговорить цену), rentable
+  [
+    'n-acuerdo', 'n-trato', 'n-inversion', 'v-negociar', 'a-rentable',
+  ],
+  // 133. Кредит и долги — préstamo, deuda, hipoteca, interés
+  // (false friend: и «процент», и «интерес»)
+  [
+    'n-prestamo', 'n-deuda', 'n-hipoteca', 'n-interes', 'v-prestar',
+  ],
+  // 134. Происшествия — incendio, robo, ladrón, bombero;
+  // robar, arrestar, escapar
+  [
+    'n-incendio', 'n-robo', 'n-bombero', 'n-ladron', 'v-robar', 'v-arrestar', 'v-escapar',
+  ],
+  // 135. Политика — elección (по-русски «выборы»), voto,
+  // campaña, democracia; gobernar (gobierna)
+  [
+    'n-eleccion', 'n-voto', 'n-campana', 'n-democracia', 'v-gobernar',
+  ],
+  // 136. Экология II — contaminar, proteger (protejo,
+  // protegió), especie, recursos, cambio climático; sostenible
+  // (bosque — уже в A2)
+  [
+    'v-contaminar', 'v-proteger', 'n-especie', 'n-recursos', 'n-cambio-climatico', 'a-sostenible',
+  ],
+  // 137. Образование — beca, carrera, título, nota, semestre;
+  // aprobar (сдать) ↔ suspender (завалить)
+  [
+    'n-beca', 'n-carrera', 'n-titulo', 'n-nota', 'n-semestre', 'v-aprobar', 'v-suspender',
+  ],
+  // 138. Технологии — dispositivo, aplicación, contraseña,
+  // pantalla; descargar, actualizar, copiar
+  [
+    'n-dispositivo', 'n-aplicacion', 'n-contrasena', 'n-pantalla', 'v-descargar', 'v-actualizar', 'v-copiar',
+  ],
+  // 139. Искусство — obra, exposición, actuación, escenario,
+  // actriz, público; actuar
+  [
+    'n-obra', 'n-exposicion', 'n-actuacion', 'n-escenario', 'n-actriz', 'n-publico', 'v-actuar',
+  ],
+  // 140. Спорт — empate (ничья), árbitro, campeonato, vuelta;
+  // entrenar
+  [
+    'n-empate', 'n-arbitro', 'n-campeonato', 'n-vuelta', 'v-entrenar',
+  ],
+  // 141. Готовка и вкус — freír (frío/freímos, причастие
+  // freído), frito, sabroso, crudo, picante; vinagre, especia
+  // (pimienta/aceite — уже в A1–A2)
+  [
+    'v-freir', 'a-frito', 'a-sabroso', 'a-crudo', 'a-picante', 'n-vinagre', 'n-especia',
+  ],
+  // 142. Закон — delito, juez (судья — м.р.!), prisión,
+  // culpable, testigo; condenar
+  [
+    'n-delito', 'n-juez', 'n-prision', 'n-culpable', 'n-testigo', 'v-condenar',
+  ],
+  // 143. Документы и переезд — visado, residencia, extranjero,
+  // trámite; residir
+  [
+    'n-visado', 'n-residencia', 'n-extranjero', 'n-tramite', 'v-residir',
+  ],
+  // 144. Глаголы B2 I: оценка — criticar (critiqué),
+  // defender (defiende), reconocer (reconozco), advertir
+  // (advierte/advirtió), observar
+  [
+    'v-criticar', 'v-defender', 'v-reconocer', 'v-advertir', 'v-observar',
+  ],
+  // 145. Глаголы B2 II: изменения — reducir (reduje),
+  // mejorar ↔ empeorar, ocurrir, surgir (surjo)
+  [
+    'v-reducir', 'v-mejorar', 'v-empeorar', 'v-ocurrir', 'v-surgir',
+  ],
+  // 146. Прилагательные B2 — complejo ↔ sencillo, fiable,
+  // conocido ↔ desconocido, grave, preciso, detallado
+  [
+    'a-complejo', 'a-sencillo', 'a-fiable', 'a-conocido', 'a-desconocido', 'a-grave', 'a-preciso', 'a-detallado',
+  ],
+  // 147. Абстрактные B2 — ventaja ↔ desventaja, propósito,
+  // efecto, influencia, enfoque, ámbito
+  [
+    'n-ventaja', 'n-desventaja', 'n-proposito', 'n-efecto', 'n-influencia', 'n-enfoque', 'n-ambito',
+  ],
+  // 148. Эмоции III — angustia, asombro, ternura, rencor,
+  // soledad, cariño, desprecio
+  [
+    'n-angustia', 'n-asombro', 'n-ternura', 'n-rencor', 'n-soledad', 'n-carino', 'n-desprecio',
+  ],
+  // 149. Характер II — ambicioso, atento, hipócrita, atrevido,
+  // sensible, honesto, severo
+  [
+    'a-ambicioso', 'a-atento', 'a-hipocrita', 'a-atrevido', 'a-sensible', 'a-honesto', 'a-severo',
+  ],
+  // 150. Общество II — consumo, desigualdad, beneficio,
+  // carga, impuesto
+  [
+    'n-consumo', 'n-desigualdad', 'n-beneficio', 'n-carga', 'n-impuesto',
+  ],
+
+  // --- B2, финальная грамматическая волна (151–160) ---
+
+  // 151. Se accidental — se me olvidó / se me olvidaron:
+  // «само забылось» — нечаянность без вины
+  [
+    'cstr-se-me-olvido',
+  ],
+  // 152. Se dice que… — безличная молва: Se dice que va a llover
+  [
+    'cstr-se-dice-que',
+  ],
+  // 153. Aunque sea — уступка с subjuntivo: Iré aunque sea
+  // por una hora (хотя бы на час)
+  [
+    'cstr-aunque-sea',
+  ],
+  // 154. Pluscuamperfecto de subjuntivo — si hubiera sabido…
+  // habría dicho…: действие ещё РАНЬШЕ нереального
+  [
+    'cstr-hubiera-sabido',
+  ],
+  // 155. Идиомы I — meter la pata (сел в лужу), echar de menos
+  // (скучать), dar igual (всё равно)
+  [
+    'cstr-meter-la-pata', 'cstr-echar-de-menos', 'cstr-dar-igual',
+  ],
+  // 156. Идиомы II — darse cuenta (осознать), echar a perder
+  // (испортить), tomar el pelo (разыгрывать)
+  [
+    'cstr-darse-cuenta', 'cstr-echar-a-perder', 'cstr-tomar-el-pelo',
+  ],
+  // 157. Косвенная речь III: будущее → condicional — Dijo que
+  // vendría (futuro меняется на «бы»); al parecer, discurso
+  // (mensaje — уже в A2)
+  [
+    'adv-al-parecer', 'n-discurso',
+  ],
+  // 158. Аргументация — por un lado… por otro lado…, argumento
+  [
+    'adv-por-un-lado', 'adv-por-otro-lado', 'n-argumento',
+  ],
+  // 159. Ojalá hubiera… — сожаление о прошлом: Ojalá hubiera
+  // estudiado antes (уже не изменить)
+  [
+    'cstr-ojala-hubiera',
+  ],
+  // 160. Финал: достижения и воспоминания — logro, recuerdo,
+  // amistad; ¡Felicidades por tu logro!
+  [
+    'n-logro', 'n-recuerdo', 'n-amistad', 'cstr-felicidades',
+  ],
 ]

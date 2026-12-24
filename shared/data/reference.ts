@@ -1859,6 +1859,297 @@ const refPorPara: RefTopic = {
   ],
 }
 
+
+// =========================================================
+// B2 (уроки 121–160): перфектные формы haber, коннекторы,
+// глаголы с предлогами, se accidental, молва, идиомы
+// =========================================================
+
+const refCondCompuesto: RefTopic = {
+  id: 'ref-cond-compuesto',
+  title: 'Habría hecho: condicional compuesto',
+  titleEs: 'Condicional compuesto',
+  level: 'b2',
+  lesson: 121,
+  summary: 'habría + причастие: то, что случилось бы РАНЬШЕ, если бы… — «закончил бы (уже)»',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Лицо', 'haber в condicional', 'hablar', 'comer'],
+      rows: [
+        ['yo', 'habría', 'habría hablado', 'habría comido'],
+        ['tú', 'habrías', 'habrías hablado', 'habrías comido'],
+        ['él/ella/usted', 'habría', 'habría hablado', 'habría comido'],
+        ['nosotros', 'habríamos', 'habríamos hablado', 'habríamos comido'],
+        ['ustedes/ellos', 'habrían', 'habrían hablado', 'habrían comido'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Механика как в perfecto (he trabajado, урок 74), но haber в condicional. Причастие НЕ меняется по лицам и числам.',
+      'Смысл: действие случилось бы РАНЬШЕ другого нереального: Yo habría terminado el informe — Я бы уже закончил отчёт.',
+      'Русский перевод — «бы» + совершенный вид: habría terminado — «закончил бы».',
+      'Чаще всего в паре с условием прошлого (урок 122): Si hubiera tenido tiempo, habría viajado.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Yo habría terminado el informe', ru: 'Я бы уже закончил отчёт' },
+      { es: 'Habrían llegado antes', ru: 'Они бы уже приехали раньше' },
+      { es: 'No habría dicho nada', ru: 'Я бы ничего не сказал' },
+    ] },
+  ],
+}
+
+const refSiHubiera: RefTopic = {
+  id: 'ref-si-hubiera',
+  title: 'Si hubiera…, habría…: нереальное прошлое',
+  titleEs: 'Si + pluscuamperfecto de subjuntivo',
+  level: 'b2',
+  lesson: 122,
+  summary: 'si + hubiera + причастие → habría + причастие: обе части о прошлом, которого не было',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Тип условия', 'Формула', 'Пример', 'Русский'],
+      rows: [
+        ['реальное (si + presente)', 'Si tienes tiempo, viaja', 'Si tienes tiempo, viaja', 'Если будет время — поезжай'],
+        ['нереальное сейчас (урок 88)', 'Si + imperfecto de subj → condicional', 'Si tuviera tiempo, viajaría', 'Если бы (сейчас) было время — поехал бы'],
+        ['нереальное в прошлом', 'Si + hubiera + part. → habría + part.', 'Si hubiera tenido tiempo, habría viajado', 'Если бы (тогда) было время — поехал бы'],
+      ],
+    },
+    { kind: 'points', items: [
+      'hubiera/hubieras/hubiera/hubiéramos/hubieran — imperfecto de subjuntivo от haber.',
+      'Обе части о прошлом, которого не было: не было времени — и не поехал. Два шага назад.',
+      'По-русски обе нереальные схемы звучат одинаково («если бы… то бы») — испанская форма различает глубину прошлого.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Si hubiera tenido tiempo, habría viajado', ru: 'Если бы у меня было время, я бы поехал' },
+      { es: 'Si hubiéramos sabido, habríamos venido', ru: 'Если бы мы знали, мы бы пришли' },
+      { es: '¿Qué habría pasado?', ru: 'Что бы случилось?' },
+    ] },
+  ],
+}
+
+const refFutPerfecto: RefTopic = {
+  id: 'ref-fut-perfecto',
+  title: 'Habré terminado: futuro perfecto',
+  titleEs: 'Futuro perfecto',
+  level: 'b2',
+  lesson: 123,
+  summary: 'habré + причастие: действие будет ЗАВЕРШЕНО к моменту — «к пятнице закончу»',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Лицо', 'haber в futuro', 'terminar', 'llegar'],
+      rows: [
+        ['yo', 'habré', 'habré terminado', 'habré llegado'],
+        ['tú', 'habrás', 'habrás terminado', 'habrás llegado'],
+        ['él/ella/usted', 'habrá', 'habrá terminado', 'habrá llegado'],
+        ['nosotros', 'habremos', 'habremos terminado', 'habremos llegado'],
+        ['ustedes/ellos', 'habrán', 'habrán terminado', 'habrán llegado'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Маркеры момента: para el viernes (к пятнице), antes de las ocho (до восьми), cuando llegues (когда придёшь).',
+      'По-русски — просто совершенное будущее: «закончу». Испанская форма добавляет «к сроку».',
+      'habrá + причастие о прошлом (урок 124) — догадка: Seguramente habrá llegado — Наверное, он уже приехал.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Para el viernes habré terminado todo', ru: 'К пятнице я закончу всё' },
+      { es: 'Cuando llegues, ya habré cocinado', ru: 'Когда ты придёшь, я уже приготовлю' },
+    ] },
+  ],
+}
+
+const refConectores: RefTopic = {
+  id: 'ref-conectores',
+  title: 'Además, por lo tanto, es decir: коннекторы',
+  titleEs: 'Conectores del discurso',
+  level: 'b2',
+  lesson: 125,
+  summary: 'además — добавить, por lo tanto — вывод, no obstante — против, es decir / o sea — пояснить',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Коннектор', 'Роль', 'Пример', 'Русский'],
+      rows: [
+        ['además', 'добавить аргумент', 'Además, es barato', 'К тому же это дёшево'],
+        ['por lo tanto', 'сделать вывод', 'Por lo tanto, no puedo ir', 'Следовательно, я не могу пойти'],
+        ['no obstante', 'противопоставить', 'No obstante, seguiré', 'Тем не менее я продолжу'],
+        ['es decir', 'пояснить (нейтр.)', 'Es decir, mañana', 'То есть завтра'],
+        ['o sea', 'пояснить (разгор.)', 'O sea, que no vendrá', 'То есть он не придёт'],
+        ['de todos modos', 'при любом раскладе', 'De todos modos, gracias', 'В любом случае, спасибо'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Коннектор стоит в начале предложения и отделяется запятой: Además, es barato.',
+      'Без связок монолог — список предложений; с ними — рассуждение. Это главный признак B2.',
+      'Аргументация: Por un lado…, por otro lado… — с одной стороны…, с другой стороны… (урок 158).',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Además, necesito descansar', ru: 'К тому же мне нужно отдохнуть' },
+      { es: 'Por lo tanto, hay que decidir', ru: 'Следовательно, надо решать' },
+      { es: 'O sea, ¿empezamos mañana?', ru: 'То есть начинаем завтра?' },
+    ] },
+  ],
+}
+
+const refVerboPrep: RefTopic = {
+  id: 'ref-verbo-prep',
+  title: 'Verbo + preposición: свой предлог',
+  titleEs: 'Verbos con preposición',
+  level: 'b2',
+  lesson: 127,
+  summary: 'depender de, confiar en, recurrir a, ocuparse de, casarse con, soñar con — учим глагол сразу с предлогом',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Глагол + предлог', 'Русский', 'Пример', 'Перевод'],
+      rows: [
+        ['depender DE', 'зависеть от', 'Depende de ti', 'Зависит от тебя'],
+        ['confiar EN', 'доверять кому-то', 'Confío en ti', 'Я тебе доверяю'],
+        ['recurrir A', 'обращаться к', 'Recurro a mi familia', 'Обращаюсь к семье'],
+        ['ocuparse DE', 'заниматься чем-то', 'Me ocupo de los niños', 'Я занимаюсь детьми'],
+        ['casarse CON', 'жениться на', 'Se casa con María', 'Он женится на Марии'],
+        ['soñar CON', 'мечтать о', 'Sueño con viajar', 'Мечтаю путешествовать'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Предлог нельзя выбрать по-русски: русский «зависеть от» подсказывает de, но «доверять кому-то» — не подсказывает en.',
+      'Учим глагол СРАЗУ с предлогом, как одно слово: «depender de», «confiar en».',
+      'Относительные с предлогом (урок 129): el motivo por el que… — причина, по которой…; la casa en la que vivo — дом, в котором я живу.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Todo depende del tiempo', ru: 'Всё зависит от погоды' },
+      { es: 'Sueño con volver', ru: 'Мечтаю вернуться' },
+      { es: 'Este es el motivo por el que llamé', ru: 'Вот причина, по которой я позвонил' },
+    ] },
+  ],
+}
+
+const refSeAccidental: RefTopic = {
+  id: 'ref-se-accidental',
+  title: 'Se me olvidó: нечаянность',
+  titleEs: 'El se accidental',
+  level: 'b2',
+  lesson: 151,
+  summary: 'se + me/te/le + глагол + вещь: «само забылось» — вины не видно',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Лицо', 'Ед.ч.', 'Мн.ч.', 'Русский'],
+      rows: [
+        ['yo', 'Se me olvida la llave', 'Se me olvidan las llaves', 'Я забыл ключ / ключи'],
+        ['tú', 'Se te olvida', 'Se te olvidan', 'Ты забываешь'],
+        ['él/ella', 'Se le olvida', 'Se le olvidan', 'Он(а) забывает'],
+        ['nosotros', 'Se nos olvida', 'Se nos olvidan', 'Мы забываем'],
+        ['ustedes', 'Se les olvida', 'Se les olvidan', 'Они забывают'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Число глагола — по вещи: Se me olvida el teléfono — Se me olvidan los teléfonos.',
+      'Работает не только с olvidar: Se me rompió el carro — Машина сломалась (у меня, нечаянно).',
+      'По-русски — обычное «я забыл»: испанская форма добавляет «само собой» — лёгкое оправдание.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Se me olvidaron las llaves', ru: 'Я нечаянно забыл ключи' },
+      { es: 'Se nos rompió el carro', ru: 'У нас сломалась машина' },
+    ] },
+  ],
+}
+
+const refSeDice: RefTopic = {
+  id: 'ref-se-dice',
+  title: 'Se dice que…: молва',
+  titleEs: 'Se dice que…',
+  level: 'b2',
+  lesson: 152,
+  summary: 'безличная молва: говорят вообще, источник не назван — Se dice que va a llover',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Формула', 'Пример', 'Русский'],
+      rows: [
+        ['se dice que + futuro', 'Se dice que llegará mañana', 'Говорят, он завтра приедет'],
+        ['se dice que + presente', 'Se dice que es difícil', 'Говорят, это трудно'],
+        ['dicen que… (без se)', 'Dicen que va a llover', 'Говорят, дождь будет'],
+        ['se cree que…', 'Se cree que viene', 'Считается, что он придёт'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Это пассив урока 120 в роли молвы: подлежащего-человека нет ни в испанском, ни в русском.',
+      'Подлежащее после que согласуется с формой: Se dice que vendrá — говорят, он придёт; Se dice que vendrán — придут.',
+      'Для слухов о будущем будущее время: Se dice que el gobierno va a subir los impuestos.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Se dice que va a llover', ru: 'Говорят, что будет дождь' },
+      { es: 'Se dice que el restaurante es bueno', ru: 'Говорят, ресторан хороший' },
+    ] },
+  ],
+}
+
+const refIdioms: RefTopic = {
+  id: 'ref-idiomas-b2',
+  title: 'Идиомы: meter la pata и друзья',
+  titleEs: 'Modismos',
+  level: 'b2',
+  lesson: 155,
+  summary: 'сел в лужу, скучать, всё равно, осознать, испортить, разыгрывать — целиком, не слово в слово',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Идиома', 'Дословно', 'Смысл', 'Пример'],
+      rows: [
+        ['meter la pata', 'вставить лапу', 'сел в лужу', 'Metí la pata delante del jefe'],
+        ['echar de menos', 'кидать в меньшее', 'скучать (Испания)', 'Echo de menos a mi familia'],
+        ['dar igual', 'делать равным', 'быть всё равно', 'Me da igual'],
+        ['darse cuenta de', 'дать себе счёт', 'осознать, заметить', 'No me di cuenta del error'],
+        ['echar a perder', 'кинуть портить', 'испортить', 'La lluvia echó a perder el viaje'],
+        ['tomar el pelo', 'тянуть за волос', 'разыгрывать', '¡Me tomas el pelo!'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Идиомы не переводятся слово в слово: учим целиком, как пословицы.',
+      'echar de menos — Испания; в Латаме — extrañar (урок 104).',
+      'Возвратные идиомы меняются по лицам: Te diste cuenta — ты заметил; No me di cuenta — я не заметил.',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Metí la pata delante del jefe', ru: 'Я сел в лужу перед начальником' },
+      { es: 'No me di cuenta del error', ru: 'Я не заметил ошибки' },
+      { es: '¡Me tomas el pelo!', ru: 'Ты меня разыгрываешь!' },
+    ] },
+  ],
+}
+
+const refIndirectoFuturo: RefTopic = {
+  id: 'ref-indirecto-futuro',
+  title: 'Косвенная речь III: сдвиг времён',
+  titleEs: 'Estilo indirecto III',
+  level: 'b2',
+  lesson: 157,
+  summary: 'сдвиг на шаг назад: present → imperfecto, futuro → condicional, perfecto → pluscuamperfecto',
+  blocks: [
+    {
+      kind: 'table',
+      head: ['Прямая речь', 'Косвенная речь', 'Пример', 'Русский'],
+      rows: [
+        ['presente', 'imperfecto', '«Soy» → Dijo que era', 'сказал, что он…'],
+        ['indefinido', 'pluscuamperfecto', '«Vine» → Dijo que había venido', 'сказал, что приходил'],
+        ['futuro', 'condicional', '«Vendré» → Dijo que vendría', 'сказал, что придёт'],
+        ['perfecto', 'pluscuamperfecto', '«He ido» → Dijo que había ido', 'сказал, что ходил'],
+      ],
+    },
+    { kind: 'points', items: [
+      'Русский не сдвигает будущее: «придёт» и в прямой, и в косвенной речи — сдвиг показывает только испанская форма.',
+      'Al parecer, — по-видимому: Al parecer, todo salió bien.',
+      'Вопросы косвенные: Me preguntó SI/DÓNDE/CUÁNDO + прошедшее (урок 118).',
+    ] },
+    { kind: 'examples', items: [
+      { es: 'Yo dije que vendría', ru: 'Я сказал, что приду' },
+      { es: 'Dijo que había terminado', ru: 'Он сказал, что закончил' },
+      { es: 'Al parecer, vendrán', ru: 'По-видимому, они придут' },
+    ] },
+  ],
+}
+
 /** Все темы справочника (порядок = порядок уровней и уроков) */
 export const REFERENCE_TOPICS: RefTopic[] = [
   // Алфавит и чтение — фундамент, в начале списка
@@ -1914,6 +2205,16 @@ export const REFERENCE_TOPICS: RefTopic[] = [
   refIndirecto,
   refIndirectoPreguntas,
   refPasivaSe,
+  // B2
+  refCondCompuesto,
+  refSiHubiera,
+  refFutPerfecto,
+  refConectores,
+  refVerboPrep,
+  refSeAccidental,
+  refSeDice,
+  refIdioms,
+  refIndirectoFuturo,
 ]
 
 /** Тема по идентификатору */

@@ -49,7 +49,7 @@ describe('переводчик мыслей: индекс', () => {
   })
 
   it('ядро выживания: «хочу + вода» в индексе гарантированно', () => {
-    const hit = index.phrases.find((p) => /quiero agua/i.test(p.es))
+    const hit = index.phrases.find((p) => /\bquiero agua\b/i.test(p.es))
     expect(hit).toBeTruthy()
     expect(hit!.ru.toLowerCase()).toContain('хочу')
   })
@@ -69,7 +69,7 @@ describe('переводчик мыслей: индекс', () => {
   })
 
   it('у каждой фразы есть ключ конструкции: одна заливка — один ключ, разные глаголы — разные', () => {
-    const quererAgua = index.phrases.filter((p) => /quiero agua/i.test(p.es))
+    const quererAgua = index.phrases.filter((p) => /\bquiero agua\b/i.test(p.es))
     const beboAgua = index.phrases.filter((p) => /bebo agua/i.test(p.es))
     expect(quererAgua.length).toBeGreaterThan(0)
     expect(beboAgua.length).toBeGreaterThan(0)

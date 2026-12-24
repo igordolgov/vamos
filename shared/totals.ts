@@ -9,13 +9,24 @@
 // ============================================================
 
 /** Слов в словаре */
-export const WORD_TOTAL = 1114
+export const WORD_TOTAL = 1276
 
 /** Шаблонов фраз */
-export const TEMPLATE_TOTAL = 160
+export const TEMPLATE_TOTAL = 168
 
-/** Миллионы комбинаций фраз (формат футера: «2223,0»).
- *  2223,0 — волна 8 (уровень B1, уроки 81–120): subjuntivo
+/** Миллионы комбинаций фраз (формат футера: «5199,7»).
+ *  5199,7 — волна 9 (уровень B2, уроки 121–160): перфектные формы
+ *  haber (t-condperf «Yo habría terminado el informe», t-futperf
+ *  «Para el viernes habré terminado», t-suppose-perf «Seguramente
+ *  habrá llegado», t-si-hubiera «Si hubiera tenido tiempo,
+ *  habría viajado», t-ojala-hubiera «Ojalá hubiera estudiado»),
+ *  se accidental (t-se-me-olvido «Se me olvidan las llaves»),
+ *  безличная молва (t-se-dice-que «Se dice que llegará») и
+ *  косвенная речь III (t-indirect-futuro «Dijo que vendría») +
+ *  162 слова B2 (36 глаголов, 78 существительных, 21 прилагательное)
+ *  в осях существующих шаблонов; одновременно аудит «съесть еду»
+ *  (comer × comida — таутология исключена). Ранее 2223,0 — волна 8
+ *  (уровень B1, уроки 81–120): subjuntivo
  *  («Quiero que me llames», «Me alegra que vengas», «Dudo que sea
  *  verdad», «Cuando llegues, hablamos», «Si tuviera tiempo,
  *  viajaría»), косвенная речь («Dijo que estaba cansado», «Me
@@ -34,4 +45,4 @@ export const TEMPLATE_TOTAL = 160
  *  направлением и вежливый запрет. Ранее 678,2 — волна 5 (уроки
  *  76–78): чередование корня, condicional и imperativo II.
  *  Ранее 642,9 — волна 4 (урок 75): контраст двух прошедших */
-export const PHRASES_MLN = '2223,0'
+export const PHRASES_MLN = '5199,7'
