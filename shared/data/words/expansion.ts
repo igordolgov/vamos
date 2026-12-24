@@ -862,15 +862,15 @@ const VERBS_EXPANSION: Word[] = [
     ruInf: 'приглашать',
     ruForms: ['приглашаю', 'приглашаешь', 'приглашает', 'приглашаем', 'приглашаете', 'приглашают'],
   }),
-  v('v-ofrecer', 'ofrecer', ['предлагать'], 64, {
+  v('v-ofrecer', 'ofrecer', ['предлагать (услугу)', 'предложить'], 64, {
     transitive: true,
     objClasses: ['thing', 'food', 'drink', 'abstract'],
     forms: forms(['ofrezco', 'ofreces', 'ofrece', 'ofrecemos', 'ofrecéis', 'ofrecen']),
     ruPast: ruPast('предлагал', 'предлагала', 'предлагали'),
     ruFut: ['предложу', 'предложишь', 'предложит', 'предложим', 'предложите', 'предложат'],
-    ruInf: 'предлагать',
+    ruInf: 'предлагать (услугу)',
     ruForms: ['предлагаю', 'предлагаешь', 'предлагает', 'предлагаем', 'предлагаете', 'предлагают'],
-  }, { ruHint: 'c → zc: ofrezco' }),
+  }, { ruHint: 'c → zc: ofrezco; proponer — предлагать (план, идею)' }),
   v('v-cambiar', 'cambiar', ['менять'], 64, {
     transitive: true,
     objClasses: ['thing', 'abstract'],

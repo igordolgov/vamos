@@ -68,19 +68,19 @@ describe('Уровни B1/B2: типы и константы', () => {
     expect(lessonLevel(500)).toBe('b2')
   })
 
-  it('уровни B1/B2 пока пусты (контент не написан) — интерфейс их погасит', () => {
+  it('уровень B1 наполнен (уроки 81–120), B2 ещё нет — интерфейс B2 погасит', () => {
     expect(lessonsOfLevel('a1').length).toBe(39)
     expect(lessonsOfLevel('a2').length).toBe(41)
-    expect(lessonsOfLevel('b1').length).toBe(0)
+    expect(lessonsOfLevel('b1').length).toBe(40)
     expect(lessonsOfLevel('b2').length).toBe(0)
   })
 
-  it('levelMaxLesson: гейты не «поехали» за пустыми уровнями', () => {
+  it('levelMaxLesson: гейты по плану корпуса и фактическому числу уроков', () => {
     expect(levelMaxLesson('a1')).toBe(39)
     expect(levelMaxLesson('a2')).toBe(80)
-    // B1/B2 без контента: min(план, фактическое число уроков) = весь словарь
-    expect(levelMaxLesson('b1')).toBe(80)
-    expect(levelMaxLesson('b2')).toBe(80)
+    // B1 наполнен целиком (мин(120, 120)), B2 — до конца фактического корпуса
+    expect(levelMaxLesson('b1')).toBe(120)
+    expect(levelMaxLesson('b2')).toBe(120)
   })
 
   it('isLevelOrEarlier: обёртка над LEVEL_ORDER', () => {
@@ -92,23 +92,24 @@ describe('Уровни B1/B2: типы и константы', () => {
 })
 
 describe('Две семантики уровня: слова ДО уровня включительно', () => {
-  it('wordsOfLevel кумулятивна: a1 ⊂ a2 = b1 = b2 = весь словарь (пока нет слов B1)', () => {
+  it('wordsOfLevel кумулятивна: a1 ⊂ a2 ⊂ b1 = b2 = весь словарь (B2 ещё пуст)', () => {
     const a1 = wordsOfLevel('a1')
     const a2 = wordsOfLevel('a2')
     const b1 = wordsOfLevel('b1')
     const b2 = wordsOfLevel('b2')
     expect(a1.size).toBe(a1Words.length)
-    expect(a2.size).toBe(WORD_COUNT)
-    // Ловушка из рекомендации: дашборд B1 не должен показывать «известно 0» —
-    // b1/b2 без собственных слов совпадают с a2, а не сжимаются до пустоты
-    expect(b1.size).toBe(a2.size)
+    expect(b1.size).toBe(WORD_COUNT)
+    // Ловушка из рекомендации: дашборд B2 не должен показывать «известно 0» —
+    // b2 без собственных слов совпадает с b1 (весь словарь), не сжимается
     expect(b2.size).toBe(WORD_COUNT)
     for (const id of a1) expect(a2.has(id)).toBe(true)
+    for (const id of a2) expect(b1.has(id)).toBe(true)
   })
 
   it('wordsCountOfLevel согласован с wordsOfLevel', () => {
     expect(wordsCountOfLevel('a1')).toBe(a1Words.length)
-    expect(wordsCountOfLevel('a2')).toBe(WORD_COUNT)
+    // «до a2 включительно» — кумулятивно: A1 + A2
+    expect(wordsCountOfLevel('a2')).toBe(a1Words.length + a2Words.length)
     expect(wordsCountOfLevel('b1')).toBe(WORD_COUNT)
     expect(wordsCountOfLevel('b2')).toBe(WORD_COUNT)
   })

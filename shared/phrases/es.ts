@@ -235,6 +235,7 @@ const PARTICIPLE_IRREGULAR: Record<string, string> = {
   'v-volver': 'vuelto',
   'v-leer': 'leído',
   'v-oir': 'oído',
+  'v-resolver': 'resuelto',
 }
 
 export function participleOf(verb: Word): string {
@@ -325,4 +326,118 @@ export function capitalize(s: string): string {
   const i = s.search(/\p{L}/u)
   if (i < 0) return s
   return s.slice(0, i) + s.charAt(i).toUpperCase() + s.slice(i + 1)
+}
+
+// ============================================================
+// Subjuntivo (B1, уроки 81–88)
+// ============================================================
+
+/**
+ * Presente de subjuntivo у глаголов с чередованием корня и у
+ * полностью особых: у них yo-основы недостаточно (nosotros
+ * «правила сапога» в subjuntivo меняет иначе: prefiramos,
+ * durmamos, cuente → contemos). Ключи — id слов словаря.
+ * Все остальные глаголы (правильные и «yo-иррегулярные»:
+ * tenga, haga, conozca, diga) вычисляются в subjunctiveOf.
+ */
+const SUBJ_IRREGULAR: Record<string, Record<import('../types').VerbPerson, string>> = {
+  'v-ser': { '1s': 'sea', '2s': 'seas', '3s': 'sea', '1p': 'seamos', '2p': 'seáis', '3p': 'sean' },
+  'v-estar': { '1s': 'esté', '2s': 'estés', '3s': 'esté', '1p': 'estemos', '2p': 'estéis', '3p': 'estén' },
+  'v-ir': { '1s': 'vaya', '2s': 'vayas', '3s': 'vaya', '1p': 'vayamos', '2p': 'vayáis', '3p': 'vayan' },
+  'v-dar': { '1s': 'dé', '2s': 'des', '3s': 'dé', '1p': 'demos', '2p': 'deis', '3p': 'den' },
+  'v-saber': { '1s': 'sepa', '2s': 'sepas', '3s': 'sepa', '1p': 'sepamos', '2p': 'sepáis', '3p': 'sepan' },
+  'v-haber': { '1s': 'haya', '2s': 'hayas', '3s': 'haya', '1p': 'hayamos', '2p': 'hayáis', '3p': 'hayan' },
+  // boot verbs: e→ie / o→ue (nosotros/vosotros «расклеиваются»)
+  'v-querer': { '1s': 'quiera', '2s': 'quieras', '3s': 'quiera', '1p': 'queramos', '2p': 'queráis', '3p': 'quieran' },
+  'v-poder': { '1s': 'pueda', '2s': 'puedas', '3s': 'pueda', '1p': 'podamos', '2p': 'podáis', '3p': 'puedan' },
+  'v-preferir': { '1s': 'prefiera', '2s': 'prefieras', '3s': 'prefiera', '1p': 'prefiramos', '2p': 'prefiráis', '3p': 'prefieran' },
+  'v-pensar': { '1s': 'piense', '2s': 'pienses', '3s': 'piense', '1p': 'pensemos', '2p': 'penséis', '3p': 'piensen' },
+  'v-entender': { '1s': 'entienda', '2s': 'entiendas', '3s': 'entienda', '1p': 'entendamos', '2p': 'entendáis', '3p': 'entiendan' },
+  'v-empezar': { '1s': 'empiece', '2s': 'empieces', '3s': 'empiece', '1p': 'empecemos', '2p': 'empecéis', '3p': 'empiecen' },
+  'v-cerrar': { '1s': 'cierre', '2s': 'cierres', '3s': 'cierre', '1p': 'cerremos', '2p': 'cerréis', '3p': 'cierren' },
+  'v-recordar': { '1s': 'recuerde', '2s': 'recuerdes', '3s': 'recuerde', '1p': 'recordemos', '2p': 'recordéis', '3p': 'recuerden' },
+  'v-encontrar': { '1s': 'encuentre', '2s': 'encuentres', '3s': 'encuentre', '1p': 'encontremos', '2p': 'encontréis', '3p': 'encuentren' },
+  'v-contar': { '1s': 'cuente', '2s': 'cuentes', '3s': 'cuente', '1p': 'contemos', '2p': 'contéis', '3p': 'cuenten' },
+  'v-almorzar': { '1s': 'almuerce', '2s': 'almuerces', '3s': 'almuerce', '1p': 'almorcemos', '2p': 'almorcéis', '3p': 'almuercen' },
+  'v-jugar': { '1s': 'juegue', '2s': 'juegues', '3s': 'juegue', '1p': 'juguemos', '2p': 'juguéis', '3p': 'jueguen' },
+  'v-dormir': { '1s': 'duerma', '2s': 'duermas', '3s': 'duerma', '1p': 'durmamos', '2p': 'durmáis', '3p': 'duerman' },
+  'v-volver': { '1s': 'vuelva', '2s': 'vuelvas', '3s': 'vuelva', '1p': 'volvamos', '2p': 'volváis', '3p': 'vuelvan' },
+  'v-costar': { '1s': 'cueste', '2s': 'cuestes', '3s': 'cueste', '1p': 'costemos', '2p': 'costéis', '3p': 'cuesten' },
+  'v-despertarse': { '1s': 'despierte', '2s': 'despiertes', '3s': 'despierte', '1p': 'despertemos', '2p': 'despertéis', '3p': 'despierten' },
+  'v-divertirse': { '1s': 'divierta', '2s': 'diviertas', '3s': 'divierta', '1p': 'divirtamos', '2p': 'divirtáis', '3p': 'diviertan' },
+  // B1: чередование в новых глаголах (nosotros «расклеивается»)
+  'v-resolver': { '1s': 'resuelva', '2s': 'resuelvas', '3s': 'resuelva', '1p': 'resolvamos', '2p': 'resolváis', '3p': 'resuelvan' },
+  'v-sugerir': { '1s': 'sugiera', '2s': 'sugieras', '3s': 'sugiera', '1p': 'sugiramos', '2p': 'sugiráis', '3p': 'sugieran' },
+  'v-recomendar': { '1s': 'recomiende', '2s': 'recomiendes', '3s': 'recomiende', '1p': 'recomendemos', '2p': 'recomendéis', '3p': 'recomiendan' },
+}
+
+/**
+ * Presente de subjuntivo (B1, урок 81).
+ *
+ * Правило «yo-основы»: берём форму «yo» настоящего, убираем -o
+ * и добавляем противоположную гласную: hablo → hable, como →
+ * coma; tengo → tenga, conozco → conozca, digo → diga; e→i у
+ * -ir глаголов идёт по всем лицам: pido → pida, pidamos.
+ * Boot verbs и особые — из SUBJ_IRREGULAR. Возвратные:
+ * форма считается по основе verb.refl (частицу добавляет
+ * вызывающий шаблон, как в reflForm).
+ */
+export function subjunctiveOf(verb: Word, person: import('../types').VerbPerson): string {
+  const stored = SUBJ_IRREGULAR[verb.id]?.[person]
+  if (stored) return stored
+  const inf = verb.verb?.refl ?? verb.es
+  const yo = verb.verb?.forms?.['1s'] ?? verb.es
+  const stem = yo.endsWith('o') ? yo.slice(0, -1) : yo
+  if (inf.endsWith('ar')) {
+    const p: Record<import('../types').VerbPerson, string> = {
+      '1s': 'e', '2s': 'es', '3s': 'e', '1p': 'emos', '2p': 'éis', '3p': 'en',
+    }
+    return stem + p[person]
+  }
+  const p: Record<import('../types').VerbPerson, string> = {
+    '1s': 'a', '2s': 'as', '3s': 'a', '1p': 'amos', '2p': 'áis', '3p': 'an',
+  }
+  return stem + p[person]
+}
+
+/**
+ * Imperfecto de subjuntivo (B1, уроки 87–88): «Si yo fuera tú…».
+ * У глаголов с сильным прошедшим (ser → fuera, tener → tuviera,
+ * hacer → hiciera) и у boot verbs хранятся полные формы —
+ * вычисление по yo-основе для них неверно. Правильные глаголы:
+ * инфинитивная основа + -ara-окончания (hablar → hablara,
+ * comer → comiera). Используется в шаблоне «Si tuviera…» —
+ * ось глаголов отобрана по SUBJ_IMP, поэтому вычисление
+ * доходит только до правильных глаголов.
+ */
+const SUBJ_IMP: Record<string, Record<import('../types').VerbPerson, string>> = {
+  'v-ser': { '1s': 'fuera', '2s': 'fueras', '3s': 'fuera', '1p': 'fuéramos', '2p': 'fuerais', '3p': 'fueran' },
+  'v-ir': { '1s': 'fuera', '2s': 'fueras', '3s': 'fuera', '1p': 'fuéramos', '2p': 'fuerais', '3p': 'fueran' },
+  'v-estar': { '1s': 'estuviera', '2s': 'estuvieras', '3s': 'estuviera', '1p': 'estuviéramos', '2p': 'estuvierais', '3p': 'estuvieran' },
+  'v-tener': { '1s': 'tuviera', '2s': 'tuvieras', '3s': 'tuviera', '1p': 'tuviéramos', '2p': 'tuvierais', '3p': 'tuvieran' },
+  'v-poder': { '1s': 'pudiera', '2s': 'pudieras', '3s': 'pudiera', '1p': 'pudiéramos', '2p': 'pudierais', '3p': 'pudieran' },
+  'v-querer': { '1s': 'quisiera', '2s': 'quisieras', '3s': 'quisiera', '1p': 'quisiéramos', '2p': 'quisierais', '3p': 'quisieran' },
+  'v-saber': { '1s': 'supiera', '2s': 'supieras', '3s': 'supiera', '1p': 'supiéramos', '2p': 'supierais', '3p': 'supieran' },
+  'v-hacer': { '1s': 'hiciera', '2s': 'hicieras', '3s': 'hiciera', '1p': 'hiciéramos', '2p': 'hicierais', '3p': 'hicieran' },
+  'v-decir': { '1s': 'dijera', '2s': 'dijeras', '3s': 'dijera', '1p': 'dijéramos', '2p': 'dijerais', '3p': 'dijeran' },
+  'v-venir': { '1s': 'viniera', '2s': 'vinieras', '3s': 'viniera', '1p': 'viniéramos', '2p': 'vinierais', '3p': 'vinieran' },
+  'v-dar': { '1s': 'diera', '2s': 'dieras', '3s': 'diera', '1p': 'diéramos', '2p': 'dierais', '3p': 'dieran' },
+  'v-haber': { '1s': 'hubiera', '2s': 'hubieras', '3s': 'hubiera', '1p': 'hubiéramos', '2p': 'hubierais', '3p': 'hubieran' },
+}
+
+export function impSubjunctiveOf(verb: Word, person: import('../types').VerbPerson): string {
+  const stored = SUBJ_IMP[verb.id]?.[person]
+  if (stored) return stored
+  const inf = verb.verb?.refl ?? verb.es
+  const stem = inf.slice(0, -2)
+  if (inf.endsWith('ar')) {
+    const p: Record<import('../types').VerbPerson, string> = {
+      '1s': 'ara', '2s': 'aras', '3s': 'ara', '1p': 'áramos', '2p': 'arais', '3p': 'aran',
+    }
+    return stem + p[person]
+  }
+  const p: Record<import('../types').VerbPerson, string> = {
+    '1s': 'iera', '2s': 'ieras', '3s': 'iera', '1p': 'iéramos', '2p': 'ierais', '3p': 'ieran',
+  }
+  return stem + p[person]
 }

@@ -76,16 +76,24 @@ describe('Статистика', () => {
 
   it('phraseStatsOfLevel: в границах уровня, при выученном уровне числа совпадают', () => {
     const { phraseStatsOfLevel: statsOfLevel, totalPhrases: allTotal } = { phraseStatsOfLevel, totalPhrases }
-    // выучен весь словарь: A2-уровень совпадает с глобальным тоталом
+    // выучен весь словарь: B1 (уроки 81–120 — весь текущий корпус; B2
+    // пока пуст и кумулятивен) совпадает с глобальным тоталом
     const full = withWords(ALL_WORDS.map((w) => w.id))
+    const b1 = statsOfLevel(full, 'b1')
+    expect(b1.total).toBe(allTotal())
+    expect(b1.known).toBe(b1.total) // всё выучено — дубль прячет сам себя
+    // B2 без своих слов = B1: слова «до уровня включительно»,
+    // пустой уровень не сжимает счётчик до нуля
+    expect(statsOfLevel(full, 'b2').total).toBe(b1.total)
+    // A2 — только фразы на словах A1+A2: меньше полного корпуса
     const a2 = statsOfLevel(full, 'a2')
-    expect(a2.total).toBe(allTotal())
-    expect(a2.known).toBe(a2.total) // всё выучено — дубль прячет сам себя
+    expect(a2.total).toBeLessThan(b1.total)
+    expect(a2.known).toBe(a2.total)
     // у выученного A1 «можешь сказать» == «всего возможно» уровня
     const a1Words = ALL_WORDS.filter((w) => lessonLevel(w.lesson) === 'a1').map((w) => w.id)
     const a1Done = phraseStatsOfLevel(withWords(a1Words), 'a1')
     expect(a1Done.known).toBe(a1Done.total)
-    expect(a1Done.total).toBeLessThan(a2.total) // A1 — меньше полного корпуса
+    expect(a1Done.total).toBeLessThan(a2.total) // A1 — меньше A2
     // незнакомые слова уровня не открывают его фразы:
     // «можешь сказать» ниже «всего возможно»
     const beginner = phraseStatsOfLevel(withWords(['v-ser', 'p-yo']), 'a1')

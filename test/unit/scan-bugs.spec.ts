@@ -18,7 +18,7 @@
 import { describe, it, expect } from 'vitest'
 import { ALL_WORDS, getWord } from '../../shared/data/words'
 import { allTemplates, TEMPLATES, TIME_NOUN_IDS } from '../../shared/phrases/templates'
-import { walkFills, enumerateTemplate } from '../../shared/phrases/engine'
+import { walkFills, countTemplate } from '../../shared/phrases/engine'
 import type { Fill, PhraseKind, Template } from '../../shared/phrases/schema'
 
 const ALL = new Set(ALL_WORDS.map((w) => w.id))
@@ -29,7 +29,12 @@ function T(id: string): Template {
   return t!
 }
 
-/** Собрать все фразы шаблона (ES + RU) по всем вариантам */
+/** Собрать все фразы шаблона (ES + RU) по всем вариантам.
+ *  B1 расширил оси (nouns 459→592, verbs 113→172): у шаблонов
+ *  t-noun-ser-adj и t-hay-place тотал теперь ~460 тыс. — там, где
+ *  тест ждёт КОНКРЕТНУЮ пару («время — трудное», «телефон в доме»),
+ *  передаём кап больше тотала: walkFills при превышении бюджета
+ *  сэмплирует с шагом и пару можно перепрыгнуть */
 function phrasesOf(id: string, maxLeaves = 400_000): string[] {
   const t = T(id)
   const out: string[] = []
@@ -116,7 +121,7 @@ describe('жалоба «так не говорят по-русски»: Вы + 
     expect(t.ru(f, 'aff')).toBe('Вы (вежл.) пишете (вообще, не сейчас) мою книгу')
   })
 
-  it('в осях с подлежащим нет связки «Вы/Вы (мн. ч.)» + «тво(й/ё/ю)»', () => {
+  it('в осях с подлежащим нет связки «Вы/Вы (мн. ч.)» + «тво(й/ё/ю)»', { timeout: 90_000 }, () => {
     for (const id of ['t-pron-v-do', 't-pron-v-do-adj', 't-pron-estar-gerund', 't-past-obj', 't-fut-obj', 't-io-escribir-np', 't-io-dar-np', 't-io-decir-np']) {
       for (const ph of phrasesOf(id)) {
         expect(ph, `${id}: ${ph}`).not.toMatch(/(?:вежл\.|мн\. ч\.)\)?\s(?:не\s)?[^?]*\bтво(?:й|ё|ю|и|его|ей|их|ём)\b/)
@@ -139,7 +144,7 @@ describe('жалоба: bare-перфект, время и качество, hay
     }
   })
 
-  it('«Минута — сильная» / «Год не старый» не генерируются (время + качество)', () => {
+  it('«Минута — сильная» / «Год не старый» не генерируются (время + качество)', { timeout: 60_000 }, () => {
     // «время» разрешено («время — важное/трудное», «Hay tiempo») —
     // календарные единицы (минута/неделя/год…) — нет
     for (const id of ['t-noun-ser-adj', 't-past-ser-adj', 't-hay-noun', 't-hay-place']) {
@@ -149,8 +154,9 @@ describe('жалоба: bare-перфект, время и качество, hay
         )
       }
     }
-    // но «Время — трудное» (осознанная пара) остаётся
-    expect(phrasesOf('t-noun-ser-adj').some((ph) => /время — трудное/.test(ph))).toBe(true)
+    // но «Время — трудное» (осознанная пара) остаётся; кап больше тотала
+    // шаблона (~460 тыс. после B1) — иначе шаг сэмплирования перепрыгивает
+    expect(phrasesOf('t-noun-ser-adj', 700_000).some((ph) => /время — трудное/.test(ph))).toBe(true)
   })
 
   it('«Ботинок был сильный» не генерируется (fuerte/débil — люди, напитки, боль)', () => {
@@ -168,8 +174,10 @@ describe('жалоба: bare-перфект, время и качество, hay
   })
 
   it('«Hay una semana» / «Есть (какая-то) неделя» не генерируются; «Hay tiempo» остаётся', () => {
+    // «año» с границей слева: «Hay daño» (урок 99, ущерб) содержит
+    // «año» как подстроку — ловим только отдельное слово «año»
     for (const ph of phrasesOf('t-hay-noun')) {
-      expect(ph, ph).not.toMatch(/semana|minuto|hora|mes\b|año|momento/i)
+      expect(ph, ph).not.toMatch(/semana|minuto|hora|mes\b|(?<![a-zñ])año|momento/i)
       expect(ph, ph).not.toMatch(/недел|минут|час\b|месяц|год\b|момент/)
     }
     expect(phrasesOf('t-hay-noun').some((ph) => /Hay tiempo/.test(ph))).toBe(true)
@@ -190,7 +198,7 @@ describe('жалоба: bare-перфект, время и качество, hay
     expect(phs.some((ph) => /нравится? его часы/.test(ph))).toBe(true)
   })
 
-  it('«В твоей ванной есть время» не генерируется (время в hay с местом); «Hay tiempo» без места остаётся', () => {
+  it('«В твоей ванной есть время» не генерируется (время в hay с местом); «Hay tiempo» без места остаётся', { timeout: 60_000 }, () => {
     const ruTimePlace = /(?:есть|нет)\s+(?:мой|твой|его|её|наш|ваш|их|какой-то|какая-то|какое-то)?\s?(?:часа?|момент[а-яё]*|месяц[а-яё]*|минут[а-яё]*|недел[а-яё]*|год[а-яё]*|день|дни|ночь|ночи|утро|время|полдень)(?=[\s.,!?]|$)/
     const esTimePlace = /hay\s+(?:un[ao]?s?\s)?(?:mi|tu|su|nuestro|el|la|los|las)?\s?(?:hora|momento|mes(?:es)?|minuto|semana|año|día|noche|mañana|tarde|tiempo|madrugada|mediodía)\b/i
     for (const ph of phrasesOf('t-hay-place')) {
@@ -198,7 +206,9 @@ describe('жалоба: bare-перфект, время и качество, hay
       expect(ph, ph).not.toMatch(esTimePlace)
     }
     // вещи в месте остаются: «Дома есть (какой-то) телефон», «Hay un teléfono en casa»
-    const phs = phrasesOf('t-hay-place')
+    // кап больше тотала шаблона (~460 тыс. после B1) — без него шаг
+    // сэмплирования перепрыгивает телефон
+    const phs = phrasesOf('t-hay-place', 700_000)
     expect(phs.some((ph) => /есть \(какой-то\) телефон/.test(ph))).toBe(true)
     expect(phs.some((ph) => /Hay un teléfono en casa/.test(ph))).toBe(true)
   })
@@ -215,7 +225,7 @@ describe('жалоба: bare-перфект, время и качество, hay
     }
   })
 
-  it('«(Какой-то) отец» не генерируется (родня — без un/una)', () => {
+  it('«(Какой-то) отец» не генерируется (родня — без un/una)', { timeout: 90_000 }, () => {
     const re = /\(как(?:ая|ой)-то\) (?:отец|мать|мама|папа|сестра|брат|бабушка|дедушка|сын|дочь|семья|друг|подруга)/
     for (const id of ['t-pron-v-person', 't-noun-v-person', 't-noun-v-do', 't-noun-v-do-adj', 't-pron-v-prep-np', 't-noun-ser-prof', 't-noun-ser-adj']) {
       for (const ph of phrasesOf(id)) {
@@ -260,14 +270,24 @@ describe('жалоба: bare-перфект, время и качество, hay
     }
   })
 
-  it('подсчёт совпадает с перечислением на затронутых шаблонах', () => {
+  it('подсчёт совпадает с перечислением на затронутых шаблонах', { timeout: 120_000 }, () => {
     // t-pron-v-prep-np исключён: расхождение (270 фраз) существовало
-    // и до правок (в подсчёте verbPrep casa/sobre не совпадают с перебором)
+    // и до правок (в подсчёте verbPrep casa/sobre не совпадают с перебором).
+    // Полное перечисление строками разрослось (t-pron-v-do ~2,15 млн
+    // фраз после B1 — сотни МБ) — инвариант проверяем траверсом:
+    // бюджет с запасом → шаг сэмплирования = 1 → walkFills обязан
+    // посетить ровно total × вариантов листьев
     for (const id of ['t-pron-v-do', 't-past-obj', 't-io-escribir-np', 't-noun-ser-prof', 't-noun-ser-adj', 't-hay-noun']) {
       const t = T(id)
-      const { phrases, total } = enumerateTemplate(t, ALL, 0, 1_000_000)
-      expect(phrases.length, id).toBe(total)
-      expect(total, id).toBeGreaterThan(0)
+      const counted = countTemplate(t, ALL)
+      // запас ×3: шаг сэмплирования считается по СТАТИЧЕСКОЙ оценке
+      // поддерева (без учёта compat-фильтров) и при бюджете впритык
+      // включается на глубине; с запасом шаг = 1 на всех узлах
+      const budget = counted * 3 + 10_000
+      const visited = walkFills(t, ALL, () => {}, { maxLeaves: budget })
+      // countTemplate уже умножает на варианты фраз — visited совпадает с ним
+      expect(visited, id).toBe(counted)
+      expect(counted, id).toBeGreaterThan(0)
     }
   })
 })

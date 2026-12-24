@@ -159,6 +159,54 @@ export const LESSONS: Lesson[] = [
   // выбор времени по маркеру (perfecto vs indefinido) и «ещё не»
   // =========================================================
   { number: 80, titleRu: 'Три прошедших: выбор по маркеру', titleEs: 'Tres pasados: la elección por el marcador', hintRu: 'Esta semana he descansado, ayer trabajé — маркер решает время: период не закрыт → he trabajado, закрыт (ayer, la semana pasada, el otro día) → trabajé; Todavía no he comido — Я ещё не ел', unlocksFrom: 'Урок 80: «Todavía no he comido» — «ещё не» и выбор прошедшего по маркеру' },
+
+  // =========================================================
+  // УРОВЕНЬ B1 (81–120): subjuntivo, условные фразы, мнения,
+  // косвенная речь, пассив «se» + тематическая лексика порогового
+  // уровня. Главная грамматическая новинка — subjuntivo: форма
+  // «желаемого мира» (quiero que vengas), которой в русском
+  // соответствует «чтобы» + прошедшее.
+  // =========================================================
+  { number: 81, titleRu: 'Subjuntivo: образование', titleEs: 'Presente de subjuntivo', hintRu: 'hablo → hable, como → coma, vivo → viva; tengo → tenga, hago → haga, vengo → venga — берём форму «yo», убираем -o, меняем гласную', unlocksFrom: 'Урок 82: «Quiero que me llames» — первая фраза с subjuntivo' },
+  { number: 82, titleRu: 'Quiero que…: желание и приказ', titleEs: 'Quiero que…', hintRu: 'Quiero que me llames — Я хочу, чтобы ты позвонил; Espero que vengas — Надеюсь, ты придёшь; Necesito que me ayudes — Мне нужно, чтобы ты помог', unlocksFrom: 'Урок 82: «Quiero que me llames» — subjuntivo после желания' },
+  { number: 83, titleRu: 'Me alegra que…: эмоции', titleEs: 'Me alegra que…', hintRu: 'Me alegra que hayas venido — Меня радует, что ты пришёл; Siento que estés enfermo — Мне жаль, что ты болен; Tengo miedo de que llueva — Боюсь, что дождь пойдёт' },
+  { number: 84, titleRu: 'Dudo que…: сомнение и мнение', titleEs: 'Dudo que…', hintRu: 'Dudo que sea verdad — Сомневаюсь, что это правда; No creo que llueva — Не думаю, что дождь пойдёт; Es posible que tenga razón — Возможно, он прав' },
+  { number: 85, titleRu: 'Cuando + subjuntivo: будущее после «когда»', titleEs: 'Cuando + subjuntivo', hintRu: 'Cuando llegues, hablamos — Когда придёшь, поговорим; En cuanto tenga tiempo — Как только будет время; Antes de que salgas — Прежде чем ты уйдёшь' },
+  { number: 86, titleRu: 'Busco alguien que…: относительные с subjuntivo', titleEs: 'Busco alguien que…', hintRu: 'Busco un vecino que hable ruso — Ищу соседа, который говорит по-русски; subjuntivo, потому что человека ещё нет — он существует только в желании' },
+  { number: 87, titleRu: 'Imperfecto de subjuntivo', titleEs: 'Imperfecto de subjuntivo', hintRu: 'hablara/hablase — «hable» в прошлом: Si yo fuera tú… — Если бы я был тобой; основа — из indefinido: hablaron → hablara, dijeron → dijera' },
+  { number: 88, titleRu: 'Si tuviera…: нереальные условия', titleEs: 'Si + imperfecto de subjuntivo', hintRu: 'Si tuviera tiempo, viajaría — Если бы было время, я бы поехал; две части: Si + imperfecto de subjuntivo → condicional', unlocksFrom: 'Урок 88: «Si tuviera tiempo, viajaría» — «если бы… то бы»' },
+  { number: 89, titleRu: 'Хотя и вопреки', titleEs: 'Aunque y a pesar de', hintRu: 'Aunque llueva, salgo — Даже если дождь пойдёт, выйду; A pesar de la lluvia — Несмотря на дождь; Sin embargo — Тем не менее' },
+  { number: 90, titleRu: 'Por и para', titleEs: 'Por y para', hintRu: 'Gracias por todo — Спасибо за всё; Este regalo es para ti — Этот подарок для тебя; por — причина/обмен, para — цель/адресат' },
+  { number: 91, titleRu: 'Прошлое, настоящее, будущее', titleEs: 'Pasado, presente y futuro', hintRu: 'el pasado, el presente, el futuro — три времени одним взглядом; en mi época — в моё время; el siglo pasado — в прошлом веке' },
+  { number: 92, titleRu: 'Мнение и согласие', titleEs: 'Opiniones', hintRu: 'En mi opinión… — По моему мнению…; Estoy de acuerdo — Я согласен; ¿Qué te parece? — Как тебе кажется?; Discutimos el precio' },
+  { number: 93, titleRu: 'Работа: собеседование', titleEs: 'El trabajo: la entrevista', hintRu: 'Tengo una entrevista de trabajo — У меня собеседование; Envía tu currículum — Пришли резюме; el contrato, el puesto, la experiencia' },
+  { number: 94, titleRu: 'Квартира и соседи', titleEs: 'El apartamento y los vecinos', hintRu: 'El alquiler es caro — Аренда дорогая; El vecino hace ruido — Сосед шумит; Me mudo en mayo — Я переезжаю в мае' },
+  { number: 95, titleRu: 'Деньги: экономить и вкладывать', titleEs: 'El dinero: ahorrar e invertir', hintRu: 'Quiero ahorrar dinero — Я хочу копить деньги; la factura — квитанция; el presupuesto — бюджет; invertir en algo — вкладывать во что-то' },
+  { number: 96, titleRu: 'Услуги и ремонты', titleEs: 'Servicios y reparaciones', hintRu: 'El carro está roto — Машина сломана; Llevo el carro al taller — Везу машину в мастерскую; Me quejo del ruido — Я жалуюсь на шум' },
+  { number: 97, titleRu: 'Клиника: анализы и прививки', titleEs: 'La clínica', hintRu: 'La salud es importante — Здоровье важно; El médico me recetó una medicina — Врач выписал мне лекарство; una vacuna, un análisis' },
+  { number: 98, titleRu: 'Путешествия II: бронь и дорога', titleEs: 'Viajes II', hintRu: 'Tengo una reserva — У меня бронь; Cruzamos la frontera — Мы пересекаем границу; la aduana, la excursión, el alojamiento' },
+  { number: 99, titleRu: 'Стихии: гроза и ураган', titleEs: 'Fenómenos naturales', hintRu: 'La tormenta llega — Гроза приближается; truenos y relámpagos — гром и молнии; el huracán — сезон ураганов на Кубе' },
+  { number: 100, titleRu: 'Автомобиль и дорога', titleEs: 'El coche y la carretera', hintRu: 'No hay gasolina — Нет бензина; ¿Tienes licencia? — У тебя есть права?; Chocó con el carro — Он столкнулся с машиной' },
+  { number: 101, titleRu: 'Эмоции II', titleEs: 'Las emociones II', hintRu: 'Tengo celos — Я ревную; Me da vergüenza — Мне стыдно; La confianza es importante — Доверие важно; el orgullo, la envidia, la esperanza' },
+  { number: 102, titleRu: 'Отношения: свадьба и ссоры', titleEs: 'Relaciones', hintRu: 'La boda es en junio — Свадьба в июне; Tuvimos una pelea — У нас была ссора; el compromiso, el divorcio, un beso' },
+  { number: 103, titleRu: 'Характер', titleEs: 'El carácter', hintRu: 'Es muy responsable — Он очень ответственный; Siempre llega puntual — Всегда приходит вовремя; valiente, sincero, humilde, terco' },
+  { number: 104, titleRu: 'Глаголы чувств', titleEs: 'Verbos de emociones', hintRu: 'Extraño a mi familia — Я скучаю по семье; Me preocupa el examen — Меня беспокоит экзамен; Se enamoraron — Они влюбились; ¡Diviértete! — Веселись!' },
+  { number: 105, titleRu: 'Успех и риск', titleEs: 'Éxito y riesgo', hintRu: '¡Buena suerte! — Удачи!; Logró su meta — Он достиг своей цели; Es un riesgo — Это риск; la oportunidad, el éxito, el fracaso' },
+  { number: 106, titleRu: 'Правила и документы', titleEs: 'Reglas y documentos', hintRu: 'Es la ley — Таков закон; Necesito un permiso — Мне нужно разрешение; Me pusieron una multa — Мне выписали штраф; Prohibido fumar — Курить запрещено' },
+  { number: 107, titleRu: 'Новости и медиа', titleEs: 'Noticias y medios', hintRu: 'Veo las noticias — Я смотрю новости; leo el periódico — читаю газету; un anuncio — объявление; publicar una foto — опубликовать фото' },
+  { number: 108, titleRu: 'Общество и среда', titleEs: 'Sociedad y medio ambiente', hintRu: 'La basura — мусор; Reciclamos — Мы сортируем (перерабатываем); El gobierno decidió — Правительство решило; votar — голосовать; el desempleo' },
+  { number: 109, titleRu: 'Глаголы B1 I: выбор и решение', titleEs: 'Verbos B1 I', hintRu: 'Conseguí el boleto — Я достал билет; Elige tú — Выбирай ты; Resolvimos el problema — Мы решили проблему; aceptar, rechazar, proponer, apoyar' },
+  { number: 110, titleRu: 'Глаголы B1 II: обещания и советы', titleEs: 'Verbos B1 II', hintRu: 'Te prometo que sí — Обещаю тебе, что да; Lo niego — Я это отрицаю; Te recomiendo este libro — Рекомендую тебе эту книгу; evitar, insistir, sugerir' },
+  { number: 111, titleRu: 'Глаголы речи', titleEs: 'Verbos de habla', hintRu: 'Explícame otra vez — Объясни мне ещё раз; Traduzco del español — Я перевожу с испанского; Mencionó un problema — Он упомянул проблему; charlar — болтать' },
+  { number: 112, titleRu: 'Прилагательные B1', titleEs: 'Adjetivos B1', hintRu: 'Es útil — Это полезно; Llegar puntual es necesario — Приходить вовремя необходимо; ordenado, posible, imposible, cortés' },
+  { number: 113, titleRu: 'Абстрактные B1', titleEs: 'Ideas B1', hintRu: 'Tomé una decisión — Я принял решение; Dame un consejo — Дай мне совет; No hay solución — Нет решения; el deseo, la disculpa, el error' },
+  { number: 114, titleRu: 'Место и пространство', titleEs: 'Lugares y espacios', hintRu: 'La entrada es libre — Вход свободный; La salida es por aquí — Выход здесь; la parada del guagua — остановка автобуса; la distancia' },
+  { number: 115, titleRu: 'Группы и количество', titleEs: 'Grupos y cantidades', hintRu: 'La mayoría está de acuerdo — Большинство согласно; el resto — остальные; un montón de gente — куча народу; una serie de problemas' },
+  { number: 116, titleRu: 'Городская жизнь', titleEs: 'La ciudad B1', hintRu: 'Hay mucho tráfico — Много движения; Estamos en un atasco — Мы стоим в пробке; Dejé una propina — Я оставил чаевые; un descuento — скидка' },
+  { number: 117, titleRu: 'Косвенная речь: сказал, что', titleEs: 'Estilo indirecto I', hintRu: 'Dijo que estaba cansado — Он сказал, что он устал; dijo que + прошедшее: чужие слова пересказываются формой прошлого' },
+  { number: 118, titleRu: 'Косвенная речь: вопросы', titleEs: 'Estilo indirecto II', hintRu: 'Me preguntó si tenía tiempo — Он спросил, есть ли у меня время; preguntó si/dónde/cuándo + прошедшее' },
+  { number: 119, titleRu: 'Цели и планы', titleEs: 'Metas y planes', hintRu: 'Mi meta es viajar — Моя цель — путешествовать; ¿Cuál es el plan? — Какой план?; el proyecto, el objetivo; Ojalá haya llegado — Надеюсь, он уже приехал' },
+  { number: 120, titleRu: 'Se vende: пассив', titleEs: 'La pasiva con se', hintRu: 'Se habla español aquí — Здесь говорят по-испански; Se vende casa — Продаётся дом; Se busca cocinero — Ищется повар; кто делает — неважно', unlocksFrom: 'Урок 120: «Se habla español aquí» — безличный пассив' },
 ]
 
 /** Метаданные урока по номеру */

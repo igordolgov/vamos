@@ -465,6 +465,254 @@ export const LESSON_THEORY: Record<number, LessonTheory> = {
     'Фраза выживания: Todavía no he comido — Я ещё не ел (ответ на «Vamos a comer?» урока 78 и на «¿Ya has comido?»). Пара «уже / ещё не» — Ya he comido / Todavía no he comido — держит семантику результата.',
     'Новые маркеры: el otro día — на днях (закрытый, но недавний период → indefinido: El otro día trabajé — На днях я работал); todavía no — ещё не (результата нет → he + причастие: Todavía no he dormido — Я ещё не спал).',
   ] },
+
+  // ============================================================
+  // B1 (81–120): subjuntivo — форма «желаемого мира», условные
+  // фразы, коннекторы, por/para + тематическая лексика порогового
+  // уровня. Русского subjuntivo нет: его функции делят «чтобы» +
+  // прошедшее, «бы» и будущее время.
+  // ============================================================
+  81: { points: [
+    'Subjuntivo — не время, а «режим» глагола: факт → indicativo (hablo español), желание/сомнение/эмоция → subjuntivo (quiero que hables). Русский передаёт это через «чтобы» + прошедшее: quiero que hables = «хочу, чтобы ты говорил».',
+    'Образование — из формы «yo»: убираем -o и меняем гласную на противоположную. -ar → e/es/e/emos/éis/en: hablar → hable, hables, hable, hablemos, habléis, hablen. -er/-ir → a/as/a/amos/áis/an: comer → coma, vivir → viva.',
+    'Нерегулярная форма «yo» сохраняется целиком: tener → tengo → tenga, hacer → hago → haga, venir → vengo → venga, conocer → conozco → conozca, decir → digo → diga.',
+    'Полностью особые: ser → sea, estar → esté, ir → vaya, dar → dé, saber → sepa, haber → haya. Их стоит выучить как стишок — они нужны в каждой второй фразе subjuntivo.',
+    'Ojalá — «дай бог / хоть бы»: всегда + subjuntivo: Ojalá llueva — Дай бог, дождь пойдёт.',
+  ] },
+  82: { points: [
+    'Желание о другом человеке = que + subjuntivo: Quiero que me llames — Я хочу, чтобы ты позвонил. Форма меняется по ЛИЦУ того, о ком речь: quiero que venga — хочу, чтобы он пришёл.',
+    'Формула: quiero/necesito/espero que + subjuntivo. Русский перевод: «хочу, чтобы + прошедшее», «надеюсь, что + будущее»: Espero que vengas — Надеюсь, ты придёшь.',
+    'Важно: quiero + инфинитив (без que), если подлежащее одно: Quiero comer — Я хочу есть. Quiero QUE comas — хочу, чтобы ТЫ ел. que появляется только при смене действующего лица.',
+    'Приказ вежливо и не очень: Necesito que me ayudes — Мне нужно, чтобы ты помог; Espero que trabajes mañana — Надеюсь, ты поработаешь завтра.',
+  ] },
+  83: { points: [
+    'Эмоции = subjuntivo после que: Me alegra que estés aquí — Меня радует, что ты здесь; Siento que no puedas venir — Мне жаль, что ты не можешь прийти.',
+    'Me molesta que… — «меня раздражает, что…»: Me molesta que llegues tarde — Меня раздражает, что ты приходишь поздно.',
+    'Страх: Tengo miedo de que llueva — Боюсь, что дождь пойдёт (de que + subjuntivo). Одно слово урока: el miedo — страх.',
+    'Перфект после эмоций: Me alegra que hayas venido — Меня радует, что ты пришёл (haya + причастие — «уже случилось»).',
+  ] },
+  84: { points: [
+    'Сомнение и неверие = subjuntivo: Dudo que sea verdad — Сомневаюсь, что это правда; No creo que llueva — Не думаю, что дождь пойдёт.',
+    'Контраст уверенности: Creo que tiene razón (уверен → обычное время) vs No creo que tenga razón (не уверен → subjuntivo). Creo que sí — думает; No creo que sea… — сомневается.',
+    'Es posible que… — «возможно, что…»: Es posible que llegue tarde — Возможно, он придёт поздно. Так же: es importante que, es necesario que.',
+    'Estar seguro — быть уверенным: Estoy seguro de que vendrá — Я уверен, что он придёт (уверенность = обычное время).',
+  ] },
+  85: { points: [
+    '«Когда» о будущем = subjuntivo: Cuando llegues, hablamos — Когда придёшь, поговорим. О настоящем/прошлом — обычное время: Cuando llego, como — Когда я прихожу, я ем.',
+    'Формула «событие ещё не случилось → subjuntivo»: когда БУДЕТ — subjuntivo, когда УЖЕ было — обычная форма: Cuando tenías tiempo, viajábamos — Когда у тебя было время, мы путешествовали.',
+    'En cuanto — «как только»: En cuanto tenga tiempo, te llamo — Как только будет время, позвоню (+ subjuntivo).',
+    'Antes de que — «прежде чем»: Antes de que salgas, cierra la ventana — Прежде чем ты уйдёшь, закрой окно (+ subjuntivo).',
+  ] },
+  86: { points: [
+    'Человек, которого ещё нет = subjuntivo: Busco un vecino que hable ruso — Ищу соседа, который говорит по-русски (соседа пока нет — он существует только в желании).',
+    'Контраст: Conozco a un vecino que habla ruso — Я знаю соседа, который говорит по-русски (сосед ЕСТЬ → обычное время).',
+    'Так же с предметами: Necesito un carro que gaste poco — Нужна машина, которая расходует мало.',
+    'alguien que + subjuntivo: Busco a alguien que me ayude — Ищу того, кто мне поможет.',
+  ] },
+  87: { points: [
+    'Imperfecto de subjuntivo — тот же subjuntivo, но в прошлом/нереальном: hablar → hablara (вариант hablase). Основа берётся из 3-го лица мн.ч. indefinido: hablaron → hablara, dijeron → dijera, tuvieron → tuviera.',
+    'Окончания: -ara/-aras/-ara/-áramos/-arais/-aran (comiera, comieras…). Нерегулярные идут от сильного прошедшего: fuera, tuviera, pudiera, quisiera, hiciera, viniera.',
+    'Фраза-визитка: Si yo fuera tú… — Если бы я был тобой… (Ser → fuera — самая частая форма испанского языка в советах).',
+    'Como si + imperfecto de subjuntivo: Habla como si fuera el jefe — Он говорит, как будто бы он начальник.',
+  ] },
+  88: { points: [
+    'Нереальное условие: Si + imperfecto de subjuntivo → condicional: Si tuviera tiempo, viajaría — Если бы было время, я бы поехал.',
+    'Контраст с реальным (A2 урок 77): Si tengo tiempo, viajaré — Если будет время, поеду (реальный план). Tuviera — времени НЕТ, это мечта.',
+    'Вторая часть — condicional из урока 77: viajaría, comería, sería. Первая — всегда imperfecto de subjuntivo (никогда не будущее!).',
+    'Тема урока — мечты: sueño (мечта), riqueza (богатство), pobreza (бедность): Si tuviéramos más dinero… — Если бы у нас было больше денег…',
+  ] },
+  89: { points: [
+    'Aunque — «хотя / даже если»: хотя факт → обычное время (Aunque llueve, salgo — Хотя идёт дождь, я выхожу); хотя только предполагается → subjuntivo (Aunque llueva, salgo — Даже если дождь пойдёт, я выйду).',
+    'A pesar de + существительное: A pesar de la lluvia, salimos — Несмотря на дождь, мы вышли. A pesar de que + фраза: a pesar de que llueve.',
+    'Sin embargo — «тем не менее»: строит контраст между предложениями: Quiero ir; sin embargo, no tengo tiempo.',
+    'Разговорные связки: por supuesto — конечно, por ejemplo — например.',
+  ] },
+  90: { points: [
+    'por — причина, обмен, «благодаря»: Gracias por tu ayuda — Спасибо за помощь; pagué por el pan — заплатил за хлеб; por eso — поэтому.',
+    'para — цель, адресат, «для»: Este regalo es para ti — Этот подарок для тебя; estudio para aprender — учу, чтобы научиться.',
+    'Быстрая проверка: «за что/почему» → por; «для кого/зачем» → para.',
+    'Para que + subjuntivo — «чтобы» (цель о другом человеке): Te lo doy para que lo leas — Я даю тебе это, чтобы ты прочитал. Если лицо одно — para + инфинитив: Voy para comer.',
+  ] },
+  91: { points: [
+    'Три времени как существительные: el pasado — прошлое, el presente — настоящее, el futuro — будущее: El pasado no vuelve — Прошлое не возвращается.',
+    'época — пора, эпоха: en mi época — в моё время; siglo — век: el siglo pasado — в прошлом веке; década — десятилетие.',
+    'destino — судьба (и «пункт назначения» в путешествиях): ¿Cuál es su destino? — Какой пункт назначения?',
+    'Слова работают во всех временах курса: el futuro es incierto — будущее неопределённо.',
+  ] },
+  92: { points: [
+    'Мнение: En mi opinión… — По моему мнению…; ¿Qué te parece? — Как тебе кажется? (parecer — казаться: Me parece bien — Мне кажется, хорошо).',
+    'Согласие: Estoy de acuerdo — Я согласен (с estar!); No estoy de acuerdo — не согласен. De acuerdo con alguien — согласен с кем-то.',
+    'Discutir — чаще «обсуждать», чем «ссориться»: Discutimos el precio — Мы обсуждаем цену. Спор с эмоциями — pelear (урок 102).',
+    'La opinión — мнение; dar mi opinión — высказать своё мнение.',
+  ] },
+  93: { points: [
+    'Собеседование: la entrevista de trabajo — собеседование; el currículum — резюме; la experiencia — опыт: Tengo cinco años de experiencia.',
+    'Должность: el puesto — должность, рабочее место; el contrato — договор: Firmar un contrato — Подписать договор.',
+    'Три стороны найма: contratar — нанимать (начальник нанимает), despedir — увольнять (уволить кого-то), renunciar — уволиться самому (по своему желанию).',
+    'el candidato — кандидат; capacitado — квалифицированный (в Лат. Ам. часто calificado).',
+  ] },
+  94: { points: [
+    'Аренда: el alquiler — аренда, квартплата: El alquiler es caro — Аренда дорогая. Кто сдаёт — el casero, кто снимает — el inquilino.',
+    'Соседи и шум: el vecino — сосед; el ruido — шум: El vecino hace ruido — Сосед шумит; quejarse del ruido — жаловаться на шум (урок 96).',
+    'Me mudo — Я переезжаю (mudarse); la mudanza — переезд (событие и процесс): La mudanza es el sábado — Переезд в субботу.',
+    'El piso — этаж: en el segundo piso — на втором этаже. Прилагательные: ruidoso — шумный, silencioso — тихий.',
+  ] },
+  95: { points: [
+    'ahorrar — копить и экономить: Quiero ahorrar dinero — Я хочу копить деньги; ahorrar tiempo — экономить время. Существительное: el ahorro — экономия, накопления.',
+    'La factura — квитанция, счёт за услуги (за свет, за воду); el presupuesto — бюджет: Mi presupuesto es pequeño — Мой бюджет маленький.',
+    'Invertir en… — вкладывать во что-то: invertir en un negocio — вложиться в дело; чередование как в querer: invierto — invertimos.',
+    'La cuenta bancaria — банковский счёт (у кафе счёт — la cuenta из урока 39).',
+  ] },
+  96: { points: [
+    'El carro está roto — Машина сломана: roto — «сломанный», причастие romper с estar. La avería — поломка; la reparación — ремонт.',
+    'El taller — мастерская: Llevo el carro al taller — Везу машину в мастерскую. arreglar — починить: ¿Puedes arreglar la nevera?',
+    'Жалоба: quejarse DE algo — жаловаться НА что-то: Me quejo del ruido — Я жалуюсь на шум.',
+    'La herramienta — инструмент (мн.ч. herramientas — «инструменты, инструменталы»).',
+  ] },
+  97: { points: [
+    'La salud — здоровье (с estar нельзя: La salud es importante): estar sano — быть здоровым (о человеке), la comida sana — здоровая еда.',
+    'На приёме: el síntoma — симптом; el análisis — анализ (un análisis de sangre — анализ крови); la vacuna — прививка; el médico me recetó una medicina — врач выписал лекарство.',
+    'Неотложка: la urgencia: Voy a urgencias — Я иду в неотложку.',
+    'Выздороветь: curarse: Ya me curé — Я уже вылечился (curar без -se — лечить кого-то).',
+  ] },
+  98: { points: [
+    'Бронь: la reserva — бронь; reservar — бронировать: reservar una mesa / un vuelo — бронировать столик / рейс.',
+    'Граница и таможня: la frontera — граница; cruzar la frontera — пересекать границу (c → qu в прошлом: crucé); la aduana — таможня.',
+    'El alojamiento — жильё, ночлег (любое: отель, хостел, квартира); la excursión — экскурсия.',
+    'Все существительные-места дают русские падежи в фразах: на таможне, на границе, на экскурсии.',
+  ] },
+  99: { points: [
+    'Гроза: la tormenta — гроза; el trueno — гром; el relámpago — молния. Логика погоды из урока 38 продолжается: Llega una tormenta — Приближается гроза.',
+    'Сезон Кубы: el huracán — ураган (июнь–ноябрь); la alerta — тревога, оповещение: alerta de huracán — штормовое предупреждение.',
+    'Последствия: la inundación — наводнение; la sequía — засуха; el daño — ущерб; el temblor — толчок (землетрясение).',
+    'evacuar — эвакуировать(ся): Evacuaron la zona — Зону эвакуировали.',
+  ] },
+  100: { points: [
+    'На заправке: No hay gasolina — Нет бензина. Права: la licencia (по-русски только мн.ч. — «права»): ¿Tienes licencia?',
+    'Авария: el accidente — авария, несчастный случай; chocar con… — столкнуться с…: Chocó con el carro — Он столкнулся с машиной.',
+    'Колесо: la llanta (Лат. Ам.) / el neumático — шина. el señal? Нет — LA señal — знак, сигнал (знаки дорожные — las señales).',
+    'Парковка: estacionar (Лат. Ам. часто parquear): No puedes parquear aquí — Нельзя парковаться здесь. La velocidad — скорость.',
+  ] },
+  101: { points: [
+    'Все эмоции урока — с tener: Tengo celos — Я ревную (по-испански только мн.ч.!); Tengo vergüenza — Мне стыдно (Me da vergüenza — мне стыдно за…).',
+    'Положительные: la confianza — доверие; el orgullo — гордость; la esperanza — надежда: Tengo esperanza — У меня есть надежда.',
+    'Тяжёлые: la envidia — зависть; el alivio — облегчение: ¡Qué alivio! — Какое облегчение!',
+    'Слова дружат с subjuntivo урока 83: Me alegra que…, Tengo miedo de que….',
+  ] },
+  102: { points: [
+    'Свадьба: la boda — свадьба: La boda es en junio — Свадьба в июне. el anillo — кольцо; el beso — поцелуй (besar — целовать, урок 64).',
+    'Ссора: la pelea — ссора, драка: Tuvimos una pelea — У нас была ссора. el divorcio — развод; el compromiso — обязательство, помолвка.',
+    'Телефон и переписка: bloquear — заблокировать: Bloqueé su número — Я заблокировал его номер; enviar — отправить: enviar un mensaje.',
+    'enviar спрягается с ударением: envío — я отправляю, pero «отправить» — enviar без ударения.',
+  ] },
+  103: { points: [
+    'Характер через ser: Es muy responsable — Он очень ответственный; Es generoso — Он щедрый; Es terco — Он упрямый.',
+    'Поведение: puntual — пунктуальный (Siempre llega puntual — всегда приходит вовремя); cuidadoso — осторожный; valiente — смелый.',
+    'Люди: sincero — искренний; humilde — скромный; tímido — застенчивый; amable — добрый, любезный (muy amable — очень любезно, в ответ на услугу).',
+    'maduro — зрелый (и «спелый» о фруктах): Es muy maduro para su edad — Он очень зрелый для своего возраста.',
+  ] },
+  104: { points: [
+    'Скучать (Лат. Ам.): extrañar + a + человек: Extraño a mi familia — Я скучаю по семье. В Испании — echar de menos.',
+    'Беспокоиться: preocuparse → но чаще безлично: Me preocupa el examen — Меня беспокоит экзамен («проявление» глагола preocupar).',
+    'Злиться: enfadarse (Исп.) / enojarse (Лат. Ам., урок 62 — enojado): No te enfades — Не сердись.',
+    'Влюбиться: enamorarse: Se enamoraron — Они влюбились; enamorado de… — влюблённый в… (урок 62). Веселиться: divertirse: ¡Diviértete! — Веселись! Осмелиться: atreverse a….',
+  ] },
+  105: { points: [
+    '¡Buena suerte! — Удачи! la suerte — удача; tener suerte — быть везучим. El éxito — успех; tener éxito — иметь успех. El fracaso — неудача; fracasar — провалиться.',
+    'La oportunidad — возможность, шанс: Es una buena oportunidad — Это хорошая возможность. El riesgo — риск: Es un riesgo — Это риск; arriesgar — рисковать.',
+    'Lograr — добиться, суметь: Logró su meta — Он достиг своей цели (meta — цель).',
+    'Пары успеха: éxito ↔ fracaso, lograr ↔ fracasar.',
+  ] },
+  106: { points: [
+    'Язык офиса: la ley — закон (Es la ley — Таков закон); el permiso — разрешение (Con permiso — с разрешения); la multa — штраф: Me pusieron una multa — Мне выписали штраф.',
+    'Документы: el formulario — бланк, анета; la firma — подпись; firmar — подписать: Firma aquí — Подпишите здесь.',
+    'Официальные глаголы: solicitar — подать заявку (сolicitud); tramitar — оформить ( tramitar un pasaporte); exigir — требовать (exijo — g→j).',
+    'Запрет: prohibir — запрещать: Prohibido fumar — Курить запрещено (причастие запрещения — Prohibido).',
+  ] },
+  107: { points: [
+    'Новости: la noticia — новость (мн.ч. las noticias — новости как выпуск); el periódico — газета; la prensa — пресса; la revista — журнал.',
+    'Эфир: el canal — канал; el programa — программа, шоу. Реклама: el anuncio — объявление, реклама.',
+    'Глаголы: anunciar — объявлять; publicar — публиковать: Publicó una foto — Он опубликовал фото (c → qu в прошлом: publiqué).',
+    'Ver las noticias — смотреть новости; leer el periódico — читать газету.',
+  ] },
+  108: { points: [
+    'Среда: la basura — мусор; reciclar — перерабатывать (сортировать): Reciclamos la basura; la contaminación — загрязнение; la energía — энергия.',
+    'Общество: el desempleo — безработица; el derecho — право (los derechos humanos — права человека); el ciudadano — гражданин; el gobierno — правительство.',
+    'Votar — голосовать: votamos en las elecciones — мы голосуем на выборах.',
+    'El gobierno decidió — Правительство решило (decidir — решить, урок 109).',
+  ] },
+  109: { points: [
+    'Выбор и решение: elegir — выбирать (e→i: elijo — eligió); decidir — решить (на что-то): Decidí irme — Я решил уйти; resolver — решать (задачу, проблему): Resolvimos el problema.',
+    'Достать: conseguir — достать, добывать: Conseguí el boleto — Я достал билет (e→i: consigo — consiguió).',
+    'Предложение и поддержка: proponer — предлагать (как poner: propongo — propuse); apoyar — поддерживать: Te apoyo — Я тебя поддерживаю.',
+    'Принять или отклонить: aceptar — принимать (принял); rechazar — отклонять: Rechazó la oferta — Он отклонил предложение.',
+  ] },
+  110: { points: [
+    'Обещание и признание: prometer — обещать (Te prometo que sí); admitir — признавать: Admitió su error; negar — отрицать (Lo niego — Я это отрицаю; g→gu в прошлом: negué).',
+    'Советы: recomendar — рекомендовать (чередование как в recordar: recomiendo); sugerir — подсказывать (sugiero).',
+    'Осторожность: evitar — избегать: Evito el tráfico — Я избегаю пробок; lamentar — сожалеть (официально-вежливо: Lamento mucho…).',
+    'Настаивать: insistir EN algo: Insistió en pagar — Он настоял на том, чтобы заплатить.',
+  ] },
+  111: { points: [
+    'Язык диалога: mencionar — упоминать: Mencionó un problema; explicar — объяснять: Explícame otra vez (c→qu в прошлом: expliqué).',
+    'Перевод: traducir — переводить (спрягается как decir: traduzco — tradujo): Traduzco del español — Я перевожу с испанского.',
+    'Болтовня: charlar — болтать: Charlamos un rato — Мы поболтали немного; conversar — беседовать (более спокойно, с con).',
+    'Уверенность: asegurar — утверждать, заверять: Aseguró que estaba bien; confirmar — подтверждать: Confirmo la reserva.',
+  ] },
+  112: { points: [
+    'Оценки через ser: Es útil — Это полезно; Es necesario — Это необходимо; Es posible — Это возможно; Es imposible — Это невозможно.',
+    'Порядок: ordenado — аккуратный, организованный; desordenado — неаккуратный: Mi cuarto está ordenado — Моя комната аккуратна.',
+    'Вежливость: cortés — вежливый (мн.ч. corteses); conveniente — удобный, подходящий: Es conveniente para mí.',
+    'Полезные связки: es necesario que + subjuntivo — необходимо, чтобы… (урок 84).',
+  ] },
+  113: { points: [
+    'Решения: la decisión — решение: Tomé una decisión — Я принял решение; la solución — решение (выход): No hay solución.',
+    'Совет и желание: el consejo — совет: Dame un consejo — Дай мне совет; el deseo — желание: ¡Con mis mejores deseos!',
+    'Мелочи быта: el cambio — и «перемена», и «сдача» (¿Tiene cambio? — У вас есть сдача?); la disculpa — извинение; el aumento — повышение (el aumento del sueldo — повышение зарплаты).',
+    'El error — ошибка: Cometí un error — Я допустил ошибку.',
+  ] },
+  114: { points: [
+    'Вход и выход: la entrada — вход (и билет!); la salida — выход: La salida es por aquí — Выход здесь.',
+    'В городе: la parada — остановка (la parada del guagua — остановка автобуса); el camino — путь, дорога; la zona — зона, район.',
+    'Расстояние и направление: la distancia — расстояние; la dirección — адрес и направление: ¿Cuál es tu dirección? — Какой твой адрес?',
+    'Дружит с por/para (урок 90): camino al trabajo — по дороге на работу.',
+  ] },
+  115: { points: [
+    'Большинство и меньшинство: la mayoría — большинство (ед.ч. по-испански!); la minoría — меньшинство: La mayoría está de acuerdo — Большинство согласно.',
+    'Остальное: el resto — остальное, остальные: El resto viene mañana — Остальные придут завтра.',
+    'Количество разговорно: un montón de… — куча…: un montón de gente — куча народу; una serie de… — ряд…: una serie de problemas.',
+    'La población — население; la banda — музыкальная группа (одна из opcий для «группа»).',
+  ] },
+  116: { points: [
+    'На дороге: el tráfico — движение (на дорогах): Hay mucho tráfico — Много движения; el atasco — пробка: Estamos en un atasco — Мы стоим в пробке.',
+    'Деньги города: la tarifa — тариф; el descuento — скидка: Hay un descuento — Есть скидка; la propina — чаевые (по-русски только мн.ч.): Dejé una propina.',
+    'Парковка: el aparcamiento — парковка (в Лат. Ам. часто el parqueo).',
+    'El peatón — пешеход (мн.ч. peatones): Los peatones cruzan aquí — Пешеходы переходят здесь.',
+  ] },
+  117: { points: [
+    'Косвенная речь: чужие слова пересказываются формой прошлого. «Estoy cansado» → Dijo que estaba cansado — Он сказал, что он устал (present → imperfecto!).',
+    'Формула сдвига на шаг назад: present → imperfecto (soy → era), indefinido/perfecto → тот же indefinido (vine → vino (пришёл)), futuro → condicional (vendré → vendría).',
+    'Русский проще: «сказал, что + прошедшее» работает почти всегда: Dijo que no tenía tiempo — Он сказал, что у него нет времени.',
+    'Вместо dijo — любые глаголы речи урока 111: Aseguró que estaba bien; me preguntó que (спросил).',
+  ] },
+  118: { points: [
+    'Косвенный да/нет-вопрос: si — «ли»: ¿Tienes tiempo? → Me preguntó si tenía tiempo — Он спросил меня, есть ли у меня время.',
+    'Косвенный вопрос со словом: ¿Dónde vives? → Me preguntó dónde vivía — Он спросил меня, где я живу.',
+    'Ответ на si-вопрос: Dijo que sí / Dijo que no — Он сказал, что да / что нет.',
+    'Ключ к пониманию: и вопрос, и ответ в косвенной речи стоят в прошлом — «сдвиг на шаг назад» урока 117.',
+  ] },
+  119: { points: [
+    'Цели: la meta — цель: Mi meta es viajar — Моя цель — путешествовать; el objetivo — цель, задача; el proyecto — проект; el plan — план: ¿Cuál es el plan?',
+    'Мечта о будущем = subjuntivo урока 82–84: Espero que el proyecto funcione — Надеюсь, проект заработает.',
+    'Перфект в subjuntivo (итог B1): Ojalá haya llegado — Дай бог, он уже приехал (haya + причастие).',
+    'Metas и plans любят глаголы урока 109: lograr la meta — достичь цели; cumplir el plan — выполнить план.',
+  ] },
+  120: { points: [
+    'Безличный пассив: кто делает — неважно. Формула: se + глагол в 3-м лице: Se habla español aquí — Здесь говорят по-испански.',
+    'Согласование с подлежащим: Se vende casa — Продаётся дом (один); Se venden carros — Продаются машины (несколько).',
+    'Объявления: Se alquila apartamento — Сдаётся квартира; Se busca cocinero — Ищется повар; Se necesita ayuda — Нужна помощь.',
+    'По-русски — «безлично»: «продаётся», «говорят», «ищется». Подлежащего-человека в испанской фразе нет и по-русски не появляется.',
+  ] },
 }
 
 /** Все номера уроков с теорией */

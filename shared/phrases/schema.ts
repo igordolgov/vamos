@@ -219,6 +219,11 @@ export const PHRASE_GROUPS = [
   // A2 волна 3 (расширение словаря)
   'приветствия и вежливость',
   'страны',
+  // B1 (уроки 81–120): subjuntivo, условные фразы, косвенная речь, пассив
+  'subjuntivo',
+  'нереальные условия',
+  'косвенная речь',
+  'пассив',
 ] as const
 
 export type PhraseGroup = (typeof PHRASE_GROUPS)[number]

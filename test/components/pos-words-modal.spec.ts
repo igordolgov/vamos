@@ -27,7 +27,7 @@ describe('PosWordsModal: список слов кольца', () => {
     // Заголовок — название части речи (локаль тестов — ru) + счётчик 1/113
     // (из выученных только hablar; comer — в процессе; 4 стем-ченджера урока 76)
     expect(text).toContain('глаголы')
-    expect(text).toContain('1 / 113')
+    expect(text).toContain('1 / 172')
     // Подсказка о группировке
     expect(text).toContain('Сгруппированы по урокам изучения')
     // Группа урока 4 «Базовые глаголы» (hablar, comer, vivir…)
@@ -48,7 +48,7 @@ describe('PosWordsModal: список слов кольца', () => {
     const wrapper = mount(PosWordsModal, {
       props: { pos: 'noun', progress: emptyProgress() },
     })
-    expect(wrapper.text()).toContain('0 / 459')
+    expect(wrapper.text()).toContain('0 / 592')
     // Существительные первого урока-группы
     expect(wrapper.text()).toContain('существительные')
   })

@@ -138,7 +138,7 @@ describe('Согласование числа переносимого допо�
     expect(ger.some((p) => /несут .* телефоны/.test(p.ru))).toBe(true)
   })
 
-  it('sampleFill: без «pl-подлежащее + sg-переносимое»', { timeout: 60_000 }, () => {
+  it('sampleFill: без «pl-подлежащее + sg-переносимое»', { timeout: 180_000 }, () => {
     for (let i = 0; i < 800; i++) {
       for (const id of ['t-noun-v-do', 't-pron-v-do', 't-pron-estar-gerund']) {
         const fill = sampleFill(T(id), ALL)

@@ -196,8 +196,9 @@ describe('Речевые достижения', () => {
     // + маркеры контраста урока 75 (волна 4: de niño, mientras)
     // + стем-ченджеры урока 76 (4 глагола) и condicional урока 77 (3 конструкции)
     // + imperativo II урока 78 (tan rápido, así, vamos a)
-    // + imperativo III урока 79 (vamos al cine, centro)
     // + маркеры «три прошедших» урока 80 (el otro día, todavía no)
-    expect(ALL_WORDS.length).toBe(871)
+    // + уровень B1 (уроки 81–120): subjuntivo-конструкции, коннекторы,
+    // por/para и тематическая лексика порогового уровня
+    expect(ALL_WORDS.length).toBe(1114)
   })
 })

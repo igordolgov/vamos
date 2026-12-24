@@ -10,12 +10,13 @@
 import type { GramNumber, VerbPerson, Word } from '../types'
 import { getWord } from '../data/words'
 import { ALL_WORDS, wordsByPos } from '../data/words'
-import { capitalize, conjugate, conditionalOf, futureOf, gerundOf, imperfectOf, joinPrepNP, pastOf, participleOf, perfectOf, reflForm } from './es'
+import { capitalize, conjugate, conditionalOf, futureOf, gerundOf, imperfectOf, impSubjunctiveOf, joinPrepNP, pastOf, participleOf, perfectOf, reflForm, subjunctiveOf } from './es'
 import { ruAdjForNoun, ruAdjForm, ruArticleHint, ruDetCaseForm, ruDetForm, ruGustarForm, ruNounCaseWithDet, ruNounForm, ruNounPhrase } from './ru'
 import { ruAccusative, ruAdjGenitive, ruDetGenitive, ruDative, ruGenitive, ruGenitivePlural, ruNominative, ruPlural, ruQuantityGen } from './ru-morph'
 import { initEngine, npEs, npEsBare, npNumber, npRu, ruPossSwap, esPossSwap, verbPrepRuKey, adjCompatible } from './engine'
 import type { PossCtx } from './engine'
 import { LLEVAR_CARRY_NOUNS, NEG_BEFORE_ADVERB_RU, TENER_NOUN_IDS, TENER_PLURAL_IDS, adjPersonCompatible, adjSemCompatible, compNounOk, verbObjAllowedNouns } from './collocations'
+import { B1_TENER_ONLY_IDS } from '../data/words/b1'
 import { RU_IMP_PAST as IMP_RU_PAST } from '../ru-imp-past'
 import type { Fill, PhraseKind, Template } from './schema'
 
@@ -143,8 +144,10 @@ function notSpecialNoun(w: Word): boolean {
  *  в «Tengo fiebre» (GENERIC + TENER_NOUN_IDS) и слове-карточке */
 const HEALTH_ABSTRACT_IDS: ReadonlySet<string> = new Set(['n-fiebre', 'n-dolor', 'n-resfriado', 'n-tos', 'n-gripe'])
 
-/** Общие существительные (без календарных, погодных и сценарных): для шаблонов предметов и дополнений */
-export const GENERIC_NOUNS: Word[] = ALL_WORDS.filter((w) => w.pos === 'noun' && notSpecialNoun(w))
+/** Общие существительные (без календарных, погодных и сценарных): для шаблонов предметов и дополнений.
+ *  B1-абстракции состояний (miedo/suerte/celos...) — только в «Tengo miedo»
+ *  (аналог HEALTH_ABSTRACT_IDS): «Veo la suerte», «Necesito celos» не говорят */
+export const GENERIC_NOUNS: Word[] = ALL_WORDS.filter((w) => w.pos === 'noun' && notSpecialNoun(w) && !B1_TENER_ONLY_IDS.has(w.id))
 
 export const PERSON_NOUNS: Word[] = ALL_WORDS.filter((w) => w.nounClass === 'person' || w.nounClass === 'family')
 
@@ -221,6 +224,7 @@ export const THING_NOUNS: Word[] = ALL_WORDS.filter(
   (w) =>
     notSpecialNoun(w) &&
     !HEALTH_ABSTRACT_IDS.has(w.id) &&
+    !B1_TENER_ONLY_IDS.has(w.id) &&
     (w.nounClass === 'thing' || w.nounClass === 'food' || w.nounClass === 'drink' || w.nounClass === 'abstract' || w.nounClass === 'language' || w.nounClass === 'animal'),
 )
 /** Выживательные потребности вне THING_NOUNS: лица (врач, стоматолог,
@@ -1478,6 +1482,82 @@ function ruTenerGenitive(noun: Word, det: Word | null, adj: Word | null): string
   if (adj) parts.push(ruAdjGenitive(adj, noun))
   parts.push(ruGenitive(noun))
   return parts.join(' ')
+}
+
+// ============================================================
+// B1: пулы и хелперы subjuntivo-шаблонов (уроки 81–88)
+// ============================================================
+
+/** Глаголы придаточного в subjuntivo-шаблонах: у всех осмысленный
+ *  русский глосс ruPast («позвонил» — «чтобы ты позвонил») или
+ *  ruFut («придёшь» — «надеюсь, что придёшь»). Отбор не механический:
+ *  все — разговорные действия уроков A1–A2, естественно звучащие
+ *  после «quiero que / espero que / me alegra que» */
+const SUBJ_WISH_VERBS: Word[] = [
+  'v-venir', 'v-llegar', 'v-llamar', 'v-ayudar', 'v-visitar', 'v-escuchar', 'v-cocinar',
+  'v-comprar', 'v-limpiar', 'v-terminar', 'v-escribir', 'v-leer', 'v-dormir',
+  'v-trabajar', 'v-descansar', 'v-volver', 'v-salir',
+].map(getWord)
+
+/** Глаголы косвенной речи «dijo que …»: тот же разговорный набор —
+ *  чужие слова о действиях дня */
+const INDIRECT_VERBS: Word[] = SUBJ_WISH_VERBS
+
+/** Главное предложение «En cuanto …, мы …»: настоящее в значении
+ *  будущего (hablamos — «поговорим») — повторяющиеся действия дня */
+const SUBJ_MAIN_VERBS: Word[] = [
+  'v-hablar', 'v-comer', 'v-trabajar', 'v-descansar', 'v-vivir', 'v-cocinar', 'v-leer',
+].map(getWord)
+
+/** Вторая часть «Si tuviera …, я бы …»: глаголы из таблицы русских
+ *  прошедших несовершенного вида (RU_IMP_PAST) — глосс строится
+ *  «путешествовал бы»: естественный русский для нереального условия */
+const SI_COND_VERBS: Word[] = [
+  'v-viajar', 'v-descansar', 'v-bailar', 'v-cantar', 'v-vivir',
+  'v-dormir', 'v-leer', 'v-trabajar',
+].map(getWord)
+
+/** Существительные нереального условия «Si tuviera …»: то, чего нет
+ *  и чего хочется (время, деньги, силы). Русская связка «было/была/были»
+ *  задана явно — «время» по правилу окончаний дало бы ж.р. («была время») */
+const SI_CONDITION_NOUNS: Word[] = ['n-tiempo', 'n-dinero', 'n-energia'].map(getWord)
+const SI_NOUN_WAS: Record<string, string> = { 'n-tiempo': 'было', 'n-dinero': 'были', 'n-energia': 'была' }
+
+/** Люди для поиска «Busco un X que hable …»: специалисты и соседи —
+ *  родные (RELATIVE_NOUN_IDS) с неопределённым артиклем не сочетаются */
+const RELATIVE_SEARCH_NOUNS: Word[] = [
+  'n-vecino', 'n-maestro', 'n-medico', 'n-cocinero', 'n-abogado',
+  'n-secretario', 'n-traductor', 'n-contador', 'n-programador',
+].map(getWord)
+
+/** Языки для «que hable {lang}» (урок 32) */
+const LANGUAGES: Word[] = ['n-espanol', 'n-ruso', 'n-ingles'].map(getWord)
+
+/** Что продают/сдают в объявлениях: вещи и жильё — «Se vende casa»,
+ *  «Se alquila apartamento»; не еда («продаётся хлеб» — не объявление) */
+const PASSIVE_SALE_NOUNS: Word[] = [
+  'n-casa', 'n-carro', 'n-bicicleta', 'n-moto', 'n-telefono', 'n-computadora',
+  'n-television', 'n-guitarra',
+].map(getWord)
+
+/** Что сдают: жильё — «Se alquila apartamento» */
+const PASSIVE_RENT_NOUNS: Word[] = [
+  'n-apartamento', 'n-casa', 'n-cuarto',
+].map(getWord)
+
+/** Кого ищут в вакансиях: профессии — «Se busca cocinero» */
+const PASSIVE_JOB_NOUNS: Word[] = [
+  'n-cocinero', 'n-camarero', 'n-maestro', 'n-medico', 'n-conductor',
+  'n-secretario', 'n-traductor', 'n-programador', 'n-contador',
+].map(getWord)
+
+/** Русское будущее для subjuntivo-шаблонов «надеюсь/сомневаюсь, что …»:
+ *  ruFut глагола («придёшь»), иначе «будешь + инфинитив» (несовершенное
+ *  будущее грамматично всегда — «будешь звонить») */
+function ruFutureForPron(verb: Word, pron: Word): string {
+  const fut = verb.verb?.ruFut
+  if (fut) return fut[ruIndexFor(pron)]
+  return `${ruFuture(pron)} ${verb.verb?.ruInf ?? verb.ru[0] ?? verb.es}`
 }
 
 export const TEMPLATES: Template[] = [
@@ -6071,6 +6151,431 @@ export const TEMPLATES: Template[] = [
       const name = npRu(fill, 'o', { articleHint: true })
       if (kind === 'yesno') return `Тебе нравится ${name.toLowerCase()}?`
       return kind === 'neg' ? `Мне не нравится ${name.toLowerCase()}` : `Мне нравится ${name.toLowerCase()}`
+    },
+  },
+
+  // ==========================================================
+  // B1 (уроки 81–88): SUBJUNTIVO — форма «желаемого мира».
+  // Русский передаёт её через «чтобы» + прошедшее (желание),
+  // «что + будущее» (надежда, сомнение) и «бы» (нереальное).
+  // Гейт — конструкции уроков 82–85 (cstr-*); subjunctive
+  // формы — es.subjunctiveOf (yo-основа) + SUBJ_IRREGULAR.
+  // ==========================================================
+
+  {
+    // Желание о другом человеке: «Quiero que me llames» →
+    // «Я хочу, чтобы ты позвонил». Отрицание — в придаточном
+    // («чтобы НЕ позвонил»), вопрос — ¿Quieres que…?
+    id: 't-subj-want',
+    lesson: 82,
+    group: 'subjuntivo',
+    requires: ['cstr-quiere-que'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS.filter((p) => p.id !== 'p-yo') },
+      { kind: 'free', role: 'v', words: SUBJ_WISH_VERBS },
+    ],
+    variants: ['aff', 'neg', 'yesno'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const verb = subjunctiveOf(v, pronPerson(p))
+      if (kind === 'yesno') return `¿Quieres que ${verb}?`
+      if (kind === 'neg') return capitalize(`No quiero que ${verb}`)
+      return capitalize(`Quiero que ${verb}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const ruV = ruPastForPron(v, p)
+      if (kind === 'yesno') return `Хочешь, чтобы ${ruPron(p).toLowerCase()} ${ruV}?`
+      if (kind === 'neg') return `Я не хочу, чтобы ${ruPron(p).toLowerCase()} ${ruV}`
+      return `Я хочу, чтобы ${ruPron(p).toLowerCase()} ${ruV}`
+    },
+  },
+  {
+    // Надежда: «Espero que vengas» → «Надеюсь, что ты придёшь»
+    // (по-русски — изъявительное с будущим, по-испански — subjuntivo)
+    id: 't-subj-hope',
+    lesson: 82,
+    group: 'subjuntivo',
+    requires: ['cstr-espero-que'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS.filter((p) => p.id !== 'p-yo') },
+      { kind: 'free', role: 'v', words: SUBJ_WISH_VERBS },
+    ],
+    variants: ['aff', 'neg'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const verb = subjunctiveOf(v, pronPerson(p))
+      if (kind === 'neg') return capitalize(`No espero que ${verb}`)
+      return capitalize(`Espero que ${verb}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const ruV = ruFutureForPron(v, p)
+      if (kind === 'neg') return `Не надеюсь, что ${ruPron(p).toLowerCase()} ${ruV}`
+      return `Надеюсь, что ${ruPron(p).toLowerCase()} ${ruV}`
+    },
+  },
+  {
+    // Радость: «Me alegra que estés aquí» → «Меня радует, что ты здесь»
+    // (факт уже желанный/приятный — по-русски «что + прошедшее»)
+    id: 't-subj-alegra',
+    lesson: 83,
+    group: 'subjuntivo',
+    requires: ['cstr-me-alegra-que'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS.filter((p) => p.id !== 'p-yo') },
+      { kind: 'free', role: 'v', words: SUBJ_WISH_VERBS },
+    ],
+    variants: ['aff'],
+    render: (fill) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      return capitalize(`Me alegra que ${subjunctiveOf(v, pronPerson(p))}`)
+    },
+    ru: (fill) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      return `Меня радует, что ${ruPron(p).toLowerCase()} ${ruPastForPron(v, p)}`
+    },
+  },
+  {
+    // Сожаление: «Siento que no puedas venir» → «Мне жаль, что ты не можешь
+    // прийти» — отрицание по умолчанию в Spanish, аффирмация тоже возможна
+    id: 't-subj-siento',
+    lesson: 83,
+    group: 'subjuntivo',
+    requires: ['cstr-siento-que'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS.filter((p) => p.id !== 'p-yo') },
+      { kind: 'free', role: 'v', words: SUBJ_WISH_VERBS },
+    ],
+    variants: ['aff'],
+    render: (fill) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      return capitalize(`Siento que ${subjunctiveOf(v, pronPerson(p))}`)
+    },
+    ru: (fill) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      return `Мне жаль, что ${ruPron(p).toLowerCase()} ${ruPastForPron(v, p)}`
+    },
+  },
+  {
+    // Раздражение: «Me molesta que llegues tarde» — subjuntivo
+    // после эмоции; без «тарде» — просто «что ты приходишь»
+    id: 't-subj-molesta',
+    lesson: 83,
+    group: 'subjuntivo',
+    requires: ['cstr-me-molesta-que'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS.filter((p) => p.id !== 'p-yo') },
+      { kind: 'free', role: 'v', words: SUBJ_WISH_VERBS },
+    ],
+    variants: ['aff', 'neg'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      if (kind === 'neg') return capitalize(`Me molesta que no ${subjunctiveOf(v, pronPerson(p))}`)
+      return capitalize(`Me molesta que ${subjunctiveOf(v, pronPerson(p))}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      if (kind === 'neg') return `Меня раздражает, что ${ruPron(p).toLowerCase()} не ${ruPastForPron(v, p)}`
+      return `Меня раздражает, что ${ruPron(p).toLowerCase()} ${ruPastForPron(v, p)}`
+    },
+  },
+  {
+    // Сомнение: «Dudo que sea verdad» → «Сомневаюсь, что это правда»
+    // (по-русски будущее, по-испански subjuntivo)
+    id: 't-subj-dudo',
+    lesson: 84,
+    group: 'subjuntivo',
+    requires: ['cstr-dudo-que'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS.filter((p) => p.id !== 'p-yo') },
+      { kind: 'free', role: 'v', words: SUBJ_WISH_VERBS },
+    ],
+    variants: ['aff'],
+    render: (fill) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      return capitalize(`Dudo que ${subjunctiveOf(v, pronPerson(p))}`)
+    },
+    ru: (fill) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      return `Сомневаюсь, что ${ruPron(p).toLowerCase()} ${ruFutureForPron(v, p)}`
+    },
+  },
+  {
+    // Неверие: «No creo que llueva» → «Не думаю, что дождь пойдёт»
+    // (Creo que llueve — уверенность → обычное время, subjuntivo только в «не думаю»)
+    id: 't-subj-no-creo',
+    lesson: 84,
+    group: 'subjuntivo',
+    requires: ['cstr-no-creo-que'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS.filter((p) => p.id !== 'p-yo') },
+      { kind: 'free', role: 'v', words: SUBJ_WISH_VERBS },
+    ],
+    variants: ['aff', 'neg'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      if (kind === 'neg') return capitalize(`Creo que ${conjugate(v, pronPerson(p))}`)
+      return capitalize(`No creo que ${subjunctiveOf(v, pronPerson(p))}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      if (kind === 'neg') return `Я думаю, что ${ruPron(p).toLowerCase()} ${ruFutureForPron(v, p)}`
+      return `Я не думаю, что ${ruPron(p).toLowerCase()} ${ruFutureForPron(v, p)}`
+    },
+  },
+  {
+    // Вероятность: «Es posible que llegue tarde» → «Возможно, он придёт поздно»
+    id: 't-subj-es-posible',
+    lesson: 84,
+    group: 'subjuntivo',
+    requires: ['cstr-es-posible-que'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS.filter((p) => p.id !== 'p-yo') },
+      { kind: 'free', role: 'v', words: SUBJ_WISH_VERBS },
+    ],
+    variants: ['aff', 'neg'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      if (kind === 'neg') return capitalize(`Es posible que no ${subjunctiveOf(v, pronPerson(p))}`)
+      return capitalize(`Es posible que ${subjunctiveOf(v, pronPerson(p))}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      if (kind === 'neg') return `Возможно, ${ruPron(p).toLowerCase()} не ${ruFutureForPron(v, p)}`
+      return `Возможно, ${ruPron(p).toLowerCase()} ${ruFutureForPron(v, p)}`
+    },
+  },
+  {
+    // Будущее после «как только»: «En cuanto llegues, hablamos» →
+    // «Как только ты придёшь, мы поговорим» — придаточное в subjuntivo
+    // (события ещё нет), главное — настоящее со значением будущего
+    id: 't-subj-en-cuanto',
+    lesson: 85,
+    group: 'subjuntivo',
+    requires: ['adv-en-cuanto'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS.filter((p) => p.id !== 'p-yo') },
+      { kind: 'free', role: 'v', words: SUBJ_WISH_VERBS },
+      { kind: 'free', role: 'v2', words: SUBJ_MAIN_VERBS },
+    ],
+    variants: ['aff', 'neg'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const v2 = fill.v2 as Word
+      const sub = subjunctiveOf(v, pronPerson(p))
+      const main = conjugate(v2, '1p')
+      if (kind === 'neg') return capitalize(`En cuanto ${sub}, no ${main}`)
+      return capitalize(`En cuanto ${sub}, ${main}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const v2 = fill.v2 as Word
+      const sub = ruFutureForPron(v, p)
+      // «мы поговорим»: ruFut у глагола, иначе «будем + инфинитив»
+      const fut = v2.verb?.ruFut?.[3]
+      const main = fut ?? `будем ${v2.verb?.ruInf ?? v2.ru[0]}`
+      if (kind === 'neg') return `Как только ${ruPron(p).toLowerCase()} ${sub}, мы не будем ${v2.verb?.ruInf ?? v2.ru[0]}`
+      return `Как только ${ruPron(p).toLowerCase()} ${sub}, мы ${main}`
+    },
+  },
+  {
+    // Относительное придаточное о несуществующем человеке:
+    // «Busco un vecino que hable ruso» → «Ищу соседа, который говорит
+    // по-русски» — только un/una: человека ещё нет, он существует в желании
+    id: 't-subj-relatives',
+    lesson: 86,
+    group: 'subjuntivo',
+    requires: ['n-secretario'],
+    units: [
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: RELATIVE_SEARCH_NOUNS,
+        number: 'sg',
+        detSet: 'object',
+        bareAuto: false,
+        withAdj: false,
+        detFilter: (d) => !!d.det?.indefinite,
+      },
+      { kind: 'free', role: 'lang', words: LANGUAGES },
+    ],
+    variants: ['aff'],
+    render: (fill) => {
+      const np = npEs(fill, 'o')
+      const lang = fill.lang as Word
+      return capitalize(`Busco ${np} que hable ${lang.es}`)
+    },
+    ru: (fill) => {
+      const np = npRuAcc(fill, 'o')
+      const lang = fill.lang as Word
+      return `Ищу ${np.toLowerCase()}, который говорит ${ruLanguageAdverb(lang)}`
+    },
+  },
+  {
+    // Нереальное условие: «Si tuviera tiempo, viajaría» → «Если бы у меня
+    // было время, я бы путешествовал» — Si + imperfecto de subjuntivo →
+    // condicional; подлежащее опускается, «я» понятно из формы
+    id: 't-subj-si',
+    lesson: 88,
+    group: 'нереальные условия',
+    requires: ['n-sueno'],
+    units: [
+      { kind: 'free', role: 'x', words: SI_CONDITION_NOUNS },
+      { kind: 'free', role: 'v2', words: SI_COND_VERBS },
+    ],
+    variants: ['aff'],
+    render: (fill) => {
+      const noun = fill.x as Word
+      const v2 = fill.v2 as Word
+      return capitalize(`Si tuviera ${noun.es}, ${conditionalOf(v2, '1s')}`)
+    },
+    ru: (fill) => {
+      const noun = fill.x as Word
+      const v2 = fill.v2 as Word
+      const was = SI_NOUN_WAS[noun.id] ?? 'было'
+      // «бы» входит в глосс (путешествовал бы) — «я» без повторного «бы»
+      const ruV = `${IMP_RU_PAST[v2.id]?.m ?? v2.verb?.ruInf ?? v2.ru[0]} бы`
+      return `Если бы у меня ${was} ${noun.ru[0]}, я ${ruV}`
+    },
+  },
+
+  // ==========================================================
+  // B1 финал (уроки 117–120): косвенная речь и безличный пассив
+  // ==========================================================
+
+  {
+    // Косвенная речь: «Estoy cansado» → «Dijo que estaba cansado» —
+    // чужие слова пересказываются прошедшим (сдвиг на шаг назад:
+    // present → imperfecto — imperfectOf, факт → indefinido — pastOf)
+    id: 't-indirect-dijo',
+    lesson: 117,
+    group: 'косвенная речь',
+    requires: ['cstr-dijo-que'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
+      { kind: 'free', role: 'v', words: INDIRECT_VERBS },
+    ],
+    variants: ['aff', 'neg'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      // «сказал» согласуется с подлежащим: Yo dije / Tú dijiste /
+      // Ella dijo / Nosotros dijimos (v-decir — indefinido с диакритикой)
+      const said = pastOf(getWord('v-decir'), pronPerson(p))
+      const verb = pastOf(v, pronPerson(p))
+      if (kind === 'neg') return capitalize(`${p.es} ${said} que no ${verb}`)
+      return capitalize(`${p.es} ${said} que ${verb}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const ruV = ruPastForPron(v, p)
+      // «сказал/сказала/сказали» — по роду и числу подлежащего
+      const said = ruPluralSubject(p) ? 'сказали' : pronGender(p) === 'f' ? 'сказала' : 'сказал'
+      if (kind === 'neg') return `${capitalize(ruPron(p))} ${said}, что не ${ruV}`
+      return `${capitalize(ruPron(p))} ${said}, что ${ruV}`
+    },
+  },
+
+  // Безличный пассив: кто делает — неважно. Глагол согласуется
+  // с подлежащим («Se vende casa» / «Se venden carros»), но в
+  // объявлении ед.ч. звучит естественней — число фиксировано sg
+  {
+    id: 't-passive-vender',
+    lesson: 120,
+    group: 'пассив',
+    requires: ['cstr-se-vende'],
+    units: [
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: PASSIVE_SALE_NOUNS,
+        number: 'sg',
+        detSet: 'none',
+        bareAuto: true,
+        withAdj: false,
+      },
+    ],
+    variants: ['aff'],
+    render: (fill) => {
+      const noun = fill['o#noun'] as Word
+      return capitalize(`Se vende ${noun.es}`)
+    },
+    ru: (fill) => {
+      const noun = fill['o#noun'] as Word
+      return `Продаётся ${noun.ru[0]}`
+    },
+  },
+  {
+    id: 't-passive-alquilar',
+    lesson: 120,
+    group: 'пассив',
+    requires: ['cstr-se-alquila'],
+    units: [
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: PASSIVE_RENT_NOUNS,
+        number: 'sg',
+        detSet: 'none',
+        bareAuto: true,
+        withAdj: false,
+      },
+    ],
+    variants: ['aff'],
+    render: (fill) => {
+      const noun = fill['o#noun'] as Word
+      return capitalize(`Se alquila ${noun.es}`)
+    },
+    ru: (fill) => {
+      const noun = fill['o#noun'] as Word
+      return `Сдаётся ${noun.ru[0]}`
+    },
+  },
+  {
+    // «Se busca cocinero» — объявление о вакансии; лица без артикля
+    id: 't-passive-buscar',
+    lesson: 120,
+    group: 'пассив',
+    requires: ['cstr-se-busca'],
+    units: [
+      {
+        kind: 'np',
+        role: 'o',
+        nouns: PASSIVE_JOB_NOUNS,
+        number: 'sg',
+        detSet: 'none',
+        bareAuto: true,
+        withAdj: false,
+      },
+    ],
+    variants: ['aff'],
+    render: (fill) => {
+      const noun = fill['o#noun'] as Word
+      return capitalize(`Se busca ${noun.es}`)
+    },
+    ru: (fill) => {
+      const noun = fill['o#noun'] as Word
+      return `Ищется ${noun.ru[0]}`
     },
   },
 ]

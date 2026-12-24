@@ -222,26 +222,36 @@ describe('семантика фраз: жалобы «странное соче�
     expect(bad, bad.slice(0, 10).join('\n')).toEqual([])
   })
 
-  it('querer: «poco» запрещён, «mucho» остался («Quiero mucho café»)', () => {
-    // «¿Tu niña quiere poco tiempo?» — не генерируем; «quiero mucho café» — да
+  it('querer: «poco» запрещён, «mucho» остался («Quiero mucho café»)', { timeout: 90_000 }, () => {
+    // «¿Tu niña quiere poco tiempo?» — не генерируем; «quiero mucho café» — да.
+    // Полное дерево t-noun-v-do после B1 ~700M листьев — при бюджете 100 тыс.
+    // шаг сэмплирования перепрыгивает querer×café. Инвариант — о ЗАПРЕТЕ
+    // poco после querer (правило det-оси), не о размере корпуса:
+    // сжимаем known-набор до «querer + кафе + определители количества» —
+    // шаг = 1, обе проверки проходят по полному поддереву
     const t = allTemplates().find((x) => x.id === 't-noun-v-do')!
+    const QUERER_CTX = new Set([
+      ...ALL_WORDS.filter((w) => w.pos !== 'noun' && w.pos !== 'verb').map((w) => w.id),
+      // ось подлежащего — PERSON_NOUNS: без человека в наборе шаблон не готов
+      'v-querer', 'n-cafe', 'n-padre',
+    ])
     const bad: string[] = []
     let muchoOk = false
-    walkFills(t, KNOWN, (fill, kind) => {
+    walkFills(t, QUERER_CTX, (fill, kind) => {
       const v = fill.v as { id: string }
       const det = fill['o#det'] as { id?: string } | null
       if (v.id !== 'v-querer' || det?.id !== 'd-poco') return
       bad.push(`${kind}: ${t.render(fill, kind)}`)
       return
-    }, { maxLeaves: 100_000 })
-    walkFills(t, KNOWN, (fill, kind) => {
+    }, { maxLeaves: 500_000 })
+    walkFills(t, QUERER_CTX, (fill, kind) => {
       const v = fill.v as { id: string }
       const noun = fill['o#noun'] as { id: string }
       const det = fill['o#det'] as { id?: string } | null
       if (v.id === 'v-querer' && det?.id === 'd-mucho' && noun.id === 'n-cafe' && kind === 'aff') {
         muchoOk = t.render(fill, kind) === 'La/el кафе хочет много кофе' || t.render(fill, kind).includes('mucho café')
       }
-    }, { maxLeaves: 100_000 })
+    }, { maxLeaves: 500_000 })
     expect(bad, bad.slice(0, 5).join('\n')).toEqual([])
     expect(muchoOk).toBe(true)
   })

@@ -425,6 +425,7 @@ export const VERBS: Word[] = [
     // llegué — g → gu в 1-м лице
     past: forms(['llegué', 'llegaste', 'llegó', 'llegamos', 'llegasteis', 'llegaron']),
     ruPast: ruPast('приехал', 'приехала', 'приехали'),
+    ruFut: ['приеду', 'приедешь', 'приедет', 'приедем', 'приедете', 'приедут'],
     ruInf: 'приезжать',
     ruForms: ['приезжаю', 'приезжаешь', 'приезжает', 'приезжаем', 'приезжаете', 'приезжают'],
   }),
@@ -460,6 +461,8 @@ export const VERBS: Word[] = [
 
   v('v-llamar', 'llamar', ['звонить', 'звать'], 28, {
     transitive: true,
+    ruPast: ruPast('звонил', 'звонила', 'звонили'),
+    ruFut: ['позвоню', 'позвонишь', 'позвонит', 'позвоним', 'позвоните', 'позвонят'],
     ruInf: 'звонить',
     ruForms: ['звоню', 'звонишь', 'звонит', 'звоним', 'звоните', 'звонят'],
     impT: 'llama',
@@ -492,6 +495,7 @@ export const VERBS: Word[] = [
     // futuro: vend- (v + инфинитив без i: ven-ir → vend-r-é)
     fut: forms(['vendré', 'vendrás', 'vendrá', 'vendremos', 'vendréis', 'vendrán']),
     ruPast: ruPast('пришёл', 'пришла', 'пришли', 'пришло'),
+    ruFut: ['приду', 'придёшь', 'придёт', 'придём', 'придёте', 'придут'],
     withPrep: ['prep-de', 'prep-a'],
     gerund: 'viniendo',
     ruInf: 'приходить',

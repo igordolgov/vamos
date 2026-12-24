@@ -561,4 +561,248 @@ export const LESSON_WORDS: string[][] = [
   [
     'adv-otro-dia', 'adv-todavia-no',
   ],
+
+  // ============================================================
+  // УРОВЕНЬ B1 (уроки 81–120) — включается переключателем «B1»
+  // на странице уроков. Грамматическое ядро — subjuntivo
+  // (уроки 81–88), коннекторы и por/para (89–90), затем
+  // тематическая лексика порогового уровня (91–118) и финал:
+  // косвенная речь, цели и пассив «se» (117–120).
+  // Грамматика учится на глаголах прошлых уроков; subjunctive
+  // формы нерегулярных глаголов хранятся в es.ts (SUBJ_IRREGULAR),
+  // у правильных вычисляются по форме «yo» (es.subjunctiveOf).
+  // ============================================================
+
+  // 81. Presente de subjuntivo — образование: от формы «yo» убираем
+  // -o и меняем гласную: hablo → hable, como → coma, vivo → viva;
+  // tengo → tenga, hago → haga, vengo → venga, conozco → conozca
+  [
+    'adv-ojala',
+  ],
+  // 82. Quiero que…: subjuntivo после желания и приказа —
+  // Quiero que me llames, Espero que vengas, Necesito que me ayudes
+  [
+    'cstr-quiere-que', 'cstr-espero-que', 'cstr-necesito-que',
+  ],
+  // 83. Me alegra que…: subjuntivo после эмоций —
+  // Me alegra que hayas venido, Siento que estés enfermo;
+  // miedo — «Tengo miedo de que llueva»
+  [
+    'cstr-me-alegra-que', 'cstr-siento-que', 'cstr-me-molesta-que', 'n-miedo',
+  ],
+  // 84. Dudo que…: subjuntivo после сомнения —
+  // Dudo que sea verdad, No creo que llueva, Es posible que tenga razón;
+  // seguro — «estar seguro de que» (уверен, что…)
+  [
+    'cstr-dudo-que', 'cstr-no-creo-que', 'cstr-es-posible-que',
+    'a-seguro', 'n-posibilidad',
+  ],
+  // 85. Cuando + subjuntivo: будущее после «когда» —
+  // Cuando llegues, hablamos; En cuanto tenga tiempo; Antes de que salgas
+  [
+    'adv-en-cuanto', 'cstr-antes-de-que',
+  ],
+  // 86. Busco alguien que…: относительные с subjuntivo —
+  // Busco un vecino que hable ruso; профессии для поиска
+  [
+    'n-secretario', 'n-traductor', 'n-contador', 'n-programador',
+  ],
+  // 87. Imperfecto de subjuntivo — hablara/hablase; Si yo fuera tú…
+  // (основа — из indefinido: hablaron → hablara, dijeron → dijera)
+  [
+    'cstr-como-si',
+  ],
+  // 88. Si + imperfecto de subjuntivo — Si tuviera tiempo, viajaría
+  // («если бы… то бы»); мечта и богатство как темы нереального
+  [
+    'n-sueno', 'n-riqueza', 'n-pobreza',
+  ],
+  // 89. Хотя и вопреки — aunque + subj/ind, a pesar de, sin embargo;
+  // разговорные связки por supuesto, por ejemplo
+  [
+    'cstr-a-pesar-de', 'adv-sin-embargo', 'adv-por-supuesto', 'adv-por-ejemplo',
+  ],
+  // 90. Por и para — причина (por) vs цель/адресат (para):
+  // Gracias por todo, Este regalo es para ti, por eso, para que
+  [
+    'adv-por-eso', 'cstr-para-que', 'cstr-gracias-por',
+  ],
+
+  // --- B1, лексическая волна (91–116): темы порогового уровня ---
+
+  // 91. Прошлое, настоящее, будущее — три времени одним взглядом:
+  // el pasado, el presente, el futuro + época, siglo, década, destino
+  [
+    'n-pasado', 'n-presente', 'n-futuro', 'n-epoca', 'n-siglo', 'n-decada', 'n-destino',
+  ],
+  // 92. Мнение и согласие — En mi opinión, Estoy de acuerdo,
+  // ¿Qué te parece?; discutir — и обсуждать, и спорить
+  [
+    'v-parecer', 'n-opinion', 'v-discutir', 'cstr-de-acuerdo',
+  ],
+  // 93. Работа: собеседование — entrevista, currículum, contrato,
+  // puesto, experiencia; contratar/despedir/renunciar — три стороны найма
+  [
+    'n-entrevista', 'n-curriculum', 'n-contrato', 'n-puesto', 'n-experiencia',
+    'n-candidato', 'a-capacitado', 'v-contratar', 'v-despedir', 'v-renunciar',
+  ],
+  // 94. Квартира и соседи — alquiler, vecino, ruido, mudarse;
+  // inquilino/casero — кто и с кем живёт; piso — этаж
+  [
+    'n-alquiler', 'n-vecino', 'n-ruido', 'v-mudarse', 'n-inquilino', 'n-casero',
+    'n-piso', 'n-mudanza', 'a-ruidoso', 'a-silencioso',
+  ],
+  // 95. Деньги: экономить и вкладывать — ahorrar, factura,
+  // presupuesto, invertir, банковский счёт
+  [
+    'v-ahorrar', 'n-ahorro', 'n-factura', 'v-invertir', 'n-presupuesto', 'n-cuenta-bancaria',
+  ],
+  // 96. Услуги и ремонты — taller, arreglar, quejarse;
+  // roto — «сломанный» (причастие как прилагательное)
+  [
+    'n-taller', 'v-arreglar', 'n-averia', 'v-quejarse', 'n-reparacion',
+    'a-roto', 'n-herramienta',
+  ],
+  // 97. Клиника — salud, sano, análisis, vacuna, recetar, síntoma,
+  // urgencia, curarse
+  [
+    'n-salud', 'a-sano', 'n-analisis', 'n-vacuna', 'v-recetar', 'n-sintoma',
+    'n-urgencia', 'v-curarse',
+  ],
+  // 98. Путешествия II — reserva/reservar, excursión, frontera,
+  // cruzar, aduana, alojamiento
+  [
+    'n-reserva', 'v-reservar', 'n-excursion', 'n-frontera', 'v-cruzar',
+    'n-aduana', 'n-alojamiento',
+  ],
+  // 99. Стихии — tormenta, trueno, relámpago, huracán (сезон
+  // ураганов на Кубе), inundación, sequía, alerta, daño, temblor
+  [
+    'n-tormenta', 'n-trueno', 'n-relampago', 'n-huracan', 'n-inundacion',
+    'n-sequia', 'n-alerta', 'n-dano', 'n-temblor',
+  ],
+  // 100. Автомобиль и дорога — gasolina, licencia, accidente, chocar,
+  // neumático, estacionar (parquear — Латам), señal, velocidad
+  [
+    'n-gasolina', 'n-licencia', 'n-accidente', 'v-chocar', 'n-neumatico',
+    'v-estacionar', 'n-senal', 'n-velocidad',
+  ],
+  // 101. Эмоции II — celos, confianza, vergüenza, alivio, orgullo,
+  // envidia, esperanza
+  [
+    'n-celos', 'n-confianza', 'n-verguenza', 'n-alivio', 'n-orgullo',
+    'n-envidia', 'n-esperanza',
+  ],
+  // 102. Отношения — pelea, boda, divorcio, compromiso, beso, anillo;
+  // bloquear — «заблокировать» (телефон/чат), enviar — отправить
+  [
+    'n-pelea', 'n-boda', 'n-divorcio', 'n-compromiso', 'n-beso', 'n-anillo',
+    'v-bloquear', 'v-enviar',
+  ],
+  // 103. Характер — responsable, puntual, generoso, valiente,
+  // cuidadoso, sincero, humilde, terco, maduro, tímido, amable
+  [
+    'a-responsable', 'a-puntual', 'a-generoso', 'a-valiente', 'a-cuidadoso',
+    'a-sincero', 'a-humilde', 'a-terco', 'a-maduro', 'a-timido', 'a-amable',
+  ],
+  // 104. Глаголы чувств — extrañar (скучать — Латам), preocuparse,
+  // enfadarse, enamorarse, divertirse, atreverse
+  [
+    'v-extranar', 'v-preocuparse', 'v-enfadarse', 'v-enamorarse',
+    'v-divertirse', 'v-atreverse',
+  ],
+  // 105. Успех и риск — éxito, fracaso, suerte, oportunidad, riesgo;
+  // lograr/fracasar/arriesgar — глаголы результата
+  [
+    'n-exito', 'n-fracaso', 'n-suerte', 'n-oportunidad', 'n-riesgo',
+    'v-lograr', 'v-fracasar', 'v-arriesgar',
+  ],
+  // 106. Правила и документы — ley, permiso, multa, formulario,
+  // firma; solicitar/tramitar/exigir/prohibir/firmar — язык офиса
+  [
+    'n-ley', 'n-permiso', 'n-multa', 'n-formulario', 'n-firma', 'v-firmar',
+    'v-solicitar', 'v-tramitar', 'v-exigir', 'v-prohibir',
+  ],
+  // 107. Новости и медиа — noticia, periódico, prensa, anuncio,
+  // programa, canal, revista; anunciar/publicar
+  [
+    'n-noticia', 'n-periodico', 'n-prensa', 'n-anuncio', 'n-programa',
+    'n-canal', 'n-revista', 'v-anunciar', 'v-publicar',
+  ],
+  // 108. Общество и среда — basura, reciclar, contaminación, energía,
+  // desempleo, derecho, ciudadano, gobierno, votar
+  [
+    'n-basura', 'v-reciclar', 'n-contaminacion', 'n-energia', 'n-desempleo',
+    'n-derecho', 'n-ciudadano', 'n-gobierno', 'v-votar',
+  ],
+  // 109. Глаголы B1 I: выбор и решение — conseguir, elegir, resolver,
+  // proponer, decidir, apoyar, aceptar, rechazar
+  [
+    'v-conseguir', 'v-elegir', 'v-resolver', 'v-proponer', 'v-decidir',
+    'v-apoyar', 'v-aceptar', 'v-rechazar',
+  ],
+  // 110. Глаголы B1 II: обещания и советы — evitar, lamentar, negar,
+  // admitir, prometer, insistir, sugerir, recomendar
+  [
+    'v-evitar', 'v-lamentar', 'v-negar', 'v-admitir', 'v-prometer',
+    'v-insistir', 'v-sugerir', 'v-recomendar',
+  ],
+  // 111. Глаголы речи — mencionar, explicar, traducir, conversar,
+  // charlar, asegurar, confirmar
+  [
+    'v-mencionar', 'v-explicar', 'v-traducir', 'v-conversar', 'v-charlar',
+    'v-asegurar', 'v-confirmar',
+  ],
+  // 112. Прилагательные B1 — ordenado, desordenado, cortés, útil,
+  // conveniente, necesario, posible, imposible
+  [
+    'a-ordenado', 'a-desordenado', 'a-cortes', 'a-util', 'a-conveniente',
+    'a-necesario', 'a-posible', 'a-imposible',
+  ],
+  // 113. Абстрактные B1 — decisión, deseo, consejo, solución, cambio,
+  // disculpa, aumento, error
+  [
+    'n-decision', 'n-deseo', 'n-consejo', 'n-solucion', 'n-cambio',
+    'n-disculpa', 'n-aumento', 'n-error',
+  ],
+  // 114. Место и пространство — entrada, salida, distancia, dirección,
+  // parada, camino, zona
+  [
+    'n-entrada', 'n-salida', 'n-distancia', 'n-direccion', 'n-parada',
+    'n-camino', 'n-zona',
+  ],
+  // 115. Группы и количество — población, mayoría, minoría, resto,
+  // montón, serie, banda
+  [
+    'n-poblacion', 'n-mayoria', 'n-minoria', 'n-resto', 'n-monton',
+    'n-serie', 'n-banda',
+  ],
+  // 116. Городская жизнь — tráfico, atasco, aparcamiento (parqueo),
+  // tarifa, propina, descuento, peatón
+  [
+    'n-trafico', 'n-atasco', 'n-aparcamiento', 'n-tarifa', 'n-propina',
+    'n-descuento', 'n-peaton',
+  ],
+
+  // --- B1, финальная грамматическая волна (117–120) ---
+
+  // 117. Косвенная речь I: dijo que + прошедшее —
+  // Dijo que estaba cansado (чужие слова пересказываются прошлым)
+  [
+    'cstr-dijo-que',
+  ],
+  // 118. Косвенная речь II: вопросы — Me preguntó si tenía tiempo
+  [
+    'cstr-pregunto-si',
+  ],
+  // 119. Цели и планы — meta, plan, proyecto, objetivo;
+  // Ojalá haya llegado — perfecto de subjuntivo на живом примере
+  [
+    'n-meta', 'n-plan', 'n-proyecto', 'n-objetivo',
+  ],
+  // 120. Пассив с se — Se habla español aquí, Se vende casa,
+  // Se busca cocinero (кто делает — неважно)
+  [
+    'cstr-se-vende', 'cstr-se-alquila', 'cstr-se-busca',
+  ],
 ]

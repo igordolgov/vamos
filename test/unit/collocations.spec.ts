@@ -520,11 +520,15 @@ describe('Примеры из жалоб — больше не генериру�
     expect(checked).toBeGreaterThan(1000)
   })
 
-  it('«Молоко — трудное» — ser+прилагательное согласован по смыслу', () => {
+  it('«Молоко — трудное» — ser+прилагательное согласован по смыслу', { timeout: 60_000 }, () => {
     const t = TEMPLATES.find((x) => x.id === 't-noun-ser-adj')!
-    const { phrases, total } = enumerateTemplate(t, ALL, 0, 300_000)
+    // кап по факту тотала: после B1 шаблон вырос до ~450 тыс. —
+    // фикс-кап 300 тыс. резал перечисление раньше конца, и нужные
+    // пары («Время — трудное») не попадали в выборку
+    const total = countTemplate(t, ALL)
+    const { phrases } = enumerateTemplate(t, ALL, 0, total)
     expect(phrases.length, 'перечисление = подсчёт').toBe(total)
-    expect(total).toBe(countTemplate(t, ALL))
+    expect(total).toBeGreaterThan(0)
     for (const p of phrases) {
       expect(p.ru, p.ru).not.toBe('Молоко — трудное')
       expect(p.ru, p.ru).not.toBe('Кровать — лёгкая')
@@ -700,5 +704,31 @@ describe('Переходный глагол требует дополнения'
     const hayQue = enumerateTemplate(TEMPLATES.find((x) => x.id === 't-hay-que-inf')!, ALL, 0, 20_000).phrases
     expect(hayQue.some((p) => p.es === 'Hay que trabajar')).toBe(true)
     expect(hayQue.some((p) => p.es === 'Hay que saber')).toBe(false)
+  })
+})
+
+describe('Целостность белых списков', () => {
+  it('все id глаголов и существительных в правилах существуют в словаре', () => {
+    // битая ссылка фильтрует молча: «cepillar → n-mashina» годами
+    // отключала «чистит машину», никто бы не заметил
+    const known = new Set(ALL_WORDS.map((x) => x.id))
+    const missing: string[] = []
+    for (const [vid, rule] of Object.entries(VERB_OBJ_ALLOWED)) {
+      if (!known.has(vid)) missing.push(`глагол ${vid}`)
+      for (const nid of rule.nouns) if (!known.has(nid)) missing.push(`${vid} → ${nid}`)
+    }
+    for (const [aid, nouns] of Object.entries(ADJ_NOUN_EXCEPTIONS)) {
+      for (const nid of nouns) if (!known.has(nid)) missing.push(`${aid} → ${nid}`)
+    }
+    expect(missing, missing.join(', ')).toEqual([])
+  })
+
+  it('каждое прилагательное с классами из B1 описывает допустимые классы', () => {
+    // прилагательное без записи в ADJ_NOUN_CLASSES универсально —
+    // B1-волна добавила 25 слов, «искренняя еда» появилась именно так
+    const B1_ADJ_IDS = ALL_WORDS.filter((x) => x.pos === 'adjective' && x.lesson >= 81).map((x) => x.id)
+    for (const id of B1_ADJ_IDS) {
+      expect(ADJ_NOUN_CLASSES[id], `${id} — нет записи в ADJ_NOUN_CLASSES (универсальное = джанк)`).toBeDefined()
+    }
   })
 })
