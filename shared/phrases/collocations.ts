@@ -333,7 +333,23 @@ export const ADJ_NOUN_DENY: Record<string, readonly string[]> = {
 }
 
 /** Прилагательное семантически сочетается с существительным? */
+// Мемоизация: функция — чистый взгляд на статичные белые списки,
+// но движок вызывает её миллионы раз за подсчёт (каждый пересчёт
+// состава известных слов перебирает все пары «прилагательное ×
+// существительное» осей). Без кеша проверка «класс в списке»
+// складывалась в секунды блокировки UI на страницах уроков/слов.
+const ADJ_SEM_CACHE = new Map<string, boolean>()
 export function adjSemCompatible(adj: Word, noun: Word): boolean {
+  const key = `${adj.id}|${noun.id}`
+  const hit = ADJ_SEM_CACHE.get(key)
+  if (hit !== undefined) return hit
+  const res = adjSemCompatibleCalc(adj, noun)
+  if (ADJ_SEM_CACHE.size > 300_000) ADJ_SEM_CACHE.clear()
+  ADJ_SEM_CACHE.set(key, res)
+  return res
+}
+
+function adjSemCompatibleCalc(adj: Word, noun: Word): boolean {
   if (ADJ_NOUN_DENY[adj.id]?.includes(noun.id)) return false
   if (ADJ_NOUN_EXCEPTIONS[adj.id]?.includes(noun.id)) return true
   const allowed = ADJ_NOUN_CLASSES[adj.id]
@@ -660,7 +676,26 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
 }
 
 /** Существительные, допустимые в роли дополнения глагола */
+// Мемоизация по паре «глагол, массив оси»: оси шаблонов — стабильные
+// ссылки (массивы из templates.ts), результат фильтра от них не меняется.
+// Вызывается на каждый пересчёт дополнений (objNounWays по всем глаголам
+// оси на каждого кандидата брутфорса) — без кеша это миллионы лишних
+// фильтраций массива существительных.
+const VERB_OBJ_NOUNS_CACHE = new WeakMap<Word[], Map<string, Word[]>>()
 export function verbObjAllowedNouns(verb: Word, nouns: Word[]): Word[] {
+  let byVerb = VERB_OBJ_NOUNS_CACHE.get(nouns)
+  if (!byVerb) {
+    byVerb = new Map()
+    VERB_OBJ_NOUNS_CACHE.set(nouns, byVerb)
+  }
+  const hit = byVerb.get(verb.id)
+  if (hit) return hit
+  const res = verbObjAllowedNounsCalc(verb, nouns)
+  byVerb.set(verb.id, res)
+  return res
+}
+
+function verbObjAllowedNounsCalc(verb: Word, nouns: Word[]): Word[] {
   const rule = VERB_OBJ_ALLOWED[verb.id]
   if (!rule) {
     const cls = verb.verb?.objClasses
