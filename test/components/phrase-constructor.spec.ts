@@ -1,139 +1,137 @@
 // ============================================================
-// test/components/phrase-constructor.spec.ts — конструктор фраз
-// (вкладка «Конструктор» страницы «Фразы»): шаги с категориями,
-// выбор варианта кликом, поиск («ввод»), сборка фразы, откат
-// шага, 👍 в коллекцию.
+// test/components/phrase-constructor.spec.ts — компоненты
+// «Конструктора фраз» (ТЗ v2.0): плитки типа предложения,
+// плитки шаблонов, вид готовой фразы, подсветка слотов.
 // ============================================================
-import { describe, it, expect, beforeEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
-import PhraseConstructor from '../../app/components/PhraseConstructor.vue'
-import {
-  ensureLoaded,
-  resetProgress,
-  markAlreadyKnown,
-  likePhraseTextEs,
-} from '../../app/composables/useProgress'
-import { useProgress } from '../../app/composables/useProgress'
-import { normalizePhraseKey } from '../../shared/progress-core'
+
+import { describe, it, expect } from 'vitest'
+import { mount } from '@vue/test-utils'
+import SentenceTypeTiles from '../../app/components/SentenceTypeTiles.vue'
+import TemplateTiles from '../../app/components/TemplateTiles.vue'
+import GeneratedPhraseView from '../../app/components/GeneratedPhraseView.vue'
+import SlotHighlighter from '../../app/components/SlotHighlighter.vue'
+import { constructorPools, countOfKind, generateRandomPhrase, emptyBuffers, templateSlots, type ConstructorTile } from '../../shared/phrases/constructor'
 import { ALL_WORDS } from '../../shared/data/words'
-import type { Exercise } from '../../shared/practice'
 
-/** Все слова «выучены» — пул конструктора полный */
-function markAllKnown(): void {
-  const ex = { kind: 'choice', wordIds: ALL_WORDS.map((w) => w.id) } as unknown as Exercise
-  markAlreadyKnown(ex)
-}
+const known = new Set(ALL_WORDS.filter((w) => w.lesson <= 20).map((w) => w.id))
 
-/** Кнопки-варианты шага: у варианта два текста — es и подсказка ru */
-function optionButtons(wrapper: ReturnType<typeof mount>): Array<{ es: string; click: () => Promise<void> }> {
-  return wrapper
-    .findAll('button')
-    .filter((b) => b.find('span.font-semibold').exists())
-    .map((b) => ({ es: b.find('span.font-semibold').text(), click: () => b.trigger('click') }))
-}
+describe('SentenceTypeTiles', () => {
+  const counts = { statement: 12, question: 0, negative: 7 }
 
-describe('PhraseConstructor (конструктор фраз)', () => {
-  beforeEach(() => {
-    resetProgress()
-    markAllKnown()
+  it('три плитки с подписями и счётчиками шаблонов', () => {
+    const w = mount(SentenceTypeTiles, { props: { counts } })
+    const buttons = w.findAll('button')
+    expect(buttons.length).toBe(3)
+    expect(w.text()).toContain('Повествовательное')
+    expect(w.text()).toContain('Вопросительное')
+    expect(w.text()).toContain('Отрицательное')
+    expect(w.text()).toContain('12')
   })
 
-  it('первый шаг: категория, счётчик шагов и варианты', async () => {
-    await ensureLoaded()
-    const w = mount(PhraseConstructor)
-    await flushPromises()
-    const text = w.text()
-    // вводная и счётчик шагов
-    expect(text).toContain('песочница')
-    expect(text).toMatch(/\d+ \/ \d+/)
-    // категория первого шага и варианты с русскими подсказками
-    const opts = optionButtons(w)
-    expect(opts.length).toBeGreaterThan(0)
-    expect(w.text()).toContain(opts[0]!.es)
-  }, 60_000)
+  it('тип без шаблонов — плитка disabled с замком и подсказкой', () => {
+    const w = mount(SentenceTypeTiles, { props: { counts } })
+    const buttons = w.findAll('button')
+    expect(buttons[0]!.attributes('disabled')).toBeUndefined()
+    expect(buttons[1]!.attributes('disabled')).toBeDefined()
+    expect(w.text()).toContain('Появится')
+  })
 
-  it('клики по вариантам собирают фразу: «Фраза собрана», результат и откат', async () => {
-    await ensureLoaded()
-    const w = mount(PhraseConstructor)
-    await flushPromises()
-    // выбираем первые варианты, пока сборка не завершится
-    for (let i = 0; i < 12; i++) {
-      if (w.text().includes('Фраза собрана')) break
-      const opts = optionButtons(w)
-      expect(opts.length).toBeGreaterThan(0)
-      await opts[0]!.click()
-      await flushPromises()
+  it('клик по доступной плитке — emit pick, по замку — нет', async () => {
+    const w = mount(SentenceTypeTiles, { props: { counts } })
+    await w.findAll('button')[0]!.trigger('click')
+    await w.findAll('button')[1]!.trigger('click')
+    const picked = w.emitted('pick')
+    expect(picked?.length).toBe(1)
+    expect(picked?.[0]).toEqual(['statement'])
+  })
+})
+
+describe('TemplateTiles', () => {
+  it('плитки шаблонов: группа, счётчик фраз, схема слотов', () => {
+    const pools = constructorPools('a1', known)
+    const tiles: ConstructorTile[] = pools.statement.slice(0, 3).map((tpl) => ({
+      template: tpl,
+      count: countOfKind(tpl, known, 'aff'),
+      slots: templateSlots(tpl),
+    }))
+    const w = mount(TemplateTiles, { props: { tiles, title: 'Выберите шаблон' } })
+    expect(w.text()).toContain('Выберите шаблон')
+    expect(w.findAll('button.card').length).toBe(3)
+    expect(w.text()).toContain('фраз:')
+    // схема слотов первого шаблона на месте
+    expect(w.text()).toContain(tiles[0]!.slots[0]!)
+  })
+
+  it('клики: выбор шаблона и назад', async () => {
+    const pools = constructorPools('a1', known)
+    const tpl = pools.statement[0]!
+    const tiles: ConstructorTile[] = [{ template: tpl, count: 5, slots: templateSlots(tpl) }]
+    const w = mount(TemplateTiles, { props: { tiles, title: 'Шаблоны' } })
+    await w.find('button.card').trigger('click')
+    expect(w.emitted('pick')?.[0]).toEqual([tpl])
+    await w.findAll('button')[0]!.trigger('click') // кнопка «←»
+    expect(w.emitted('back')).toBeDefined()
+  })
+})
+
+describe('GeneratedPhraseView', () => {
+  const pools = constructorPools('a1', known)
+  const tpl = pools.statement.find((t) => t.id === 't-noun-v-do') ?? pools.statement[0]!
+  const phrase = generateRandomPhrase(tpl, known, 'aff', emptyBuffers())!
+
+  it('фраза токенами, перевод, озвучка и кнопка «Случайная сборка»', () => {
+    const w = mount(GeneratedPhraseView, { props: { phrase } })
+    expect(w.text()).toContain(phrase.ru)
+    // все токены фразы отрисованы (пробелы между чипами не в тексте)
+    for (const tok of phrase.tokens) expect(w.text()).toContain(tok.text)
+    expect(w.text()).toContain('Случайная сборка')
+    expect(w.text()).toContain('Другой шаблон')
+    // слот-подписи сверху
+    for (const slot of phrase.slots) expect(w.text()).toContain(slot)
+  })
+
+  it('эміты кнопок: random / other / back', async () => {
+    const w = mount(GeneratedPhraseView, { props: { phrase } })
+    const btn = (label: string) => w.findAll('button').find((b) => b.text().includes(label))!
+    await btn('Случайная сборка').trigger('click')
+    await btn('Другой шаблон').trigger('click')
+    await w.findAll('button')[0]!.trigger('click') // «←»
+    expect(w.emitted('random')).toBeDefined()
+    expect(w.emitted('other')).toBeDefined()
+    expect(w.emitted('back')).toBeDefined()
+  })
+
+  it('принимает задел quizSlot (ТЗ п. 17.8) без изменения рендера', () => {
+    const w = mount(GeneratedPhraseView, { props: { phrase, quizSlot: 'subject' } })
+    expect(w.text()).toContain(phrase.ru)
+  })
+
+  it('смена фразы перемонтирует блок (ключ по id)', async () => {
+    const w = mount(GeneratedPhraseView, { props: { phrase } })
+    const p2 = generateRandomPhrase(tpl, known, 'aff', emptyBuffers())
+    if (p2 && p2.id !== phrase.id) {
+      await w.setProps({ phrase: p2 })
+      expect(w.text()).toContain(p2.ru)
     }
-    const text = w.text()
-    expect(text).toContain('Фраза собрана')
-    // выбранные шаги — чипы с × (можно откатить)
-    expect(text).toContain('×')
-    // результат: испанская фраза отрендерена, есть кнопки действия
-    const result = w.find('p.text-xl')
-    expect(result.exists()).toBe(true)
-    expect(result.text().length).toBeGreaterThan(0)
-    expect(w.findAll('button').some((b) => b.text().includes('В коллекцию'))).toBe(true)
+  })
+})
 
-    // откат первого шага — снова шаг 1 с вариантами
-    const firstChip = w.findAll('button').find((b) => b.text().includes('×'))
-    await firstChip!.trigger('click')
-    await flushPromises()
-    expect(w.text()).not.toContain('Фраза собрана')
-    expect(optionButtons(w).length).toBeGreaterThan(0)
-  }, 60_000)
-
-  it('поиск («ввод») фильтрует варианты; бессмыслица — «Совпадений нет»', async () => {
-    await ensureLoaded()
-    const w = mount(PhraseConstructor)
-    await flushPromises()
-    const input = w.find('input[type="search"]')
-    expect(input.exists()).toBe(true)
-
-    const before = optionButtons(w).length
-    // подсказка первого варианта: поиск по её испанскому тексту
-    const firstEs = optionButtons(w)[0]!.es
-    await input.setValue(firstEs.slice(0, 3).toLowerCase())
-    await flushPromises()
-    const found = optionButtons(w)
-    expect(found.length).toBeGreaterThan(0)
-    expect(found.length).toBeLessThanOrEqual(before)
-    expect(found.some((o) => o.es === firstEs)).toBe(true)
-
-    // бессмыслица — сообщение и ноль вариантов
-    await input.setValue('qqqqz')
-    await flushPromises()
-    expect(w.text()).toContain('Совпадений нет')
-    expect(optionButtons(w).length).toBe(0)
-  }, 60_000)
-
-  it('👍 собранной фразы — в коллекции (тот же нормализованный ключ, что в практике)', async () => {
-    await ensureLoaded()
-    const w = mount(PhraseConstructor)
-    await flushPromises()
-    for (let i = 0; i < 12; i++) {
-      if (w.text().includes('Фраза собрана')) break
-      const opts = optionButtons(w)
-      await opts[0]!.click()
-      await flushPromises()
-    }
-    expect(w.text()).toContain('Фраза собрана')
-
-    const likeBtn = w.findAll('button').find((b) => b.text().includes('В коллекцию'))
-    expect(likeBtn).toBeTruthy()
-    await likeBtn!.trigger('click')
-    await flushPromises()
-    // кнопка сменила состояние
-    expect(w.text()).toContain('В коллекции')
-
-    // ключ лайка = нормализованный текст фразы (как в практике).
-    // myPhrases() не вызываем: индекс переводов перечисляет ВСЕ фразы
-    // доступных шаблонов — при полном словаре это миллионы объектов
-    const { progress } = useProgress()
-    const resultText = w.find('p.text-xl').text()
-    const keysBefore = Object.keys(progress.value.likedPhrases ?? {})
-    expect(keysBefore).toEqual([normalizePhraseKey(resultText)])
-    // повторный вызов-защита: лайк идемпотентен по ключу
-    likePhraseTextEs(resultText)
-    expect(Object.keys(progress.value.likedPhrases ?? {})).toEqual(keysBefore)
-  }, 60_000)
+describe('SlotHighlighter', () => {
+  it('токены с ролевыми классами word-tile--*', () => {
+    const w = mount(SlotHighlighter, {
+      props: {
+        tokens: [
+          { text: 'Yo', cls: 'word-tile--pronoun' },
+          { text: 'no', cls: '' },
+          { text: 'como', cls: 'word-tile--verb' },
+        ],
+      },
+    })
+    const spans = w.findAll('span.word-tile')
+    expect(spans.length).toBe(3)
+    expect(spans[0]!.classes()).toContain('word-tile--pronoun')
+    // пустой класс роли → серая обводка word-tile--none
+    expect(spans[1]!.classes()).toContain('word-tile--none')
+    expect(spans[2]!.classes()).toContain('word-tile--verb')
+  })
 })

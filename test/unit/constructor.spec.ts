@@ -6,7 +6,9 @@
 //    подсчёт и перечисление только по выбранным вариантам);
 // 2) constructorOptions — варианты шагов конструктора;
 // 3) sampleFillSteps — случайная сборка по шагам;
-// 4) likePhraseText — 👍 собранной фразы по тексту.
+// 4) конструктор (ТЗ v2.0): тип предложения → шаблон → случайная
+//    фраза из выученных слов (shared/phrases/constructor.ts):
+//    пулы по типам, слоты, генератор с буферами недавних.
 // ============================================================
 
 import { describe, it, expect } from 'vitest'
@@ -20,15 +22,44 @@ import {
   unitWays,
   CONSTRUCTOR_SOFT_WAYS,
 } from '../../shared/phrases/engine'
+import {
+  constructorPools,
+  countOfKind,
+  emptyBuffers,
+  generateRandomPhrase,
+  kindForType,
+  pushRecent,
+  templateHasType,
+  templateSlots,
+  MAX_RECENT_PHRASES,
+  MAX_RECENT_WORDS,
+} from '../../shared/phrases/constructor'
 import type { Fill, PhraseKind, Template } from '../../shared/phrases/schema'
+import type { LevelId } from '../../shared/data/lessons'
 import { ALL_WORDS } from '../../shared/data/words'
-import { likePhraseText } from '../../shared/progress-core'
-import { emptyProgress } from '../../shared/types'
 import type { Word, GramNumber } from '../../shared/types'
 
 const ALL = new Set(ALL_WORDS.map((w) => w.id))
 
 const byId = (id: string): Template => allTemplates().find((t) => t.id === id)!
+const templateOf = byId
+
+/** Множество слов после первых N уроков */
+function lessons(n: number): Set<string> {
+  return new Set(ALL_WORDS.filter((w) => w.lesson <= n).map((w) => w.id))
+}
+
+/** Детерминированный rand (mulberry32) — стабильность тестов */
+function seeded(seed: number): () => number {
+  let a = seed
+  return () => {
+    a |= 0
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
 
 /** Равенство значений шага (Word-объекты — одинаковые экземпляры движка) */
 function sameValues(
@@ -177,19 +208,167 @@ describe('Конструктор: sampleFillSteps', () => {
   }, 20_000)
 })
 
-describe('likePhraseText (конструктор → «Мои фразы»)', () => {
-  it('нормализует ключ, снимает дизлайк', () => {
-    const p = emptyProgress()
-    p.hiddenPhrases = { 'tengo una casa': 1 }
-    const key = likePhraseText(p, '¿Tengo una casa?')
-    expect(key).toBe('tengo una casa')
-    expect(p.likedPhrases?.['tengo una casa']).toBeGreaterThan(0)
-    expect(p.hiddenPhrases?.['tengo una casa']).toBeUndefined()
+describe('Конструктор (ТЗ v2.0): типы, пулы, слоты, генератор', () => {
+  it('statement = aff, question = yesno/qw, negative = neg', () => {
+    const t = templateOf('t-ser-un-np') // ['aff', 'neg', 'yesno']
+    expect(templateHasType(t, 'statement')).toBe(true)
+    expect(templateHasType(t, 'question')).toBe(true)
+    expect(templateHasType(t, 'negative')).toBe(true)
+    const qw = templateOf('t-qw-donde-estar-place') // только 'qw'
+    expect(templateHasType(qw, 'statement')).toBe(false)
+    expect(templateHasType(qw, 'question')).toBe(true)
+    expect(templateHasType(qw, 'negative')).toBe(false)
   })
 
-  it('пустой текст — без ключа', () => {
-    const p = emptyProgress()
-    expect(likePhraseText(p, '¿¿')).toBeNull()
-    expect(p.likedPhrases ?? {}).toEqual({})
+  it('kindForType предпочитает qw у вопросов с вопросительным словом', () => {
+    expect(kindForType(templateOf('t-ser-un-np'), 'question')).toBe('yesno')
+    expect(kindForType(templateOf('t-qw-donde-estar-place'), 'question')).toBe('qw')
+    expect(kindForType(templateOf('t-ser-un-np'), 'statement')).toBe('aff')
+    expect(kindForType(templateOf('t-ser-un-np'), 'negative')).toBe('neg')
+  })
+
+  it('пулы: уровень гейтит шаблоны, requires обязателен, сортировка по уроку', () => {
+    const poolsA1 = constructorPools('a1' as LevelId, lessons(39))
+    for (const pool of Object.values(poolsA1)) {
+      for (const t of pool) expect(t.lesson).toBeLessThanOrEqual(39)
+    }
+    const poolsB1 = constructorPools('b1' as LevelId, lessons(120))
+    expect(poolsB1.statement.find((t) => t.lesson >= 81)).toBeDefined()
+    // t-pron-v-nada требует p-nada (урок 30)
+    expect(constructorPools('a2' as LevelId, lessons(29)).negative.some((t) => t.id === 't-pron-v-nada')).toBe(false)
+    expect(constructorPools('a2' as LevelId, lessons(30)).negative.some((t) => t.id === 't-pron-v-nada')).toBe(true)
+    const stmt = poolsA1.statement
+    for (let i = 1; i < stmt.length; i++) {
+      expect(stmt[i - 1]!.lesson).toBeLessThanOrEqual(stmt[i]!.lesson)
+    }
+    // пустой known — пустые пулы (конструктор ждёт выученных слов)
+    const empty = constructorPools('a1' as LevelId, new Set())
+    expect(empty.statement.length).toBe(0)
+    expect(empty.question.length).toBe(0)
+    expect(empty.negative.length).toBe(0)
+  })
+
+  it('схемы слотов: «Кто/Что → Действие → Что», без дублей подряд, «Фраза» у fixed', () => {
+    expect(templateSlots(templateOf('t-noun-v-do'))).toEqual(['Кто/Что', 'Действие', 'Что'])
+    const bare = templateSlots(templateOf('t-pron-v-bare'))
+    expect(bare[0]).toBe('Кто')
+    expect(bare[1]).toBe('Действие')
+    for (const t of allTemplates()) {
+      const slots = templateSlots(t)
+      expect(slots.length).toBeGreaterThan(0)
+      for (let i = 1; i < slots.length; i++) expect(slots[i]).not.toBe(slots[i - 1])
+    }
+  })
+
+  it('countOfKind = countTemplate по одному варианту, чужой вариант — 0', () => {
+    const known = lessons(26)
+    for (const id of ['t-ser-un-np', 't-pron-v-do', 't-noun-v-do']) {
+      const t = templateOf(id)
+      expect(countOfKind(t, known, 'aff')).toBe(countTemplate(t, known, ['aff']))
+      expect(countOfKind(t, known, 'neg')).toBe(countTemplate(t, known, ['neg']))
+    }
+    expect(countOfKind(templateOf('t-pron-v-nada'), lessons(30), 'aff')).toBe(0)
+  })
+
+  it('фраза валидна: render совпадает с токенами, слова выучены, роли расставлены', () => {
+    const t = templateOf('t-noun-v-do')
+    const known = lessons(20)
+    const p = generateRandomPhrase(t, known, 'aff', emptyBuffers(), seeded(7))
+    expect(p).not.toBeNull()
+    expect(p!.kind).toBe('aff')
+    expect(p!.ru.length).toBeGreaterThan(0)
+    for (const id of p!.wordIds) expect(known.has(id)).toBe(true)
+    expect(p!.tokens.map((x) => x.text).join(' ')).toBe(p!.es)
+    expect(p!.tokens.some((x) => x.cls.includes('word-tile--'))).toBe(true)
+    expect(p!.slots).toEqual(templateSlots(t))
+  })
+
+  it('приёмка ТЗ п. 17.2: 5 сборок — 5 разных фраз, ≥3 разных глагола', () => {
+    const t = templateOf('t-noun-v-do')
+    const known = lessons(20)
+    const recent = emptyBuffers()
+    const ids: string[] = []
+    const verbs = new Set<string>()
+    const rand = seeded(42)
+    for (let i = 0; i < 5; i++) {
+      const p = generateRandomPhrase(t, known, 'aff', recent, rand)
+      expect(p).not.toBeNull()
+      expect(ids).not.toContain(p!.id) // ни одной повторной фразы
+      ids.push(p!.id)
+      const v = p!.wordIds.find((id) => id.startsWith('v-'))
+      if (v) verbs.add(v)
+      pushRecent(recent, p!)
+    }
+    expect(new Set(ids).size).toBe(5)
+    expect(verbs.size).toBeGreaterThanOrEqual(3)
+  })
+
+  it('никогда не повторяет фразу дважды подряд (серия 12)', () => {
+    const t = templateOf('t-pron-v-bare')
+    const known = lessons(20)
+    const recent = emptyBuffers()
+    const rand = seeded(1234)
+    let prev: string | null = null
+    for (let i = 0; i < 12; i++) {
+      const p = generateRandomPhrase(t, known, 'yesno', recent, rand)
+      expect(p).not.toBeNull()
+      expect(p!.id).not.toBe(prev)
+      prev = p!.id
+      pushRecent(recent, p!)
+    }
+  })
+
+  it('буферы: максимум 3 id фраз и 15 id слов (FIFO)', () => {
+    const t = templateOf('t-pron-v-bare')
+    const known = lessons(20)
+    const recent = emptyBuffers()
+    const rand = seeded(99)
+    for (let i = 0; i < 6; i++) {
+      const p = generateRandomPhrase(t, known, 'aff', recent, rand)
+      if (!p) continue
+      pushRecent(recent, p)
+      expect(recent.phraseIds.length).toBeLessThanOrEqual(MAX_RECENT_PHRASES)
+      expect(recent.wordIds.length).toBeLessThanOrEqual(MAX_RECENT_WORDS)
+    }
+    expect(recent.phraseIds.length).toBeGreaterThan(0)
+  })
+
+  it('неизвестный вариант / неготовый шаблон — null', () => {
+    const t = templateOf('t-pron-v-nada')
+    expect(generateRandomPhrase(t, lessons(29), 'neg', emptyBuffers())).toBeNull() // p-nada не выучен
+    expect(generateRandomPhrase(t, lessons(30), 'aff', emptyBuffers())).toBeNull() // нет варианта aff
+  })
+
+  it('токены отрицания: «no» без роли, глагол и существительное окрашены', () => {
+    const t = templateOf('t-noun-v-do')
+    const known = lessons(20)
+    const p = generateRandomPhrase(t, known, 'neg', emptyBuffers(), seeded(5))!
+    // при существительном-подлежащем отрицание стоит перед глаголом:
+    // «El hombre no tiene un coche» (а не в начале фразы)
+    const noIdx = p.tokens.findIndex((x) => x.text.toLowerCase() === 'no')
+    expect(noIdx).toBeGreaterThan(0)
+    expect(p.tokens[noIdx]!.cls).toBe('') // серая обводка word-tile--none
+    expect(p.tokens.some((x) => x.cls.includes('verb'))).toBe(true)
+    expect(p.tokens.some((x) => x.cls.includes('noun'))).toBe(true)
+  })
+
+  it('отрицание «No» в начале ser-шаблона — токен без роли', () => {
+    const t = templateOf('t-ser-un-np')
+    const known = lessons(20)
+    const p = generateRandomPhrase(t, known, 'neg', emptyBuffers(), seeded(5))!
+    expect(p.es.startsWith('No ')).toBe(true)
+    expect(p.tokens[0]!.text).toBe('No')
+    expect(p.tokens[0]!.cls).toBe('')
+    expect(p.tokens.some((x) => x.cls.includes('verb'))).toBe(true)
+    expect(p.tokens.some((x) => x.cls.includes('noun'))).toBe(true)
+  })
+
+  it('вопросительная фраза содержит вопросительное слово', () => {
+    const t = templateOf('t-qw-donde-estar-place')
+    const known = lessons(26)
+    const p = generateRandomPhrase(t, known, 'qw', emptyBuffers(), seeded(11))
+    expect(p).not.toBeNull()
+    expect(p!.es.startsWith('¿')).toBe(true)
+    expect(p!.tokens.some((x) => /d[óo]nde/i.test(x.text))).toBe(true)
   })
 })

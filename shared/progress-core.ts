@@ -144,24 +144,6 @@ export function likePhrase(progress: Progress, ex: Exercise, now: number = Date.
   return pkey
 }
 
-/**
- * Лайк фразы по испанскому тексту (конструктор фраз: пользователь
- * сам собрал фразу и хочет сохранить её в коллекцию). Ключ —
- * нормализованный текст, как у likePhrase, поэтому «Мои фразы»
- * найдут перевод и счётчик произнесений из индекса.
- */
-export function likePhraseText(progress: Progress, es: string, now: number = Date.now()): string | null {
-  const pkey = normalizePhraseKey(es)
-  if (!pkey) return null
-  progress.likedPhrases = { ...(progress.likedPhrases ?? {}), [pkey]: now }
-  if (progress.hiddenPhrases?.[pkey]) {
-    const hidden = { ...progress.hiddenPhrases }
-    delete hidden[pkey]
-    progress.hiddenPhrases = hidden
-  }
-  return pkey
-}
-
 /** Скрыть фразу («не нравится»): вообще не показывать в практике */
 
 export function hidePhrase(progress: Progress, ex: Exercise, now: number = Date.now()): string | null {
