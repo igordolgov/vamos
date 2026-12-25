@@ -109,18 +109,18 @@ const recentBadges = computed(() => {
 })
 </script>
 
-<template lang="pug">
+<template lang="pug">z
 // Один столбец: статистика читается сверху вниз, без конкуренции
 // колонок (аудит: «не больше 2 колонок на широком экране»)
 h1.text-2xl.font-bold.text-primary {{ t('progress.title') }}
-p(class="text-base-content/60 mb-2") {{ t('progress.subtitle') }}
+p(class="mb-2 text-base-content/60") {{ t('progress.subtitle') }}
 
 // Уровень и тепловая карта. Полоса уровня: на мобильных — GameLevelStrip
 // (компактная строка), на десктопе — строка внутри GameCard (дубля нет,
 // как было на дашборде). v-if по progressReady: до чтения localStorage
 // карта показывает нули — разметка не прыгает
 div(v-if="progressReady")
-  GameLevelStrip(:progress="progress" class="mb-2 lg:hidden anim-rise")
+  GameLevelStrip(:progress="progress" class="lg:hidden mb-2 anim-rise")
   GameCard(:progress="progress")
 
 // Скелетон той же высоты, пока прогресс читается
@@ -138,13 +138,13 @@ template(v-else)
     template(v-if="progressReady")
       .flex.flex-wrap(class="gap-x-10 gap-y-4")
         .flex.flex-col(class="gap-0.5")
-          b.text-2xl.font-semibold(class="tracking-tight tabular-nums") {{ wordsKnown }}
+          b.text-2xl.font-semibold(class="tabular-nums tracking-tight") {{ wordsKnown }}
           span.text-xs(class="text-base-content/60") {{ t('progress.wordsKnown') }}
         .flex.flex-col(class="gap-0.5")
-          b.text-2xl.font-semibold(class="tracking-tight tabular-nums") {{ answers }}
+          b.text-2xl.font-semibold(class="tabular-nums tracking-tight") {{ answers }}
           span.text-xs(class="text-base-content/60") {{ t('dash.stats.answers') }}
         .flex.flex-col(class="gap-0.5")
-          b.text-2xl.font-semibold(class="tracking-tight tabular-nums") {{ streak }}
+          b.text-2xl.font-semibold(class="tabular-nums tracking-tight") {{ streak }}
           span.text-xs(class="text-base-content/60") {{ t('dash.stats.streak') }}
       // Личный счётчик: сколько фраз ТЫ уже можешь сказать
       // («0 фраз» новичка не показываем — не мотивирует)
@@ -155,7 +155,7 @@ template(v-else)
         p.text-xs(v-if="phrasesTotalVisible" class="text-base-content/50")
           | {{ t('dash.stats.phrasesTotal', { n: formatPhrases(phrases.total, locale) }) }}
     template(v-else)
-      .flex(class="gap-x-10 gap-y-4 flex-wrap")
+      .flex(class="flex-wrap gap-x-10 gap-y-4")
         .flex.flex-col(class="gap-1.5", v-for="i in 3" :key="`stat-ph-${i}`")
           .skeleton.h-7.w-10
           .skeleton.h-4.w-20
