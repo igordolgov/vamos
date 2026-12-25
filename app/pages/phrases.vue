@@ -20,6 +20,7 @@ const userLevel = computed<LevelId>(() => (progress.value.settings.level ?? 'a1'
 import { PHRASE_GROUPS, KIND_LABELS } from '#shared/phrases/schema'
 import type { PhraseGroup, PhraseKind } from '#shared/phrases/schema'
 import PhraseRow from '~/components/PhraseRow.vue'
+import PhraseConstructor from '~/components/PhraseConstructor.vue'
 import UnlockKeyCard from '~/components/UnlockKeyCard.vue'
 import EmptyState from '~/components/EmptyState.vue'
 
@@ -34,8 +35,9 @@ const PAGE_SIZE = 20
 const page = ref(0)
 const groupFilter = ref<PhraseGroup | 'all'>('all')
 const kindFilter = ref<PhraseKind | 'all'>('all')
-// Вкладки: «Все» — генератор, «Мои» — личная коллекция 👍
-const tab = ref<'all' | 'mine'>('all')
+// Вкладки: «Все» — генератор, «Конструктор» — пошаговая сборка фразы,
+// «Мои» — личная коллекция 👍
+const tab = ref<'all' | 'build' | 'mine'>('all')
 
 const known = computed(() => knownSet(progress.value))
 const stats = computed(() => phraseStats(progress.value))
@@ -113,6 +115,14 @@ const micStateText = computed(() => {
   return null
 })
 
+// Фильтр «вариант» (утвердительные/отрицания/вопросы): передаётся
+// в движок — и подсчёт, и перечисление ведутся ТОЛЬКО по выбранным
+// вариантам (раньше фильтр влиял лишь на выбор шаблона, а список
+// оставался вперемешку — меню «не работало», жалоба пользователя)
+const kindParam = computed<readonly PhraseKind[] | undefined>(() =>
+  kindFilter.value === 'all' ? undefined : [kindFilter.value],
+)
+
 // Шаблон, соответствующий фильтрам и доступный по выученным словам.
 // Предпочитаем первый шаблон, в котором РЕАЛЬНО есть фразы: у первых
 // по порядку шаблонов счёт может быть 0 (нужны детерминаторы и т.п.),
@@ -125,15 +135,20 @@ const activeTemplate = computed(() => {
   const eligible = templates.filter((tpl) => tpl.requires.every((id) => known.value.has(id)))
   const byGroup = eligible.filter((tpl) => groupFilter.value === 'all' || tpl.group === groupFilter.value)
   const byKind = byGroup.filter((tpl) => kindFilter.value === 'all' || tpl.variants.includes(kindFilter.value as never))
-  const pool = byKind.length ? byKind : byGroup
-  return pool.find((tpl) => countTemplate(tpl, known.value) > 0) ?? pool[0] ?? eligible[0] ?? null
+  // Конкретный вариант — без тихого отката к «всем вариантам»: если в
+  // группе нет такого варианта, честно показываем пустое состояние
+  const pool = kindFilter.value === 'all' ? byGroup : byKind
+  return (
+    pool.find((tpl) => countTemplate(tpl, known.value, kindParam.value) > 0) ??
+    (kindFilter.value === 'all' ? pool[0] ?? eligible[0] ?? null : null)
+  )
 })
 
-// Страница фраз выбранного шаблона
+// Страница фраз выбранного шаблона (в выбранном варианте)
 const pageData = computed(() => {
   const tpl = activeTemplate.value
   if (!tpl) return { phrases: [], total: 0 }
-  return enumerateTemplate(tpl, known.value, page.value * PAGE_SIZE, PAGE_SIZE)
+  return enumerateTemplate(tpl, known.value, page.value * PAGE_SIZE, PAGE_SIZE, kindParam.value)
 })
 
 watch([groupFilter, kindFilter], () => {
@@ -150,10 +165,12 @@ h1.text-2xl.font-bold.text-primary {{ t('phrases.title') }}
 p(class="mb-2 text-base-content/60")
   | {{ t('phrases.subtitle', { known: fmt(stats.known), total: fmt(stats.total) }) }}
 
-// Вкладки: «Все» (генератор) / «Мои» (личная коллекция 👍)
+// Вкладки: «Все» (генератор) / «Конструктор» (пошаговая сборка) / «Мои» (личная коллекция 👍)
 .tabs.tabs-boxed.w-fit.mb-3
   button.tab.tab-sm(:class="tab === 'all' ? 'tab-active' : ''" @click="tab = 'all'")
     | {{ t('phrases.tabAll') }}
+  button.tab.tab-sm(:class="tab === 'build' ? 'tab-active' : ''" @click="tab = 'build'")
+    | {{ t('phrases.constrTab') }}
   button.tab.tab-sm(:class="tab === 'mine' ? 'tab-active' : ''" @click="tab = 'mine'")
     | {{ t('phrases.tabMine') }}
     span.badge.badge-sm.badge-secondary.ml-1 {{ likedCount }}
@@ -222,6 +239,10 @@ template(v-if="tab === 'mine'")
 
   EmptyState(v-else :text="t('phrases.mineEmpty')" icon="thumbs-up")
 
+// ======================= Вкладка «Конструктор» =======================
+template(v-else-if="tab === 'build'")
+  PhraseConstructor
+
 // ======================= Вкладка «Все фразы» =======================
 template(v-else)
   // Фильтры
@@ -266,16 +287,24 @@ template(v-else)
       button.join-item.btn.btn-sm(:disabled="(page + 1) * PAGE_SIZE >= pageData.total" @click="page++") →
 
   template(v-else)
-    // Подсказка: какие слова откроют фразы (когда список пуст)
-    .card.bg-base-100.shadow-sm.border.border-base-300(class="mb-2" v-if="keys.length")
-      .card-body(class="gap-2 p-3 sm:p-4")
-        h2.card-title.text-base {{ t('phrases.keysTitle') }}
-        p(class="text-sm text-base-content/60") {{ t('phrases.keysIntro') }}
-        .grid.grid-cols-1(class="gap-2 lg:gap-3 md:grid-cols-2")
-          UnlockKeyCard(
-            v-for="k in keys"
-            :key="k.words.map((w) => w.id).join('+')"
-            :unlock="k"
-          )
-    EmptyState(:text="t('phrases.empty')" icon="message-circle")
+    // Выбранный вариант в группе не собирается — честное сообщение
+    // вместо подсказки «выучите слова» (слова тут не при чём)
+    EmptyState(
+      v-if="kindFilter !== 'all' && !activeTemplate"
+      :text="t('phrases.kindEmpty')"
+      icon="message-circle"
+    )
+    template(v-else)
+      // Подсказка: какие слова откроют фразы (когда список пуст)
+      .card.bg-base-100.shadow-sm.border.border-base-300(class="mb-2" v-if="keys.length")
+        .card-body(class="gap-2 p-3 sm:p-4")
+          h2.card-title.text-base {{ t('phrases.keysTitle') }}
+          p(class="text-sm text-base-content/60") {{ t('phrases.keysIntro') }}
+          .grid.grid-cols-1(class="gap-2 lg:gap-3 md:grid-cols-2")
+            UnlockKeyCard(
+              v-for="k in keys"
+              :key="k.words.map((w) => w.id).join('+')"
+              :unlock="k"
+            )
+      EmptyState(:text="t('phrases.empty')" icon="message-circle")
 </template>

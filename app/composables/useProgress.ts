@@ -17,6 +17,7 @@ import {
   starWord,
   unstarWord,
   likePhrase,
+  likePhraseText,
   hidePhrase,
   phraseStarKey,
   bumpSpokenPhrase,
@@ -492,6 +493,22 @@ export function applySrsReview(wordId: string, ok: boolean): void {
 export function likeExercise(ex: Exercise): string | null {
   const next: Progress = JSON.parse(JSON.stringify(progressState.value))
   const key = likePhrase(next, ex, Date.now())
+  if (!key) return null
+  next.updatedAt = Date.now()
+  progressState.value = next
+  lsSet(next)
+  scheduleSync()
+  return key
+}
+
+/**
+ * «Нравится» из конструктора фраз: сохранить собранную фразу
+ * по испанскому тексту (ключ — нормализованный текст, как в практике).
+ * Возвращает ключ (или null — пустой текст).
+ */
+export function likePhraseTextEs(es: string): string | null {
+  const next: Progress = JSON.parse(JSON.stringify(progressState.value))
+  const key = likePhraseText(next, es, Date.now())
   if (!key) return null
   next.updatedAt = Date.now()
   progressState.value = next

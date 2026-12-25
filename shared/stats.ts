@@ -10,7 +10,7 @@ import { KNOWN_THRESHOLD } from './types'
 import { ALL_WORDS, WORD_COUNT, POS_LABELS, wordsByLesson, getWord, findWord } from './data/words'
 import { LESSONS, lessonLevel, LEVEL_ORDER, TOP_LEVEL, type LevelId } from './data/lessons'
 import { allTemplates } from './phrases/templates'
-import { countTemplate, gainsTemplate, templateReady, enumerateTemplate, walkFills } from './phrases/engine'
+import { countTemplate, gainsTemplate, templateReady, walkFills } from './phrases/engine'
 import type { EnumeratedPhrase } from './phrases/engine'
 import type { Template, PhraseKind, Fill } from './phrases/schema'
 import { CONJ_AXES, type ConjAxis } from './conj'
@@ -657,7 +657,8 @@ export function unlockExamples(
 // Ключи личной коллекции — нормализованные испанские тексты;
 // перевод ищется перечислением фраз ИЗВЕСТНЫХ слов (лайкнутая
 // фраза всегда собрана из известных, а множество известных
-// только растёт). Индекс кешируется по составу известных слов.
+// только растёт). Индекс кешируется по составу известных слов
+// и искомых ключей.
 // ============================================================
 
 /** Запись индекса: всё, что нужно карточке «Моих фраз» */
@@ -671,33 +672,53 @@ export interface KnownPhraseEntry {
 
 const mineIndexCache = new Map<string, Map<string, KnownPhraseEntry>>()
 
+/** Бюджет перебора на шаблон и общий потолок визитов (walkFills идёт
+ *  со стридами — равномерно по всему пространству заполнений) */
+const RESOLVE_LEAVES_PER_TEMPLATE = 12_000
+const RESOLVE_LEAVES_TOTAL = 60_000
+
 /**
- * Индекс всех фраз из известных слов: нормализованный es → es/ru/урок.
- * Дорогой (полное перечисление доступных фраз), поэтому: вызывается
- * только на вкладке «Мои» и кешируется по составу известных слов.
+ * Разрешение ключей личной коллекции: нормализованный es → es/ru/урок.
+ * Прежде индекс строился ПОЛНЫМ перечислением всех фраз известных слов
+ * — при большом словаре (в QA-профиле 871 слово) это сотни миллионов
+ * заполнений: вкладка «Мои» зависала (page wedged). Лайков у
+ * пользователя единицы — перебираем только их ключи, с бюджетом
+ * визитов и ранним выходом, когда все ключи найдены. Ненайденный
+ * ключ (редкий) показывается каптизованным текстом без перевода.
  */
 export function knownPhraseIndex(progress: Progress): Map<string, KnownPhraseEntry> {
+  const liked = progress.likedPhrases ?? {}
+  const keys = Object.keys(liked)
   const known = knownSet(progress)
-  const key = setKey(known)
-  const hit = mineIndexCache.get(key)
+  const cacheKey = `${setKey(known)}|${[...keys].sort().join(',')}`
+  const hit = mineIndexCache.get(cacheKey)
   if (hit) return hit
   const index = new Map<string, KnownPhraseEntry>()
+  const pending = new Set(keys)
+  let budget = RESOLVE_LEAVES_TOTAL
   for (const t of allTemplates()) {
+    if (pending.size === 0 || budget <= 0) break
     if (!templateReady(t, known)) continue
-    const total = countTemplate(t, known)
-    if (total === 0) continue
-    const { phrases } = enumerateTemplate(t, known, 0, total)
-    for (const p of phrases) {
-      const k = normalizePhraseKey(p.es)
-      if (k && !index.has(k)) {
-        index.set(k, { es: p.es, ru: p.ru, lesson: t.lesson, kind: p.kind })
-      }
-    }
+    const visited = walkFills(
+      t,
+      known,
+      (fill, kind) => {
+        const p = phraseFromFill(t, fill, kind)
+        if (!p.es) return
+        const k = normalizePhraseKey(p.es)
+        if (pending.has(k)) {
+          pending.delete(k)
+          index.set(k, { es: p.es, ru: p.ru, lesson: t.lesson, kind: p.kind })
+        }
+      },
+      { maxLeaves: Math.min(RESOLVE_LEAVES_PER_TEMPLATE, budget) },
+    )
+    budget -= visited
   }
   // Кеш ограничен: состав известных слов меняется редко,
   // но память не должна расти бесконечно
   if (mineIndexCache.size > 4) mineIndexCache.clear()
-  mineIndexCache.set(key, index)
+  mineIndexCache.set(cacheKey, index)
   return index
 }
 

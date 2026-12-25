@@ -190,6 +190,35 @@ export const RU = {
   'phrases.spokenToast': 'Произнесено вслух — так держать!',
   'phrases.keysTitle': 'Как открыть фразы',
   'phrases.keysIntro': 'Фраза собирается, когда все её обязательные слова выучены (по 2 верных ответа). Сначала выучите:',
+  // Фильтр «вариант»: выбранного варианта в группе нет (исправлено:
+  // фильтр реально фильтрует — варианты перечисляются только выбранные)
+  'phrases.kindEmpty': 'В выбранной группе нет фраз такого варианта — смените вариант или группу',
+  // Конструктор фраз (вкладка «Конструктор», запрос пользователя):
+  // пошаговый выбор слов из вариантов движка; очки не начисляются
+  'phrases.constrTab': 'Конструктор',
+  'phrases.constrIntro': 'Соберите фразу сами: выбирайте первое слово, затем следующее — и так до конца. Вариант можно найти поиском. Очки не начисляются — это песочница.',
+  'phrases.constrTemplate': 'Шаблон фразы',
+  'phrases.constrWho': 'Кто?',
+  'phrases.constrVerb': 'Что делает?',
+  'phrases.constrHow': 'Как?',
+  'phrases.constrQuestion': 'Вопросительное слово',
+  'phrases.constrWord': 'Слово',
+  'phrases.constrNoun': 'Кто или что?',
+  'phrases.constrVerbObj': 'Действие и предмет',
+  'phrases.constrVerbPrep': 'Действие и направление',
+  'phrases.constrNpDep': 'Предмет и описание',
+  'phrases.constrAnchorDep': 'Кто и кем/какой',
+  'phrases.constrSearch': 'Найти вариант…',
+  'phrases.constrNoMatch': 'Совпадений нет — попробуйте другое слово',
+  'phrases.constrNoOptions': 'На этом шаге вариантов нет — вернитесь назад',
+  'phrases.constrBack': 'Назад',
+  'phrases.constrRewind': 'Изменить с этого шага',
+  'phrases.constrReset': 'Сначала',
+  'phrases.constrRandom': 'Случайная сборка',
+  'phrases.constrDone': 'Фраза собрана',
+  'phrases.constrLike': 'В коллекцию',
+  'phrases.constrLiked': 'В коллекции',
+  'phrases.constrEmpty': 'Шаблоны конструктора появятся после первых уроков',
 
   // Практика
   'practice.title': 'Практика',

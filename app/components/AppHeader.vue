@@ -140,8 +140,10 @@ header.navbar.shadow-sm.sticky.top-0.z-40(class="bg-base-200/90 backdrop-blur-md
     // перезапускает анимацию при равных дельтах
     span.xp-float(v-if="floatDelta !== null" :key="floatSeq") +{{ floatDelta }}
 
-  // Навигация (десктоп). Раздел «Фразы» убран по просьбе пользователя —
-  // страница phrases.vue остаётся доступной по прямой ссылке.
+  // Навигация (десктоп). «Уроки» заменены на «Фразы» (запрос
+  // пользователя): уроки открываются кнопкой на первой странице
+  // («Выбрать урок» / дорожная карта) и ссылками из Практики,
+  // Прогресса и Экзамена; список уроков — /lessons.
   // «Прогресс» — подробная статистика отдельным экраном (аудит UI/UX:
   // «статистика — отдельно и по запросу»; со спокойного дашборда
   // кольца, тепловая карта и бейджи переехали туда).
@@ -156,7 +158,7 @@ header.navbar.shadow-sm.sticky.top-0.z-40(class="bg-base-200/90 backdrop-blur-md
       li
         NuxtLink(to="/progress") {{ t('nav.progress') }}
       li
-        NuxtLink(to="/lessons") {{ t('nav.lessons') }}
+        NuxtLink(to="/phrases") {{ t('nav.phrases') }}
       li
         NuxtLink(to="/words") {{ t('nav.words') }}
       li

@@ -748,9 +748,14 @@ function hasDemoRule(t: Template): boolean {
  * второго члена сравнения с прилагательным) — точная сумма по паре
  * (произведение завышало бы счёт: «Una maestra ve a la maestra»,
  * «машина быстрее рубашки» исключены).
+ *
+ * kinds — подмножество вариантов (фильтр «утвердительные/отрицания/
+ * вопросы» на странице «Фразы»): считает только выбранные варианты;
+ * без параметра — все варианты шаблона.
  */
-export function countTemplate(t: Template, known: Set<string>): number {
+export function countTemplate(t: Template, known: Set<string>, kinds?: readonly PhraseKind[]): number {
   if (!templateReady(t, known)) return 0
+  const nKinds = kinds?.length ?? t.variants.length
   const adjPair = npAdjPair(t)
   if (adjPair) {
     const { src, dep, srcIdx, depIdx } = adjPair
@@ -763,7 +768,7 @@ export function countTemplate(t: Template, known: Set<string>): number {
     const degUnit = degIdx >= 0
       ? (t.units[degIdx] as Extract<Unit, { kind: 'free' }>)
       : null
-    let rest = t.variants.length
+    let rest = nKinds
     for (let k = 0; k < t.units.length; k++) {
       if (k !== srcIdx && k !== depIdx && k !== degIdx) rest *= unitWays(t.units[k]!, known, {})
     }
@@ -830,7 +835,7 @@ export function countTemplate(t: Template, known: Set<string>): number {
   const pair = npExclusionPair(t)
   if (pair) {
     const { src, dep, srcIdx, depIdx } = pair
-    let rest = t.variants.length
+    let rest = nKinds
     for (let k = 0; k < t.units.length; k++) {
       if (k !== srcIdx && k !== depIdx) rest *= unitWays(t.units[k]!, known, {})
     }
@@ -890,7 +895,7 @@ export function countTemplate(t: Template, known: Set<string>): number {
   const demoPair = demoExclusionPair(t)
   if (demoPair) {
     const { src, dep, srcIdx, depIdx } = demoPair
-    let rest = t.variants.length
+    let rest = nKinds
     for (let k = 0; k < t.units.length; k++) {
       if (k !== srcIdx && k !== depIdx) rest *= unitWays(t.units[k]!, known, {})
     }
@@ -952,7 +957,7 @@ export function countTemplate(t: Template, known: Set<string>): number {
   const tie = numberTiePair(t)
   if (tie) {
     const { srcIdx, objIdx, obj } = tie
-    let rest = t.variants.length
+    let rest = nKinds
     for (let k = 0; k < t.units.length; k++) {
       if (k !== srcIdx && k !== objIdx) rest *= unitWays(t.units[k]!, known, {})
     }
@@ -1044,7 +1049,7 @@ export function countTemplate(t: Template, known: Set<string>): number {
   for (const unit of t.units) {
     ways *= unitWays(unit, known, chosen)
   }
-  return ways * t.variants.length
+  return ways * nKinds
 }
 
 // ============================================================
@@ -2187,9 +2192,12 @@ export function enumerateTemplate(
   known: Set<string>,
   offset: number,
   limit: number,
+  kinds?: readonly PhraseKind[],
 ): { phrases: EnumeratedPhrase[]; total: number } {
   const phrases: EnumeratedPhrase[] = []
-  const perFillKinds = t.variants
+  // kinds — фильтр «вариант» страницы «Фразы»: перечисляем только выбранные
+  // варианты (без параметра — все варианты шаблона); total согласован с count
+  const perFillKinds = kinds && kinds.length ? kinds : t.variants
   const collected = { count: 0, total: 0 }
   const chosen: Fill = {}
 
@@ -2217,7 +2225,7 @@ export function enumerateTemplate(
   }
 
   walk(0)
-  return { phrases, total: countTemplate(t, known) }
+  return { phrases, total: countTemplate(t, known, kinds) }
 }
 
 // хелпер перечисления использует makePhrase без индексов
@@ -2249,18 +2257,79 @@ function buildSuffix(t: Template, known: Set<string>): number[] {
  *  np-юнитов оставляют первый и последний вариант (bare/el + este,
  *  без прилагательных), поэтому при том же бюджете листьев в выборку
  *  попадает заметно больше РАЗНЫХ существительных. */
+
+/**
+ * Лимиты перечисления для конструктора фраз (страница «Фразы»):
+ * без них юнит с GENERIC_NOUNS даёт >100 000 вариантов (сущ. × числа ×
+ * определители × прилагательные) — такие списки нельзя ни строить,
+ * ни показывать. Перебор разбивается на две фазы:
+ * — фаза выбора слова (perHead, например 1): по одному варианту
+ *   на ГЛАВНОЕ слово оси (существительное/глагол/якорь) — все слова
+ *   оси достижимы, комбинаторика det×adj не строится;
+ * — фаза деталей (onlyHead): варианты ТОЛЬКО выбранного слова;
+ *   perHead в этой фазе считается по ВТОРИЧНОМУ слову (определитель
+ *   у np/npDep, существительное у verbObj, предлог у verbPrep,
+ *   зависимое у anchorDep).
+ * maxTotal — абсолютный потолок вариантов. Практика (sampleFill,
+ * enumerateTemplate) лимиты не передаёт — поведение без изменений.
+ */
+export interface UnitLimit {
+  /** Не более N вариантов на главное слово (на вторичное в фазе деталей) */
+  perHead?: number
+  /** Перечислять варианты только этого главного слова (фаза деталей) */
+  onlyHead?: string
+  /** Абсолютный потолок вариантов шага */
+  maxTotal?: number
+}
+
+/** Конструктор: шаги с ≤ этого числа способов показывают ВСЕ варианты */
+export const CONSTRUCTOR_SOFT_WAYS = 150
+
+/**
+ * Роль главного слова юнита (конструктор): ключ заполнения, по которому
+ * определяется, выбрано ли уже слово тяжёлой оси (фаза деталей).
+ */
+export function unitHeadRole(unit: Unit): string {
+  switch (unit.kind) {
+    case 'free':
+      return unit.role
+    case 'np':
+    case 'npDep':
+      return `${unit.role}#noun`
+    case 'verbObj':
+    case 'verbPrep':
+      return unit.verbRole
+    case 'anchorDep':
+      return unit.anchorRole
+  }
+}
+
 function unitOptionsWithIndexes(
   unit: Unit,
   chosen: Fill,
   known: Set<string>,
   thin: 1 | 2 | false = false,
+  limit?: UnitLimit,
 ): Array<[Record<string, Word | GramNumber | null>, number]> {
   const options: Array<[Record<string, Word | GramNumber | null>, number]> = []
+  // счётчик вариантов по «голове» текущей фазы (главное слово —
+  // или вторичное в фазе деталей)
+  const headCount = new Map<string, number>()
+  const saturated = (key: string): boolean =>
+    limit?.perHead !== undefined && (headCount.get(key) ?? 0) >= limit.perHead
+  const bump = (key: string): void => {
+    headCount.set(key, (headCount.get(key) ?? 0) + 1)
+  }
+  const totalReached = (): boolean => limit?.maxTotal !== undefined && options.length >= limit.maxTotal
   switch (unit.kind) {
     case 'free': {
       let i = 0
       for (const w of freeWords(unit, chosen)) {
-        if (known.has(w.id)) options.push([{ [unit.role]: w }, i])
+        if (limit?.onlyHead && w.id !== limit.onlyHead) { i++; continue }
+        if (known.has(w.id)) {
+          options.push([{ [unit.role]: w }, i])
+          if (totalReached()) return options
+        }
         i++
       }
       break
@@ -2273,8 +2342,12 @@ function unitOptionsWithIndexes(
         if (npNounBlocked(unit, noun, chosen)) continue
         if (npAdjBlocked(unit, noun, chosen)) continue
         if (!known.has(noun.id)) { i++; continue }
+        // фаза деталей: перебираем варианты только выбранного сущ.
+        if (limit?.onlyHead && limit.onlyHead !== noun.id) { i++; continue }
         const numbers: GramNumber[] = unitNumbers(noun, unit.number)
         for (const num of numbers) {
+          // фаза выбора слова: у этого сущ. уже достаточно вариантов
+          if (limit && !limit.onlyHead && saturated(noun.id)) break
           // «голая» форма — первый вариант, затем определители
           const dets: Array<Word | null> = []
           if (unit.detSet === 'none') {
@@ -2291,6 +2364,11 @@ function unitOptionsWithIndexes(
           }
           if (thin) thinEnds(dets, thin === 1)
           for (const det of dets) {
+            const key = limit ? (limit.onlyHead ? `det:${det ? det.id : 'bare'}` : noun.id) : ''
+            if (limit && saturated(key)) {
+              if (limit.onlyHead) continue
+              break
+            }
             const withAdj = unit.withAdj && !det?.det?.quantity
             const adjs: Array<Word | null> = withAdj
               ? allAdjectives.filter((a) => known.has(a.id) && adjCompatible(a, noun))
@@ -2298,6 +2376,7 @@ function unitOptionsWithIndexes(
             if (thin === 1) thinEnds(adjs)
             else if (thin === 2) { adjs.length = 1; adjs[0] = null }
             for (const adj of adjs) {
+              if (limit && saturated(key)) break
               options.push([
                 {
                   [`${unit.role}#noun`]: noun,
@@ -2307,6 +2386,8 @@ function unitOptionsWithIndexes(
                 },
                 i,
               ])
+              if (limit) bump(key)
+              if (totalReached()) return options
             }
           }
           i++
@@ -2319,10 +2400,20 @@ function unitOptionsWithIndexes(
       const demoOff = demoBlocked(unit, chosen)
       for (const verb of unit.verbs) {
         if (!known.has(verb.id)) { i++; continue }
+        if (limit?.onlyHead && limit.onlyHead !== verb.id) { i++; continue }
         for (const noun of verbCompatibleNouns(verb, unit.nouns)) {
           if (!known.has(noun.id)) continue
+          const key = limit ? (limit.onlyHead ? noun.id : verb.id) : ''
+          if (limit && saturated(key)) {
+            if (limit.onlyHead) continue
+            break
+          }
           const numbers: GramNumber[] = objNumbers(unit, verb, noun, chosen)
           for (const num of numbers) {
+            if (limit && saturated(key)) {
+              if (limit.onlyHead) break
+              break
+            }
             const dets: Array<Word | null> = []
             if (unit.detSet === 'none') {
               dets.push(null)
@@ -2335,6 +2426,7 @@ function unitOptionsWithIndexes(
             }
             if (thin) thinEnds(dets, thin === 1)
             for (const det of dets) {
+              if (limit && saturated(key)) break
               const withAdj = unit.withAdj && !det?.det?.quantity
               const adjs: Array<Word | null> = withAdj
                 ? allAdjectives.filter((a) => known.has(a.id) && adjCompatible(a, noun))
@@ -2342,6 +2434,7 @@ function unitOptionsWithIndexes(
               if (thin === 1) thinEnds(adjs)
               else if (thin === 2) { adjs.length = 1; adjs[0] = null }
               for (const adj of adjs) {
+                if (limit && saturated(key)) break
                 options.push([
                   {
                     [unit.verbRole]: verb,
@@ -2352,6 +2445,8 @@ function unitOptionsWithIndexes(
                   },
                   i,
                 ])
+                if (limit) bump(key)
+                if (totalReached()) return options
               }
             }
           }
@@ -2364,9 +2459,17 @@ function unitOptionsWithIndexes(
       let i = 0
       for (const anchor of unit.anchors) {
         if (!known.has(anchor.id)) { i++; continue }
+        if (limit?.onlyHead && limit.onlyHead !== anchor.id) { i++; continue }
         for (const dep of unit.deps) {
           if (known.has(dep.id) && unit.compat(anchor, dep)) {
+            const key = limit ? (limit.onlyHead ? dep.id : anchor.id) : ''
+            if (limit && saturated(key)) {
+              if (limit.onlyHead) continue
+              break
+            }
             options.push([{ [unit.anchorRole]: anchor, [unit.depRole]: dep }, i])
+            if (limit) bump(key)
+            if (totalReached()) return options
           }
         }
         i++
@@ -2377,13 +2480,23 @@ function unitOptionsWithIndexes(
       let i = 0
       for (const verb of unit.verbs) {
         if (!known.has(verb.id) || !verb.verb?.withPrep) { i++; continue }
+        if (limit?.onlyHead && limit.onlyHead !== verb.id) { i++; continue }
         for (const prepId of verb.verb.withPrep) {
           const prep = tryWord(prepId)
           if (!prep || !known.has(prep.id)) continue
+          const key = limit ? (limit.onlyHead ? prep.id : verb.id) : ''
+          if (limit && saturated(key)) {
+            if (limit.onlyHead) continue
+            break
+          }
           const nouns = unit.nouns.filter((n) => known.has(n.id) && nounMatchesPrep(prep, n, verb.id))
           for (const noun of nouns) {
             const numbers: GramNumber[] = unitNumbers(noun, unit.number)
             for (const num of numbers) {
+              if (limit && saturated(key)) {
+                if (limit.onlyHead) break
+                break
+              }
               // «sin» — всегда без артикля («sin azúcar»); «casa» — идиоматично
               // голая с любым предлогом («en casa», «de casa», «a casa»);
               // «sobre + абстрактное» — тема без артикля («hablar sobre música»);
@@ -2404,6 +2517,7 @@ function unitOptionsWithIndexes(
               }
               if (thin) thinEnds(dets, thin === 1)
               for (const det of dets) {
+                if (limit && saturated(key)) break
                 options.push([
                   {
                     [unit.verbRole]: verb,
@@ -2414,6 +2528,8 @@ function unitOptionsWithIndexes(
                   },
                   i,
                 ])
+                if (limit) bump(key)
+                if (totalReached()) return options
               }
             }
           }
@@ -2426,10 +2542,12 @@ function unitOptionsWithIndexes(
       let i = 0
       for (const noun of unit.nouns) {
         if (!known.has(noun.id)) { i++; continue }
+        if (limit?.onlyHead && limit.onlyHead !== noun.id) { i++; continue }
         const deps = unit.deps.filter((d) => known.has(d.id) && unit.compat(noun, d))
         if (deps.length === 0) { i++; continue }
         const numbers: GramNumber[] = unitNumbers(noun, unit.number)
         for (const num of numbers) {
+          if (limit && !limit.onlyHead && saturated(noun.id)) break
           const dets: Array<Word | null> = []
           if (unit.bareAuto && bareAllowed(noun, num) && unit.detSet !== 'none') dets.push(null)
           for (const d of detWords(unit.detSet === 'none' ? 'subject' : unit.detSet)) {
@@ -2440,6 +2558,11 @@ function unitOptionsWithIndexes(
           }
           for (const det of dets) {
             for (const dep of deps) {
+              const key = limit ? (limit.onlyHead ? dep.id : noun.id) : ''
+              if (limit && saturated(key)) {
+                if (limit.onlyHead) continue
+                break
+              }
               options.push([
                 {
                   [`${unit.role}#noun`]: noun,
@@ -2450,6 +2573,8 @@ function unitOptionsWithIndexes(
                 },
                 i,
               ])
+              if (limit) bump(key)
+              if (totalReached()) return options
             }
           }
         }
@@ -2542,6 +2667,180 @@ export function sampleFill(t: Template, known: Set<string>, rand: () => number =
     for (const [k, v] of Object.entries(picked)) fill[k] = v
   }
   return fill
+}
+
+// ============================================================
+// 4a. Конструктор фраз: пошаговый выбор слов пользователем
+//
+// Страница «Фразы» → вкладка «Конструктор»: приложение показывает
+// варианты (категории) каждого слова шаблона — местоимения, глаголы,
+// предметы — а пользователь выбирает значение (или находит поиском).
+// Варианты считаются тем же движком (unitOptionsWithIndexes), поэтому
+// все ограничения совместимости действуют и здесь.
+// ============================================================
+
+/** Один вариант выбора на шаге конструктора */
+export interface ConstructorOption {
+  /** Значения ролей, вносимые в заполнение (формат unitOptionsWithIndexes) */
+  values: Record<string, Word | GramNumber | null>
+  /** Индекс варианта в порядке перечисления движка */
+  index: number
+  /** Испанская подпись варианта — кусок будущей фразы */
+  es: string
+  /** Русская подпись варианта (подсказка-перевод) */
+  ru: string
+}
+
+/** Первое русское значение слова (подписи конструктора) */
+function ruFirst(w: Word): string {
+  return w.ru[0] ?? w.es
+}
+
+/**
+ * Варианты выбора на шаге unitIdx при уже выбранных предыдущих осях.
+ * Порядок — как в перечислении движка; подписи — испанский кусок фразы
+ * и русский перевод (для np/verb-юнитов — составленная именная группа
+ * с теми же правилами, что в готовых фразах).
+ *
+ * limit — для «тяжёлых» осей (см. UnitLimit): фаза выбора слова
+ * (perHead=1 — один вариант на слово оси) или фаза деталей выбранного
+ * слова (onlyHead). Без лимита юнит с GENERIC_NOUNS строит >100 000
+ * вариантов — ни список, ни память такого не выдержат.
+ */
+export function constructorOptions(
+  t: Template,
+  unitIdx: number,
+  chosen: Fill,
+  known: Set<string>,
+  limit?: UnitLimit,
+): ConstructorOption[] {
+  const unit = t.units[unitIdx]
+  if (!unit) return []
+  const out: ConstructorOption[] = []
+  for (const [opt, index] of unitOptionsWithIndexes(unit, chosen, known, false, limit)) {
+    const scratch: Fill = { ...chosen }
+    applyOption(scratch, unit, opt)
+    let es = ''
+    let ru = ''
+    switch (unit.kind) {
+      case 'free': {
+        const w = opt[unit.role] as Word
+        es = w.es
+        ru = ruFirst(w)
+        break
+      }
+      case 'np':
+        es = npEs(scratch, unit.role)
+        ru = npRu(scratch, unit.role, { possCtx: 'none' })
+        break
+      case 'verbObj': {
+        const v = opt[unit.verbRole] as Word
+        es = `${v.es} ${npEs(scratch, unit.nounRole)}`
+        ru = `${ruFirst(v)} ${npRu(scratch, unit.nounRole, { possCtx: 'none' })}`
+        break
+      }
+      case 'verbPrep': {
+        const v = opt[unit.verbRole] as Word
+        const prep = opt[unit.prepRole] as Word
+        es = `${v.es} ${joinPrepNP(prep.es, npEs(scratch, unit.nounRole))}`
+        // Русский: глагол + падежная форма существительного по предлогу
+        // («идти в школу»), как это делают render-функции шаблонов
+        const ruKey = verbPrepRuKey(v.id, prep.id)
+        const noun = scratch[`${unit.nounRole}#noun`] as Word
+        const ruNoun = noun.ruCases?.[ruKey as import('../types').RuCaseKey] ?? npRu(scratch, unit.nounRole, { possCtx: 'none' })
+        ru = `${ruFirst(v)} ${ruNoun}`
+        break
+      }
+      case 'anchorDep': {
+        const a = opt[unit.anchorRole] as Word
+        const d = opt[unit.depRole] as Word
+        es = `${a.es} ${d.es}`
+        ru = `${ruFirst(a)} — ${ruFirst(d)}`
+        break
+      }
+      case 'npDep': {
+        const dep = opt[unit.depRole] as Word
+        es = `${npEs(scratch, unit.role)} ${dep.es}`.trim()
+        ru = `${npRu(scratch, unit.role, { possCtx: 'none' })} ${ruFirst(dep)}`.trim()
+        break
+      }
+    }
+    out.push({ values: opt, index, es, ru })
+  }
+  return out
+}
+
+/**
+ * Первое заполнение шаблона по первым вариантам осей (без перечисления
+ * всех комбинаций) — дёшево: пример фразы для подписи шаблона в списке
+ * конструктора. enumerateTemplate(t, known, 0, 1) для тяжёлых шаблонов
+ * строит полные списки вариантов промежуточных осей (сотни МБ) — здесь
+ * перечисление обрезается maxTotal: 1 на каждом шаге.
+ * null — шаблон не готов (не хватает слов).
+ */
+export function firstFill(t: Template, known: Set<string>): Fill | null {
+  if (!templateReady(t, known)) return null
+  const fill: Fill = {}
+  for (const unit of t.units) {
+    let opt: Record<string, Word | GramNumber | null>
+    const ways = unitWays(unit, known, fill)
+    if (ways > CONSTRUCTOR_SOFT_WAYS && unit.kind !== 'free') {
+      const heads = unitOptionsWithIndexes(unit, fill, known, false, { perHead: 1, maxTotal: 1 })
+      if (heads.length === 0) return null
+      applyOption(fill, unit, heads[0]![0])
+      const headId = (fill[unitHeadRole(unit)] as Word).id
+      const details = unitOptionsWithIndexes(unit, fill, known, false, { onlyHead: headId, perHead: 1, maxTotal: 1 })
+      if (details.length === 0) return null
+      opt = details[0]![0]
+    } else {
+      const opts = unitOptionsWithIndexes(unit, fill, known, false, { maxTotal: 1 })
+      if (opts.length === 0) return null
+      opt = opts[0]![0]
+    }
+    applyOption(fill, unit, opt)
+  }
+  return fill
+}
+
+/**
+ * Случайная сборка ПО ШАГАМ (кнопка «Случайная сборка» конструктора):
+ * по одному итоговому варианту на юнит (1:1 с осями шаблона — шаги
+ * можно откатывать по одному). Для «тяжёлых» осей — те же две фазы,
+ * что у пошагового выбора: сначала случайно главное слово, затем
+ * случайно детали именно этого слова. null — шаблон не готов.
+ */
+export function sampleFillSteps(
+  t: Template,
+  known: Set<string>,
+  rand: () => number = Math.random,
+): Array<Record<string, Word | GramNumber | null>> | null {
+  if (!templateReady(t, known)) return null
+  const fill: Fill = {}
+  const steps: Array<Record<string, Word | GramNumber | null>> = []
+  for (const unit of t.units) {
+    let picked: Record<string, Word | GramNumber | null>
+    const ways = unitWays(unit, known, fill)
+    if (ways > CONSTRUCTOR_SOFT_WAYS && unit.kind !== 'free') {
+      // фаза 1: случайное главное слово (по одному варианту на слово)
+      const heads = unitOptionsWithIndexes(unit, fill, known, false, { perHead: 1, maxTotal: 1500 })
+      if (heads.length === 0) return null
+      const headOpt = heads[Math.floor(rand() * heads.length)]![0]
+      applyOption(fill, unit, headOpt)
+      // фаза 2: случайные детали именно этого слова
+      const headId = (fill[unitHeadRole(unit)] as Word).id
+      const details = unitOptionsWithIndexes(unit, fill, known, false, { onlyHead: headId, perHead: 4, maxTotal: 400 })
+      if (details.length === 0) return null
+      picked = details[Math.floor(rand() * details.length)]![0]
+      for (const [k, v] of Object.entries(picked)) fill[k] = v
+    } else {
+      const opts = unitOptionsWithIndexes(unit, fill, known)
+      if (opts.length === 0) return null
+      picked = opts[Math.floor(rand() * opts.length)]![0]
+      applyOption(fill, unit, picked)
+    }
+    steps.push(picked)
+  }
+  return steps
 }
 
 // ============================================================
