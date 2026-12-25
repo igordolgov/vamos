@@ -149,9 +149,9 @@ body {
   scroll-padding-bottom: var(--kb-inset, 0px);
 } */
 
-body {
+/* body {
   padding-bottom: var(--kb-inset, 0px);
-}
+} */
 
 /* Активный пункт меню в шапке (десктоп) */
 .navbar-center ul.menu a.router-link-active {
