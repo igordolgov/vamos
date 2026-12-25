@@ -145,9 +145,9 @@ body {
    прокрутки ПОД кнопкой; html получает scroll-padding-bottom —
    scrollIntoView подводит кнопку к кромке клавиатуры. Клавиатура
    ушла — переменная 0, оба отступа исчезают */
-html {
+/* html {
   scroll-padding-bottom: var(--kb-inset, 0px);
-}
+} */
 
 body {
   padding-bottom: var(--kb-inset, 0px);
