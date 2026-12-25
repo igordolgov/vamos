@@ -6,20 +6,29 @@
 // пересобирает фразу того же шаблона. Палитры слов нет —
 // пользователь наблюдает паттерн в разных лексических вариациях.
 //
+// Объединение вкладок (запрос пользователя: «объединим первые
+// две вкладки в одну … и назовём это "Конструктор"»): бывшая
+// вкладка «Все» растворена в потоке конструктора — выбор варианта
+// даёт плитка типа (экран 1), выбор группы — фильтр на экране 2,
+// просмотр всех фраз шаблона — список с пагинацией на экране 3
+// под случайной фразой.
+//
 // Состояние хранит буферы недавних фраз (3) и слов (15):
 // генератор никогда не показывает одну и ту же фразу дважды
 // подряд и предпочитает свежие слова. Смена типа/шаблона
 // сбрасывает буферы (ТЗ п. 13).
 // ============================================================
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
 import { knownSet } from '#shared/progress-core'
+import { unlockKeys } from '#shared/stats'
 import {
   constructorPools,
   countOfKind,
   emptyBuffers,
   generateRandomPhrase,
+  groupsOf,
   kindForType,
   pushRecent,
   templateSlots,
@@ -28,11 +37,15 @@ import {
   type GeneratedPhrase,
   type RecentBuffers,
 } from '#shared/phrases/constructor'
+import { enumerateTemplate } from '#shared/phrases/engine'
 import type { Template } from '#shared/phrases/schema'
+import type { PhraseGroup } from '#shared/phrases/schema'
 import type { LevelId } from '#shared/data/lessons'
 import SentenceTypeTiles from './SentenceTypeTiles.vue'
 import TemplateTiles from './TemplateTiles.vue'
 import GeneratedPhraseView from './GeneratedPhraseView.vue'
+import PhraseRow from './PhraseRow.vue'
+import UnlockKeyCard from './UnlockKeyCard.vue'
 import EmptyState from './EmptyState.vue'
 
 const t = useT()
@@ -75,6 +88,37 @@ const tiles = computed<ConstructorTile[]>(() =>
     count: countOfKind(tpl, known.value, kindForType(tpl, type.value)!),
     slots: templateSlots(tpl),
   })),
+)
+
+// ── Фильтр группы (из бывшей вкладки «Все») ────────────────────
+const groupFilter = ref<PhraseGroup | 'all'>('all')
+const groups = computed(() => groupsOf(tiles.value))
+const filteredTiles = computed<ConstructorTile[]>(() =>
+  groupFilter.value === 'all' ? tiles.value : tiles.value.filter((x) => x.template.group === groupFilter.value),
+)
+
+// ── Все фразы шаблона (экран 3, из бывшей вкладки «Все») ───────
+const PAGE_SIZE = 20
+const page = ref(0)
+const listData = computed(() => {
+  const tpl = template.value
+  if (!tpl) return { phrases: [], total: 0 }
+  return enumerateTemplate(tpl, known.value, page.value * PAGE_SIZE, PAGE_SIZE)
+})
+
+function fmtN(n: number): string {
+  return n.toLocaleString('ru-RU')
+}
+
+// Смена типа/шаблона сбрасывает список и фильтр группы
+watch([type, template], () => {
+  page.value = 0
+  groupFilter.value = 'all'
+})
+
+// Ключи-подсказки «какие слова откроют фразы» — в пустых состояниях
+const keys = computed(() =>
+  progressReady.value ? unlockKeys(progress.value, 2, level.value) : [],
 )
 
 function toast(text: string, icon?: string) {
@@ -140,19 +184,71 @@ div
       EmptyState(:text="t('cons.empty')" icon="sprout")
       .flex.justify-center
         NuxtLink.btn.btn-primary(to="/lessons") {{ t('cons.start') }}
+      // Ключи: какими словами откроются первые фразы (из бывшей
+      // вкладки «Все» — подсказка «выучите ser → +N фраз»)
+      .card.bg-base-100.shadow-sm.border.border-base-300.mt-4(v-if="keys.length")
+        .card-body(class="gap-2 p-3 sm:p-4")
+          h2.card-title.text-base {{ t('phrases.keysTitle') }}
+          p(class="text-sm text-base-content/60") {{ t('phrases.keysIntro') }}
+          .grid.grid-cols-1(class="gap-2 lg:gap-3 md:grid-cols-2")
+            UnlockKeyCard(
+              v-for="k in keys"
+              :key="k.words.map((w) => w.id).join('+')"
+              :unlock="k"
+            )
 
     template(v-else)
       // Экран 1: тип предложения
       SentenceTypeTiles(v-if="step === 'type'" :counts="counts" @pick="pickType")
 
-      // Экран 2: шаблон (пустой пул — подсказка-заглушка)
+      // Экран 2: шаблон (пустой пул — подсказка-заглушка с ключами).
+      // Фильтр группы — из бывшей вкладки «Все»: выбор группы сужает
+      // плитки (выбор ВАРИАНТА — плитка типа на экране 1)
       template(v-else-if="step === 'template'")
-        TemplateTiles(v-if="tiles.length" :tiles="tiles" :title="t('cons.pickTemplate')" @pick="pickTemplate" @back="step = 'type'")
+        .flex.flex-wrap.gap-2.mb-2(v-if="groups.length > 1")
+          select.select.select-bordered.select-sm.w-full(class="sm:w-52" v-model="groupFilter")
+            option(value="all") {{ t('phrases.groupAll') }}
+            option(v-for="g in groups" :key="g" :value="g") {{ g }}
+        TemplateTiles(v-if="filteredTiles.length" :tiles="filteredTiles" :title="t('cons.pickTemplate')" @pick="pickTemplate" @back="step = 'type'")
         div(v-else)
           button.btn.btn-ghost.btn-sm.btn-circle(aria-label="←" @click="step = 'type'") ←
           EmptyState(:text="t('cons.empty')" icon="message-circle")
+          .card.bg-base-100.shadow-sm.border.border-base-300(v-if="keys.length")
+            .card-body(class="gap-2 p-3 sm:p-4")
+              h2.card-title.text-base {{ t('phrases.keysTitle') }}
+              p(class="text-sm text-base-content/60") {{ t('phrases.keysIntro') }}
+              .grid.grid-cols-1(class="gap-2 lg:gap-3 md:grid-cols-2")
+                UnlockKeyCard(
+                  v-for="k in keys"
+                  :key="k.words.map((w) => w.id).join('+')"
+                  :unlock="k"
+                )
 
-      // Экран 3: готовая фраза
+      // Экран 3: готовая фраза + ВСЕ ФРАЗЫ ШАБЛОНА (бывшая вкладка
+      // «Все»: список с пагинацией — наблюдение паттерна в вариациях
+      // и спокойный просмотр того, что уже собирается)
       template(v-else-if="step === 'phrase' && phrase")
         GeneratedPhraseView(:phrase="phrase" @random="randomize" @other="step = 'template'" @back="step = 'type'")
+
+        // ── Все фразы шаблона ──
+        .mt-5
+          .flex.items-baseline.justify-between.flex-wrap.gap-1
+            h2.text-base.font-semibold {{ t('cons.allPhrases') }}
+            span.text-xs(class="text-base-content/50") {{ template.id }} · {{ t('phrases.total', { n: fmtN(listData.total) }) }}
+
+          .flex.flex-col.mt-2(class="gap-1.5 lg:gap-2 lg:grid lg:grid-cols-3 xl:grid-cols-4")
+            PhraseRow.anim-rise(
+              v-for="(p, i) in listData.phrases"
+              :key="p.key"
+              :style="{ '--anim-i': Math.min(i, 8) }"
+              :es="p.es"
+              :ru="p.ru"
+              :kind="p.kind"
+            )
+
+          // Пагинация (как на бывшей вкладке «Все»)
+          .join.mt-3.w-fit(v-if="listData.total > PAGE_SIZE")
+            button.join-item.btn.btn-sm(:disabled="page === 0" @click="page--") ←
+            button.join-item.btn.btn-sm.btn-ghost {{ page + 1 }}
+            button.join-item.btn.btn-sm(:disabled="(page + 1) * PAGE_SIZE >= listData.total" @click="page++") →
 </template>

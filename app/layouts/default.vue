@@ -37,9 +37,9 @@ onMounted(() => {
 
 // Пункты мобильной нижней навигации (labels — ключи i18n).
 // «Повторение» — флешки по интервалам (SRS) и слабые слова.
-// «Уроки» заменены на «Фразы» (запрос пользователя: уроки открываются
-// кнопкой на первой странице — «Выбрать урок» / дорожная карта,
-// а отдельный пункт меню занял бы место): 6 пунктов в сетке.
+// «Уроки» возвращены в меню «как было» (запрос пользователя:
+// «вернём вкладку Уроки в меню (как было)»); «Конструктор» (бывшие
+// «Фразы») живёт в меню Практики: 6 пунктов в сетке.
 // Настройки здесь нет: иконка настроек — в шапке (AppHeader, правый угол,
 // видна и на ПК)
 //
@@ -67,10 +67,10 @@ setupReminder({
 })
 const mobileNav = [
   { to: '/', key: 'nav.dashboard', icon: 'house' },
+  { to: '/lessons', key: 'nav.lessons', icon: 'book-open' },
   { to: '/practice', key: 'nav.practice', icon: 'target' },
   { to: '/review', key: 'nav.review', icon: 'repeat' },
   { to: '/words', key: 'nav.words', icon: 'letter-text' },
-  { to: '/phrases', key: 'nav.phrases', icon: 'message-circle' },
   { to: '/reference', key: 'nav.reference', icon: 'library' },
 ]
 </script>

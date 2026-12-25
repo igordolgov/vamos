@@ -880,8 +880,14 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
     p.text-xs.text-center(class="max-w-md text-base-content/50") {{ t('practice.autoNextHint') }}
 
   // Экзамен: строгая проверка уровня — вход из меню практики
-  // (отдельная страница /exam: 20 вопросов без льгот практики)
-  .flex.justify-center.mt-2.mb-1
+  // (отдельная страница /exam: 20 вопросов без льгот практики).
+  // Рядом «Конструктор» (запрос пользователя: «Фразы перенесём
+  // в Практику») — случайные фразы из выученных слов, страница
+  // /phrases («Конструктор»)
+  .flex.justify-center.gap-2.mt-2.mb-1
+    NuxtLink.btn.btn-ghost.btn-sm(to="/phrases")
+      AppIcon(name="hammer" class="text-base")
+      | {{ t('nav.constructor') }}
     NuxtLink.btn.btn-ghost.btn-sm(to="/exam")
       AppIcon(name="medal" class="text-base")
       | {{ t('practice.examLink') }}

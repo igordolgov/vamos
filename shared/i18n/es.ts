@@ -11,8 +11,8 @@ export const ES: Dict = {
   'nav.dashboard': 'Inicio',
   'nav.progress': 'Progreso',
   'nav.lessons': 'Lecciones',
+  'nav.constructor': 'Constructor',
   'nav.words': 'Palabras',
-  'nav.phrases': 'Frases',
   'nav.practice': 'Práctica',
   'nav.review': 'Repaso',
   'nav.reference': 'Guía',
@@ -164,30 +164,19 @@ export const ES: Dict = {
   'words.showMore': 'Mostrar más',
   'words.shownOf': 'Mostrando {shown} de {total}',
 
-  'phrases.title': 'Frases',
+  // «Constructor» (запрос пользователя: «объединим первые две вкладки
+  // в одну и уберём вкладку "Мои" … и назовём это «Конструктор»;
+  // «Фразы перенесём в Практику» — вход из меню Практики, nav.constructor)
+  'phrases.title': 'Constructor',
   'phrases.subtitle': 'Motor combinatorio: {known} de {total} frases disponibles',
   'phrases.groupAll': 'Todos los grupos',
-  'phrases.kindAll': 'Todas las variantes',
-  'phrases.onlyKnown': 'Solo con palabras aprendidas',
-  'phrases.empty': 'Aprende más palabras y las frases aparecerán aquí',
   'phrases.total': 'en total en la plantilla: {n}',
   'phrases.listen': 'Escuchar',
-  'phrases.tabAll': 'Todas',
-  'phrases.tabMine': 'Mías',
-  'phrases.mineTotal': 'En la colección: {n} · dichas en voz alta: {m}',
-  'phrases.mineEmpty': 'Aún vacío: dale 👍 a las frases en la práctica — crea tu colección y dila en voz alta',
-  'phrases.say': 'Di la frase',
-  'phrases.spokenBadge': '{n} en voz alta',
-  'phrases.spokenToast': '¡Dicho en voz alta! Sigue así',
   'phrases.keysTitle': 'Cómo abrir frases',
   'phrases.keysIntro': 'Una frase se forma cuando todas sus palabras obligatorias están aprendidas (2 respuestas correctas). Aprende primero:',
-  // Filtro «variante»: la variante elegida no se genera en el grupo
-  'phrases.kindEmpty': 'En el grupo elegido no hay frases de esa variante — cambia la variante o el grupo',
-  // Constructor de frases (pestaña, ТЗ v2.0): tipo de oración → plantilla →
-  // frase al azar con palabras aprendidas; no da puntos
-  'phrases.constrTab': 'Constructor',
 
   // Constructor de frases (ТЗ v2.0)
+  'cons.allPhrases': 'Todas las frases de la plantilla',
   'cons.subtitle': 'Elige el tipo de oración: la app arma una frase con tus palabras aprendidas y muestra el patrón con palabras distintas',
   'cons.type.statement': 'Enunciativa',
   'cons.type.question': 'Interrogativa',

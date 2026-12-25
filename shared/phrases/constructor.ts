@@ -26,6 +26,7 @@
 
 import type { PartOfSpeech, Word } from '../types'
 import type { Fill, PhraseKind, Template, Unit } from './schema'
+import { PHRASE_GROUPS } from './schema'
 import { countTemplate, sampleFill, templateReady } from './engine'
 import { lessonLevel, LEVEL_ORDER, type LevelId } from '../data/lessons'
 import { allTemplates } from './templates'
@@ -187,6 +188,17 @@ export interface ConstructorTile {
 export function countOfKind(t: Template, known: Set<string>, kind: PhraseKind): number {
   if (!t.variants.includes(kind)) return 0
   return countTemplate(t, known, [kind])
+}
+
+/**
+ * Группы, представленные среди плиток шаблонов, в учебном порядке
+ * (порядок PHRASE_GROUPS). Служит фильтру «группа» на экране 2 —
+ * бывший фильтр вкладки «Все» (объединение вкладок: выбор варианта
+ * — плитки типа, выбор группы — этот фильтр, список фраз — экран 3).
+ */
+export function groupsOf(tiles: Array<{ template: Template }>): string[] {
+  const present = new Set(tiles.map((t) => t.template.group))
+  return PHRASE_GROUPS.filter((g) => present.has(g))
 }
 
 // ============================================================

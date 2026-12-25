@@ -27,6 +27,7 @@ import {
   countOfKind,
   emptyBuffers,
   generateRandomPhrase,
+  groupsOf,
   kindForType,
   pushRecent,
   templateHasType,
@@ -34,6 +35,7 @@ import {
   MAX_RECENT_PHRASES,
   MAX_RECENT_WORDS,
 } from '../../shared/phrases/constructor'
+import { PHRASE_GROUPS } from '../../shared/phrases/schema'
 import type { Fill, PhraseKind, Template } from '../../shared/phrases/schema'
 import type { LevelId } from '../../shared/data/lessons'
 import { ALL_WORDS } from '../../shared/data/words'
@@ -370,5 +372,25 @@ describe('Конструктор (ТЗ v2.0): типы, пулы, слоты, г
     expect(p).not.toBeNull()
     expect(p!.es.startsWith('¿')).toBe(true)
     expect(p!.tokens.some((x) => /d[óo]nde/i.test(x.text))).toBe(true)
+  })
+})
+
+describe('groupsOf — фильтр группы на экране шаблонов (бывшая вкладка «Все»)', () => {
+  it('возвращает только группы, представленные среди плиток, в порядке PHRASE_GROUPS', () => {
+    const pools = constructorPools('a1', lessons(26))
+    const tiles = pools.statement.map((t) => ({ template: t }))
+    const groups = groupsOf(tiles)
+    expect(groups.length).toBeGreaterThan(0)
+    for (const g of groups) {
+      expect(tiles.some((x) => x.template.group === g)).toBe(true)
+    }
+    // порядок — как в PHRASE_GROUPS (учебный): индексы возрастают
+    const all = PHRASE_GROUPS
+    const idxs = groups.map((g) => all.indexOf(g as never))
+    for (let i = 1; i < idxs.length; i++) expect(idxs[i]!).toBeGreaterThan(idxs[i - 1]!)
+  })
+
+  it('пустые плитки — пустой список групп', () => {
+    expect(groupsOf([])).toEqual([])
   })
 })
