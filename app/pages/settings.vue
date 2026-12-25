@@ -329,6 +329,18 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
     button.btn.btn-outline.btn-xs.w-fit.mt-1(v-if="reminderNeedPermission" @click="askNotifications()") {{ t('set.reminderAllow') }}
     p(v-else-if="reminderDenied" class="mt-1 text-xs text-base-content/50") {{ t('set.reminderDenied') }}
 
+// ЧаВо — вход в краткую инструкцию (страница /faq, запрос
+// «вынеси короткую версию для страницы в самом приложении»)
+.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
+  .card-body(class="gap-2 p-3 sm:p-4")
+    .flex.items-center.justify-between.gap-3(class="flex-wrap")
+      .min-w-0
+        h2.card-title.text-lg
+          AppIcon(name="circle-question-mark" class="inline-block mr-1 align-[-0.15em]")
+          | {{ t('set.faq') }}
+        p(class="text-sm text-base-content/60") {{ t('set.faqHint') }}
+      NuxtLink.btn.btn-primary.btn-sm.flex-shrink-0(to="/faq") {{ t('nav.faq') }}
+
 // Импорт/экспорт прогресса + сброс прогресса.
 // На десктопе встаёт рядом с карточкой установки PWA (если она есть)
 div(:class="installCard ? 'lg:grid lg:grid-cols-2 lg:gap-2 lg:items-start' : ''")

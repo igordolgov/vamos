@@ -578,7 +578,10 @@ describe('Примеры из жалоб — больше не генериру�
 })
 
 describe('Наречия и отрицание', () => {
-  it('нет «no también / no casi / no ya / no ahora / no todavía / no apenas»', () => {
+  // Перебор всех 168 шаблонов на полном словаре (волна B2 раздула оси):
+  // глобальные 20 с не хватает на слабой машине — как и в тесте
+  // «Молоко — трудное», поднимаем локальный лимит до 60 с
+  it('нет «no también / no casi / no ya / no ahora / no todavía / no apenas»', { timeout: 60_000 }, () => {
     for (const t of TEMPLATES) {
       const { phrases } = enumerateTemplate(t, ALL, 0, 20_000)
       for (const p of phrases) {

@@ -18,6 +18,7 @@ export const ES: Dict = {
   'nav.reference': 'Guía',
   'nav.opportunities': 'Oportunidades',
   'nav.achievements': 'Logros',
+  'nav.faq': 'FAQ',
   'nav.settings': 'Ajustes',
 
   'dash.greeting': '¡Hola! ¿Seguimos?',
@@ -136,6 +137,15 @@ export const ES: Dict = {
   'reference.lesson': 'lección',
   'reference.empty': 'No se encontró nada — prueba otra palabra',
   'reference.tapToHear': 'Toca una letra y oirás su nombre y una palabra de ejemplo',
+
+  // FAQ — instrucción rápida dentro de la app (pages/faq.vue)
+  'faq.title': 'Preguntas frecuentes',
+  'faq.subtitle': 'Guía rápida: lecciones, práctica, tarjetas, conjugación, examen y solución de problemas',
+  'faq.search': 'Buscar pregunta…',
+  'faq.empty': 'No se encontró nada — prueba otra palabra',
+  'faq.open': 'Abrir la sección',
+  'faq.fullHint': 'Esta es la versión breve. La instrucción completa con todas las situaciones está en el documento PDF:',
+  'faq.full': 'Instrucción completa (PDF)',
 
   'words.title': 'Diccionario',
   'words.subtitle': '{n} palabras más frecuentes',
@@ -426,6 +436,8 @@ export const ES: Dict = {
   'ach.unlocked': 'Conseguido',
 
   'set.title': 'Ajustes',
+  'set.faq': 'FAQ — guía rápida',
+  'set.faqHint': 'Preguntas frecuentes sobre todas las secciones: cómo funciona todo y qué hacer si algo falla',
   'set.interface': 'Idioma de la interfaz',
   'set.theme': 'Tema',
   'set.theme.light': 'Claro',
