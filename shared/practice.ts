@@ -351,10 +351,15 @@ export const SESSION_MIN_LENGTH = 6
  */
 export function sessionLength(
   progress: Progress,
-  opts: { lesson?: number; pool?: Word[]; maxLesson?: number } = {},
+  opts: { lesson?: number; pool?: Word[]; maxLesson?: number; conj?: boolean } = {},
   max: number = PRACTICE_HINT_THRESHOLD,
 ): number {
-  const pool = pickPool(progress, opts.lesson, opts.pool, opts.maxLesson)
+  // Дрилл «Спряжений» в уроке без глаголов (грамматические волны):
+  // реальный пул — встречавшиеся глаголы до урока (conjDrillPool),
+  // а не пара маркеров урока — иначе сессия сжималась до минимума
+  const pool = opts.conj
+    ? conjDrillPool(progress, opts)
+    : pickPool(progress, opts.lesson, opts.pool, opts.maxLesson)
   const unique = new Set(pool.map((w) => w.id)).size
   if (unique >= max) return max
   return Math.max(SESSION_MIN_LENGTH, unique)
@@ -1129,6 +1134,32 @@ function pickPool(progress: Progress, lesson?: number, pool?: Word[], maxLesson?
   return practicePool(progress, maxLesson)
 }
 
+/**
+ * Пул глаголов дрилла «Спряжений»: в режиме урока — глаголы урока;
+ * грамматические волны без новых глаголов (урок 74 — только маркеры
+ * perfecto «esta semana / esta mañana», 75 — маркеры контраста
+ * прошедших, 77–78 — условное и запрет на знакомых глаголах)
+ * оставляют пул без единого глагола, и «Спряжения» молча вырождались
+ * в тест-выбор (жалоба: в уроке 74 ждут he comido — показывались
+ * фразы с маркерами). Дрилл урока тогда берёт ВСТРЕЧАВШИЕСЯ глаголы
+ * уроков до него — именно на них урок и учит грамматику (теория
+ * урока 74: «грамматика учится на глаголах прошлых уроков»).
+ * Граница «не вперёд» соблюдена как в сборках фраз: только слова,
+ * которые пользователь уже встречал (попытки или «Уже знал»)
+ */
+function conjDrillPool(progress: Progress, opts: MakeExerciseOpts): Word[] {
+  const pool = pickPool(progress, opts.lesson, opts.pool, opts.maxLesson)
+  if (!(opts.lesson && opts.lesson > 0)) return pool
+  if (pool.some((w) => w.pos === 'verb' && w.verb)) return pool
+  const known = knownSet(progress)
+  return ALL_WORDS.filter((w) => {
+    if (!(w.pos === 'verb' && w.verb)) return false
+    if ((w.lesson ?? 0) > opts.lesson!) return false
+    const wp = progress.words[w.id]
+    return known.has(w.id) || (!!wp && (wp.correct > 0 || wp.wrong > 0))
+  })
+}
+
 /** Опции генератора упражнений */
 export interface MakeExerciseOpts {
   /** Практика по уроку: пул — только слова этого урока */
@@ -1489,9 +1520,10 @@ export function rebuildConjExercise(
   // conjExercise сам зафиксирует '2s'. С императивной на обычную — лицо
   // выбирается заново (старого нет)
   const person = ex.conjPerson
-  // Пул — как у генерации (урок / слабые слова / общая практика):
+  // Пул — как у генерации (урок / слабые слова / общая практика),
+  // с той же подменой на встречавшиеся глаголы в уроках без глаголов:
   // добивка дистракторов «выбрать» не шире материала сессии
-  const pool = pickPool(progress, opts.lesson, opts.pool, opts.maxLesson)
+  const pool = conjDrillPool(progress, opts)
   const otherVerbs = conjVerbsForAxis(pool, axis, opts.conjIrregular === true).filter(
     (w) => w.id !== verb.id,
   )
@@ -1550,11 +1582,13 @@ function makeExerciseRaw(
   if (kind === 'conj') {
     // ДРИЛЛ СПРЯЖЕНИЙ («Спряжения», по мотивам Conjugato): пул —
     // встречавшиеся ГЛАГОЛЫ того же мешка, ось — выбранная чипом или
-    // любая доступная уровню («микс»). Императивные оси живут только
-    // на глаголах с хранимыми формами (урок 33+); если на оси пула нет
-    // (уровень не дошёл / фильтр неправильных выхолостил ось) — за 6
-    // попыток пробуем другие оси, иначе null → откат на тест-выбор
-    const verbs = source.filter((w) => w.pos === 'verb' && w.verb)
+    // любая доступная уровню («микс»). В режиме урока без глаголов
+    // (грамматические волны 74/75/77–78) conjDrillPool подставляет
+    // встречавшиеся глаголы уроков до него. Императивные оси живут
+    // только на глаголах с хранимыми формами (урок 33+); если на оси
+    // пула нет (уровень не дошёл / фильтр неправильных выхолостил ось)
+    // — за 6 попыток пробуем другие оси, иначе null → откат на тест-выбор
+    const verbs = conjDrillPool(progress, opts).filter((w) => w.pos === 'verb' && w.verb)
     if (!verbs.length) return null
     const vbag = opts.usedWordIds?.size
       ? verbs.filter((w) => !opts.usedWordIds!.has(w.id))

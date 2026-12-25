@@ -21,7 +21,7 @@ import {
 } from '../../shared/conj'
 import { conditionalOf, pastOf, perfectOf, imperfectOf, futureOf, conjugate } from '../../shared/phrases/es'
 import { PRAISES, randomPraise } from '../../shared/progress-core'
-import { makeExercise, recordAnswer, rebuildConjExercise, type Exercise } from '../../shared/practice'
+import { makeExercise, rebuildConjExercise, sessionLength, lessonPool, SESSION_MIN_LENGTH, recordAnswer, type Exercise } from '../../shared/practice'
 import { conjAxisStats, weakConjAxes } from '../../shared/stats'
 import { mergeProgress } from '../../app/composables/useProgress'
 import { ALL_WORDS, getWord } from '../../shared/data/words'
@@ -906,5 +906,96 @@ describe('безличные глаголы в дрилле (llueve/nieva, за�
   it('isIrregularVerb: безличные со стем-ченджем считаются неправильными (фильтр честен)', () => {
     expect(isIrregularVerb(nevar)).toBe(true)
     expect(isIrregularVerb(llover)).toBe(true)
+  })
+})
+
+// ============================================================
+// Дрилл урока без глаголов (жалоба: в уроке 74 «Прошедшее:
+// недавнее (perfecto)» «Спряжения» показывали фразы с маркерами
+// «на этой неделе», а не глаголы в изучаемом времени he comido).
+// Причина: пул урока 74 — два маркера (adv-esta-semana,
+// adv-esta-manana), глаголов нет — генератор возвращал null, и
+// практика молча откатывалась на тест-выбор. Теперь дрилл урока
+// берёт встречавшиеся глаголы уроков до него (conjDrillPool),
+// а страница предвыбирает ось урока (74 → Perfecto)
+// ============================================================
+describe('дрилл урока без глаголов (perfecto, урок 74)', () => {
+  it('пул урока 74 — только маркеры, глаголов нет (условие бага)', () => {
+    const pool = lessonPool(74)
+    expect(pool.length).toBeGreaterThan(0)
+    expect(pool.some((w) => w.pos === 'verb')).toBe(false)
+  })
+
+  it('«Спряжения» в уроке 74 работают: встречавшиеся глаголы до урока', () => {
+    const p = touchedUpTo(74)
+    // Раньше makeExercise возвращал null (пул без глаголов) —
+    // страница откатывалась на тест-выбор; теперь — дрилл
+    for (let i = 0; i < 8; i++) {
+      const ex = makeExercise('conj', p, rand, { lesson: 74, maxLesson: 80 })
+      expect(ex?.kind).toBe('conj')
+      expect(ex!.conjAxis).toBeDefined()
+      for (const id of ex!.wordIds) {
+        expect(getWord(id)!.lesson ?? 0).toBeLessThanOrEqual(74)
+      }
+    }
+  })
+
+  it('ось урока (Perfecto): форма — haber + причастие (he comido)', () => {
+    const p = touchedUpTo(74)
+    for (let i = 0; i < 8; i++) {
+      const ex = makeExercise('conj', p, rand, {
+        lesson: 74,
+        maxLesson: 80,
+        conjAxis: 'perfecto',
+        conjMode: 'type',
+      })
+      expect(ex?.kind).toBe('conj')
+      expect(ex?.conjAxis).toBe('perfecto')
+      expect(/^(he|has|ha|hemos|han) /.test(ex!.answerEs!), ex!.answerEs).toBe(true)
+    }
+  })
+
+  it('граница «не вперёд»: в уроке 40 глаголы только из уроков ≤ 40', () => {
+    const p = touchedUpTo(40)
+    for (let i = 0; i < 10; i++) {
+      const ex = makeExercise('conj', p, rand, { lesson: 40, maxLesson: 80 })
+      expect(ex?.kind).toBe('conj')
+      for (const id of ex!.wordIds) {
+        expect(getWord(id)!.lesson ?? 0).toBeLessThanOrEqual(40)
+      }
+    }
+  })
+
+  it('непройденные глаголы не попадают в дрилл (встречался = попытка или «Уже знал»)', () => {
+    // Встречались только глаголы уроков ≤ 49, остальные слова урока 74
+    const p = touchedUpTo(49)
+    for (let i = 0; i < 8; i++) {
+      const ex = makeExercise('conj', p, rand, { lesson: 74, maxLesson: 80, conjAxis: 'perfecto' })
+      expect(ex?.kind).toBe('conj')
+      expect(getWord(ex!.wordIds[0]!)!.lesson ?? 0).toBeLessThanOrEqual(49)
+    }
+  })
+
+  it('rebuild чипа оси в уроке 74 не теряет глаголы (дистракторы «выбрать» на месте)', () => {
+    const p = touchedUpTo(74)
+    const ex = makeExercise('conj', p, rand, {
+      lesson: 74,
+      maxLesson: 80,
+      conjAxis: 'perfecto',
+      conjMode: 'choice',
+    })
+    expect(ex?.kind).toBe('conj')
+    const rebuilt = rebuildConjExercise(ex!, 'choice', 'perfecto', p, rand, { lesson: 74, maxLesson: 80 })
+    expect(rebuilt?.kind).toBe('conj')
+    expect(rebuilt?.conjAxis).toBe('perfecto')
+    // Дистракторы режима «выбрать» собрались (пул подменён на глаголы)
+    expect(rebuilt!.options.length).toBeGreaterThanOrEqual(3)
+  })
+
+  it('длина сессии «Спряжений» в уроке 74 — по пулу глаголов, не по двум маркерам', () => {
+    const p = touchedUpTo(74)
+    expect(sessionLength(p, { lesson: 74, conj: true })).toBe(10)
+    // Без conj-флага — прежняя семантика (пул урока из двух слов)
+    expect(sessionLength(p, { lesson: 74 })).toBe(SESSION_MIN_LENGTH)
   })
 })
