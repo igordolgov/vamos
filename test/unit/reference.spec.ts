@@ -50,7 +50,7 @@ describe('справочник: структура', () => {
     }
   })
 
-  it('в справочнике есть главные темы A1 и A2', () => {
+  it('в справочнике есть главные темы A1–B2', () => {
     const ids = REFERENCE_TOPICS.map((t) => t.id)
     for (const must of ['ref-ser-estar', 'ref-presente', 'ref-gustar', 'ref-imperativo', 'ref-complementos']) {
       expect(ids, must).toContain(must)
@@ -58,8 +58,41 @@ describe('справочник: структура', () => {
     for (const must of ['ref-indefinido', 'ref-imperfecto', 'ref-futuro', 'ref-reflexivos']) {
       expect(ids, must).toContain(must)
     }
+    // B1: subjuntivo-волна, условные, косвенная речь, пассив se
+    for (const must of [
+      'ref-subjuntivo', 'ref-subj-quiero', 'ref-subj-emociones', 'ref-subj-duda',
+      'ref-cuando-subj', 'ref-relatives-subj', 'ref-subj-imperfecto', 'ref-si-condicional',
+      'ref-aunque', 'ref-opinion', 'ref-indirecto', 'ref-indirecto-preguntas', 'ref-pasiva-se',
+    ]) {
+      expect(ids, must).toContain(must)
+    }
+    // B2: перфектные формы haber, коннекторы, глаголы с предлогами,
+    // se accidental, молва, идиомы, косвенная речь III
+    for (const must of [
+      'ref-cond-compuesto', 'ref-si-hubiera', 'ref-fut-perfecto', 'ref-conectores',
+      'ref-verbo-prep', 'ref-se-accidental', 'ref-se-dice', 'ref-idiomas-b2', 'ref-indirecto-futuro',
+    ]) {
+      expect(ids, must).toContain(must)
+    }
     expect(getRefTopic('ref-ser-estar')?.level).toBe('a1')
     expect(getRefTopic('ref-indefinido')?.level).toBe('a2')
+    expect(getRefTopic('ref-subjuntivo')?.level).toBe('b1')
+    expect(getRefTopic('ref-pasiva-se')?.level).toBe('b1')
+    expect(getRefTopic('ref-cond-compuesto')?.level).toBe('b2')
+    expect(getRefTopic('ref-se-accidental')?.level).toBe('b2')
+  })
+
+  it('темы B1/B2 ссылаются на уроки своих уровней с теорией', () => {
+    for (const t of REFERENCE_TOPICS.filter((x) => x.level === 'b1')) {
+      expect(t.lesson, t.id).toBeDefined()
+      expect(t.lesson! >= 81 && t.lesson! <= 120, `${t.id}: урок ${t.lesson}`).toBe(true)
+      expect(LESSON_THEORY[t.lesson!], `${t.id}: теории нет`).toBeDefined()
+    }
+    for (const t of REFERENCE_TOPICS.filter((x) => x.level === 'b2')) {
+      expect(t.lesson, t.id).toBeDefined()
+      expect(t.lesson! >= 121 && t.lesson! <= 160, `${t.id}: урок ${t.lesson}`).toBe(true)
+      expect(LESSON_THEORY[t.lesson!], `${t.id}: теории нет`).toBeDefined()
+    }
   })
 })
 

@@ -16,11 +16,12 @@ import {
   conjRuGloss,
   conjVerbSupports,
   conjVerbsForAxis,
+  impUForm,
   isIrregularVerb,
 } from '../../shared/conj'
 import { conditionalOf, pastOf, perfectOf, imperfectOf, futureOf, conjugate } from '../../shared/phrases/es'
 import { PRAISES, randomPraise } from '../../shared/progress-core'
-import { makeExercise, recordAnswer, rebuildConjExercise, type Exercise } from '../../shared/practice'
+import { makeExercise, rebuildConjExercise, sessionLength, lessonPool, SESSION_MIN_LENGTH, recordAnswer, type Exercise } from '../../shared/practice'
 import { conjAxisStats, weakConjAxes } from '../../shared/stats'
 import { mergeProgress } from '../../app/composables/useProgress'
 import { ALL_WORDS, getWord } from '../../shared/data/words'
@@ -102,14 +103,37 @@ describe('формы совпадают с хелперами курса (es.ts)
     expect(conjVerbSupports(v, 'present')).toBe(true)
   })
 
-  it('императивные оси — только хранимые формы (урок 33)', () => {
+  it('императивные оси: impT/impNeg — хранимые формы, impU — форма ustedes (урок 33)', () => {
     const esperar = getWord('v-esperar')
     expect(conjForm(esperar, 'impT')).toBe('espera')
     expect(conjForm(esperar, 'impNeg')).toBe('esperes')
-    expect(conjForm(esperar, 'impU')).toBe('espere')
+    // «вы» дрилла — ustedes: хранимая форма «usted» + «-n»
+    expect(conjForm(esperar, 'impU')).toBe('esperen')
     // у глагола без императива в данных ось не даётся
     const comer = getWord('v-comer')
     if (!comer.verb?.impT) expect(conjVerbSupports(comer, 'impT')).toBe(false)
+  })
+
+  it('форма ustedes = impU + n у всех глаголов (запрос «lean/hablen»): явные пары', () => {
+    // Пары «usted → ustedes» — present subjuntivo 3s → 3p, правило без
+    // исключений (субъюнктив 3p = 3s + n); проверяем явными ожиданиями
+    // частых глаголов…
+    expect(impUForm(getWord('v-hablar'))).toBe('hablen')
+    expect(impUForm(getWord('v-leer'))).toBe('lean')
+    expect(impUForm(getWord('v-comer'))).toBe('coman')
+    expect(impUForm(getWord('v-hacer'))).toBe('hagan')
+    expect(impUForm(getWord('v-venir'))).toBe('vengan')
+    expect(impUForm(getWord('v-poner'))).toBe('pongan')
+    expect(impUForm(getWord('v-dormir'))).toBe('duerman')
+    // …и автоматически по ВСЕМ глаголам с impU: форма вежливого
+    // императива всегда кончается на гласную (субъюнктив 3s),
+    // прибавление «-n» даёт корректную форму ustedes
+    const withImpU = ALL_WORDS.filter((w) => w.pos === 'verb' && w.verb?.impU)
+    expect(withImpU.length).toBeGreaterThan(10)
+    for (const v of withImpU) {
+      expect(v.verb!.impU).toMatch(/[ae]$/)
+      expect(impUForm(v)).toBe(`${v.verb!.impU}n`)
+    }
   })
 })
 
@@ -164,7 +188,7 @@ describe('упражнение conj и запись ответа', () => {
     const ex = conjExercise(getWord('v-esperar'), 'impU', rand)
     expect(ex).not.toBeNull()
     expect(ex!.conjPerson).toBeUndefined()
-    expect(ex!.answerEs).toBe('espere')
+    expect(ex!.answerEs).toBe('esperen')
     // в typeAnswer нет «no» — частицу рисует компонент (запрет)
     const neg = conjExercise(getWord('v-esperar'), 'impNeg', rand)
     expect(neg!.typeAnswer).toBe('esperes')
@@ -205,6 +229,173 @@ describe('упражнение conj и запись ответа', () => {
     // ruPast = [м.р., ж.р., мн.ч.]: yo → м.р. («имел»), они → мн.ч. («имели»)
     expect(conjRuGloss(tener, 'indefinido', '1s')).toBe('имел')
     expect(conjRuGloss(tener, 'indefinido', '3p')).toBe('имели')
+  })
+
+  it('глосс запрета: «No hables» → «не говори», не «говори» (запрос пользователя)', () => {
+    // ruImpNeg в данных БЕЗ «не» (шаблоны фраз добавляют «Не …» сами);
+    // фолбэк на утвердительный ruImp тоже требует «не»
+    expect(conjRuGloss(getWord('v-hablar'), 'impNeg', '2s')).toBe('не говори')
+    // лексически другой корень: ven → «иди», запрет — «не приходи»
+    expect(conjRuGloss(getWord('v-venir'), 'impNeg', '2s')).toBe('не приходи')
+    // упражнение несёт готовый перевод в explanation (строка снизу)
+    const ex = conjExercise(getWord('v-hablar'), 'impNeg', () => 0)
+    expect(ex!.answerEs).toBe('hables')
+    expect(ex!.explanation).toBe('не говори')
+  })
+
+  it('глосс по лицу дрилла: usted/ustedes → «вы»-форма, не «он/они» (запрос пользователя)', () => {
+    // Подлежащее дрилла 3s/3p — usted/ustedes: «usted gana» = «Вы выигрываете»,
+    // а не «выигрывает» (индекс 2 он-формы)
+    expect(conjRuGloss(getWord('v-ganar'), 'present', '3s')).toBe('выигрываете')
+    expect(conjRuGloss(getWord('v-ganar'), 'present', '3p')).toBe('выигрываете')
+    expect(conjRuGloss(getWord('v-hablar'), 'present', '3s')).toBe('говорите')
+    // «Вы» согласуется по-русски во мн.ч.: «Вы имели», не «Вы имел»
+    expect(conjRuGloss(getWord('v-tener'), 'indefinido', '3s')).toBe('имели')
+    // будущее — тоже «вы»-форма: «Вы выиграете»
+    expect(conjRuGloss(getWord('v-ganar'), 'futuro', '3s')).toBe('выиграете')
+  })
+
+  it('explanation — русский перевод с лицом: «Вы выигрываете», «ты выигрываешь»', () => {
+    // conjExercise с лицом 3s (rand = 0.42 → индекс CONJ_PERSONS для 3s:
+    // floor(0.42*5)=2 → '3s')
+    const ex = conjExercise(getWord('v-ganar'), 'present', () => 0.42)
+    expect(ex!.conjPerson).toBe('3s')
+    expect(ex!.answerEs).toBe('gana')
+    expect(ex!.explanation).toBe('Вы выигрываете')
+    // tú → «Ты», yo → «Я», nosotros → «Мы»
+    const fixed = (p: string) => conjExercise(getWord('v-ganar'), 'present', () => 0, 'type', CONJ_AXES.map((a) => a.id), [], p as never)
+    expect(fixed('1s')!.explanation).toBe('я выигрываю')
+    expect(fixed('2s')!.explanation).toBe('ты выигрываешь')
+    expect(fixed('1p')!.explanation).toBe('мы выигрываем')
+    expect(fixed('3p')!.explanation).toBe('Вы выигрываете')
+    // императивы — глосс уже с лицом, без подлежащего
+    expect(conjExercise(getWord('v-poner'), 'impT', () => 0)!.explanation).toBe('положи')
+  })
+
+  it('глосс imperfecto — несовершенный вид: «шёл», «ел», «читал» (запрос пользователя)', () => {
+    // Скриншот пользователя: «ir · Imperfecto · usted» — внизу не было
+    // перевода. ruPast ir — совершенный «пошёл», imperfecto — «шёл»
+    expect(conjRuGloss(getWord('v-ir'), 'imperfecto', '3s')).toBe('шли')
+    expect(conjRuGloss(getWord('v-comer'), 'imperfecto', '2s')).toBe('ел')
+    expect(conjRuGloss(getWord('v-leer'), 'imperfecto', '1s')).toBe('читал')
+    // У глаголов без записи в RU_IMP_PAST ruPast сам несовершенный
+    expect(conjRuGloss(getWord('v-visitar'), 'imperfecto', '2s')).toBe('посещал')
+    expect(conjRuGloss(getWord('v-trabajar'), 'imperfecto', '2s')).toBe('работал')
+    // объяснение упражнения несёт глосс с лицом
+    const ex = conjExercise(getWord('v-ir'), 'imperfecto', () => 0, 'type', CONJ_AXES.map((a) => a.id), [], '3s')
+    expect(ex!.explanation).toBe('Вы шли')
+  })
+
+  it('глосс condicional — прошедший + «бы»: «посещал бы», «мог бы» (запрос пользователя)', () => {
+    // Скриншот пользователя: «visitar · Condicional · tú» — внизу не было
+    // перевода. Несовершенный вид для «бы» — как в шаблонах урока 77
+    expect(conjRuGloss(getWord('v-visitar'), 'condicional', '2s')).toBe('посещал бы')
+    expect(conjRuGloss(getWord('v-poder'), 'condicional', '2s')).toBe('мог бы')
+    // «Вы» — мн.ч.: «Вы бы посетили»
+    expect(conjRuGloss(getWord('v-visitar'), 'condicional', '3s')).toBe('посещали бы')
+    const ex = conjExercise(getWord('v-visitar'), 'condicional', () => 0, 'type', CONJ_AXES.map((a) => a.id), [], '2s')
+    expect(ex!.explanation).toBe('ты посещал бы')
+  })
+
+  it('глосс futuro — ruFut или аналитическое «будешь + инфинитив»', () => {
+    // У большинства глаголов ruFut нет: несовершенное будущее всегда
+    // грамматично; скобочное уточнение инфинитива не попадает в глосс
+    expect(conjRuGloss(getWord('v-hablar'), 'futuro', '2s')).toBe('будешь говорить')
+    expect(conjRuGloss(getWord('v-ir'), 'futuro', '3s')).toBe('будете идти')
+    expect(conjRuGloss(getWord('v-creer'), 'futuro', '2s')).toBe('будешь считать')
+    // ruInf совершенного вида («примерить») — ruFut в данных, не фолбэк
+    expect(conjRuGloss(getWord('v-probar'), 'futuro', '2s')).toBe('примеришь')
+    // ser/estar: будущее «быть» — «будешь» (данные, не «будешь быть»)
+    expect(conjRuGloss(getWord('v-ser'), 'futuro', '2s')).toBe('будешь')
+    expect(conjRuGloss(getWord('v-estar'), 'futuro', '3s')).toBe('будете')
+    expect(conjRuGloss(getWord('v-deber'), 'futuro', '3s')).toBe('будете должны')
+  })
+
+  it('глосс present у estar/gustar без ruForms; у ser связки нет — глосса нет', () => {
+    // В данные ruForms добавлять нельзя (CONJUGATED_VERBS соберёт их
+    // в пул общих шаблонов) — формы глосса в PRESENT_GLOSS_FALLBACK
+    expect(conjRuGloss(getWord('v-estar'), 'present', '2s')).toBe('находишься')
+    expect(conjRuGloss(getWord('v-estar'), 'present', '3s')).toBe('находитесь')
+    expect(conjRuGloss(getWord('v-gustar'), 'present', '2s')).toBe('нравишься')
+    // В русском настоящем связка опускается («eres médico» = «ты врач»)
+    expect(conjRuGloss(getWord('v-ser'), 'present', '2s')).toBeUndefined()
+  })
+
+  it('глосс indefinido/perfecto у глаголов без ruPast — несовершенный вид', () => {
+    // hablar и др. глаголы без ruPast и без записи в RU_PERF_PAST:
+    // «habló» → «говорил» (вид неточен, но перевод честен — раньше
+    // глосса не было вовсе)
+    expect(conjRuGloss(getWord('v-hablar'), 'indefinido', '1s')).toBe('говорил')
+    expect(conjRuGloss(getWord('v-gustar'), 'indefinido', '3s')).toBe('нравились')
+  })
+
+  it('совершенный вид для завершённого прошлого (RU_PERF_PAST)', () => {
+    // Замечание пользователя: «Tú has preguntado» — «Ты спросил»,
+    // а не «Ты спрашивал»: ruPast preguntar несовершенный («спрашивал»),
+    // завершённое единичное действие читается совершенным видом
+    expect(conjRuGloss(getWord('v-preguntar'), 'perfecto', '2s')).toBe('спросил')
+    expect(conjRuGloss(getWord('v-preguntar'), 'indefinido', '1s')).toBe('спросил')
+    // «Вы» (3s, как usted) и «они» — мн.ч. («Вы спросили»)
+    expect(conjRuGloss(getWord('v-preguntar'), 'perfecto', '3s')).toBe('спросили')
+    expect(conjRuGloss(getWord('v-preguntar'), 'perfecto', '3p')).toBe('спросили')
+    expect(conjRuGloss(getWord('v-responder'), 'perfecto', '2s')).toBe('ответил')
+    expect(conjRuGloss(getWord('v-escuchar'), 'perfecto', '2s')).toBe('послушал')
+    expect(conjRuGloss(getWord('v-cocinar'), 'perfecto', '2s')).toBe('приготовил')
+    expect(conjRuGloss(getWord('v-llamar'), 'indefinido', '1s')).toBe('позвонил')
+    expect(conjRuGloss(getWord('v-dejar'), 'perfecto', '2s')).toBe('оставил')
+    expect(conjRuGloss(getWord('v-pensar'), 'perfecto', '2s')).toBe('подумал')
+  })
+
+  it('несовершенный вид не тронут: imperfecto/condicional и длительные глаголы', () => {
+    // imperfecto/condicional читают RU_IMP_PAST/ruPast как раньше
+    expect(conjRuGloss(getWord('v-preguntar'), 'imperfecto', '2s')).toBe('спрашивал')
+    expect(conjRuGloss(getWord('v-preguntar'), 'condicional', '2s')).toBe('спрашивал бы')
+    expect(conjRuGloss(getWord('v-cocinar'), 'imperfecto', '2s')).toBe('готовил')
+    // длительные глаголы без записи в RU_PERF_PAST — как раньше
+    // («has trabajado» → «работал»: несовершенный вид честен)
+    expect(conjRuGloss(getWord('v-trabajar'), 'perfecto', '2s')).toBe('работал')
+  })
+
+  it('глосс упражнения: «Tú has preguntado — ты спросил»', () => {
+    const ex = conjExercise(getWord('v-preguntar'), 'perfecto', rand, 'type', undefined, undefined, '2s')
+    expect(ex!.explanation).toBe('ты спросил')
+    expect(ex!.answerEs).toBe('has preguntado')
+  })
+
+  it('безличные глаголы — фраза целиком: «шёл дождь», «пойдёт снег»', () => {
+    // Подлежащего нет: «usted llovía» не существует, «Вы шли» не подходит
+    expect(conjRuGloss(getWord('v-llover'), 'present', '3s')).toBe('идёт дождь')
+    expect(conjRuGloss(getWord('v-llover'), 'imperfecto', '3s')).toBe('шёл дождь')
+    expect(conjRuGloss(getWord('v-llover'), 'indefinido', '3s')).toBe('пошёл дождь')
+    expect(conjRuGloss(getWord('v-llover'), 'futuro', '3s')).toBe('пойдёт дождь')
+    expect(conjRuGloss(getWord('v-nevar'), 'imperfecto', '3s')).toBe('шёл снег')
+    expect(conjRuGloss(getWord('v-nevar'), 'condicional', '3s')).toBe('пошёл бы снег')
+    const ex = conjExercise(getWord('v-llover'), 'imperfecto', () => 0)
+    expect(ex!.conjImpersonal).toBe(true)
+    expect(ex!.explanation).toBe('шёл дождь')
+  })
+
+  it('ПОЛНОТА: у каждой спрашиваемой пары «глагол × ось» есть русский глосс', () => {
+    // Жалоба пользователя: перевод показывался не везде (imperfecto и
+    // condicional — никогда, у части глаголов — futuro и indefinido).
+    // Инвариант: conjVerbSupports-пары × лица дрилла — все с глоссом.
+    // Единственное исключение — ser·present: в русском настоящем у
+    // связки формы нет («eres médico» = «ты врач»)
+    const persons = ['1s', '2s', '3s', '1p', '3p'] as const
+    for (const w of ALL_WORDS.filter((x) => x.verb)) {
+      for (const a of CONJ_AXES) {
+        if (!conjVerbSupports(w, a.id)) continue
+        for (const p of persons) {
+          const gloss = conjRuGloss(w, a.id, p)
+          if (w.id === 'v-ser' && a.id === 'present') {
+            expect(gloss).toBeUndefined()
+            continue
+          }
+          expect(gloss, `${w.es} · ${a.id} · ${p}`).toBeTruthy()
+          expect(gloss!.trim().length, `${w.es} · ${a.id} · ${p}`).toBeGreaterThan(0)
+        }
+      }
+    }
   })
 })
 
@@ -328,12 +519,12 @@ describe('режим «выбрать» (choice): дистракторы — ф�
       getWord('v-estudiar'),
     ])
     expect(ex!.conjPerson).toBeUndefined()
-    expect(ex!.options).toContain('espere')
+    expect(ex!.options).toContain('esperen')
     expect(new Set(ex!.options!.map((o) => o.toLowerCase())).size).toBe(4)
     for (const opt of ex!.options!) {
-      if (opt === 'espere') continue
-      // impU других глаголов той же оси (у каждого форма одна)
-      expect(['hable', 'coma', 'estudie']).toContain(opt)
+      if (opt === 'esperen') continue
+      // impU-форма «ustedes» других глаголов той же оси (у каждого одна)
+      expect(['hablen', 'coman', 'estudien']).toContain(opt)
     }
   })
 
@@ -345,7 +536,7 @@ describe('режим «выбрать» (choice): дистракторы — ф�
     const ex = conjExercise(getWord('v-esperar'), 'impU', () => 0, 'choice', ['impU'])
     expect(ex!.options!.length).toBe(0)
     expect(ex!.conjMode).toBe('type')
-    expect(ex!.typeAnswer).toBe('espere')
+    expect(ex!.typeAnswer).toBe('esperen')
   })
 
   it('императивная ось без других глаголов: доноры-лица presente дают 3 дистрактора (регрессия скриншота davai)', () => {
@@ -360,11 +551,11 @@ describe('режим «выбрать» (choice): дистракторы — ф�
       expect(ex!.options).toContain('espera')
       expect(ex!.answerIndex).toBe(ex!.options!.indexOf('espera'))
       expect(new Set(ex!.options!.map((o) => o.toLowerCase())).size).toBe(4)
-      // дистракторы — формы presente того же глагола; impU-форма «espere»
+      // дистракторы — формы presente того же глагола; impU-форма «esperen»
       // не входит: оси нет в axes (гейт уроков)
       for (const opt of ex!.options!) {
         if (opt === 'espera') continue
-        expect(opt).not.toBe('espere')
+        expect(opt).not.toBe('esperen')
         expect(ex!.optionNotes?.[opt]).toMatch(/^это /)
       }
     }
@@ -481,7 +672,7 @@ describe('реактивная перестройка (rebuildConjExercise, за
     const rebuilt = rebuildConjExercise(ex!, 'say', 'impU', p80, Math.random, { maxLesson: 80 })
     expect(rebuilt!.conjAxis).toBe('impU')
     expect(rebuilt!.conjPerson).toBeUndefined()
-    expect(rebuilt!.answerEs).toBe('espere')
+    expect(rebuilt!.answerEs).toBe('esperen')
     expect(rebuilt!.conjMode).toBe('say')
     expect(rebuilt!.options!.length).toBe(0)
   })
@@ -631,5 +822,180 @@ describe('статистика по осям (запрос пользовате�
     // пустые стороны не ломают
     const m2 = mergeProgress(emptyProgress(), m)
     expect(m2.conjAxes?.futuro).toEqual({ correct: 7, wrong: 3, unresolved: 2 })
+  })
+})
+
+describe('безличные глаголы в дрилле (llueve/nieva, запрос пользователя: «как может быть перевод "идти (о снеге)" с usted?»)', () => {
+  const nevar = getWord('v-nevar')
+  const llover = getWord('v-llover')
+
+  it('единственная форма 3-го лица ед.ч. без подлежащего — при любом жребии', () => {
+    for (let i = 0; i < 60; i++) {
+      const ex = conjExercise(nevar, 'present', Math.random)
+      expect(ex).not.toBeNull()
+      expect(ex!.conjImpersonal).toBe(true)
+      // «usted nieva» не существует — подлежащее не показывается
+      expect(ex!.conjPerson).toBeUndefined()
+      expect(ex!.answerEs).toBe('nieva')
+      expect(ex!.typeAnswer).toBe('nieva')
+    }
+    const exL = conjExercise(llover, 'present', Math.random)
+    expect(exL!.conjImpersonal).toBe(true)
+    expect(exL!.answerEs).toBe('llueve')
+  })
+
+  it('fixedPerson игнорируется для безличных (реактивные чипы не возвращают подлежащее)', () => {
+    const ex = conjExercise(nevar, 'present', () => 0, 'type', CONJ_AXES.map((a) => a.id), [], '1s')
+    expect(ex!.conjImpersonal).toBe(true)
+    expect(ex!.conjPerson).toBeUndefined()
+    expect(ex!.answerEs).toBe('nieva')
+  })
+
+  it('глосс единственной формы: «nieva — идёт снег», а не «идёт» от ruForms', () => {
+    const ex = conjExercise(nevar, 'present', () => 0)
+    // внизу — русский перевод без подлежащего («usted nieva» не существует);
+    // «nieva» — жирная строка ответа карточки (speechText)
+    expect(ex!.explanation).toBe('идёт снег')
+    expect(conjRuGloss(llover, 'present', '3s')).toBe('идёт дождь')
+    // не-безличный глагол глоссит по-старому
+    expect(conjRuGloss(getWord('v-hablar'), 'present', '1s')).toBe('говорю')
+  })
+
+  it('другие оси — тоже только 3s: nevó / nevaba / nevará / nevaría / ha nevado', () => {
+    expect(conjExercise(nevar, 'indefinido', Math.random)!.answerEs).toBe('nevó')
+    expect(conjExercise(nevar, 'indefinido', Math.random)!.conjPerson).toBeUndefined()
+    expect(conjExercise(nevar, 'imperfecto', Math.random)!.answerEs).toBe('nevaba')
+    expect(conjExercise(nevar, 'futuro', Math.random)!.answerEs).toBe('nevará')
+    expect(conjExercise(nevar, 'condicional', Math.random)!.answerEs).toBe('nevaría')
+    expect(conjExercise(nevar, 'perfecto', Math.random)!.answerEs).toBe('ha nevado')
+  })
+
+  it('императивные оси у безличных не живут (формы нет)', () => {
+    expect(conjVerbSupports(nevar, 'impT')).toBe(false)
+    expect(conjVerbSupports(nevar, 'impU')).toBe(false)
+    expect(conjExercise(nevar, 'impT', Math.random)).toBeNull()
+  })
+
+  it('«выбрать»: только живые формы — никаких nievas/nievo/nievan (скриншот пользователя)', () => {
+    const axes = CONJ_AXES.map((a) => a.id)
+    const alive = new Set(['nieva', 'nevó', 'nevaba', 'nevará', 'nevaría', 'ha nevado'])
+    let built = 0
+    for (let i = 0; i < 40; i++) {
+      const ex = conjExercise(nevar, 'present', Math.random, 'choice', axes)
+      if (!ex?.options.length) continue
+      built++
+      for (const o of ex.options) expect(alive.has(o), 'несуществующая форма: ' + o).toBe(true)
+      expect(ex.options).not.toContain('nievo')
+      expect(ex.options).not.toContain('nievas')
+      expect(ex.options).not.toContain('nievan')
+      expect(ex.conjPerson).toBeUndefined()
+    }
+    // дистракторов хватает из других осей — «выбрать» не вырождается
+    expect(built).toBeGreaterThan(30)
+  })
+
+  it('rebuildConjExercise сохраняет безличность (чип способа/оси не добавляет подлежащее)', () => {
+    const ex = conjExercise(nevar, 'present', () => 0)
+    const rebuilt = rebuildConjExercise(ex!, 'say', 'present', touchedUpTo(80), Math.random, { maxLesson: 80 })
+    expect(rebuilt).not.toBeNull()
+    expect(rebuilt!.conjImpersonal).toBe(true)
+    expect(rebuilt!.conjPerson).toBeUndefined()
+    expect(rebuilt!.answerEs).toBe('nieva')
+  })
+
+  it('isIrregularVerb: безличные со стем-ченджем считаются неправильными (фильтр честен)', () => {
+    expect(isIrregularVerb(nevar)).toBe(true)
+    expect(isIrregularVerb(llover)).toBe(true)
+  })
+})
+
+// ============================================================
+// Дрилл урока без глаголов (жалоба: в уроке 74 «Прошедшее:
+// недавнее (perfecto)» «Спряжения» показывали фразы с маркерами
+// «на этой неделе», а не глаголы в изучаемом времени he comido).
+// Причина: пул урока 74 — два маркера (adv-esta-semana,
+// adv-esta-manana), глаголов нет — генератор возвращал null, и
+// практика молча откатывалась на тест-выбор. Теперь дрилл урока
+// берёт встречавшиеся глаголы уроков до него (conjDrillPool),
+// а страница предвыбирает ось урока (74 → Perfecto)
+// ============================================================
+describe('дрилл урока без глаголов (perfecto, урок 74)', () => {
+  it('пул урока 74 — только маркеры, глаголов нет (условие бага)', () => {
+    const pool = lessonPool(74)
+    expect(pool.length).toBeGreaterThan(0)
+    expect(pool.some((w) => w.pos === 'verb')).toBe(false)
+  })
+
+  it('«Спряжения» в уроке 74 работают: встречавшиеся глаголы до урока', () => {
+    const p = touchedUpTo(74)
+    // Раньше makeExercise возвращал null (пул без глаголов) —
+    // страница откатывалась на тест-выбор; теперь — дрилл
+    for (let i = 0; i < 8; i++) {
+      const ex = makeExercise('conj', p, rand, { lesson: 74, maxLesson: 80 })
+      expect(ex?.kind).toBe('conj')
+      expect(ex!.conjAxis).toBeDefined()
+      for (const id of ex!.wordIds) {
+        expect(getWord(id)!.lesson ?? 0).toBeLessThanOrEqual(74)
+      }
+    }
+  })
+
+  it('ось урока (Perfecto): форма — haber + причастие (he comido)', () => {
+    const p = touchedUpTo(74)
+    for (let i = 0; i < 8; i++) {
+      const ex = makeExercise('conj', p, rand, {
+        lesson: 74,
+        maxLesson: 80,
+        conjAxis: 'perfecto',
+        conjMode: 'type',
+      })
+      expect(ex?.kind).toBe('conj')
+      expect(ex?.conjAxis).toBe('perfecto')
+      expect(/^(he|has|ha|hemos|han) /.test(ex!.answerEs!), ex!.answerEs).toBe(true)
+    }
+  })
+
+  it('граница «не вперёд»: в уроке 40 глаголы только из уроков ≤ 40', () => {
+    const p = touchedUpTo(40)
+    for (let i = 0; i < 10; i++) {
+      const ex = makeExercise('conj', p, rand, { lesson: 40, maxLesson: 80 })
+      expect(ex?.kind).toBe('conj')
+      for (const id of ex!.wordIds) {
+        expect(getWord(id)!.lesson ?? 0).toBeLessThanOrEqual(40)
+      }
+    }
+  })
+
+  it('непройденные глаголы не попадают в дрилл (встречался = попытка или «Уже знал»)', () => {
+    // Встречались только глаголы уроков ≤ 49, остальные слова урока 74
+    const p = touchedUpTo(49)
+    for (let i = 0; i < 8; i++) {
+      const ex = makeExercise('conj', p, rand, { lesson: 74, maxLesson: 80, conjAxis: 'perfecto' })
+      expect(ex?.kind).toBe('conj')
+      expect(getWord(ex!.wordIds[0]!)!.lesson ?? 0).toBeLessThanOrEqual(49)
+    }
+  })
+
+  it('rebuild чипа оси в уроке 74 не теряет глаголы (дистракторы «выбрать» на месте)', () => {
+    const p = touchedUpTo(74)
+    const ex = makeExercise('conj', p, rand, {
+      lesson: 74,
+      maxLesson: 80,
+      conjAxis: 'perfecto',
+      conjMode: 'choice',
+    })
+    expect(ex?.kind).toBe('conj')
+    const rebuilt = rebuildConjExercise(ex!, 'choice', 'perfecto', p, rand, { lesson: 74, maxLesson: 80 })
+    expect(rebuilt?.kind).toBe('conj')
+    expect(rebuilt?.conjAxis).toBe('perfecto')
+    // Дистракторы режима «выбрать» собрались (пул подменён на глаголы)
+    expect(rebuilt!.options.length).toBeGreaterThanOrEqual(3)
+  })
+
+  it('длина сессии «Спряжений» в уроке 74 — по пулу глаголов, не по двум маркерам', () => {
+    const p = touchedUpTo(74)
+    expect(sessionLength(p, { lesson: 74, conj: true })).toBe(10)
+    // Без conj-флага — прежняя семантика (пул урока из двух слов)
+    expect(sessionLength(p, { lesson: 74 })).toBe(SESSION_MIN_LENGTH)
   })
 })

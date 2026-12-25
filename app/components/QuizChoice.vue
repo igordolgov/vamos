@@ -102,6 +102,23 @@ function tag(knew: boolean) {
   if (!knew) emit('guessed')
 }
 
+// ============================================================
+// «Время вышло» (экзамен): вопрос раскрывается как НЕВЕРНЫЙ БЕЗ
+// выбора — верный вариант подсвечивается зелёным, зона фидбека
+// показывает верный ответ (pickedNote не показывается: выбранного
+// варианта нет). Экзамен-страница после этого сама переходит
+// к следующему вопросу ( пауза EXAM_TIMEOUT_NEXT_MS)
+// ============================================================
+function revealTimeout() {
+  if (revealed.value) return
+  selected.value = null
+  revealed.value = true
+  praise.value = ''
+  emit('answered', false)
+}
+
+defineExpose({ revealTimeout })
+
 /** Вопрос RU→ES тоже содержит служебные скобки: «вы (вежл.)»,
  *  «его (вин. п)» — скобочная часть серым, как в остальных местах */
 const questionParts = computed(() => splitRuPrompt(props.questionRu ?? ''))

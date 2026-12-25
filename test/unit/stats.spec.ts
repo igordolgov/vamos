@@ -4,7 +4,7 @@
 
 import { describe, it, expect } from 'vitest'
 import { emptyProgress, isWordKnown, KNOWN_THRESHOLD, type Progress } from '../../shared/types'
-import { knownSet, knownWordsCount, progressByPos, progressByLessons, phraseStats, phraseStatsOfLevel, totalPhrases, overallProgress, unlockKeys } from '../../shared/stats'
+import { knownSet, knownWordsCount, progressByPos, progressByLessons, phraseStats, phraseStatsOfLevel, totalPhrases, overallProgress, unlockKeys, srsForecast } from '../../shared/stats'
 import { lessonLevel } from '../../shared/data/lessons'
 import { touchStreak, currentStreak, bestStreak, todayIso } from '../../shared/streak'
 import { evaluateAchievements, achievementContext, ACHIEVEMENTS } from '../../shared/achievements'
@@ -76,16 +76,26 @@ describe('Статистика', () => {
 
   it('phraseStatsOfLevel: в границах уровня, при выученном уровне числа совпадают', () => {
     const { phraseStatsOfLevel: statsOfLevel, totalPhrases: allTotal } = { phraseStatsOfLevel, totalPhrases }
-    // выучен весь словарь: A2-уровень совпадает с глобальным тоталом
+    // выучен весь словарь: B2 (верхний уровень — весь корпус)
+    // совпадает с глобальным тоталом
     const full = withWords(ALL_WORDS.map((w) => w.id))
+    const b2 = statsOfLevel(full, 'b2')
+    expect(b2.total).toBe(allTotal())
+    expect(b2.known).toBe(b2.total) // всё выучено — дубль прячет сам себя
+    // B1 наполнен: «до B1 включительно» — уроки ≤120, меньше полного
+    // корпуса (B2-слова в счётчик не входят)
+    const b1 = statsOfLevel(full, 'b1')
+    expect(b1.total).toBeLessThan(b2.total)
+    expect(b1.known).toBe(b1.total)
+    // A2 — только фразы на словах A1+A2: меньше полного корпуса
     const a2 = statsOfLevel(full, 'a2')
-    expect(a2.total).toBe(allTotal())
-    expect(a2.known).toBe(a2.total) // всё выучено — дубль прячет сам себя
+    expect(a2.total).toBeLessThan(b1.total)
+    expect(a2.known).toBe(a2.total)
     // у выученного A1 «можешь сказать» == «всего возможно» уровня
     const a1Words = ALL_WORDS.filter((w) => lessonLevel(w.lesson) === 'a1').map((w) => w.id)
     const a1Done = phraseStatsOfLevel(withWords(a1Words), 'a1')
     expect(a1Done.known).toBe(a1Done.total)
-    expect(a1Done.total).toBeLessThan(a2.total) // A1 — меньше полного корпуса
+    expect(a1Done.total).toBeLessThan(a2.total) // A1 — меньше A2
     // незнакомые слова уровня не открывают его фразы:
     // «можешь сказать» ниже «всего возможно»
     const beginner = phraseStatsOfLevel(withWords(['v-ser', 'p-yo']), 'a1')
@@ -133,6 +143,34 @@ describe('Статистика', () => {
   it('unlockKeys: весь словарь выучен — ключей нет', () => {
     const p = withWords(ALL_WORDS.map((w) => w.id))
     expect(unlockKeys(p)).toEqual([])
+  })
+
+  it('srsForecast: карточки по расписанию раскладываются по дням, просрочка — в «сегодня»', () => {
+    const DAY = 86_400_000
+    const now = 1_700_000_000_000
+    const p = emptyProgress()
+    const ids = ['w-due-past', 'w-due-now', 'w-tomorrow', 'w-day3', 'w-day6', 'w-far']
+    // карточки бывают только у выученных слов — помечаем их выученными
+    for (const id of ids) p.words[id] = { correct: KNOWN_THRESHOLD, wrong: 0, knownAt: 1 }
+    p.srs = {
+      'w-due-past': { box: 1, due: now - 3 * DAY }, // просрочена — сегодня
+      'w-due-now': { box: 1, due: now - 1 }, // истекла только что — сегодня
+      'w-tomorrow': { box: 2, due: now + DAY },
+      'w-day3': { box: 3, due: now + 3 * DAY + 3600_000 },
+      'w-day6': { box: 4, due: now + 6 * DAY },
+      'w-far': { box: 5, due: now + 20 * DAY }, // за пределами окна
+    }
+    const f = srsForecast(p, now, 7)
+    expect(f.days).toEqual([2, 1, 0, 1, 0, 0, 1])
+    expect(f.later).toBe(1)
+    // без карточек — нули и без «позже»
+    const empty = srsForecast(emptyProgress(), now)
+    expect(empty.days).toEqual([0, 0, 0, 0, 0, 0, 0])
+    expect(empty.later).toBe(0)
+    // карточка невыученного слова не считается (нет в knownSet)
+    const unknown = emptyProgress()
+    unknown.srs = { 'x-unknown-id': { box: 1, due: now } }
+    expect(srsForecast(unknown, now).days[0]).toBe(0)
   })
 })
 

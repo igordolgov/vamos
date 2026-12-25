@@ -159,6 +159,101 @@ export const LESSONS: Lesson[] = [
   // выбор времени по маркеру (perfecto vs indefinido) и «ещё не»
   // =========================================================
   { number: 80, titleRu: 'Три прошедших: выбор по маркеру', titleEs: 'Tres pasados: la elección por el marcador', hintRu: 'Esta semana he descansado, ayer trabajé — маркер решает время: период не закрыт → he trabajado, закрыт (ayer, la semana pasada, el otro día) → trabajé; Todavía no he comido — Я ещё не ел', unlocksFrom: 'Урок 80: «Todavía no he comido» — «ещё не» и выбор прошедшего по маркеру' },
+
+  // =========================================================
+  // УРОВЕНЬ B1 (81–120): subjuntivo, условные фразы, мнения,
+  // косвенная речь, пассив «se» + тематическая лексика порогового
+  // уровня. Главная грамматическая новинка — subjuntivo: форма
+  // «желаемого мира» (quiero que vengas), которой в русском
+  // соответствует «чтобы» + прошедшее.
+  // =========================================================
+  { number: 81, titleRu: 'Subjuntivo: образование', titleEs: 'Presente de subjuntivo', hintRu: 'hablo → hable, como → coma, vivo → viva; tengo → tenga, hago → haga, vengo → venga — берём форму «yo», убираем -o, меняем гласную', unlocksFrom: 'Урок 82: «Quiero que me llames» — первая фраза с subjuntivo' },
+  { number: 82, titleRu: 'Quiero que…: желание и приказ', titleEs: 'Quiero que…', hintRu: 'Quiero que me llames — Я хочу, чтобы ты позвонил; Espero que vengas — Надеюсь, ты придёшь; Necesito que me ayudes — Мне нужно, чтобы ты помог', unlocksFrom: 'Урок 82: «Quiero que me llames» — subjuntivo после желания' },
+  { number: 83, titleRu: 'Me alegra que…: эмоции', titleEs: 'Me alegra que…', hintRu: 'Me alegra que hayas venido — Меня радует, что ты пришёл; Siento que estés enfermo — Мне жаль, что ты болен; Tengo miedo de que llueva — Боюсь, что дождь пойдёт' },
+  { number: 84, titleRu: 'Dudo que…: сомнение и мнение', titleEs: 'Dudo que…', hintRu: 'Dudo que sea verdad — Сомневаюсь, что это правда; No creo que llueva — Не думаю, что дождь пойдёт; Es posible que tenga razón — Возможно, он прав' },
+  { number: 85, titleRu: 'Cuando + subjuntivo: будущее после «когда»', titleEs: 'Cuando + subjuntivo', hintRu: 'Cuando llegues, hablamos — Когда придёшь, поговорим; En cuanto tenga tiempo — Как только будет время; Antes de que salgas — Прежде чем ты уйдёшь' },
+  { number: 86, titleRu: 'Busco alguien que…: относительные с subjuntivo', titleEs: 'Busco alguien que…', hintRu: 'Busco un vecino que hable ruso — Ищу соседа, который говорит по-русски; subjuntivo, потому что человека ещё нет — он существует только в желании' },
+  { number: 87, titleRu: 'Imperfecto de subjuntivo', titleEs: 'Imperfecto de subjuntivo', hintRu: 'hablara/hablase — «hable» в прошлом: Si yo fuera tú… — Если бы я был тобой; основа — из indefinido: hablaron → hablara, dijeron → dijera' },
+  { number: 88, titleRu: 'Si tuviera…: нереальные условия', titleEs: 'Si + imperfecto de subjuntivo', hintRu: 'Si tuviera tiempo, viajaría — Если бы было время, я бы поехал; две части: Si + imperfecto de subjuntivo → condicional', unlocksFrom: 'Урок 88: «Si tuviera tiempo, viajaría» — «если бы… то бы»' },
+  { number: 89, titleRu: 'Хотя и вопреки', titleEs: 'Aunque y a pesar de', hintRu: 'Aunque llueva, salgo — Даже если дождь пойдёт, выйду; A pesar de la lluvia — Несмотря на дождь; Sin embargo — Тем не менее' },
+  { number: 90, titleRu: 'Por и para', titleEs: 'Por y para', hintRu: 'Gracias por todo — Спасибо за всё; Este regalo es para ti — Этот подарок для тебя; por — причина/обмен, para — цель/адресат' },
+  { number: 91, titleRu: 'Прошлое, настоящее, будущее', titleEs: 'Pasado, presente y futuro', hintRu: 'el pasado, el presente, el futuro — три времени одним взглядом; en mi época — в моё время; el siglo pasado — в прошлом веке' },
+  { number: 92, titleRu: 'Мнение и согласие', titleEs: 'Opiniones', hintRu: 'En mi opinión… — По моему мнению…; Estoy de acuerdo — Я согласен; ¿Qué te parece? — Как тебе кажется?; Discutimos el precio' },
+  { number: 93, titleRu: 'Работа: собеседование', titleEs: 'El trabajo: la entrevista', hintRu: 'Tengo una entrevista de trabajo — У меня собеседование; Envía tu currículum — Пришли резюме; el contrato, el puesto, la experiencia' },
+  { number: 94, titleRu: 'Квартира и соседи', titleEs: 'El apartamento y los vecinos', hintRu: 'El alquiler es caro — Аренда дорогая; El vecino hace ruido — Сосед шумит; Me mudo en mayo — Я переезжаю в мае' },
+  { number: 95, titleRu: 'Деньги: экономить и вкладывать', titleEs: 'El dinero: ahorrar e invertir', hintRu: 'Quiero ahorrar dinero — Я хочу копить деньги; la factura — квитанция; el presupuesto — бюджет; invertir en algo — вкладывать во что-то' },
+  { number: 96, titleRu: 'Услуги и ремонты', titleEs: 'Servicios y reparaciones', hintRu: 'El carro está roto — Машина сломана; Llevo el carro al taller — Везу машину в мастерскую; Me quejo del ruido — Я жалуюсь на шум' },
+  { number: 97, titleRu: 'Клиника: анализы и прививки', titleEs: 'La clínica', hintRu: 'La salud es importante — Здоровье важно; El médico me recetó una medicina — Врач выписал мне лекарство; una vacuna, un análisis' },
+  { number: 98, titleRu: 'Путешествия II: бронь и дорога', titleEs: 'Viajes II', hintRu: 'Tengo una reserva — У меня бронь; Cruzamos la frontera — Мы пересекаем границу; la aduana, la excursión, el alojamiento' },
+  { number: 99, titleRu: 'Стихии: гроза и ураган', titleEs: 'Fenómenos naturales', hintRu: 'La tormenta llega — Гроза приближается; truenos y relámpagos — гром и молнии; el huracán — сезон ураганов на Кубе' },
+  { number: 100, titleRu: 'Автомобиль и дорога', titleEs: 'El coche y la carretera', hintRu: 'No hay gasolina — Нет бензина; ¿Tienes licencia? — У тебя есть права?; Chocó con el carro — Он столкнулся с машиной' },
+  { number: 101, titleRu: 'Эмоции II', titleEs: 'Las emociones II', hintRu: 'Tengo celos — Я ревную; Me da vergüenza — Мне стыдно; La confianza es importante — Доверие важно; el orgullo, la envidia, la esperanza' },
+  { number: 102, titleRu: 'Отношения: свадьба и ссоры', titleEs: 'Relaciones', hintRu: 'La boda es en junio — Свадьба в июне; Tuvimos una pelea — У нас была ссора; el compromiso, el divorcio, un beso' },
+  { number: 103, titleRu: 'Характер', titleEs: 'El carácter', hintRu: 'Es muy responsable — Он очень ответственный; Siempre llega puntual — Всегда приходит вовремя; valiente, sincero, humilde, terco' },
+  { number: 104, titleRu: 'Глаголы чувств', titleEs: 'Verbos de emociones', hintRu: 'Extraño a mi familia — Я скучаю по семье; Me preocupa el examen — Меня беспокоит экзамен; Se enamoraron — Они влюбились; ¡Diviértete! — Веселись!' },
+  { number: 105, titleRu: 'Успех и риск', titleEs: 'Éxito y riesgo', hintRu: '¡Buena suerte! — Удачи!; Logró su meta — Он достиг своей цели; Es un riesgo — Это риск; la oportunidad, el éxito, el fracaso' },
+  { number: 106, titleRu: 'Правила и документы', titleEs: 'Reglas y documentos', hintRu: 'Es la ley — Таков закон; Necesito un permiso — Мне нужно разрешение; Me pusieron una multa — Мне выписали штраф; Prohibido fumar — Курить запрещено' },
+  { number: 107, titleRu: 'Новости и медиа', titleEs: 'Noticias y medios', hintRu: 'Veo las noticias — Я смотрю новости; leo el periódico — читаю газету; un anuncio — объявление; publicar una foto — опубликовать фото' },
+  { number: 108, titleRu: 'Общество и среда', titleEs: 'Sociedad y medio ambiente', hintRu: 'La basura — мусор; Reciclamos — Мы сортируем (перерабатываем); El gobierno decidió — Правительство решило; votar — голосовать; el desempleo' },
+  { number: 109, titleRu: 'Глаголы B1 I: выбор и решение', titleEs: 'Verbos B1 I', hintRu: 'Conseguí el boleto — Я достал билет; Elige tú — Выбирай ты; Resolvimos el problema — Мы решили проблему; aceptar, rechazar, proponer, apoyar' },
+  { number: 110, titleRu: 'Глаголы B1 II: обещания и советы', titleEs: 'Verbos B1 II', hintRu: 'Te prometo que sí — Обещаю тебе, что да; Lo niego — Я это отрицаю; Te recomiendo este libro — Рекомендую тебе эту книгу; evitar, insistir, sugerir' },
+  { number: 111, titleRu: 'Глаголы речи', titleEs: 'Verbos de habla', hintRu: 'Explícame otra vez — Объясни мне ещё раз; Traduzco del español — Я перевожу с испанского; Mencionó un problema — Он упомянул проблему; charlar — болтать' },
+  { number: 112, titleRu: 'Прилагательные B1', titleEs: 'Adjetivos B1', hintRu: 'Es útil — Это полезно; Llegar puntual es necesario — Приходить вовремя необходимо; ordenado, posible, imposible, cortés' },
+  { number: 113, titleRu: 'Абстрактные B1', titleEs: 'Ideas B1', hintRu: 'Tomé una decisión — Я принял решение; Dame un consejo — Дай мне совет; No hay solución — Нет решения; el deseo, la disculpa, el error' },
+  { number: 114, titleRu: 'Место и пространство', titleEs: 'Lugares y espacios', hintRu: 'La entrada es libre — Вход свободный; La salida es por aquí — Выход здесь; la parada del guagua — остановка автобуса; la distancia' },
+  { number: 115, titleRu: 'Группы и количество', titleEs: 'Grupos y cantidades', hintRu: 'La mayoría está de acuerdo — Большинство согласно; el resto — остальные; un montón de gente — куча народу; una serie de problemas' },
+  { number: 116, titleRu: 'Городская жизнь', titleEs: 'La ciudad B1', hintRu: 'Hay mucho tráfico — Много движения; Estamos en un atasco — Мы стоим в пробке; Dejé una propina — Я оставил чаевые; un descuento — скидка' },
+  { number: 117, titleRu: 'Косвенная речь: сказал, что', titleEs: 'Estilo indirecto I', hintRu: 'Dijo que estaba cansado — Он сказал, что он устал; dijo que + прошедшее: чужие слова пересказываются формой прошлого' },
+  { number: 118, titleRu: 'Косвенная речь: вопросы', titleEs: 'Estilo indirecto II', hintRu: 'Me preguntó si tenía tiempo — Он спросил, есть ли у меня время; preguntó si/dónde/cuándo + прошедшее' },
+  { number: 119, titleRu: 'Цели и планы', titleEs: 'Metas y planes', hintRu: 'Mi meta es viajar — Моя цель — путешествовать; ¿Cuál es el plan? — Какой план?; el proyecto, el objetivo; Ojalá haya llegado — Надеюсь, он уже приехал' },
+  { number: 120, titleRu: 'Se vende: пассив', titleEs: 'La pasiva con se', hintRu: 'Se habla español aquí — Здесь говорят по-испански; Se vende casa — Продаётся дом; Se busca cocinero — Ищется повар; кто делает — неважно', unlocksFrom: 'Урок 120: «Se habla español aquí» — безличный пассив' },  // =========================================================
+  // УРОВЕНЬ B2 (121–160): перфектные формы haber, коннекторы
+  // аргументации, глаголы с предлогами, se accidental и безличная
+  // молва, идиомы + тематическая лексика верхнего уровня.
+  // Главная грамматическая новинка — haber + причастие в трёх
+  // режимах: habría hecho («сделал бы уже»), habré hecho
+  // («к моменту сделаю»), si hubiera hecho («если бы сделал»).
+  // =========================================================
+  { number: 121, titleRu: 'Habría hecho: condicional compuesto', titleEs: 'Condicional compuesto', hintRu: 'Yo habría terminado el informe — Я бы уже закончил отчёт; habría + причастие: действие случилось бы раньше, если бы…' },
+  { number: 122, titleRu: 'Si hubiera…, habría…: нереальное прошлое', titleEs: 'Si + pluscuamperfecto', hintRu: 'Si hubiera tenido tiempo, habría viajado — Если бы было время, я бы поехал (но не было и не поехал); si + hubiera + причастие → habría + причастие' },
+  { number: 123, titleRu: 'Habré terminado: futuro perfecto', titleEs: 'Futuro perfecto', hintRu: 'Para el viernes habré terminado todo — К пятнице я закончу всё; habré + причастие: действие будет ЗАВЕРШЕНО к моменту' },
+  { number: 124, titleRu: 'Наверное, уже приехал', titleEs: 'Suposiciones sobre el pasado', hintRu: 'Seguramente habrá llegado — Наверное, он уже приехал; habré/habrán + причастие = догадка о прошлом (не уверенность)' },
+  { number: 125, titleRu: 'Además y por lo tanto', titleEs: 'Conectores I', hintRu: 'Además, es barato — К тому же это дёшево; por lo tanto — следовательно; no obstante — тем не менее' },
+  { number: 126, titleRu: 'Es decir, o sea', titleEs: 'Conectores II', hintRu: 'Es decir, mañana — То есть завтра; o sea — иначе говоря; de todos modos — в любом случае' },
+  { number: 127, titleRu: 'Verbo + preposición I', titleEs: 'Verbo + preposición I', hintRu: 'Depende de ti — Зависит от тебя; Confío en ti — Доверяю тебе; Recurro a mi familia — Обращаюсь к семье: глагол просит СВОЙ предлог' },
+  { number: 128, titleRu: 'Verbo + preposición II', titleEs: 'Verbo + preposición II', hintRu: 'Me ocupo de los niños — Я занимаюсь детьми; Se casa con María — Он женится на Марии; Sueño con viajar — Мечтаю путешествовать' },
+  { number: 129, titleRu: 'Мотив и следствие', titleEs: 'Motivo y consecuencia', hintRu: '¿Cuál es el motivo? — Какая причина?; Como consecuencia… — Как следствие…; la causa — причина' },
+  { number: 130, titleRu: 'Ni siquiera: усиление отрицания', titleEs: 'Ni siquiera', hintRu: 'Ni siquiera me llamó — Он даже не позвонил; Apenas duermo — Я почти не сплю; Desgraciadamente — К сожалению' },
+  { number: 131, titleRu: 'Карьера: повышение и пенсия', titleEs: 'La carrera', hintRu: 'Recibí un ascenso — Я получил повышение; la jubilación — пенсия; están en huelga — они бастуют; La familia se reúne en diciembre' },
+  { number: 132, titleRu: 'Бизнес и переговоры', titleEs: 'Los negocios', hintRu: 'Llegamos a un acuerdo — Мы пришли к соглашению; Cerramos el trato — Мы закрыли сделку; Negociamos el precio — Обговариваем цену' },
+  { number: 133, titleRu: 'Кредит и долги', titleEs: 'Créditos y deudas', hintRu: 'Pedir un préstamo — Взять кредит; Tengo muchas deudas — У меня много долгов; la hipoteca, el interés (процент!)' },
+  { number: 134, titleRu: 'Происшествия', titleEs: 'Incidentes', hintRu: 'Hubo un incendio — Был пожар; Robaron mi teléfono — У меня украли телефон; el ladrón — вор; el bombero — пожарный' },
+  { number: 135, titleRu: 'Политика', titleEs: 'La política', hintRu: 'Las elecciones son en abril — Выборы в апреле; Mi voto es secreto — Мой голос тайный; El presidente gobierna el país' },
+  { number: 136, titleRu: 'Экология II', titleEs: 'El medio ambiente II', hintRu: 'Las fábricas contaminan el agua — Заводы загрязняют воду; Protejo la naturaleza — Я защищаю природу; las especies en peligro' },
+  { number: 137, titleRu: 'Образование', titleEs: 'La educación', hintRu: 'Aprobé el examen — Я сдал экзамен; Suspender el examen — завалить экзамен; la beca — стипендия; el título — диплом' },
+  { number: 138, titleRu: 'Технологии', titleEs: 'La tecnología', hintRu: 'Descargo la aplicación — Я скачиваю приложение; Cambiar la contraseña — Сменить пароль; Actualizo el sistema' },
+  { number: 139, titleRu: 'Искусство', titleEs: 'El arte', hintRu: 'Una obra de arte — Произведение искусства; Voy a la exposición — Иду на выставку; La banda actúa hoy — Группа выступает сегодня' },
+  { number: 140, titleRu: 'Спорт', titleEs: 'El deporte', hintRu: 'El partido terminó en empate — Матч закончился ничьей; el árbitro — судья; Entreno todos los días — Я тренируюсь каждый день' },
+  { number: 141, titleRu: 'Готовка и вкус', titleEs: 'La cocina', hintRu: 'Frío huevo — Я жарю яйцо (freír: frío/freímos); Huevo frito — Яичница; La carne está cruda — Мясо сырое' },
+  { number: 142, titleRu: 'Закон', titleEs: 'La ley', hintRu: 'Cometió un delito — Он совершил преступление; el juez — судья (м.р.!); El juez lo condenó — Судья его приговорил; el testigo — свидетель' },
+  { number: 143, titleRu: 'Документы и переезд', titleEs: 'Documentos', hintRu: 'Necesito un visado — Мне нужна виза; Vivo en el extranjero — Я живу за границей; los trámites — оформление' },
+  { number: 144, titleRu: 'Глаголы B2 I: оценка', titleEs: 'Verbos B2 I', hintRu: 'Criticó mi decisión — Он раскритиковал моё решение; Defiendo mi opinión — Я отстаиваю мнение; Reconozco mi error — Признаю ошибку; Te advierto — Предупреждаю' },
+  { number: 145, titleRu: 'Глаголы B2 II: изменения', titleEs: 'Verbos B2 II', hintRu: 'Reduzco el gasto — Я сокращаю расходы; El servicio mejoró — Сервис улучшился; Surgió un problema — Возникла проблема; ¿Qué ocurre? — Что происходит?' },
+  { number: 146, titleRu: 'Прилагательные B2', titleEs: 'Adjetivos B2', hintRu: 'Un problema complejo — Сложная проблема; Una explicación sencilla — Простое объяснение; Un error grave — Серьёзная ошибка; un carro fiable — надёжный' },
+  { number: 147, titleRu: 'Абстрактные B2', titleEs: 'Ideas B2', hintRu: 'Las ventajas y desventajas — Плюсы и минусы; El efecto del clima — Влияние климата; Un nuevo enfoque — Новый подход' },
+  { number: 148, titleRu: 'Эмоции III', titleEs: 'Las emociones III', hintRu: 'La angustia de la espera — Тоска ожидания; Con asombro — С удивлением; Sin rencor — Без обиды; con cariño — с нежностью' },
+  { number: 149, titleRu: 'Характер II', titleEs: 'El carácter II', hintRu: 'Es muy atento — Он очень внимательный; Una pregunta atrevida — Дерзкий вопрос; severo — строгий; hipócrita — лицемерный' },
+  { number: 150, titleRu: 'Общество II', titleEs: 'La sociedad II', hintRu: 'El consumo de energía — Потребление энергии; Los impuestos suben — Налоги растут; la desigualdad — неравенство' },
+  { number: 151, titleRu: 'Se me olvidó: нечаянность', titleEs: 'El se accidental', hintRu: 'Se me olvidaron las llaves — Я забыл ключи («само забылось»); виноватого нет — действие нечаянное' },
+  { number: 152, titleRu: 'Se dice que: молва', titleEs: 'Se dice que…', hintRu: 'Se dice que va a llover — Говорят, что будет дождь; источник не назван — говорят вообще' },
+  { number: 153, titleRu: 'Aunque sea: уступка', titleEs: 'Aunque sea…', hintRu: 'Iré aunque sea por una hora — Пойду, хотя бы на час; соглашаюсь на минимум' },
+  { number: 154, titleRu: 'Si hubiera sabido: два шага в прошлое', titleEs: 'Pluscuamperfecto de subjuntivo', hintRu: 'Si hubiera sabido la verdad, habría dicho algo — Если бы я знал правду, я бы что-нибудь сказал; действие ещё РАНЬШЕ нереального' },
+  { number: 155, titleRu: 'Идиомы I', titleEs: 'Modismos I', hintRu: 'Metí la pata — Я сел в лужу; Echo de menos a mi familia — Скучаю по семье; Me da igual — Мне всё равно' },
+  { number: 156, titleRu: 'Идиомы II', titleEs: 'Modismos II', hintRu: 'No me di cuenta del error — Я не заметил ошибки; La lluvia echó a perder el viaje — Дождь испортил поездку; ¡Me tomas el pelo! — Ты меня разыгрываешь!' },
+  { number: 157, titleRu: 'Косвенная речь III: будущее', titleEs: 'Estilo indirecto III', hintRu: 'Dijo que vendría — Он сказал, что придёт; futuro → condicional: vendrá → vendría; Al parecer, todo salió bien' },
+  { number: 158, titleRu: 'Аргументация', titleEs: 'Argumentación', hintRu: 'Por un lado… por otro lado… — С одной стороны… с другой стороны…; Un buen argumento — Хороший аргумент' },
+  { number: 159, titleRu: 'Ojalá hubiera: сожаление', titleEs: 'Ojalá + pluscuamperfecto', hintRu: 'Ojalá hubiera estudiado antes — Хоть бы я учился раньше! (уже не изменить)' },
+  { number: 160, titleRu: 'Финал: достижения', titleEs: 'Logros y recuerdos', hintRu: 'Cada logro cuenta — Каждое достижение важно; Un buen recuerdo — Хорошее воспоминание; ¡Felicidades por tu logro! — Поздравляю!' },
 ]
 
 /** Метаданные урока по номеру */
@@ -168,36 +263,80 @@ export function getLesson(number: number): Lesson | undefined {
 
 // ============================================================
 // Уровни: A1 — уроки 1–39 (базовый словарь, настоящее время),
-// A2 — уроки 40+ (прошедшее время, сравнения, здоровье…).
-// A2 скрыт переключателем на странице уроков (settings.level):
-// пока он выключен, уроки и слова A2 не показываются и не
-// попадают в практику.
+// A2 — уроки 40–80 (прошедшее время, сравнения, здоровье…),
+// B1 и B2 — уроки 81+ (заложены в типах и константах; появляются
+// в интерфейсе по мере наполнения — переключатель уровней
+// деактивирует уровни без уроков).
+// Уровень старше A1 скрыт переключателем на странице уроков
+// (settings.level): пока он не включён, его уроки и слова не
+// показываются и не попадают в практику.
 // ============================================================
 
-/** Идентификатор уровня */
-export type LevelId = 'a1' | 'a2'
+/** Идентификатор уровня (CEFR-шкала курса) */
+export type LevelId = 'a1' | 'a2' | 'b1' | 'b2'
+
+/** Все уровни по возрастанию (порядок переключателя на странице уроков) */
+export const LEVELS = ['a1', 'a2', 'b1', 'b2'] as const
+
+/** Порядок уровня: сравнение «урок/слово старше моего уровня?» вместо
+ *  сравнения строк ('a2' > 'b1' по алфавиту — ловушка; сравниваем ординалы) */
+export const LEVEL_ORDER: Record<LevelId, number> = { a1: 1, a2: 2, b1: 3, b2: 4 }
+
+/** Верхний уровень корпуса: «всё, что есть в словаре» (статистика по умолчанию) */
+export const TOP_LEVEL = LEVELS[LEVELS.length - 1]
 
 /** Последний урок уровня A1 (A2 начинается с урока 40) */
 export const A1_LAST_LESSON = 39
 
-/** Уровень урока по номеру */
-export function lessonLevel(number: number): LevelId {
-  return number <= A1_LAST_LESSON ? 'a1' : 'a2'
+/** Последний урок уровня A2 (B1 начинается с урока 81) */
+export const A2_LAST_LESSON = 80
+
+/** Последний урок уровня B1 — план наполнения (фактическая граница
+ *  вырастет вместе с LESSONS; гейты режут по min(константа, LESSONS.length)) */
+export const B1_LAST_LESSON = 120
+
+/** Последний урок уровня B2 — план наполнения */
+export const B2_LAST_LESSON = 160
+
+/** Верхняя граница урока каждого уровня (план корпуса) */
+const LEVEL_LAST_LESSON: Record<LevelId, number> = {
+  a1: A1_LAST_LESSON,
+  a2: A2_LAST_LESSON,
+  b1: B1_LAST_LESSON,
+  b2: B2_LAST_LESSON,
 }
 
-/** Уроки конкретного уровня в порядке изучения */
+/** Уровень урока по номеру */
+export function lessonLevel(number: number): LevelId {
+  if (number <= A1_LAST_LESSON) return 'a1'
+  if (number <= A2_LAST_LESSON) return 'a2'
+  if (number <= B1_LAST_LESSON) return 'b1'
+  return 'b2'
+}
+
+/** Уроки конкретного уровня в порядке изучения (пусто — уровень ещё
+ *  не наполнен: переключатель страниц уроков его деактивирует) */
 export function lessonsOfLevel(level: LevelId): Lesson[] {
   return LESSONS.filter((l) => lessonLevel(l.number) === level)
 }
 
-/** Верхняя граница номеров уроков для уровня (для гейтов практики) */
+/** Верхняя граница номеров уроков для уровня (для гейтов практики).
+ *  min(план уровня, фактическое число уроков): пока B1 не наполнен,
+ *  гейт уровня B1 = весь словарь (A1+A2), а когда LESSONS дорастёт
+ *  до 120+, гейт A2 остаётся 80 — не «поехал» за новым контентом. */
 export function levelMaxLesson(level: LevelId): number {
-  return level === 'a1' ? A1_LAST_LESSON : LESSONS.length
+  return Math.min(LEVEL_LAST_LESSON[level], LESSONS.length)
 }
 
-/** Слово относится к уровню A2? */
+/** Слово относится к уровню A2? (оставлено для совместимости; для
+ *  сравнений «старше ли уровень» используйте LEVEL_ORDER) */
 export function isA2Lesson(number: number): boolean {
   return lessonLevel(number) === 'a2'
+}
+
+/** Урок относится к уровню level или более раннему? */
+export function isLevelOrEarlier(number: number, level: LevelId): boolean {
+  return LEVEL_ORDER[lessonLevel(number)] <= LEVEL_ORDER[level]
 }
 
 /** Слова, отсортированные по урокам и исходному порядку словаря */

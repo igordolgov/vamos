@@ -8,9 +8,9 @@
 import type { PartOfSpeech, Progress, Word } from './types'
 import { KNOWN_THRESHOLD } from './types'
 import { ALL_WORDS, WORD_COUNT, POS_LABELS, wordsByLesson, getWord, findWord } from './data/words'
-import { LESSONS, lessonLevel } from './data/lessons'
+import { LESSONS, lessonLevel, LEVEL_ORDER, TOP_LEVEL, type LevelId } from './data/lessons'
 import { allTemplates } from './phrases/templates'
-import { countTemplate, gainsTemplate, templateReady, enumerateTemplate, walkFills } from './phrases/engine'
+import { countTemplate, gainsTemplate, templateReady, walkFills } from './phrases/engine'
 import type { EnumeratedPhrase } from './phrases/engine'
 import type { Template, PhraseKind, Fill } from './phrases/schema'
 import { CONJ_AXES, type ConjAxis } from './conj'
@@ -22,18 +22,26 @@ export { knownSet, inProgressWords } from './progress-core'
 
 
 
-/** Количество известных слов (level — только слова этого уровня:
- *  a1 не считает слова A2, они скрыты переключателем) */
-export function knownWordsCount(progress: Progress, level: 'a1' | 'a2' = 'a2'): number {
+/** Количество известных слов ДО уровня включительно (upToLevel —
+ *  «кумулятивно»: b1 считает A1+A2+B1; верхний уровень — весь словарь).
+ *  Это НЕ «уроки уровня» (та семантика — в lessonsOfLevel/progressByLessons):
+ *  дашборд уровня B1 должен показывать и уже выученные слова A1+A2, иначе
+ *  видел бы «известно 0». Дефолт — верхний уровень (весь словарь):
+ *  общий прогресс курса (overallProgress) растёт и после A2 */
+export function knownWordsCount(progress: Progress, level: LevelId = TOP_LEVEL): number {
   const known = knownSet(progress)
-  if (level === 'a2') return known.size
-  return ALL_WORDS.filter((w) => lessonLevel(w.lesson) === 'a1' && known.has(w.id)).length
+  if (LEVEL_ORDER[level] >= LEVEL_ORDER[TOP_LEVEL]) return known.size
+  const maxOrder = LEVEL_ORDER[level]
+  return ALL_WORDS.filter(
+    (w) => LEVEL_ORDER[lessonLevel(w.lesson)] <= maxOrder && known.has(w.id),
+  ).length
 }
 
-/** Слов уровня (для дашборда): a1 — только уроки 1–39 */
-export function wordsCountOfLevel(level: 'a1' | 'a2'): number {
-  if (level === 'a2') return WORD_COUNT
-  return ALL_WORDS.filter((w) => lessonLevel(w.lesson) === 'a1').length
+/** Слов ДО уровня включительно (для дашборда): a1 — только уроки 1–39 */
+export function wordsCountOfLevel(level: LevelId): number {
+  if (LEVEL_ORDER[level] >= LEVEL_ORDER[TOP_LEVEL]) return WORD_COUNT
+  const maxOrder = LEVEL_ORDER[level]
+  return ALL_WORDS.filter((w) => LEVEL_ORDER[lessonLevel(w.lesson)] <= maxOrder).length
 }
 
 
@@ -178,27 +186,35 @@ export function phraseStats(progress: Progress): PhraseStats {
 // возможно» (строка-дубль на дашборде тогда прячется сама).
 // ============================================================
 
-/** Слова уровня одним множеством id (константа уровня) */
-const levelWordsCache: Record<'a1' | 'a2', Set<string> | null> = { a1: null, a2: null }
-export function wordsOfLevel(level: 'a1' | 'a2'): Set<string> {
+/** Слова ДО уровня включительно одним множеством id (константа уровня):
+ *  кумулятивная семантика — см. knownWordsCount */
+const levelWordsCache: Record<LevelId, Set<string> | null> = { a1: null, a2: null, b1: null, b2: null }
+export function wordsOfLevel(level: LevelId): Set<string> {
   const hit = levelWordsCache[level]
   if (hit) return hit
-  const set = level === 'a2'
-    ? allWordsIdSet()
-    : new Set(ALL_WORDS.filter((w) => lessonLevel(w.lesson) === 'a1').map((w) => w.id))
+  let set: Set<string>
+  if (LEVEL_ORDER[level] >= LEVEL_ORDER[TOP_LEVEL]) {
+    set = allWordsIdSet()
+  } else {
+    const maxOrder = LEVEL_ORDER[level]
+    set = new Set(
+      ALL_WORDS.filter((w) => LEVEL_ORDER[lessonLevel(w.lesson)] <= maxOrder).map((w) => w.id),
+    )
+  }
   levelWordsCache[level] = set
   return set
 }
 
-/** Кеш-ключ уровня: состав известных слов внутри уровня */
-function levelSetKey(level: 'a1' | 'a2', known: Set<string>): string {
+/** Кеш-ключ уровня: состав известных слов внутри уровня (до уровня включительно) */
+function levelSetKey(level: LevelId, known: Set<string>): string {
   const levelIds = wordsOfLevel(level)
   const scoped = [...known].filter((id) => levelIds.has(id)).sort()
   return `${level}|${scoped.join(',')}`
 }
 
-/** Статистика фраз в границах уровня: доступно сейчас / всего возможно */
-export function phraseStatsOfLevel(progress: Progress, level: 'a1' | 'a2'): PhraseStats {
+/** Статистика фраз в границах уровня (слова до уровня включительно):
+ *  доступно сейчас / всего возможно */
+export function phraseStatsOfLevel(progress: Progress, level: LevelId): PhraseStats {
   const known = knownSet(progress)
   const key = levelSetKey(level, known)
   const cacheKey = `lvl:${key}`
@@ -376,14 +392,16 @@ export interface UnlockKey {
  * «выучите ser → откроется 4 шаблона, +22 000 фраз».
  */
 /** Ключи: какими словами открываются пока запертые шаблоны.
- *  level — шаблоны A2 (уроки 40+) не считаются ключами, пока уровень
- *  A2 выключен: новый пользователь A1 должен видеть «выучи ser»,
- *  а не «выучи la semana pasada» (A2-гейт-маркеры) */
-export function unlockKeys(progress: Progress, limit = 4, level: 'a1' | 'a2' = 'a1'): UnlockKey[] {
+ *  level — шаблоны уровней ВЫШЕ активного не считаются ключами (сравнение
+ *  LEVEL_ORDER): новый пользователь A1 должен видеть «выучи ser»,
+ *  а не «выучи la semana pasada» (гейт-маркеры A2); на верхнем уровне
+ *  видны ключи ко всем шаблонам корпуса */
+export function unlockKeys(progress: Progress, limit = 4, level: LevelId = 'a1'): UnlockKey[] {
   const known = knownSet(progress)
+  const maxOrder = LEVEL_ORDER[level]
   const groups = new Map<string, { ids: string[]; templates: number; potential: number }>()
   for (const t of allTemplates()) {
-    if (level !== 'a2' && lessonLevel(t.lesson) !== 'a1') continue
+    if (LEVEL_ORDER[lessonLevel(t.lesson)] > maxOrder) continue
     const missing = t.requires.filter((id) => !known.has(id))
     if (missing.length === 0) continue
     const key = [...missing].sort().join('+')
@@ -436,10 +454,11 @@ export interface LessonProgress {
   ratio: number
 }
 
-/** Прогресс по урокам (для страницы «Уроки»).
- *  opts.level — только уроки этого уровня (A1 по умолчанию:
- *  уроки A2 скрыты переключателем) */
-export function progressByLessons(progress: Progress, level: 'a1' | 'a2' = 'a1'): LessonProgress[] {
+/** Прогресс по урокам (для страницы «Уроки»). Параметр level — «уроки
+ *  ЭТОГО уровня» (не кумулятивно! A2 → только 40–80; семантика слов
+ *  «до уровня включительно» — в knownWordsCount/wordsOfLevel).
+ *  A1 по умолчанию: уроки старших уровней скрыты переключателем */
+export function progressByLessons(progress: Progress, level: LevelId = 'a1'): LessonProgress[] {
   const known = knownSet(progress)
   return LESSONS.filter((lesson) => lessonLevel(lesson.number) === level).map((lesson) => {
     const words = wordsByLesson(lesson.number)
@@ -459,6 +478,40 @@ export function progressByLessons(progress: Progress, level: 'a1' | 'a2' = 'a1')
 /** Общий прогресс словаря, 0..1 */
 export function overallProgress(progress: Progress): number {
   return knownWordsCount(progress) / WORD_COUNT
+}
+
+/**
+ * Прогноз интервальных повторений по дням (для «Прогноза повторений»
+ * на дашборде). Просроченные карточки попадают в «сегодня»: их можно
+ * повторять прямо сейчас. days[0] — сегодня, days[1] — завтра…;
+ * later — карточки за пределами окна. Карточек без расписания (новые
+ * карточки выученных слов) прогноз не считает: они вводятся порцией
+ * в день по квоте SRS_NEW_PER_DAY, а не по сроку.
+ */
+export interface SrsForecast {
+  /** Число карточек по дням: индекс 0 — сегодня */
+  days: number[]
+  /** Карточки позже окна прогноза */
+  later: number
+}
+
+export function srsForecast(progress: Progress, now: number = Date.now(), days = 7): SrsForecast {
+  const srs = progress.srs ?? {}
+  const known = knownSet(progress)
+  const buckets = new Array<number>(days).fill(0)
+  let later = 0
+  const start = new Date(now)
+  start.setHours(0, 0, 0, 0)
+  const dayMs = 86_400_000
+  for (const id of known) {
+    const card = srs[id]
+    if (!card) continue
+    const offset = Math.floor((card.due - start.getTime()) / dayMs)
+    if (offset <= 0) buckets[0] += 1
+    else if (offset < days) buckets[offset] += 1
+    else later += 1
+  }
+  return { days: buckets, later }
 }
 
 /** Сколько верных ответов осталось до «выучено» */
@@ -604,7 +657,8 @@ export function unlockExamples(
 // Ключи личной коллекции — нормализованные испанские тексты;
 // перевод ищется перечислением фраз ИЗВЕСТНЫХ слов (лайкнутая
 // фраза всегда собрана из известных, а множество известных
-// только растёт). Индекс кешируется по составу известных слов.
+// только растёт). Индекс кешируется по составу известных слов
+// и искомых ключей.
 // ============================================================
 
 /** Запись индекса: всё, что нужно карточке «Моих фраз» */
@@ -618,33 +672,53 @@ export interface KnownPhraseEntry {
 
 const mineIndexCache = new Map<string, Map<string, KnownPhraseEntry>>()
 
+/** Бюджет перебора на шаблон и общий потолок визитов (walkFills идёт
+ *  со стридами — равномерно по всему пространству заполнений) */
+const RESOLVE_LEAVES_PER_TEMPLATE = 12_000
+const RESOLVE_LEAVES_TOTAL = 60_000
+
 /**
- * Индекс всех фраз из известных слов: нормализованный es → es/ru/урок.
- * Дорогой (полное перечисление доступных фраз), поэтому: вызывается
- * только на вкладке «Мои» и кешируется по составу известных слов.
+ * Разрешение ключей личной коллекции: нормализованный es → es/ru/урок.
+ * Прежде индекс строился ПОЛНЫМ перечислением всех фраз известных слов
+ * — при большом словаре (в QA-профиле 871 слово) это сотни миллионов
+ * заполнений: вкладка «Мои» зависала (page wedged). Лайков у
+ * пользователя единицы — перебираем только их ключи, с бюджетом
+ * визитов и ранним выходом, когда все ключи найдены. Ненайденный
+ * ключ (редкий) показывается каптизованным текстом без перевода.
  */
 export function knownPhraseIndex(progress: Progress): Map<string, KnownPhraseEntry> {
+  const liked = progress.likedPhrases ?? {}
+  const keys = Object.keys(liked)
   const known = knownSet(progress)
-  const key = setKey(known)
-  const hit = mineIndexCache.get(key)
+  const cacheKey = `${setKey(known)}|${[...keys].sort().join(',')}`
+  const hit = mineIndexCache.get(cacheKey)
   if (hit) return hit
   const index = new Map<string, KnownPhraseEntry>()
+  const pending = new Set(keys)
+  let budget = RESOLVE_LEAVES_TOTAL
   for (const t of allTemplates()) {
+    if (pending.size === 0 || budget <= 0) break
     if (!templateReady(t, known)) continue
-    const total = countTemplate(t, known)
-    if (total === 0) continue
-    const { phrases } = enumerateTemplate(t, known, 0, total)
-    for (const p of phrases) {
-      const k = normalizePhraseKey(p.es)
-      if (k && !index.has(k)) {
-        index.set(k, { es: p.es, ru: p.ru, lesson: t.lesson, kind: p.kind })
-      }
-    }
+    const visited = walkFills(
+      t,
+      known,
+      (fill, kind) => {
+        const p = phraseFromFill(t, fill, kind)
+        if (!p.es) return
+        const k = normalizePhraseKey(p.es)
+        if (pending.has(k)) {
+          pending.delete(k)
+          index.set(k, { es: p.es, ru: p.ru, lesson: t.lesson, kind: p.kind })
+        }
+      },
+      { maxLeaves: Math.min(RESOLVE_LEAVES_PER_TEMPLATE, budget) },
+    )
+    budget -= visited
   }
   // Кеш ограничен: состав известных слов меняется редко,
   // но память не должна расти бесконечно
   if (mineIndexCache.size > 4) mineIndexCache.clear()
-  mineIndexCache.set(key, index)
+  mineIndexCache.set(cacheKey, index)
   return index
 }
 

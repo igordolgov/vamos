@@ -407,14 +407,24 @@ describe('Артикли: правила употребления', () => {
       }
     }
     // «La hija no tiene tiempo» существует (дочь = подлежащее-существительное).
-    // После расширения словаря дерево шаблона выросло до ~47M листьев —
-    // обход с фильтром (не собираем все рендеры — только «la hija»)
+    // После расширения словаря (B1: nouns 459→592, verbs 113→172) полное
+    // дерево шаблона ~235M листьев — полный обход не помещается ни в какой
+    // разумный бюджет, а шаг сэмплирования перепрыгивает «la hija».
+    // Инвариант — о ПРАВИЛАХ рендера (артикли/количество после «no tengo»),
+    // не о размере корпуса: обходим поддерево с known-набором
+    // «люди + tener + tiempo + все определители» — оси сжимаются,
+    // шаг = 1, «la hija» гарантированно в выборке
+    const HijaCtx = new Set([
+      ...ALL_WORDS.filter((w) => w.pos !== 'noun' && w.pos !== 'verb').map((w) => w.id),
+      'v-tener', 'n-tiempo',
+      ...ALL_WORDS.filter((w) => w.pos === 'noun' && (w.nounClass === 'person' || w.nounClass === 'family')).map((w) => w.id),
+    ])
     const tpl = TEMPLATES.find((x) => x.id === 't-noun-v-do')!
     const hijaEs: string[] = []
-    walkFills(tpl, ALL, (fill, kind) => {
+    walkFills(tpl, HijaCtx, (fill, kind) => {
       const es = tpl.render(fill, kind)
       if (/la hija/i.test(es)) hijaEs.push(es)
-    }, { maxLeaves: 60_000_000 })
+    }, { maxLeaves: 100_000 })
     expect(hijaEs.length).toBeGreaterThan(0)
     expect(hijaEs.some((es) => /la hija no tiene tiempo/i.test(es))).toBe(true)
   }, 590_000)

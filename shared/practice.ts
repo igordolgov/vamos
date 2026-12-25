@@ -94,6 +94,14 @@ export function autoWordTip(word: Word): WordTip {
   }
   if (word.pos === 'verb' && word.verb) {
     const f = word.verb.forms
+    // Безличные (llueve/nieva): формы других лиц не существуют —
+    // «yo lluevo» в подсказке выдавала несуществующее за норму
+    if (word.verb.impersonal) {
+      return {
+        why: `«${word.es}» (${word.ru[0]}) — безличный глагол: в речи есть только форма 3-го лица ед.ч. — ${f['3s']} (${word.verb.ru3s ?? ''}).`,
+        hack: `О погоде говорят без подлежащего: «Nieva», «Llueve». Запомни единственную форму.`,
+      }
+    }
     const ending = word.es.endsWith('ar') ? '-ar' : word.es.endsWith('er') ? '-er' : '-ir'
     return {
       why: `«${word.es}» (${word.ru[0]}). Настоящее время: yo ${f['1s']}, tú ${f['2s']}, él/ella ${f['3s']}, nosotros ${f['1p']}, ustedes ${f['3p']}.`,
@@ -188,6 +196,8 @@ export interface Exercise {
   conjAxis?: import('./conj').ConjAxis
   /** Дрилл спряжений: лицо (для императивных осей формы лицо одно — поле пусто) */
   conjPerson?: import('./types').VerbPerson
+  /** Дрилл спряжений: безличный глагол (llueve/nieva) — спрашивается без подлежащего */
+  conjImpersonal?: boolean
   /** Дрилл спряжений: фактически показанный способ ответа (набрать/сказать/выбрать) */
   conjMode?: import('./conj').ConjAnswerMode
 }
@@ -341,10 +351,15 @@ export const SESSION_MIN_LENGTH = 6
  */
 export function sessionLength(
   progress: Progress,
-  opts: { lesson?: number; pool?: Word[]; maxLesson?: number } = {},
+  opts: { lesson?: number; pool?: Word[]; maxLesson?: number; conj?: boolean } = {},
   max: number = PRACTICE_HINT_THRESHOLD,
 ): number {
-  const pool = pickPool(progress, opts.lesson, opts.pool, opts.maxLesson)
+  // Дрилл «Спряжений» в уроке без глаголов (грамматические волны):
+  // реальный пул — встречавшиеся глаголы до урока (conjDrillPool),
+  // а не пара маркеров урока — иначе сессия сжималась до минимума
+  const pool = opts.conj
+    ? conjDrillPool(progress, opts)
+    : pickPool(progress, opts.lesson, opts.pool, opts.maxLesson)
   const unique = new Set(pool.map((w) => w.id)).size
   if (unique >= max) return max
   return Math.max(SESSION_MIN_LENGTH, unique)
@@ -390,6 +405,22 @@ export function esNounDisplay(w: Word): string {
   return `(${article}) ${w.es}`
 }
 
+/**
+ * Вопрос RU→ES для определителя: понятный ruHint БЕЗ примеров в
+ * скобках. Примеры «много (mucha gente, muchos libros)» были в
+ * вопросе и практики, и экзамена как «уточнение» — но подсказывали
+ * ответ и сбивали: видя «mucha», пользователь вводил её, а верным
+ * считался только базовый род «mucho» (жалоба пользователя). Теперь
+ * вопрос — чистый перевод, примеры согласования остаются на карточке
+ * слова (там они учат и ничего не подсказывают — ответ уже виден),
+ * а согласованные формы принимаются как верные (activeExercise).
+ */
+export function determinerQuestionRu(word: Word): string {
+  const hint = word.ruHint ?? word.ru[0]!
+  const main = hint.split('(')[0]!.trim()
+  return main || word.ru[0]!
+}
+
 /** Упражнение «выбор варианта» по слову */
 export function wordChoiceExercise(
   word: Word,
@@ -422,9 +453,11 @@ export function wordChoiceExercise(
   const options = shuffle([answer, ...distractors], rand)
   const answerIndex = options.findIndex((o) => o === answer)
   // Вопрос RU→ES: у артиклей перевод-маркер («(ж.р.)») сам по себе
-  // двусмысленен (la и una обе «ж.р.») — берём понятный ruHint
+  // двусмысленен (la и una обе «ж.р.») — берём понятный ruHint;
+  // скобочные примеры (d-mucho) из вопроса убраны — подсказывали
+  // ответ (жалоба пользователя: и в практике, и в экзамене)
   const ruQuestion =
-    word.pos === 'determiner' ? (word.ruHint ?? word.ru[0]!) : word.ru[0]!
+    word.pos === 'determiner' ? determinerQuestionRu(word) : word.ru[0]!
   return {
     kind: 'choice',
     questionEs: esRu ? word.es : undefined,
@@ -1045,9 +1078,19 @@ export function lessonPool(lesson: number): Word[] {
 
 /** Упражнение «активный перевод» (RU → ES): вспомнить и ВВЕСТИ слово */
 export function activeExercise(word: Word, rand: () => number = Math.random): Exercise {
-  // Артикли: перевод-маркер («(ж.р.)») двусмысленен — берём понятный ruHint
-  const questionRu = word.pos === 'determiner' ? (word.ruHint ?? word.ru[0]!) : word.ru[0]!
+  // Артикли: перевод-маркер («(ж.р.)») двусмысленен — берём понятный
+  // ruHint; скобочные примеры («mucha gente…») из вопроса убраны —
+  // подсказывали ответ (жалоба пользователя)
+  const questionRu = word.pos === 'determiner' ? determinerQuestionRu(word) : word.ru[0]!
   const alts = (word.esAlt ?? []).map((s) => s.toLowerCase())
+  // «Много»/«мало» не задают род и число существительного — испанская
+  // форма согласуется с определяемым: засчитываем ЛЮБУЮ форму слова
+  // (mucha/muchos/muchas у «mucho», poca/pocos/pocas у «poco»). Раньше
+  // верным был только базовый род, а пример в вопросе прямо провоцировал
+  // ввод согласованной формы
+  if (word.pos === 'determiner' && word.adj) {
+    alts.push(word.adj.f.toLowerCase(), word.adj.mp.toLowerCase(), word.adj.fp.toLowerCase())
+  }
   return {
     kind: 'active',
     questionRu,
@@ -1089,6 +1132,32 @@ function pickPool(progress: Progress, lesson?: number, pool?: Word[], maxLesson?
     }
   }
   return practicePool(progress, maxLesson)
+}
+
+/**
+ * Пул глаголов дрилла «Спряжений»: в режиме урока — глаголы урока;
+ * грамматические волны без новых глаголов (урок 74 — только маркеры
+ * perfecto «esta semana / esta mañana», 75 — маркеры контраста
+ * прошедших, 77–78 — условное и запрет на знакомых глаголах)
+ * оставляют пул без единого глагола, и «Спряжения» молча вырождались
+ * в тест-выбор (жалоба: в уроке 74 ждут he comido — показывались
+ * фразы с маркерами). Дрилл урока тогда берёт ВСТРЕЧАВШИЕСЯ глаголы
+ * уроков до него — именно на них урок и учит грамматику (теория
+ * урока 74: «грамматика учится на глаголах прошлых уроков»).
+ * Граница «не вперёд» соблюдена как в сборках фраз: только слова,
+ * которые пользователь уже встречал (попытки или «Уже знал»)
+ */
+function conjDrillPool(progress: Progress, opts: MakeExerciseOpts): Word[] {
+  const pool = pickPool(progress, opts.lesson, opts.pool, opts.maxLesson)
+  if (!(opts.lesson && opts.lesson > 0)) return pool
+  if (pool.some((w) => w.pos === 'verb' && w.verb)) return pool
+  const known = knownSet(progress)
+  return ALL_WORDS.filter((w) => {
+    if (!(w.pos === 'verb' && w.verb)) return false
+    if ((w.lesson ?? 0) > opts.lesson!) return false
+    const wp = progress.words[w.id]
+    return known.has(w.id) || (!!wp && (wp.correct > 0 || wp.wrong > 0))
+  })
 }
 
 /** Опции генератора упражнений */
@@ -1451,9 +1520,10 @@ export function rebuildConjExercise(
   // conjExercise сам зафиксирует '2s'. С императивной на обычную — лицо
   // выбирается заново (старого нет)
   const person = ex.conjPerson
-  // Пул — как у генерации (урок / слабые слова / общая практика):
+  // Пул — как у генерации (урок / слабые слова / общая практика),
+  // с той же подменой на встречавшиеся глаголы в уроках без глаголов:
   // добивка дистракторов «выбрать» не шире материала сессии
-  const pool = pickPool(progress, opts.lesson, opts.pool, opts.maxLesson)
+  const pool = conjDrillPool(progress, opts)
   const otherVerbs = conjVerbsForAxis(pool, axis, opts.conjIrregular === true).filter(
     (w) => w.id !== verb.id,
   )
@@ -1512,11 +1582,13 @@ function makeExerciseRaw(
   if (kind === 'conj') {
     // ДРИЛЛ СПРЯЖЕНИЙ («Спряжения», по мотивам Conjugato): пул —
     // встречавшиеся ГЛАГОЛЫ того же мешка, ось — выбранная чипом или
-    // любая доступная уровню («микс»). Императивные оси живут только
-    // на глаголах с хранимыми формами (урок 33+); если на оси пула нет
-    // (уровень не дошёл / фильтр неправильных выхолостил ось) — за 6
-    // попыток пробуем другие оси, иначе null → откат на тест-выбор
-    const verbs = source.filter((w) => w.pos === 'verb' && w.verb)
+    // любая доступная уровню («микс»). В режиме урока без глаголов
+    // (грамматические волны 74/75/77–78) conjDrillPool подставляет
+    // встречавшиеся глаголы уроков до него. Императивные оси живут
+    // только на глаголах с хранимыми формами (урок 33+); если на оси
+    // пула нет (уровень не дошёл / фильтр неправильных выхолостил ось)
+    // — за 6 попыток пробуем другие оси, иначе null → откат на тест-выбор
+    const verbs = conjDrillPool(progress, opts).filter((w) => w.pos === 'verb' && w.verb)
     if (!verbs.length) return null
     const vbag = opts.usedWordIds?.size
       ? verbs.filter((w) => !opts.usedWordIds!.has(w.id))

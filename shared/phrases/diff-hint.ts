@@ -171,6 +171,11 @@ const FORMS: Map<string, VerbFormRef[]> = (() => {
     push(v.verb.impT, { verb: v, axis: 'impT' })
     push(v.verb.impNeg, { verb: v, axis: 'impNeg' })
     push(v.verb.impU, { verb: v, axis: 'impU' })
+    // Форма «ustedes» дрилла «Спряжений» (запрос пользователя
+    // «lean/hablen»): форма «usted» + «-n» — present subjuntivo 3p
+    // (см. impUForm в shared/conj.ts). Русский глосс тот же
+    // (ruImpU — «вы»-форма: «подождите» подходит обеим)
+    if (v.verb.impU) push(`${v.verb.impU}n`, { verb: v, axis: 'impU' })
     push(gerundOf(v), { verb: v, axis: 'ger' })
     push(participleOf(v), { verb: v, axis: 'part' })
   }
@@ -214,7 +219,12 @@ function formGlossRu(ref: VerbFormRef): string | null {
   }
   if (ref.axis === 'inf') return vb.ruInf ?? ref.verb.ru[0] ?? null
   if (ref.axis === 'impT') return vb.ruImp ?? null
-  if (ref.axis === 'impNeg') return vb.ruImpNeg ?? vb.ruImp ?? null
+  // Запрет: «не говори», а не «говори» — как в глоссе Спряжений
+  // (conj.ts): ruImpNeg/ruImp хранятся без частицы «не»
+  if (ref.axis === 'impNeg') {
+    const g = vb.ruImpNeg ?? vb.ruImp
+    return g ? `не ${g}` : null
+  }
   if (ref.axis === 'impU') return vb.ruImpU ?? null
   return null
 }

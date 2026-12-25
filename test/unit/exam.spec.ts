@@ -8,6 +8,8 @@ import { describe, expect, it } from 'vitest'
 import { emptyProgress, type Progress } from '../../shared/types'
 import {
   EXAM_PASS_PERCENT,
+  EXAM_TIME_LIMITS,
+  EXAM_TIMEOUT_NEXT_MS,
   applyExamResult,
   examPercent,
   mergeExamRecords,
@@ -209,6 +211,26 @@ describe('mergeProgress переносит экзамены', () => {
     expect(merged.exams?.a1?.best).toBe(85)
     expect(merged.exams?.a1?.attempts).toBe(4)
     expect(merged.exams?.a1?.passedAt).toBe(NOW)
+  })
+})
+
+describe('лимиты времени на вопрос', () => {
+  it('у каждого типа вопроса экзамена есть лимит — спокойный (10–60 с)', () => {
+    // Мешок типов экзамена покрывает все 4 типа — лимит есть у каждого
+    for (const kind of examKindBag()) {
+      const limit = EXAM_TIME_LIMITS[kind as keyof typeof EXAM_TIME_LIMITS]
+      expect(limit).toBeGreaterThanOrEqual(10)
+      expect(limit).toBeLessThanOrEqual(60)
+    }
+    // Узнавание (выбор из 4) — быстрее производства и набора:
+    // лимит в 2–3 раза больше медианного времени ответа
+    expect(EXAM_TIME_LIMITS.choice).toBeLessThan(EXAM_TIME_LIMITS.build)
+    expect(EXAM_TIME_LIMITS.choice).toBeLessThan(EXAM_TIME_LIMITS.active)
+    expect(EXAM_TIME_LIMITS.audio).toBeLessThan(EXAM_TIME_LIMITS.active)
+  })
+
+  it('автопереход после «время вышло» — 3 с: успеть прочитать ответ', () => {
+    expect(EXAM_TIMEOUT_NEXT_MS).toBe(3000)
   })
 })
 

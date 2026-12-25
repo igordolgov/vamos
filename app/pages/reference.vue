@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // ============================================================
-// pages/reference.vue — Справочник: правила и шпаргалки A1–A2.
+// pages/reference.vue — Справочник: правила и шпаргалки A1–B1.
 // Темы из shared/data/reference.ts: карточки с сводкой.
 // Мобильный: тема раскрывается инлайн под карточкой; десктоп
 // (lg+): статья открывается в модальном окне — длинные темы
@@ -11,7 +11,7 @@ import { useT } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
 import { REFERENCE_TOPICS } from '#shared/data/reference'
 import type { RefBlock, RefTopic } from '#shared/data/reference'
-import { lessonLevel, type LevelId } from '#shared/data/lessons'
+import { LEVEL_ORDER, LEVELS, type LevelId } from '#shared/data/lessons'
 import { speakEs } from '~/composables/useSpeech'
 import EmptyState from '~/components/EmptyState.vue'
 import RefTopicBody from '~/components/RefTopicBody.vue'
@@ -24,11 +24,15 @@ onMounted(() => {
 
 const userLevel = computed<LevelId>(() => (progress.value.settings.level ?? 'a1') as LevelId)
 
-// Фильтры: уровень (A2 скрыт, пока не включён переключателем уроков),
-// поиск по заголовку/сводке/примерам.
-// LEVEL_FILTERS объявлен здесь, а не в шаблоне: выражения v-for
+// Фильтры: уровень (старшие уровни скрыты, пока не включён переключателем
+// уроков — LEVEL_ORDER), поиск по заголовку/сводке/примерам.
+// Список уровней — из фактических тем справочника (появится B1 — появится кнопка;
+// 'all' всегда первый). Объявлен здесь, а не в шаблоне: выражения v-for
 // не поддерживают TS-синтаксис («as const» ломает компиляцию Vite)
-const LEVEL_FILTERS = ['all', 'a1', 'a2'] as const
+const LEVEL_FILTERS: Array<LevelId | 'all'> = [
+  'all',
+  ...LEVELS.filter((lv) => REFERENCE_TOPICS.some((topic) => topic.level === lv)),
+]
 const levelFilter = ref<LevelId | 'all'>('all')
 const query = ref('')
 const openId = ref<string | null>(null)
@@ -36,7 +40,7 @@ const openId = ref<string | null>(null)
 const topics = computed<RefTopic[]>(() => {
   const q = query.value.trim().toLowerCase()
   return REFERENCE_TOPICS.filter((topic) => {
-    if (userLevel.value !== 'a2' && topic.level === 'a2') return false
+    if (LEVEL_ORDER[topic.level] > LEVEL_ORDER[userLevel.value]) return false
     if (levelFilter.value !== 'all' && topic.level !== levelFilter.value) return false
     if (!q) return true
     const haystack = [topic.title, topic.titleEs, topic.summary, ...blocksText(topic.blocks)].join(' ').toLowerCase()
@@ -145,7 +149,7 @@ function onModalClose() {
 }
 
 const levelLabel = (lv: LevelId | 'all') =>
-  lv === 'all' ? t('reference.levelAll') : lv === 'a1' ? 'A1' : 'A2'
+  lv === 'all' ? t('reference.levelAll') : lv.toUpperCase()
 </script>
 
 <template lang="pug">
@@ -159,7 +163,7 @@ p(class="mb-2 text-base-content/60") {{ t('reference.subtitle') }}
       v-for="lv in LEVEL_FILTERS"
       :key="lv"
       :class="{ 'btn-primary': levelFilter === lv }"
-      :disabled="lv === 'a2' && userLevel !== 'a2'"
+      :disabled="lv !== 'all' && LEVEL_ORDER[lv] > LEVEL_ORDER[userLevel]"
       @click="levelFilter = lv"
     ) {{ levelLabel(lv) }}
   label.input.input-sm.input-bordered.flex.items-center.gap-2.w-full(class="sm:w-56")

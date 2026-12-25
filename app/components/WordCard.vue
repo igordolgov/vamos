@@ -61,10 +61,15 @@ const posSingular = computed(() => POS_SINGULAR[props.word.pos][locale.value ===
 const persons = ['yo', 'tú', 'él/ella/Ud.', 'nosotros', 'ellos/ellas/Uds.'] as const
 
 /** Спряжение глагола в настоящем времени (без 2p — слот хранится
- *  в данных, но в латиноамериканском курсе не показывается) */
+ *  в данных, но в латиноамериканском курсе не показывается).
+ *  Безличные глаголы (llueve, nieva): формы других лиц НЕ существуют
+ *  («yo nievo» — не испанский) — показывается единственная форма */
 const conjugationRows = computed(() => {
   const v = props.word.verb
   if (!v) return []
+  if (v.impersonal) {
+    return [{ person: t('words.impersonal'), form: v.forms['3s'] }]
+  }
   const keys = ['1s', '2s', '3s', '1p', '3p'] as const
   return persons.map((p, i) => ({
     person: p,

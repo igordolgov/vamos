@@ -98,6 +98,8 @@ export function v(
       impU: opts.impU,
       ruImpU: opts.ruImpU,
       ruImpNegU: opts.ruImpNegU,
+      impersonal: opts.impersonal,
+      ru3s: opts.ru3s,
     },
     ...extra,
   }

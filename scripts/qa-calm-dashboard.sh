@@ -1,17 +1,21 @@
 #!/bin/bash
 # qa-calm-dashboard.sh — QA спокойного дашборда и страницы «Прогресс»
 # (внешний аудит UI/UX: «на главном экране — одно действие, статистика —
-# отдельно и по запросу»):
+# отдельно и по запросу» + запрос пользователя: «на десктопе стало много
+# пустого места — заполни полезной информацией»):
 #   1) дашборд 1366×900: герой с заголовком КОНКРЕТНОГО урока, кнопки
 #      «Продолжить» + «Выбрать урок», «выучено слов» мелко; БЕЗ «возможных
 #      фраз», БЕЗ колец частей речи, БЕЗ тепловой карты, БЕЗ бейджей;
-#      кольцо цели СКРЫТО по умолчанию (settings пусты); один экран
+#      кольцо цели СКРЫТО по умолчанию (settings пусты); НИЖЕ — дорожка
+#      «Ближайшие уроки» и «Прогноз повторений» (десктоп), умеренная
+#      прокрутка вместо пустого низа
 #   2) карточка «Прогресс» ведёт на /progress; «Выбрать урок» — на /lessons
 #   3) кольцо цели появляется при settings.goalRingOn=true
-#   4) мобильный 390×844: без горизонтального overflow
+#   4) мобильный 390×844: без горизонтального overflow, БЕЗ дорожки
+#      и прогноза (спокойный экран)
 #   5) /progress: полоса уровня, тепловая карта, кольца (клик — модалка),
-#      счётчики, личный счётчик фраз, бейджи; ссылки на /achievements
-#      и /opportunities
+#      счётчики РЯДОМ с картой в две колонки (lg), личный счётчик фраз,
+#      бейджи; ссылки на /achievements и /opportunities
 # Запуск: PORT=3300 bash scripts/qa-calm-dashboard.sh
 set -e
 cd /home/z/my-project/vamos
@@ -98,6 +102,8 @@ $AB eval "(() => {
     toProgress: links.includes('/progress'),
     toExam: links.includes('/exam'),
     toDialogues: links.includes('/dialogues'),
+    roadmap: text.includes('Ближайшие уроки') && [...document.querySelectorAll('a')].some((a)=>a.getAttribute('href')==='/lessons/21'),
+    forecast: text.includes('Прогноз повторений'),
     fit: document.documentElement.scrollHeight - window.innerHeight,
     hov: document.documentElement.scrollWidth - window.innerWidth,
   });
@@ -117,10 +123,15 @@ assert d['noHeat'], 'тепловая карта на дашборде'
 assert d['noBadges'], 'бейджи на дашборде'
 assert d['goalRingHidden'], 'кольцо цели видно при пустых настройках (должно быть скрыто)'
 assert d['toProgress'] and d['toExam'] and d['toDialogues'], 'нет карточек действий/речи'
-assert d['fit']<=0, f\"десктоп: дашборд не умещается (fit={d['fit']})\"
+assert d['roadmap'], 'нет дорожки «Ближайшие уроки» (десктоп)'
+assert d['forecast'], 'нет «Прогноза повторений» (десктоп)'
+# Низ заполнен (дорожка + прогноз + речь в правой колонке), страница
+# при этом НЕ превращается в «стену»: прокрутки нет или она умеренная
+# (запрос пользователя: пустой низ на десктопе убран)
+assert d['fit'] <= 700, f\"десктоп: неожиданная высота страницы (fit={d['fit']})\"
 assert d['hov']==0, 'десктоп: горизонтальный overflow'
 "
-echo "OK: герой урока $NEXT_NUM, кнопки на месте, статистики нет, один экран"
+echo "OK: герой урока $NEXT_NUM, кнопки на месте, статистики нет, низ заполнен дорожкой и прогнозом"
 
 # ---------- 2. Карточка «Прогресс» открывает /progress ----------
 echo "== 2. Карточка «Прогресс и статистика» =="
@@ -205,16 +216,52 @@ $AB eval "(() => JSON.stringify({
   level: !!document.body.innerText.match(/Уровень \d/),
   cont: [...document.querySelectorAll('a')].some((a)=>a.textContent.trim()==='Продолжить учёбу'),
   choose: [...document.querySelectorAll('a')].some((a)=>a.textContent.trim()==='Выбрать урок'),
+  // Научные колонки — только десктоп: на мобиле экран спокойный
+  noRoadmap: !document.body.innerText.includes('Ближайшие уроки'),
+  noForecast: !document.body.innerText.includes('Прогноз повторений'),
+  // Пустая правая зона героя не рисуется: чип «Сегодня» появляется
+  // только с ответами (у сида 210 ответов сегодня — ожидаем чип)
+  sideZone: document.body.innerText.includes('сегодня'),
 }))()" > /tmp/qa-calm-mob.json
 python3 -c "
 import json
 d=json.loads(json.loads(open('/tmp/qa-calm-mob.json').read()))
 assert d['hov']==0, 'мобильный дашборд: горизонтальный overflow'
 assert d['level'] and d['cont'] and d['choose'], 'мобильный: не хватает уровня/кнопок'
+assert d['noRoadmap'] and d['noForecast'], 'мобильный: дорожка/прогноз должны быть скрыты'
 "
 $AB screenshot /tmp/qa-calm-mob-dash.png > /dev/null
 $AB open http://localhost:$PORT/progress > /dev/null
 sleep 3
 O=$($AB eval "document.documentElement.scrollWidth - document.documentElement.clientWidth")
 [[ "$O" == "0" ]] || fail "мобильный /progress: горизонтальный overflow $O"
+# Десктоп 1366×900: на /progress карта и счётчики РЯДОМ в две колонки
+$AB set viewport 1366 900 > /dev/null
+$AB open http://localhost:$PORT/progress > /dev/null
+sleep 3
+$AB eval "(() => {
+  const card=[...document.querySelectorAll('section.card')].find((e)=>e.querySelector('[role=img]'));
+  if(!card) return JSON.stringify({two:'NO HEAT'});
+  // Карта и счётчики рядом: существует .card, пересекающийся по вертикали
+  // и начинающийся правее карты (соседняя колонка сетки)
+  const r=card.getBoundingClientRect();
+  const other=[...document.querySelectorAll('.card')].find((c)=>{
+    if(c===card||c.contains(card)||card.contains(c)) return false;
+    const cr=c.getBoundingClientRect();
+    return cr.left>r.right-20 && cr.top<r.bottom && cr.bottom>r.top && cr.width>100;
+  });
+  return JSON.stringify({
+    two: other ? 'TWO-COL' : 'ALONE',
+    statsRight: other ? other.getBoundingClientRect().left - r.left > 100 : false,
+    hov: document.documentElement.scrollWidth - window.innerWidth,
+  });
+})()" > /tmp/qa-calm-prog2.json
+python3 -c "
+import json
+d=json.loads(json.loads(open('/tmp/qa-calm-prog2.json').read()))
+assert d['two']=='TWO-COL', '/progress: тепловая карта и статистика не рядом (десктоп): '+str(d)
+assert d['statsRight'], '/progress: счётчики не справа от карты'
+assert d['hov']==0, '/progress десктоп: горизонтальный overflow'
+"
+echo "OK: /progress десктоп — карта и счётчики в две колонки"
 echo "ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ"

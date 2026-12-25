@@ -12,6 +12,7 @@
 // ============================================================
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
+import { useKbReveal } from '~/composables/useKbReveal'
 import { useLeadMemory } from '~/composables/useLeadMemory'
 import { normalizeTyped } from '#shared/progress-core'
 import { classifyTypedDiff, pickWrongLead, hintMask, type Scaffold } from '#shared/feedback'
@@ -45,6 +46,13 @@ const fb = useLeadMemory()
 const input = ref('')
 const revealed = ref(false)
 const field = ref<HTMLInputElement | null>(null)
+/** Кнопка «Проверить/Дальше» — useKbReveal подводит её над клавиатуру */
+const btn = ref<HTMLButtonElement | null>(null)
+// Пока поле в фокусе, клавиатура сжимает визуальный вьюпорт: запас
+// прокрутки (--kb-inset) + scrollIntoView — кнопка не остаётся за
+// клавиатурой (запрос пользователя, resizes-visual не перестраивает
+// страницу)
+useKbReveal(btn, field)
 /** Подводка к верному ответу при промахе (вероятностная обратная
  *  связь, shared/feedback.ts): направляющая «почти — сверь конец
  *  слова» / мягкая «ещё не закрепилось» / обычная метка. В строгом
@@ -128,6 +136,20 @@ function onNext() {
   emit('next')
 }
 
+// ============================================================
+// «Время вышло» (экзамен): ввод не проверялся — раскрываем ответ
+// как неверный (набранное остаётся как есть: пусто или черновик).
+// Подводка остаётся нейтральной «Верный ответ», как в strict.
+// Экзамен-страница после этого сама переходит к следующему вопросу
+// ============================================================
+function revealTimeout() {
+  if (revealed.value) return
+  revealed.value = true
+  emit('answered', false)
+}
+
+defineExpose({ revealTimeout })
+
 onMounted(() => {
   // Автофокус: режим ввода — клавиатура нужна сразу
   void nextTick(() => field.value?.focus())
@@ -185,6 +207,7 @@ onMounted(() => {
 
     // Кнопка: «Проверить» → «Дальше» на том же месте
     button.btn.text-lg(
+      ref="btn"
       :class="revealed ? 'btn-primary' : 'bg-green-800 text-white'"
       :disabled="!revealed && !input.trim()"
       @click="revealed ? onNext() : check()"

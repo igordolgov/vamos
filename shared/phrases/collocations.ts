@@ -174,6 +174,76 @@ export const ADJ_NOUN_CLASSES: Record<string, readonly NounClass[]> = {
   // в общие пулы не попадают: «ясная книга», «облачный стол» — нет
   'a-nublado': [],
   'a-despejado': [],
+
+  // ============================================================
+  // B1 (уроки 84–112): характер и квалификация — только люди;
+  // состояние предметов/мест — по классу; полезность/возможность —
+  // понятия и вещи. Без классов ось прилагательных шаблонов
+  // «сущ. + качество» и «сущ. + глагол + сущ. + прил.» получает
+  // «искренняя еда», «щедрая еда», «зрелая еда» (аудит фраз 2026-12)
+  // ============================================================
+  // Уверенность и квалификация — о людях («уверенный телефон» нет)
+  'a-seguro': ['person', 'family'],
+  'a-capacitado': ['person', 'family'],
+  // Шум: соседи, улицы, заведения — «шумная еда» нет
+  'a-ruidoso': ['person', 'family', 'place'],
+  'a-silencioso': ['person', 'family', 'place'],
+  // Сломанный — о предметах и механизмах (телефон, лифт, машина)
+  'a-roto': ['thing'],
+  // Здоровый — человек и еда («здоровая жизнь» — исключение);
+  // «здоровый стол» нет
+  'a-sano': ['person', 'family', 'food'],
+  // Характер (урок 103) — только о людях: ответственный, пунктуальный,
+  // щедрый, смелый, осторожный, искренний, скромный, упрямый, зрелый,
+  // застенчивый, любезный, вежливый
+  'a-responsable': ['person', 'family'],
+  'a-puntual': ['person', 'family'],
+  'a-generoso': ['person', 'family'],
+  'a-valiente': ['person', 'family'],
+  'a-cuidadoso': ['person', 'family'],
+  'a-sincero': ['person', 'family'],
+  'a-humilde': ['person', 'family'],
+  'a-terco': ['person', 'family'],
+  'a-maduro': ['person', 'family'], // о фруктах «спелый» — другая лексема, не берём
+  'a-timido': ['person', 'family'],
+  'a-amable': ['person', 'family'],
+  'a-cortes': ['person', 'family'],
+  // Порядок (урок 112): аккуратный человек и комната — «аккуратная еда» нет
+  'a-ordenado': ['person', 'family', 'place'],
+  'a-desordenado': ['person', 'family', 'place'],
+  // Полезность и необходимость — вещи и понятия: полезный совет/книга,
+  // необходимые документы; «полезная еда», «необходимая еда» нет
+  'a-util': ['thing', 'abstract'],
+  'a-necesario': ['thing', 'abstract'],
+  // (Не)возможность и уместность — понятия: возможное решение,
+  // подходящий момент; «возможный стол» нет
+  'a-posible': ['abstract'],
+  'a-imposible': ['abstract'],
+  'a-conveniente': ['abstract'],
+  // B2 (уроки 132–149): сложность и простота — о понятиях; надёжность —
+  // о вещах и транспорте; известность — о людях и местах; характер —
+  // только о людях; кухня (урок 141) — только еда
+  'a-complejo': ['abstract'],
+  'a-sencillo': ['abstract'],
+  'a-preciso': ['abstract'],
+  'a-detallado': ['abstract'],
+  'a-fiable': ['thing', 'transport'],
+  'a-rentable': ['abstract'],
+  'a-sostenible': ['abstract'],
+  'a-grave': ['abstract'],
+  'a-conocido': ['person', 'family', 'place', 'abstract'],
+  'a-desconocido': ['person', 'family', 'place', 'abstract'],
+  'a-ambicioso': ['person', 'family'],
+  'a-atento': ['person', 'family'],
+  'a-hipocrita': ['person', 'family'],
+  'a-atrevido': ['person', 'family'],
+  'a-honesto': ['person', 'family'],
+  'a-severo': ['person', 'family'],
+  'a-sensible': ['person', 'family', 'abstract'],
+  'a-frito': ['food'],
+  'a-sabroso': ['food'],
+  'a-crudo': ['food'],
+  'a-picante': ['food'],
 }
 
 /** Отдельные существительные, разрешённые поверх классов */
@@ -224,6 +294,12 @@ export const ADJ_NOUN_EXCEPTIONS: Record<string, readonly string[]> = {
   // знаменитый — произведения и известные места
   'a-famoso': ['n-libro', 'n-pelicula', 'n-foto', 'n-cancion', 'n-musica', 'n-historia',
     'n-ciudad', 'n-calle', 'n-parque', 'n-playa', 'n-hotel', 'n-restaurante', 'n-escuela'],
+  // здоровый — образ жизни и привычки: «vida sana» (жизнь — абстракция,
+  // класс food её не пускает)
+  'a-sano': ['n-vida'],
+  // полезный — совет (B1, урок 113): абстракция, но «совет полезен» —
+  // говорим; остальное покрывают классы thing/abstract
+  'a-util': ['n-consejo'],
   // цвета: «белый дом» — о других зданиях не звучит («красная больница»)
   'a-blanco': ['n-casa'],
   'a-negro': ['n-casa'],
@@ -281,7 +357,23 @@ export const ADJ_NOUN_DENY: Record<string, readonly string[]> = {
 }
 
 /** Прилагательное семантически сочетается с существительным? */
+// Мемоизация: функция — чистый взгляд на статичные белые списки,
+// но движок вызывает её миллионы раз за подсчёт (каждый пересчёт
+// состава известных слов перебирает все пары «прилагательное ×
+// существительное» осей). Без кеша проверка «класс в списке»
+// складывалась в секунды блокировки UI на страницах уроков/слов.
+const ADJ_SEM_CACHE = new Map<string, boolean>()
 export function adjSemCompatible(adj: Word, noun: Word): boolean {
+  const key = `${adj.id}|${noun.id}`
+  const hit = ADJ_SEM_CACHE.get(key)
+  if (hit !== undefined) return hit
+  const res = adjSemCompatibleCalc(adj, noun)
+  if (ADJ_SEM_CACHE.size > 300_000) ADJ_SEM_CACHE.clear()
+  ADJ_SEM_CACHE.set(key, res)
+  return res
+}
+
+function adjSemCompatibleCalc(adj: Word, noun: Word): boolean {
   if (ADJ_NOUN_DENY[adj.id]?.includes(noun.id)) return false
   if (ADJ_NOUN_EXCEPTIONS[adj.id]?.includes(noun.id)) return true
   const allowed = ADJ_NOUN_CLASSES[adj.id]
@@ -380,6 +472,11 @@ export const TENER_NOUN_IDS: readonly string[] = [
   'n-maleta', 'n-mapa', 'n-pasaporte',
   'n-cuaderno', 'n-mochila', 'n-tarjeta',
   'n-resfriado', 'n-gripe', 'n-tos', 'n-pastilla',
+  // B1: состояния и планы (уроки 83, 101, 105, 119) — «Tengo miedo»,
+  // «Tengo suerte», «Tengo un plan»; celos/vergüenza без артикля,
+  // как fiebre урока 44
+  'n-miedo', 'n-suerte', 'n-celos', 'n-verguenza', 'n-confianza', 'n-esperanza',
+  'n-exito', 'n-plan', 'n-proyecto', 'n-objetivo', 'n-meta', 'n-deseo', 'n-consejo',
 ]
 
 /** Существительные, естественно звучащие во мн.ч. с числом:
@@ -462,7 +559,7 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
 
   // ---------- начинать/заканчивать/изучать/есть: «ем воду», «начинаю жизнь» — нет ----------
   // напитки — только beber; соль и масло не «едят» (аудит сочетаемости)
-  'v-comer': { classes: ['food'], deny: ['n-sal', 'n-aceite'], nouns: [] },
+  'v-comer': { classes: ['food'], deny: ['n-sal', 'n-aceite', 'n-comida'], nouns: [] },
   'v-empezar': { classes: [], nouns: ['n-libro', 'n-trabajo', 'n-historia', 'n-pelicula'] },
   'v-terminar': { classes: [], nouns: ['n-libro', 'n-trabajo', 'n-historia', 'n-pelicula'] },
   'v-estudiar': { classes: ['language'], nouns: ['n-palabra', 'n-historia'] },
@@ -479,7 +576,7 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
   // чистить щёткой: зубы, волосы, обувь, машину, зеркало, посуду —
   // «чистит спину/глаз/ногу» нет (аудит сочетаемости: класс body пускал
   // все части тела; расчёсывание волос — cepillarse el pelo)
-  'v-cepillar': { classes: [], nouns: ['n-diente', 'n-pelo', 'n-bota', 'n-zapato', 'n-mashina', 'n-espejo', 'n-plato', 'n-tenedor', 'n-cuchara', 'n-cuchillo'] },
+  'v-cepillar': { classes: [], nouns: ['n-diente', 'n-pelo', 'n-bota', 'n-zapato', 'n-carro', 'n-espejo', 'n-plato', 'n-tenedor', 'n-cuchara', 'n-cuchillo'] },
   // красить: жильё, комнаты, дверь и окно — «красит улицу/город/школу» нет
   // (аудит сочетаемости: класс place пускал все места)
   'v-pintar': { classes: [], nouns: ['n-casa', 'n-cocina', 'n-cuarto', 'n-bano', 'n-puerta', 'n-ventana'] },
@@ -554,10 +651,75 @@ export const VERB_OBJ_ALLOWED: Record<string, VerbObjRule> = {
   },
   // рассказывать: история, пересказ фильма, правда — «рассказываю стол» нет
   'v-contar': { classes: [], nouns: ['n-historia', 'n-pelicula', 'n-verdad'] },
+
+  // ============================================================
+  // B1 (уроки 92–111): транзитивные глаголы с грубыми objClasses —
+  // точные списки вместо классов: «обсуждает стол», «подписывает
+  // телефон», «выписывает книгу» — не говорят (аудит фраз 2026-12)
+  // ============================================================
+  // ---------- мнение и обсуждение (92–93) ----------
+  // обсуждать: темы и проблемы, не вещи: «Discutimos el precio/el plan»
+  'v-discutir': { classes: [], nouns: ['n-precio', 'n-problema', 'n-plan', 'n-idea', 'n-contrato', 'n-proyecto', 'n-noticia', 'n-presupuesto', 'n-pregunta'] },
+  // ---------- работа (93): нанимают людей — person в v-do не попадает ----------
+  // ---------- деньги (95) ----------
+  // экономить: деньги, время, силы — «экономит телефон» нет
+  'v-ahorrar': { classes: [], nouns: ['n-dinero', 'n-tiempo', 'n-energia'] },
+  // ---------- ремонты (96) и дорога (100) ----------
+  // чинить: техника, транспорт, одежда и проблемы — «чинит книгу» нет
+  'v-arreglar': { classes: [], nouns: ['n-telefono', 'n-computadora', 'n-carro', 'n-moto', 'n-bicicleta', 'n-reloj', 'n-television', 'n-neumatico', 'n-ropa', 'n-camisa', 'n-problema', 'n-averia'] },
+  // пересекать: улицы, границы, пути — «пересекает стол» нет
+  'v-cruzar': { classes: ['place'], nouns: [] },
+  // ---------- клиника (97) ----------
+  // выписывать: лекарства и анализы — «выписывает стол» нет
+  'v-recetar': { classes: [], nouns: ['n-medicina', 'n-pastilla', 'n-vacuna', 'n-analisis'] },
+  // ---------- путешествия (98) ----------
+  // бронировать: столики, билеты, жильё — «бронирует телефон» нет
+  'v-reservar': { classes: ['place'], nouns: ['n-mesa', 'n-boleto'] },
+  // ---------- эмоции и риск (104–105) ----------
+  // блокировать: путь, канал, телефон, дверь — «блокирует подарок» нет
+  'v-bloquear': { classes: [], nouns: ['n-camino', 'n-canal', 'n-telefono', 'n-puerta', 'n-calle', 'n-entrada', 'n-salida'] },
+  // рисковать: жизнью, деньгами, работой, здоровьем — «рискует столом» нет
+  'v-arriesgar': { classes: [], nouns: ['n-vida', 'n-dinero', 'n-trabajo', 'n-salud'] },
+  // ---------- документы и медиа (106–107) ----------
+  // подписывать: документы, бумаги — «подписывает телефон» нет
+  'v-firmar': { classes: [], nouns: ['n-contrato', 'n-formulario', 'n-papel', 'n-carta', 'n-firma'] },
+  // объявлять и публиковать: новости, фото, решения — «объявляет стол» нет
+  'v-anunciar': { classes: [], nouns: ['n-noticia', 'n-anuncio', 'n-precio', 'n-decision', 'n-cambio', 'n-aumento', 'n-accidente', 'n-plan', 'n-proyecto'] },
+  'v-publicar': { classes: [], nouns: ['n-foto', 'n-noticia', 'n-anuncio', 'n-libro', 'n-programa', 'n-opinion'] },
+  // сортировать/перерабатывать: мусор, бумага, бутылки — «сортирует книгу» нет
+  'v-reciclar': { classes: [], nouns: ['n-basura', 'n-papel', 'n-botella'] },
+  // ---------- выбор и решение (109–110) ----------
+  // принимать/отклонять: предложения, приглашения, подарки, извинения —
+  // «принимает стол» нет; лица — в шаблонах с «a + лицо»
+  'v-aceptar': { classes: [], nouns: ['n-regalo', 'n-consejo', 'n-trabajo', 'n-idea', 'n-plan', 'n-disculpa', 'n-dinero', 'n-permiso', 'n-decision'] },
+  'v-rechazar': { classes: [], nouns: ['n-regalo', 'n-consejo', 'n-trabajo', 'n-idea', 'n-plan', 'n-disculpa', 'n-dinero', 'n-permiso', 'n-decision'] },
+  // избегать: шума, пробок, проблем, ошибок — «избегает стол» нет
+  'v-evitar': { classes: [], nouns: ['n-ruido', 'n-trafico', 'n-problema', 'n-accidente', 'n-error', 'n-atasco', 'n-multa'] },
+  // ---------- речь (111): упоминать — темы и события, не вещи ----------
+  'v-mencionar': { classes: [], nouns: ['n-problema', 'n-idea', 'n-noticia', 'n-error', 'n-precio', 'n-plan', 'n-deseo', 'n-opinion'] },
 }
 
 /** Существительные, допустимые в роли дополнения глагола */
+// Мемоизация по паре «глагол, массив оси»: оси шаблонов — стабильные
+// ссылки (массивы из templates.ts), результат фильтра от них не меняется.
+// Вызывается на каждый пересчёт дополнений (objNounWays по всем глаголам
+// оси на каждого кандидата брутфорса) — без кеша это миллионы лишних
+// фильтраций массива существительных.
+const VERB_OBJ_NOUNS_CACHE = new WeakMap<Word[], Map<string, Word[]>>()
 export function verbObjAllowedNouns(verb: Word, nouns: Word[]): Word[] {
+  let byVerb = VERB_OBJ_NOUNS_CACHE.get(nouns)
+  if (!byVerb) {
+    byVerb = new Map()
+    VERB_OBJ_NOUNS_CACHE.set(nouns, byVerb)
+  }
+  const hit = byVerb.get(verb.id)
+  if (hit) return hit
+  const res = verbObjAllowedNounsCalc(verb, nouns)
+  byVerb.set(verb.id, res)
+  return res
+}
+
+function verbObjAllowedNounsCalc(verb: Word, nouns: Word[]): Word[] {
   const rule = VERB_OBJ_ALLOWED[verb.id]
   if (!rule) {
     const cls = verb.verb?.objClasses

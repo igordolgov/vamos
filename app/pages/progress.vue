@@ -19,7 +19,7 @@ import type { PartOfSpeech } from '#shared/types'
 import { useT, useLocale } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
 import { currentStreak } from '#shared/streak'
-import { LESSONS, lessonsOfLevel, type LevelId } from '#shared/data/lessons'
+import { LESSONS, lessonsOfLevel, LEVEL_ORDER, LEVELS, type LevelId } from '#shared/data/lessons'
 import { formatPhrases, phrasesWord } from '#shared/i18n/plural'
 import GameLevelStrip from '~/components/GameLevelStrip.vue'
 import GameCard from '~/components/GameCard.vue'
@@ -87,12 +87,17 @@ const levelDone = computed(() => {
   const lessons = heavy.value.stats.progressByLessons(progress.value, userLevel.value)
   return lessons.length > 0 && lessons.every((l) => l.total === 0 || l.known >= l.total)
 })
-const a2Done = computed(() => {
-  if (!heavy.value) return false
-  const lessons = heavy.value.stats.progressByLessons(progress.value, 'a2')
-  return lessons.length > 0 && lessons.every((l) => l.total === 0 || l.known >= l.total)
-})
-const posDoneTitle = computed(() => (a2Done.value ? t('dash.posAllDone') : t('dash.posNextLevel')))
+// Следующий наполненный уровень выше активного (для подсказки под
+// спойлером: «Включить уроки B1»); null — уровней выше нет — тогда
+// заголовок «Ты выучил все слова» (раньше был захардкожен A2)
+const nextContentLevel = computed<LevelId | null>(() =>
+  LEVELS.find(
+    (lv) => LEVEL_ORDER[lv] > LEVEL_ORDER[userLevel.value] && lessonsOfLevel(lv).length > 0,
+  ) ?? null,
+)
+const posDoneTitle = computed(() =>
+  nextContentLevel.value ? t('dash.posNextLevel') : t('dash.posAllDone'),
+)
 
 // «Выучите слово — откроются фразы»: топ-3 проекции; когда весь
 // словарь выучен — секция исчезает, заголовок не висит над пустотой
@@ -122,8 +127,49 @@ p(class="mb-2 text-base-content/60") {{ t('progress.subtitle') }}
 div(v-if="progressReady")
   GameLevelStrip(:progress="progress" class="lg:hidden mb-2 anim-rise")
   GameCard(:progress="progress")
+=======
+// Уровень и тепловая карта СЛЕВА, счётчики СПРАВА — в ДВЕ КОЛОНКИ
+// на десктопе (запрос пользователя: «размести тепловую карту и
+// статистику рядом, в две колонки»); на мобиле — столбиком.
+// Полоса уровня: на мобильных — GameLevelStrip (компактная строка),
+// на десктопе — строка внутри GameCard (дубля нет, как было на
+// дашборде). v-if по progressReady: до чтения localStorage карта
+// показывает нули — разметка не прыгает
+div(v-if="progressReady" class="lg:items-stretch gap-2 grid lg:grid-cols-2 mb-2")
+  div
+    GameLevelStrip(:progress="progress" class="lg:hidden mb-2 anim-rise")
+    GameCard(:progress="progress")
+  // Цифры: три понятных показателя + личный счётчик фраз.
+  // До heavy — скелетон той же высоты (числа дорисовываются без прыжка)
+  .card.bg-base-100.shadow-sm.border.border-base-300.anim-rise
+    .card-body(class="gap-3 p-3 sm:p-4 lg:p-4")
+      template(v-if="progressReady")
+        .flex.flex-wrap(class="gap-x-10 gap-y-4")
+          .flex.flex-col(class="gap-0.5")
+            b.text-2xl.font-semibold(class="tabular-nums lg:text-3xl tracking-tight") {{ wordsKnown }}
+            span.text-xs(class="text-base-content/60") {{ t('progress.wordsKnown') }}
+          .flex.flex-col(class="gap-0.5")
+            b.text-2xl.font-semibold(class="tabular-nums lg:text-3xl tracking-tight") {{ answers }}
+            span.text-xs(class="text-base-content/60") {{ t('dash.stats.answers') }}
+          .flex.flex-col(class="gap-0.5")
+            b.text-2xl.font-semibold(class="tabular-nums lg:text-3xl tracking-tight") {{ streak }}
+            span.text-xs(class="text-base-content/60") {{ t('dash.stats.streak') }}
+        // Личный счётчик: сколько фраз ТЫ уже можешь сказать
+        // («0 фраз» новичка не показываем — не мотивирует)
+        div(v-if="phrases.known > 0")
+          p.font-semibold.text-secondary {{ t('dash.stats.phrasesYou', { n: phrasesYou, w: phrasesYouWord }) }}
+          // Общий корпус — маленькой приглушённой строкой: на странице
+          // статистики уместен, но не должен смотреться достижением
+          p.text-xs(v-if="phrasesTotalVisible" class="text-base-content/50")
+            | {{ t('dash.stats.phrasesTotal', { n: formatPhrases(phrases.total, locale) }) }}
+      template(v-else)
+        .flex(class="flex-wrap gap-x-10 gap-y-4")
+          .flex.flex-col(class="gap-1.5", v-for="i in 3" :key="`stat-ph-${i}`")
+            .skeleton.h-7.w-10
+            .skeleton.h-4.w-20
+        .skeleton.h-6.w-64
 
-// Скелетон той же высоты, пока прогресс читается
+// Скелетон той же высоты, пока прогресс читается (две колонки)
 template(v-else)
   .card.bg-base-100.shadow-sm.border.border-base-300.mb-2
     .card-body(class="gap-2 p-3 sm:p-4 lg:p-2.5")
@@ -160,6 +206,19 @@ template(v-else)
           .skeleton.h-7.w-10
           .skeleton.h-4.w-20
       .skeleton.h-6.w-64
+  .grid.gap-2.mb-2(class="lg:grid-cols-2")
+    .card.bg-base-100.shadow-sm.border.border-base-300
+      .card-body(class="gap-2 p-3 sm:p-4 lg:p-2.5")
+        .skeleton.h-10.w-full(class="lg:hidden")
+        .skeleton.h-5.w-56(class="hidden lg:block")
+        .skeleton.h-24.w-full
+    .card.bg-base-100.shadow-sm.border.border-base-300
+      .card-body(class="gap-3 p-3 sm:p-4")
+        .flex(class="flex-wrap gap-x-10 gap-y-4")
+          .flex.flex-col(class="gap-1.5", v-for="i in 3" :key="`stat-ph2-${i}`")
+            .skeleton.h-7.w-10
+            .skeleton.h-4.w-20
+        .skeleton.h-6.w-64
 
 // Кольца частей речи: выучен уровень — заголовок-сообщение и
 // спойлер (зеркало старого поведения дашборда на десктопе)
@@ -198,7 +257,7 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
     template(v-else)
       .flex.items-center.justify-between(class="flex-wrap gap-2")
         h2.card-title.text-lg {{ posDoneTitle }}
-        NuxtLink.btn.btn-ghost.btn-sm(v-if="!a2Done" to="/lessons") {{ t('dash.posNextLevelCta') }}
+        NuxtLink.btn.btn-ghost.btn-sm(v-if="nextContentLevel" to="/lessons") {{ t('dash.posNextLevelCta', { level: nextContentLevel.toUpperCase() }) }}
       .collapse.collapse-arrow.border.border-base-300.rounded-xl(class="bg-base-200/40 mt-1")
         input(type="checkbox")
         .collapse-title.text-sm.font-medium(class="py-2.5 min-h-0") {{ t('dash.progressByPos') }}

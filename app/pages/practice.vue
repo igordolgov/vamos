@@ -368,7 +368,10 @@ function toggleAutoNext(e: Event) {
   setProgressSetting('autoNext', (e.target as HTMLInputElement).checked)
 }
 
-const AUTO_NEXT_DELAY_MS = 1100
+// Две секунды, а не «сразу»: прочитать и запомнить ответ (запрос
+// пользователя). Неверный ответ автопереход не трогает: разбор
+// ошибки и подсказки важнее темпа
+const AUTO_NEXT_DELAY_MS = 2000
 let autoTimer: ReturnType<typeof setTimeout> | null = null
 
 function clearAutoTimer() {
@@ -403,6 +406,19 @@ const lessonFilter = computed(() => {
 const userLevel = computed<LevelId>(() => progress.value.settings.level ?? 'a1')
 const maxLesson = computed(() => levelMaxLesson(userLevel.value))
 
+// Урок, открывающий ось дрилла (4 настоящее, 40 indefinido, 49
+// imperfecto, 50 futuro, 74 perfecto, 77 condicional, 78 запрет):
+// «Спряжения» по такому уроку стартуют НА ОСИ УРОКА, а не в «Миксе»
+// всех открытых времён (жалоба: в уроке 74 ждут he comido — приходил
+// микс всех времён). У 33 две оси (ты/вы) — обе тема урока, оставляем
+// «Микс». Ось, ещё запертая уровнем (урок старшего уровня), не подставляем
+const lessonConjAxis = computed<string | null>(() => {
+  if (!engine.value || !lessonFilter.value) return null
+  const hit = engine.value.CONJ_AXES.filter((a) => a.gate === lessonFilter.value)
+  if (hit.length !== 1) return null
+  return hit[0]!.gate <= maxLesson.value ? hit[0]!.id : null
+})
+
 // Слабые слова: /practice?pool=weak — сессия по словам с ошибками
 // (кнопка «Потренировать слабые» на странице «Повторение»).
 // Пул — ВЕСЬ список слабых (weakWords без лимита): ровно то, что
@@ -426,6 +442,12 @@ function startWith(k: ExerciseKind | 'mixed') {
   // только после готовности; на всякий случай тихо игнорируем клик
   if (!engineReady.value) return
   kind.value = k
+  // Дрилл урока, открывающего время (74 → Perfecto, 40 → Indefinido…):
+  // фокус на оси урока. Явный выбор пользователя ценнее: чип,
+  // переключённый вручную в этой сессии, не перебиваем
+  if (k === 'conj' && lessonConjAxis.value && conjAxisSel.value === 'mix') {
+    conjAxisSel.value = lessonConjAxis.value as import('#shared/practice').ConjAxis
+  }
   // iOS/Safari: разблокировка речи обязана случиться в жесте клика —
   // поэтому вызываем синхронно здесь, до возможного await навигации
   unlockSpeech()
@@ -469,6 +491,7 @@ function startSession() {
       lesson: lessonFilter.value || undefined,
       pool: weakPool.value,
       maxLesson: maxLesson.value,
+      conj: kind.value === 'conj',
     },
     weakFilter.value
       ? Math.max(weakPool.value?.length ?? 0, SESSION_MIN_LENGTH)
@@ -857,8 +880,14 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
     p.text-xs.text-center(class="max-w-md text-base-content/50") {{ t('practice.autoNextHint') }}
 
   // Экзамен: строгая проверка уровня — вход из меню практики
-  // (отдельная страница /exam: 20 вопросов без льгот практики)
-  .flex.justify-center.mt-2.mb-1
+  // (отдельная страница /exam: 20 вопросов без льгот практики).
+  // Рядом «Конструктор» (запрос пользователя: «Фразы перенесём
+  // в Практику») — случайные фразы из выученных слов, страница
+  // /phrases («Конструктор»)
+  .flex.justify-center.gap-2.mt-2.mb-1
+    NuxtLink.btn.btn-ghost.btn-sm(to="/phrases")
+      AppIcon(name="hammer" class="text-base")
+      | {{ t('nav.constructor') }}
     NuxtLink.btn.btn-ghost.btn-sm(to="/exam")
       AppIcon(name="medal" class="text-base")
       | {{ t('practice.examLink') }}
@@ -1101,6 +1130,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :question-ru="current.questionRu ?? ''"
       :conj-axis="current.conjAxis ?? 'present'"
       :conj-person="current.conjPerson"
+      :impersonal="current.conjImpersonal === true"
       :mode="current.conjMode ?? 'type'"
       :options="current.options"
       :answer-index="current.answerIndex"

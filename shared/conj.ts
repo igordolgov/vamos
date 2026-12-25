@@ -22,6 +22,8 @@
 
 import type { VerbPerson, Word } from './types'
 import { conjugate, pastOf, imperfectOf, futureOf, conditionalOf, participleOf, reflPronOf } from './phrases/es'
+import { RU_IMP_PAST } from './ru-imp-past'
+import { RU_PERF_PAST } from './ru-perf-past'
 import type { Exercise } from './practice'
 
 /**
@@ -89,20 +91,55 @@ export const CONJ_PRONOUNS: Record<VerbPerson, string> = {
 /** Лица дрилла — латиноамериканский набор, как во всех фразах курса */
 export const CONJ_PERSONS: VerbPerson[] = ['1s', '2s', '3s', '1p', '3p']
 
-/** Позиция лица в русских кортежах ruForms/ruFut [я, ты, он/она, мы, вы, они] */
+/** Позиция лица в русских кортежах ruForms/ruFut [я, ты, он/она, мы, вы, они]
+ *  для глосса дрилла. Подлежащее дрилла — латиноамериканский набор
+ *  (CONJ_PRONOUNS: 3s → usted, 3p → ustedes), поэтому «вы»-форма
+ *  (индекс 4), а не «он/они» (2/5): «usted gana» = «Вы выигрываете»,
+ *  а не «выигрывает» (запрос пользователя) */
 const RU_PERSON_INDEX: Record<VerbPerson, number> = {
   '1s': 0,
   '2s': 1,
-  '3s': 2,
+  '3s': 4,
   '1p': 3,
   '2p': 4,
-  '3p': 5,
+  '3p': 4,
+}
+
+/** Русское подлежащее глосса дрилла — по местоимению промпта:
+ *  yo → «я», tú → «ты», usted/ustedes → «Вы» (вежливое, согласуется
+ *  как мн.ч.: «Вы имели»), nosotros → «мы».
+ *  Строчные по запросу пользователя: местоимение в глоссе — не начало
+ *  предложения (после жирной строки ответа), а пояснение; заглавная
+ *  остаётся только у вежливого «Вы» — маркер usted/ustedes против tú */
+const RU_DRILL_PRON: Record<VerbPerson, string> = {
+  '1s': 'я',
+  '2s': 'ты',
+  '3s': 'Вы',
+  '1p': 'мы',
+  '2p': 'Вы',
+  '3p': 'Вы',
+}
+
+/**
+ * Форма «ustedes» вежливого императива: в данных хранится форма
+ * «usted» (урок 33: hable, coma), а ось дрилла «Императив: вы»
+ * спрашивает МНОЖЕСТВЕННОЕ «вы» — как весь латиноамериканский курс
+ * (единственное «вы» мн. числа — ustedes): hable → hablen,
+ * coma → coman, lea → lean (запрос пользователя «lean/hablen»).
+ * Прибавление «-n» без исключений: обе формы — present subjuntivo
+ * (usted = 3s, ustedes = 3p того же субъюнктива), 3p = 3s + n.
+ * Проверяется тестом по всем глаголам с impU (conj.spec).
+ */
+export function impUForm(verb: Word): string {
+  const f = verb.verb?.impU
+  return f ? `${f}n` : ''
 }
 
 /**
  * Форма глагола по оси и лицу — В ПОЛНОМ ВИДЕ (с возвратной частицей:
- * levantarse + yo → «me levanto»). Для императивных осей форма одна
- * (она хранится в данных урока 33: impT/impNeg/impU).
+ * levantarse + yo → «me levanto»). Для императивных осей форма одна:
+ * impT/impNeg хранятся в данных урока 33, impU — форма «ustedes»
+ * (императив «usted» из данных + «-n», см. impUForm).
  */
 export function conjForm(verb: Word, axis: ConjAxis, person: VerbPerson = '2s'): string {
   const v = verb.verb
@@ -135,7 +172,7 @@ export function conjForm(verb: Word, axis: ConjAxis, person: VerbPerson = '2s'):
     case 'impNeg':
       return v.impNeg ?? ''
     case 'impU':
-      return v.impU ?? ''
+      return impUForm(verb)
   }
 }
 
@@ -153,35 +190,131 @@ function perfectForm(verb: Word, person: VerbPerson): string {
 }
 
 /**
+ * Русский глосс настоящего для глаголов БЕЗ ruForms в данных.
+ * В VerbData.ruForms их добавлять нельзя: CONJUGATED_VERBS — пул
+ * общих шаблонов фраз — собирается по наличию ruForms (templates.ts),
+ * и estar/gustar в него не годятся (у них свои шаблоны). Формы
+ * глосса дрилла хранятся здесь, формы фраз — в их шаблонах.
+ * ser — без глосса: в русском настоящем связка опускается («eres
+ * médico» = «ты врач»), формы «есть» у связки нет.
+ */
+const PRESENT_GLOSS_FALLBACK: Record<string, string[]> = {
+  'v-estar': ['нахожусь', 'находишься', 'находится', 'находимся', 'находитесь', 'находятся'],
+  'v-gustar': ['нравлюсь', 'нравишься', 'нравится', 'нравимся', 'нравитесь', 'нравятся'],
+}
+
+/**
+ * Русские фразы безличных глаголов по осям (llover/nevar): у безличных
+ * нет подлежащего и лиц — кортежи ruForms/ruPast/ruFut не подходят,
+ * глосс — фраза целиком («llovía» → «шёл дождь», а не «Вы шли…»).
+ * present живёт в данных (ru3s: «идёт дождь»).
+ */
+const IMPERSONAL_GLOSS: Record<string, Partial<Record<ConjAxis, string>>> = {
+  'v-llover': {
+    indefinido: 'пошёл дождь',
+    imperfecto: 'шёл дождь',
+    futuro: 'пойдёт дождь',
+    perfecto: 'пошёл дождь',
+    condicional: 'пошёл бы дождь',
+  },
+  'v-nevar': {
+    indefinido: 'пошёл снег',
+    imperfecto: 'шёл снег',
+    futuro: 'пойдёт снег',
+    perfecto: 'пошёл снег',
+    condicional: 'пошёл бы снег',
+  },
+}
+
+/** Вспомогательный глагол русского будущего («будешь работать») —
+ *  кортеж в порядке ruForms/ruFut: [я, ты, он/она, мы, вы, они].
+ *  Вежливое «Вы» (3s) и ustedes (3p) — «будете» (индекс 4) */
+const RU_FUT_AUX = ['буду', 'будешь', 'будет', 'будем', 'будете', 'будут'] as const
+
+/**
  * Русский глосс формы (для пояснения после ответа): «prefieres —
- * ты предпочитаешь». Берётся из данных глагола (ruForms/ruFut/ruPast/
- * ruImp*); когда данных нет (старые глаголы до ввода полных кортежей)
- * — undefined, пояснение показывается без русской части.
+ * ты предпочитаешь». Источники по осям:
+ * — present: ruForms; у estar/gustar поля в данных нет (добавлять
+ *   нельзя: CONJUGATED_VERBS — пул общих шаблонов фраз — собирается
+ *   по наличию ruForms, и эти глаголы в него не годятся) — формы
+ *   глосса лежат в PRESENT_GLOSS_FALLBACK ниже; у ser настоящего
+ *   русского нет вовсе (связка опускается) — глосса тоже нет;
+ * — indefinido/perfecto: совершенный вид — RU_PERF_PAST (у глаголов,
+ *   чей ruPast несовершенный: «спрашивал» → «спросил»), иначе ruPast
+ *   (сам совершенный: «нашёл», «съел»); у глаголов без ruPast —
+ *   несовершенный из RU_IMP_PAST («говорил»);
+ * — imperfecto: НЕСОВЕРШЕННЫЙ вид — RU_IMP_PAST, у глаголов без
+ *   записи там — ruPast (сам несовершенный: «посещал», «танцевал»);
+ * — futuro: ruFut, без него — аналитическое «будешь + инфинитив»
+ *   (несовершенное будущее грамматично всегда);
+ * — condicional: прошедший + «бы» (несовершенный вид — «мог бы»,
+ *   как в шаблонах condicional урока 77);
+ * — императивы: ruImp/ruImpNeg/ruImpU; безличные (llover/nevar) —
+ *   фраза целиком из IMPERSONAL_GLOSS (подлежащего нет).
  */
 export function conjRuGloss(verb: Word, axis: ConjAxis, person: VerbPerson = '2s'): string | undefined {
   const v = verb.verb
   if (!v) return undefined
+  // Безличные (llover/nevar): глосс — фраза целиком («шёл дождь»):
+  // подлежащего и лиц нет, кортежи «я/ты/вы» не подходят (present —
+  // из ru3s, как раньше)
+  if (v.impersonal) {
+    return IMPERSONAL_GLOSS[verb.id]?.[axis] ?? (axis === 'present' ? (v.ru3s ?? v.ruForms?.[2]) : undefined)
+  }
   const i = RU_PERSON_INDEX[person]
-  const plural = person === '1p' || person === '2p' || person === '3p'
+  // «Вы» (usted, как и nosotros/ustedes) согласуется по-русски во мн.ч.:
+  // «Вы имели», не «Вы имел»; tú/yo — м.р. («имел»)
+  const plural = person === '1p' || person === '2p' || person === '3p' || person === '3s'
   switch (axis) {
     case 'present':
-      return v.ruForms?.[i]
-    case 'indefinido':
+      return v.ruForms?.[i] ?? PRESENT_GLOSS_FALLBACK[verb.id]?.[i]
+    case 'indefinido': {
       // ruPast = [м.р., ж.р., мн.ч.]: «мы/вы/они» — мн.ч., остальные — м.р.
-      return plural ? v.ruPast?.pl : v.ruPast?.m
-    case 'futuro':
-      return v.ruFut?.[i]
-    case 'perfecto':
-      // «He comido» ≈ сов. вид прошедшего: «съел»
-      return plural ? v.ruPast?.pl : v.ruPast?.m
+      // RU_PERF_PAST — для глаголов с несовершенным ruPast (завершённое
+      // единичное действие читается совершенным видом: «спросил»)
+      const past = RU_PERF_PAST[verb.id] ?? v.ruPast ?? RU_IMP_PAST[verb.id]
+      return plural ? past?.pl : past?.m
+    }
+    case 'futuro': {
+      // «будешь работать» — несовершенное будущее: грамматично для
+      // любого глагола; скобочное уточнение инфинитива («считать
+      // (полагать)») в глосс не попадает
+      const inf = (v.ruInf ?? verb.ru[0] ?? verb.es).replace(/\s*\([^)]*\)/g, '').trim()
+      return v.ruFut?.[i] ?? `${RU_FUT_AUX[i]} ${inf}`
+    }
+    case 'perfecto': {
+      // «He comido» ≈ прошедшее: «съел» (совершенный вид). ruPast у
+      // части глаголов несовершенный («спрашивал») — совершенный берём
+      // из RU_PERF_PAST (замечание пользователя: «Tú has preguntado» —
+      // «Ты спросил», а не «Ты спрашивал»); фолбэк — несовершенный
+      // RU_IMP_PAST («he hablado» → «говорил», вид неточен, но честен)
+      const past = RU_PERF_PAST[verb.id] ?? v.ruPast ?? RU_IMP_PAST[verb.id]
+      return plural ? past?.pl : past?.m
+    }
+    case 'imperfecto': {
+      // «читал/ел/шёл» — несовершенный вид; у глаголов без записи в
+      // RU_IMP_PAST ruPast сам несовершенный («посещал», «был»)
+      const past = RU_IMP_PAST[verb.id] ?? v.ruPast
+      return plural ? past?.pl : past?.m
+    }
+    case 'condicional': {
+      // Русское условное = прошедшее + «бы»; несовершенный вид читается
+      // естественней («мог бы», как PODER_COND_RU в шаблонах урока 77)
+      const past = RU_IMP_PAST[verb.id] ?? v.ruPast
+      const form = plural ? past?.pl : past?.m
+      return form ? `${form} бы` : undefined
+    }
     case 'impT':
       return v.ruImp
     case 'impNeg':
-      return v.ruImpNeg ?? v.ruImp
+      // Ответ «No hables» — перевод «не говори», а не «говори» (запрос
+      // пользователя). И ruImpNeg, и фолбэк ruImp хранятся БЕЗ частицы
+      // «не» — шаблоны фраз добавляют «Не …» сами (templates.ts), здесь
+      // то же правило: «не» + императив. Лексически другой корень
+      // (venir: «иди» → «не приходи») уже лежит в ruImpNeg целиком
+      return v.ruImpNeg ? `не ${v.ruImpNeg}` : v.ruImp ? `не ${v.ruImp}` : undefined
     case 'impU':
       return v.ruImpU
-    // imperfecto/perfecto у глаголов без данных: глосс не выдумываем —
-    // русского прошедшего несовершенного вида в VerbData нет
     default:
       return undefined
   }
@@ -271,7 +404,7 @@ export function conjVerbsForAxis(source: Word[], axis: ConjAxis, irrOnly: boolea
 const AXIS_NOTE: Record<ConjAxis, string> = {
   present: 'настоящее время',
   impT: 'повелительное: «ты»',
-  impU: 'повелительное: «вы»',
+  impU: 'повелительное: «вы» (ustedes)',
   indefinido: 'indefinido (прошедшее завершённое)',
   imperfecto: 'imperfecto (прошедшее незавершённое)',
   futuro: 'будущее время',
@@ -309,6 +442,12 @@ function conjChoices(
   rand: () => number,
 ): { options: string[]; answerIndex: number; notes: Record<string, string> } {
   const imp = axis === 'impT' || axis === 'impNeg' || axis === 'impU'
+  // Безличный глагол (llueve/nieva): форм других лиц НЕ СУЩЕСТВУЕТ —
+  // дистракторы «другие лица той же оси» («nievas», «nievo») выдавали
+  // несуществующие формы за настоящие (скриншот пользователя:
+  // nevar · presente · usted — варианты nievas/nievo). Живые
+  // дистракторы — то же лицо других осей («nevó», «ha nevado»)
+  const impersonal = verb.verb?.impersonal === true
   const seen = new Set([answer.toLowerCase()])
   const pool: Array<{ form: string; note?: string }> = []
   const add = (form: string, note?: string) => {
@@ -318,8 +457,9 @@ function conjChoices(
     seen.add(key)
     pool.push({ form, note })
   }
-  // 1) та же ось, другие лица (у императивных осей форма одна — пропуск)
-  if (!imp) {
+  // 1) та же ось, другие лица (у императивных осей и безличных
+  //    глаголов лицо одно — пропуск)
+  if (!imp && !impersonal) {
     for (const p of CONJ_PERSONS) {
       if (p === person) continue
       add(conjForm(verb, axis, p), `это форма для «${CONJ_PRONOUNS[p]}»`)
@@ -379,7 +519,10 @@ function conjChoices(
  * запрос пользователя): смена способа ответа/оси не должна подменять
  * и лицо — та же карточка «tú · preferir», другое время/способ. Для
  * императивных осей лицо не показывается (форма одна) — параметр
- * игнорируется.
+ * игнорируется. БЕЗЛИЧНЫЕ глаголы (impersonal: llueve, nieva) всегда
+ * спрашиваются в единственной форме 3-го лица ед.ч. БЕЗ подлежащего:
+ * «usted nieva» не существует, как и «yo nievo» — глосс подсказывает
+ * «идёт снег», а не «вы идёте».
  */
 export function conjExercise(
   verb: Word,
@@ -391,11 +534,20 @@ export function conjExercise(
   fixedPerson?: VerbPerson,
 ): Exercise | null {
   const imp = axis === 'impT' || axis === 'impNeg' || axis === 'impU'
-  const person: VerbPerson = fixedPerson ?? (imp ? '2s' : CONJ_PERSONS[Math.floor(rand() * CONJ_PERSONS.length)]!)
+  const impersonal = verb.verb?.impersonal === true
+  const person: VerbPerson = impersonal
+    ? '3s'
+    : (fixedPerson ?? (imp ? '2s' : CONJ_PERSONS[Math.floor(rand() * CONJ_PERSONS.length)]!))
   const form = conjForm(verb, axis, person)
   if (!form) return null
   const gloss = conjRuGloss(verb, axis, person)
   const ru = verb.verb?.ruInf ?? verb.ru[0] ?? verb.es
+  // Русская глосса с лицом: «Вы выигрываете», «Ты выигрываешь» (запрос
+  // пользователя: внизу — «usted gana — Вы выигрываете», а не «gana —
+  // выигрывает»: подлежащее дрилла usted, а не «он»). Полная испанская
+  // фраза («usted gana») — жирная строка ответа карточки; императивы и
+  // безличные — глосс без подлежащего («положите», «идёт снег»)
+  const ruGloss = gloss && !imp && !impersonal ? `${RU_DRILL_PRON[person]} ${gloss}` : gloss
   const choices =
     mode === 'choice'
       ? conjChoices(verb, axis, person, form, axes, otherVerbs, rand)
@@ -416,8 +568,11 @@ export function conjExercise(
     // «Elige…» над полем «escribe…» — рассинхрон заголовка и тела (баг
     // скриншота davai); say без вариантов валиден (микрофон + запасной ввод)
     conjMode: asChoice ? 'choice' : mode === 'choice' ? 'type' : mode,
-    ...(imp ? {} : { conjPerson: person }),
+    ...(impersonal ? { conjImpersonal: true } : {}),
+    ...(imp || impersonal ? {} : { conjPerson: person }),
     ...(asChoice && Object.keys(asChoice.notes).length ? { optionNotes: asChoice.notes } : {}),
-    explanation: gloss ? `${form} — ${gloss}` : form,
+    // Без глосс (imperfecto/condicional старых глаголов) — без строки
+    // перевода: форма с подлежащим уже показана жирной строкой
+    explanation: ruGloss ?? '',
   }
 }
