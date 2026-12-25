@@ -237,16 +237,16 @@ const forecastLabels = computed<string[]>(() => {
 div(:aria-busy="!progressReady")
   // ── Герой: «Продолжить урок» + «Выбрать урок» ──────────────
   section.hero.bg-base-100.rounded-2xl.shadow-sm.border.border-base-300.mb-2.anim-rise
-    .hero-content.p-3.w-full.text-left.justify-between.flex-col(class="sm:p-4 lg:p-5 lg:flex-row lg:items-center lg:gap-6")
+    .hero-content.p-3.w-full.text-left.justify-between.flex-col(class="lg:flex-row lg:items-center lg:gap-6 sm:p-4 lg:p-5 lg:py-2")
       // Левая колонка: полоса уровня, урок, кнопки — по левому краю
       .flex-1.w-full
         template(v-if="progressReady")
           // Полоса уровня теперь и на десктопе: тепловая карта с её
           // дублем уехала на /progress, дублировать нечего
           GameLevelStrip(:progress="progress" class="mb-1.5")
-          p.text-xs.uppercase.mt-1(class="tracking-widest text-base-content/60") {{ t('dash.eyebrow') }}
+          p.text-xs.uppercase.mt-1(class="text-base-content/60 tracking-widest") {{ t('dash.eyebrow') }}
           h1.font-bold.text-primary(class="mt-0.5 text-2xl sm:text-3xl") {{ heroTitle }}
-          p.mt-1.text-sm(class="sm:text-base text-base-content/60 lg:whitespace-nowrap") {{ heroMeta }}
+          p.mt-1.text-sm(class="text-base-content/60 sm:text-base lg:whitespace-nowrap") {{ heroMeta }}
           // Главная кнопка одна; «Выбрать урок» — тихая вторая
           .flex.flex-wrap.gap-2.mt-3
             NuxtLink.btn.btn-primary.btn-sm(class="lg:btn-md" :to="continueTo") {{ continueLabel }}
@@ -307,14 +307,14 @@ div(:aria-busy="!progressReady")
   // ── Карточки действий: одна строка, одно действие на карточку ──
   // «Повторение» и «Карточки» появляются только когда есть что
   // повторять; «Экзамен» и «Прогресс» — всегда
-  .grid.grid-cols-1(class="gap-2 sm:grid-cols-2 lg:grid-cols-4 mb-2")
+  .grid.grid-cols-1(class="gap-2 sm:grid-cols-2 lg:grid-cols-3 mb-2")
     template(v-if="progressReady")
       // Повторение: слова «в процессе» — карточка только когда есть что повторять
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block.anim-rise(
         to="/practice"
         :style="{ '--anim-i': 1 }"
         v-if="reviewCount > 0"
-        class="transition-colors hover:shadow-md hover:border-primary"
+        class="hover:shadow-md hover:border-primary transition-colors"
       )
         .card-body(class="flex-row justify-between items-center gap-2 p-3")
           h2.card-title.text-sm {{ t('dash.review', { n: reviewCount }) }}
@@ -325,7 +325,7 @@ div(:aria-busy="!progressReady")
         to="/review"
         :style="{ '--anim-i': 2 }"
         v-if="srsDue > 0"
-        class="transition-colors hover:shadow-md hover:border-primary"
+        class="hover:shadow-md hover:border-primary transition-colors"
       )
         .card-body(class="flex-row justify-between items-center gap-2 p-3")
           h2.card-title.text-sm {{ t('dash.srsDue', { n: srsDue }) }}
@@ -338,20 +338,20 @@ div(:aria-busy="!progressReady")
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block.anim-rise(
         to="/exam"
         :style="{ '--anim-i': 3 }"
-        class="transition-colors hover:shadow-md hover:border-primary"
+        class="hover:shadow-md hover:border-primary transition-colors"
       )
-        .card-body(class="grid grid-cols-2 items-center gap-2 p-3 lg:flex lg:flex-col lg:items-start lg:justify-center lg:gap-1")
+        .card-body(class="lg:flex lg:flex-col lg:justify-between items-center lg:items-start gap-2 lg:gap-1 grid grid-cols-2 p-3")
           h2.card-title.text-sm.flex.items-center.gap-2(class="min-w-0")
             AppIcon(name="medal" class="text-primary text-base shrink-0")
             span {{ t('dash.exam') }}
-          span.btn.btn-ghost.btn-xs(class="lg:mt-0.5") {{ t('dash.examHint') }}
+            span.btn.btn-ghost.btn-xs(class="lg:mt-0.5") {{ t('dash.examHint') }}
 
       // Прогресс: подробная статистика — отдельный экран (аудит:
       // «статистика — отдельно и по запросу»)
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block.anim-rise(
         to="/progress"
         :style="{ '--anim-i': 4 }"
-        class="transition-colors hover:shadow-md hover:border-primary"
+        class="hover:shadow-md hover:border-primary transition-colors"
       )
         .card-body(class="flex-row justify-between items-center gap-2 p-3")
           h2.card-title.text-sm.flex.items-center.gap-2
@@ -371,14 +371,14 @@ div(:aria-busy="!progressReady")
   //    практика речи (все экраны) ────────────────────────────────
   // На мобиле обе «научные» колонки скрыты — экран остаётся
   // спокойным, практика речи остаётся единственной секцией снизу
-  .grid.grid-cols-1(class="gap-2 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start")
+  .grid.grid-cols-1(class="lg:items-start gap-2 lg:grid-cols-[minmax(0,1fr)_18rem]")
     // Дорожка уроков уровня: от первого непройденного — 12 плиток
     // (планирование + градиент цели). Только десктоп
     section.card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(
       class="hidden lg:block lg:row-span-2"
       :style="{ '--anim-i': 5 }"
     )
-      .card-body(class="gap-2 p-3 lg:p-4")
+      .card-body(class="gap-2 p-3 lg:p-4 lg:py-2")
         .flex.items-center.justify-between(class="gap-2")
           h2.text-base.font-semibold(class="lg:text-sm") {{ t('dash.roadmapTitle') }}
           NuxtLink.btn.btn-ghost.btn-xs(to="/lessons") {{ t('dash.roadmapAll') }}
@@ -386,7 +386,7 @@ div(:aria-busy="!progressReady")
         template(v-if="!levelDone && roadmapLessons.length > 0")
           .grid.grid-cols-3(class="gap-2 xl:grid-cols-4")
             NuxtLink.block.rounded-xl.border(
-              class="p-2.5 transition-colors hover:shadow-sm"
+              class="hover:shadow-sm p-2.5 transition-colors"
               v-for="l in roadmapLessons"
               :key="l.number"
               :to="`/lessons/${l.number}`"
@@ -397,10 +397,10 @@ div(:aria-busy="!progressReady")
                 AppIcon(v-if="isLessonDone(l)" name="check" class="text-success text-sm shrink-0")
                 span.text-xs.font-semibold.tabular-nums(v-else) {{ Math.round(l.ratio * 100) }}%
               p.text-xs.font-medium.leading-snug.mt-1(
-                class="line-clamp-2 min-h-8"
+                class="min-h-8 line-clamp-2"
                 :title="locale === 'es' ? l.titleEs : l.titleRu"
               ) {{ locale === 'es' ? l.titleEs : l.titleRu }}
-              .h-1.rounded-full.overflow-hidden(class="mt-1.5 bg-base-300")
+              .h-1.rounded-full.overflow-hidden(class="bg-base-300 mt-1.5")
                 .h-full.rounded-full(
                   :class="isLessonDone(l) ? 'bg-success' : 'bg-primary'"
                   :style="{ width: `${Math.round(l.ratio * 100)}%` }"
@@ -418,7 +418,7 @@ div(:aria-busy="!progressReady")
       class="hidden lg:block lg:col-start-2 lg:row-start-1"
       :style="{ '--anim-i': 6 }"
     )
-      .card-body(class="gap-2 p-3 lg:p-4")
+      .card-body(class="gap-2 p-3 lg:p-4 lg:py-2")
         h2.text-base.font-semibold(class="lg:text-sm") {{ t('dash.forecastTitle') }}
         p.text-xs(class="-mt-1 text-base-content/50") {{ t('dash.forecastHint') }}
         template(v-if="forecast")

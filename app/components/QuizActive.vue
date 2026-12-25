@@ -12,7 +12,7 @@
 // ============================================================
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
-import { useKbReveal } from '~/composables/useKbReveal'
+// import { useKbReveal } from '~/composables/useKbReveal'
 import { useLeadMemory } from '~/composables/useLeadMemory'
 import { normalizeTyped } from '#shared/progress-core'
 import { classifyTypedDiff, pickWrongLead, hintMask, type Scaffold } from '#shared/feedback'
@@ -47,12 +47,12 @@ const input = ref('')
 const revealed = ref(false)
 const field = ref<HTMLInputElement | null>(null)
 /** Кнопка «Проверить/Дальше» — useKbReveal подводит её над клавиатуру */
-const btn = ref<HTMLButtonElement | null>(null)
-// Пока поле в фокусе, клавиатура сжимает визуальный вьюпорт: запас
-// прокрутки (--kb-inset) + scrollIntoView — кнопка не остаётся за
-// клавиатурой (запрос пользователя, resizes-visual не перестраивает
-// страницу)
-useKbReveal(btn, field)
+// const btn = ref<HTMLButtonElement | null>(null)
+// // Пока поле в фокусе, клавиатура сжимает визуальный вьюпорт: запас
+// // прокрутки (--kb-inset) + scrollIntoView — кнопка не остаётся за
+// // клавиатурой (запрос пользователя, resizes-visual не перестраивает
+// // страницу)
+// useKbReveal(btn, field)
 /** Подводка к верному ответу при промахе (вероятностная обратная
  *  связь, shared/feedback.ts): направляющая «почти — сверь конец
  *  слова» / мягкая «ещё не закрепилось» / обычная метка. В строгом
@@ -174,7 +174,7 @@ onMounted(() => {
     // озвучкой): карточка НЕ вырастает при проверке и кнопка
     // «Проверить»→«Дальше» не сдвигается (запрос пользователя —
     // появляющиеся блоки не должны двигать соседние)
-    div(class="min-h-[92px] flex flex-col justify-center")
+    div(class="flex flex-col justify-center min-h-[92px]")
       template(v-if="!revealed")
         input.input.input-lg.w-full.text-center.text-xl(
           ref="field"
@@ -200,7 +200,7 @@ onMounted(() => {
       .text-center(v-else)
         p.text-2xl.font-bold(class="animate-feedback" :class="isCorrect ? 'text-success' : 'text-error'")
           | {{ isCorrect ? '✓' : '✗' }} {{ input.trim() }}
-        p(class="text-sm text-base-content/60 mt-1" v-if="!isCorrect") {{ t(leadKey) }}
+        p(class="mt-1 text-sm text-base-content/60" v-if="!isCorrect") {{ t(leadKey) }}
         .flex.items-center.justify-center.gap-2.mt-1
           span.text-2xl.font-bold.text-primary {{ typeAnswer }}
           SpeakButton(:text="typeAnswer")

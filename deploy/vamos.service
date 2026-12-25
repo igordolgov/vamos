@@ -34,7 +34,7 @@ WorkingDirectory=/opt/vamos
 # ВАЖНО: путь к node (`which node`)
 ExecStart=/usr/bin/node .output/server/index.mjs
 Environment=PORT=3000
-Environment=NODE_ENV=production
+Environment=NODE_ENV=production nuxt dev
 # База по умолчанию лежит в db/custom.db внутри WorkingDirectory;
 # при переносе базы раскомментируйте и поправьте:
 # Environment=NUXT_DB_PATH=/opt/vamos/db/custom.db

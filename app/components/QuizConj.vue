@@ -35,7 +35,7 @@
 // ============================================================
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useT } from '~/composables/useI18n'
-import { useKbReveal } from '~/composables/useKbReveal'
+// import { useKbReveal } from '~/composables/useKbReveal'
 import { useLeadMemory } from '~/composables/useLeadMemory'
 import { useProgress } from '~/composables/useProgress'
 import { speakEs } from '~/composables/useSpeech'
@@ -101,7 +101,7 @@ const field = ref<HTMLInputElement | null>(null)
  *  (режим «написать»: клавиатура при resizes-visual не перестраивает
  *  страницу, кнопка под полем остаётся за ней — запрос пользователя) */
 const btn = ref<HTMLButtonElement | null>(null)
-useKbReveal(btn, field)
+// useKbReveal(btn, field)
 
 /** Подлежащее-местоимение промпта: «tú», императив «ты» — тоже «tú»,
  *  императив «вы» — «ustedes» (ось impU спрашивает множественную
@@ -529,7 +529,7 @@ onMounted(() => {
     .text-center
       p(class="text-sm text-base-content/60") {{ taskText }}
       button.badge.badge-sm.badge-primary.badge-outline.mb-1.cursor-pointer.inline-flex.items-center(
-        class="gap-1 transition-colors hover:bg-primary/10 focus-visible:bg-primary/10"
+        class="gap-1 hover:bg-primary/10 focus-visible:bg-primary/10 transition-colors"
         :title="t('conj.formRef')"
         :aria-label="t('conj.formRef')"
         @click="openFormRef()"
@@ -546,7 +546,7 @@ onMounted(() => {
 
     // ВВОД: режим «Написать» и запасной путь «Сказать». Зона
     // зарезервирована (min-h), карточка не прыгает при проверке
-    div(v-if="showInput" class="min-h-[92px] flex flex-col justify-center")
+    div(v-if="showInput" class="flex flex-col justify-center min-h-[92px]")
       template(v-if="!revealed")
         input.input.input-lg.w-full.text-center.text-xl(
           ref="field"
@@ -572,14 +572,14 @@ onMounted(() => {
       .text-center(v-else)
         p.text-2xl.font-bold(class="animate-feedback" :class="result === 'correct' ? 'text-success' : 'text-error'")
           | {{ result === 'correct' ? '✓' : '✗' }} {{ input.trim() }}
-        p(class="text-sm text-base-content/60 mt-1" v-if="result === 'wrong'") {{ t(leadKey) }}
+        p(class="mt-1 text-sm text-base-content/60" v-if="result === 'wrong'") {{ t(leadKey) }}
         .flex.items-center.justify-center.gap-2.mt-1
           span.text-2xl.font-bold.text-primary {{ speechText }}
           SpeakButton(:text="speechText")
         // Совпадение без ударений: верно, но ударение в форме значимо
         p.text-xs.mt-1(v-if="accentMiss" class="text-warning")
           | {{ t('conj.accentNote') }} {{ canonical }}
-        p(class="text-sm mt-1" v-if="explanation" :class="result === 'correct' ? 'text-base-content/60' : 'text-base-content/70'") {{ explanation }}
+        p(class="mt-1 text-sm" v-if="explanation" :class="result === 'correct' ? 'text-base-content/60' : 'text-base-content/70'") {{ explanation }}
 
     // СКАЗАТЬ: микрофон → слушаю → распознано
     .flex.flex-col.items-center.gap-2(v-else-if="showMic")
@@ -613,7 +613,7 @@ onMounted(() => {
               :class="w.ok ? 'text-success' : 'text-error line-through'"
             ) {{ w.word }}
             span(
-              class="text-sm font-medium text-base-content/50"
+              class="font-medium text-sm text-base-content/50"
               v-for="(x, i) in compare.extra"
               :key="'x' + i"
             ) +{{ x }}
@@ -628,14 +628,14 @@ onMounted(() => {
           span(@click.capture="refListened = true")
             SpeakButton(:text="speechText")
       // Итог попытки — как во вводе
-      .text-center.w-full(v-else class="min-h-[92px] flex flex-col justify-center")
+      .text-center.w-full(v-else class="flex flex-col justify-center min-h-[92px]")
         p.text-2xl.font-bold(class="animate-feedback" :class="result === 'correct' ? 'text-success' : 'text-error'")
           | {{ result === 'correct' ? '✓' : '✗' }} {{ heard ?? input.trim() }}
-        p(class="text-sm text-base-content/60 mt-1" v-if="result === 'wrong'") {{ t(leadKey) }}
+        p(class="mt-1 text-sm text-base-content/60" v-if="result === 'wrong'") {{ t(leadKey) }}
         .flex.items-center.justify-center.gap-2.mt-1
           span.text-2xl.font-bold.text-primary {{ speechText }}
           SpeakButton(:text="speechText")
-        p(class="text-sm mt-1" v-if="explanation" :class="result === 'correct' ? 'text-base-content/60' : 'text-base-content/70'") {{ explanation }}
+        p(class="mt-1 text-sm" v-if="explanation" :class="result === 'correct' ? 'text-base-content/60' : 'text-base-content/70'") {{ explanation }}
 
     // Переключатель пути: голос ⇄ клавиатура (только когда микрофон
     // вообще есть — без Web Speech API переключаться не во что).
@@ -650,7 +650,7 @@ onMounted(() => {
     template(v-if="isChoice")
       .grid.grid-cols-2(class="gap-1.5 sm:gap-2")
         button.btn.justify-start.text-left.normal-case(
-          class="py-2.5 px-2 sm:p-3 h-auto"
+          class="sm:p-3 px-2 py-2.5 h-auto"
           v-for="(option, i) in options"
           :key="i"
           :class="choiceBtnClass(i)"
@@ -673,7 +673,7 @@ onMounted(() => {
           .flex.items-center.justify-center.gap-2.mt-1
             span.text-2xl.font-bold.text-primary {{ speechText }}
             SpeakButton(:text="speechText")
-          p(class="text-sm mt-1" v-if="explanation" :class="isChoiceCorrect ? 'text-base-content/60' : 'text-base-content/70'") {{ explanation }}
+          p(class="mt-1 text-sm" v-if="explanation" :class="isChoiceCorrect ? 'text-base-content/60' : 'text-base-content/70'") {{ explanation }}
 
     // Кнопка: «Проверить» → «Дальше» на том же месте (в «выбрать» до
     // ответа невидима — зона кнопки резервируется, раскладка не скачет)
@@ -699,7 +699,7 @@ onMounted(() => {
     dialog.modal(ref="refModalEl" @close="onRefClose")
       .modal-box(class="max-w-3xl overflow-y-auto")
         .sticky.top-0.z-10.flex.items-start.justify-between.gap-3(
-          class="bg-base-100 pb-2 mb-2 border-b border-base-300"
+          class="bg-base-100 mb-2 pb-2 border-base-300 border-b"
         )
           h2.card-title.text-lg.truncate {{ refTopic?.title }}
           button.btn.btn-ghost.btn-sm.btn-circle(

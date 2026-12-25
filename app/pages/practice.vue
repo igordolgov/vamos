@@ -885,8 +885,8 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
   // в Практику») — случайные фразы из выученных слов, страница
   // /phrases («Конструктор»)
   .flex.justify-center.gap-2.mt-2.mb-1
-    NuxtLink.btn.btn-ghost.btn-sm(to="/phrases")
-      AppIcon(name="hammer" class="text-base")
+    NuxtLink.btn.btn-ghost.btn-sm.text-orange-500(to="/phrases")
+      AppIcon(name="hammer")
       | {{ t('nav.constructor') }}
     NuxtLink.btn.btn-ghost.btn-sm(to="/exam")
       AppIcon(name="medal" class="text-base")
@@ -898,7 +898,7 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
 div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
   .skeleton.h-6.w-40.mb-2(class="sm:w-52")
   .grid.grid-cols-2.w-full(class="gap-2.5 sm:gap-3 sm:grid-cols-4 lg:grid-cols-7")
-    .skeleton.w-full(v-for="i in 7" :key="i" class="aspect-[2/1] sm:aspect-square")
+    .skeleton.w-full(v-for="i in 7" :key="i" class="aspect-2/1 sm:aspect-square")
   .flex.flex-col.items-center.gap-1.mt-3.mb-2(class="mx-auto max-w-2xl")
     .skeleton.h-5.w-36
     .skeleton.h-3.w-72
@@ -1005,7 +1005,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
     .h-1.rounded-full.overflow-hidden.flex-1(class="bg-base-200/80 h-1.5" role="progressbar" :aria-valuenow="index" aria-valuemin="0" :aria-valuemax="sessionLen")
       .h-full.rounded-full(class="bg-primary transition-all duration-300" :style="{ width: barWidth }")
     // XP сессии: невидимый до первого ответа, дальше растёт до конца сессии
-    p.flex.items-center.justify-end.gap-1.shrink-0(class="font-bold text-warning text-xs min-w-16 tabular-nums" :class="sessionXp > 0 ? '' : 'invisible'")
+    p.flex.items-center.justify-end.gap-1.shrink-0(class="min-w-16 font-bold tabular-nums text-warning text-xs" :class="sessionXp > 0 ? '' : 'invisible'")
       AppIcon(name="zap" class="text-sm")
       | +{{ sessionXp }} XP
 
@@ -1015,7 +1015,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
     // хранится в настройках. Рядом — чип автоозвучки верного ответа
     // (settings.conjAutoVoice); горизонтальный скролл — как у осей:
     // 4 чипа на 390px впритык
-    .flex.gap-1.mb-1.overflow-x-auto(v-if="current.kind === 'conj'" class="pb-1 -mx-1 px-1")
+    .flex.gap-1.mb-1.overflow-x-auto(v-if="current.kind === 'conj'" class="-mx-1 px-1 pb-1")
       button.btn.btn-xs.flex-shrink-0(
         v-for="m in conjModeChips"
         :key="m.id"
@@ -1036,7 +1036,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
     // сразу — тот же глагол, новое время (rebuildConjNow); запертые
     // видны (title «после урока N») — видно, что откроется дальше.
     // Горизонтальный скролл: 9 чипов в одну строку не влезают на 390px
-    .flex.gap-1.overflow-x-auto.mb-2(v-if="current.kind === 'conj' && conjAxisChips.length" class="pb-1 -mx-1 px-1")
+    .flex.gap-1.overflow-x-auto.mb-2(v-if="current.kind === 'conj' && conjAxisChips.length" class="-mx-1 px-1 pb-1")
       button.btn.btn-xs.btn-outline.flex-shrink-0(
         v-for="c in conjAxisChips"
         :key="c.id"
