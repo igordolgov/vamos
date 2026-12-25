@@ -59,6 +59,34 @@ export function kindForType(t: Template, type: ConstructorType): PhraseKind | nu
 }
 
 /**
+ * Шаблоны без пилюль, которые не показываются в Конструкторе (ТЗ:
+ * «убрать шаблоны без пилюль, кроме шаблонов времён»). Скрытие only в
+ * Конструкторе: сами шаблоны остаются в allTemplates() — ID, прогресс
+ * и практика не затрагиваются, счётчики движка не меняются.
+ * Шаблоны времён и наклонений (past, subjuntivo, condicional…) сюда
+ * не входят, даже если у них нет пилюль.
+ */
+export const CONSTRUCTOR_HIDDEN_IDS: ReadonlySet<string> = new Set([
+  't-qw-que-hora',
+  't-qw-que-tiempo',
+  't-tiempo-bueno',
+  't-llueve-nieva',
+  't-cafe-cuenta',
+  't-trae-cuenta',
+  't-podria-pagar',
+  't-qw-donde',
+  't-qw-como-estar',
+  't-qw-cuantos-anos',
+  't-qw-que-duele',
+  't-saludo',
+  't-cortesia',
+  't-hola-que-tal',
+  't-bien-gracias',
+  't-mucho-gusto-preg',
+  't-se-dice-que',
+])
+
+/**
  * Пулы шаблонов по типам предложения. Шаблон проходит фильтр, если:
  * 1) уровень урока шаблона ≤ уровня пользователя (level gate);
  * 2) все requires выучены (только выученные слова);
@@ -72,6 +100,7 @@ export function constructorPools(
 ): Record<ConstructorType, Template[]> {
   const maxOrder = LEVEL_ORDER[level]
   const master = allTemplates()
+    .filter((t) => !CONSTRUCTOR_HIDDEN_IDS.has(t.id))
     .filter((t) => LEVEL_ORDER[lessonLevel(t.lesson)] <= maxOrder)
     .filter((t) => t.requires.every((id) => known.has(id)))
     .filter((t) => countTemplate(t, known) > 0)
