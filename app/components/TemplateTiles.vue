@@ -2,11 +2,15 @@
 // ============================================================
 // TemplateTiles.vue — экран 2 конструктора: выбор шаблона.
 // Плитка шаблона: группа, счётчик доступных фраз выбранного типа
-// и грамотное название конструкции (template.title —
-// «сущ. + estar + en + место»): названия различают шаблоны,
-// на которых прежняя обобщённая схема слотов выглядела одинаковой.
+// и грамотное название конструкции пилюлями (TemplateTitle —
+// «существит. + estar + en + место»): названия различают шаблоны,
+// на которых прежняя обобщённая схема слотов выглядела одинаковой;
+// части речи в названии раскрашены той же легендой, что и слова
+// собранной фразы (запрос пользователя: «части речи в виде
+// раскрашенных пилюль… главное чтобы всё вмещалось в одну строку»).
 // Плитки показывают только собираемые шаблоны (фильтр в constructorPools).
 // ============================================================
+import TemplateTitle from './TemplateTitle.vue'
 import { useT } from '~/composables/useI18n'
 import type { Template } from '#shared/phrases/schema'
 import type { ConstructorTile } from '#shared/phrases/constructor'
@@ -42,6 +46,6 @@ div
       .flex.flex-wrap.items-center.gap-1
         span.badge.badge-ghost.badge-sm {{ tile.template.group }}
         span.badge.badge-sm.badge-outline {{ t('cons.count', { n: tile.count }) }}
-      // Грамотное название конструкции — «сущ. + estar + en + место»
-      .font-medium(class="mt-1.5 text-sm sm:text-base") {{ tile.template.title }}
+      // Грамотное название конструкции пилюлями — «существит. + estar + en + место»
+      TemplateTitle(:title="tile.template.title" class="mt-1.5")
 </template>

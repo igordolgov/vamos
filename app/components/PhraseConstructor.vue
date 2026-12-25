@@ -42,6 +42,7 @@ import type { PhraseGroup } from '#shared/phrases/schema'
 import type { LevelId } from '#shared/data/lessons'
 import SentenceTypeTiles from './SentenceTypeTiles.vue'
 import TemplateTiles from './TemplateTiles.vue'
+import TemplateTitle from './TemplateTitle.vue'
 import GeneratedPhraseView from './GeneratedPhraseView.vue'
 import PhraseRow from './PhraseRow.vue'
 import UnlockKeyCard from './UnlockKeyCard.vue'
@@ -79,8 +80,8 @@ const counts = computed<Record<ConstructorType, number>>(() => ({
 }))
 
 // Плитки шаблонов текущего типа: счётчик фраз выбранного типа.
-// Название плитки — грамотная формула шаблона template.title;
-// kindForType непуст для шаблонов пула (прошли templateHasType)
+// Название плитки — грамотная формула шаблона template.title
+// пилюлями (TemplateTitle); kindForType непуст для шаблонов пула (прошли templateHasType)
 const tiles = computed<ConstructorTile[]>(() =>
   pools.value[type.value].map((tpl) => ({
     template: tpl,
@@ -232,7 +233,9 @@ div
         .mt-5
           .flex.items-baseline.justify-between.flex-wrap.gap-1
             h2.text-base.font-semibold {{ t('cons.allPhrases') }}
-            span.text-xs(class="text-base-content/50") {{ template.title }} · {{ t('phrases.total', { n: fmtN(listData.total) }) }}
+            span.text-xs(class="text-base-content/50") {{ t('phrases.total', { n: fmtN(listData.total) }) }}
+          // Название конструкции пилюлями (TemplateTitle — в одну строку)
+          TemplateTitle(:title="template.title" class="mt-1")
 
           .flex.flex-col.mt-2(class="gap-1.5 lg:gap-2 lg:grid lg:grid-cols-3 xl:grid-cols-4")
             PhraseRow.anim-rise(

@@ -273,13 +273,15 @@ describe('Конструктор (ТЗ v2.0): типы, пулы, слоты, г
     expect(titles.size).toBe(allTemplates().length)
   })
 
-  it('пример пользователя: «сущ. + estar + en + место» — t-noun-estar-place', () => {
+  it('пример пользователя: «существит. + estar + en + место» — t-noun-estar-place', () => {
     // 4-я плитка на скриншоте (обобщённый слот «Кто/Что») — это
     // конструкция сущ. + estar + en + где: название различает её
-    // от «мест. + estar + en + место» и от «¿Dónde está + сущ.?»
-    expect(templateOf('t-noun-estar-place').title).toBe('сущ. + estar + en + место')
-    expect(templateOf('t-pron-estar-place').title).toBe('мест. + estar + en + место')
-    expect(templateOf('t-qw-donde-estar-place').title).toBe('¿Dónde está + сущ.?')
+    // от «местоимение + estar + en + место» и от «¿Dónde está + существит.?»;
+    // сокращения развёрнуты («существит.», не «сущ.») — запрос
+    // пользователя про пилюли частей речи
+    expect(templateOf('t-noun-estar-place').title).toBe('существит. + estar + en + место')
+    expect(templateOf('t-pron-estar-place').title).toBe('местоимение + estar + en + место')
+    expect(templateOf('t-qw-donde-estar-place').title).toBe('¿Dónde está + существит.?')
   })
 
   it('countOfKind = countTemplate по одному варианту, чужой вариант — 0', () => {

@@ -8,6 +8,7 @@ import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import SentenceTypeTiles from '../../app/components/SentenceTypeTiles.vue'
 import TemplateTiles from '../../app/components/TemplateTiles.vue'
+import TemplateTitle from '../../app/components/TemplateTitle.vue'
 import GeneratedPhraseView from '../../app/components/GeneratedPhraseView.vue'
 import SlotHighlighter from '../../app/components/SlotHighlighter.vue'
 import { constructorPools, countOfKind, generateRandomPhrase, emptyBuffers, type ConstructorTile } from '../../shared/phrases/constructor'
@@ -57,8 +58,9 @@ describe('TemplateTiles', () => {
     expect(w.text()).toContain('Выберите шаблон')
     expect(w.findAll('button.card').length).toBe(3)
     expect(w.text()).toContain('фраз:')
-    // название конструкции первого шаблона на месте
-    expect(w.text()).toContain(tiles[0]!.template.title)
+    // название конструкции первого шаблона на месте (пилюлями: текст
+    // разбит на спаны — сравниваем без пробелов; зазоры — CSS, не текст)
+    expect(w.text().replace(/\s+/g, '')).toContain(tiles[0]!.template.title.replace(/\s+/g, ''))
   })
 
   it('клики: выбор шаблона и назад', async () => {
@@ -112,6 +114,40 @@ describe('GeneratedPhraseView', () => {
       await w.setProps({ phrase: p2 })
       expect(w.text()).toContain(p2.ru)
     }
+  })
+})
+
+describe('TemplateTitle', () => {
+  it('части речи — пилюли word-tile--*, слот — серая пунктиром, слова — без пилюли', () => {
+    const w = mount(TemplateTitle, { props: { title: 'существит. + estar + en + место' } })
+    const pills = w.findAll('span.word-tile')
+    expect(pills.length).toBe(2)
+    expect(pills[0]!.classes()).toContain('word-tile--noun')
+    expect(pills[0]!.text()).toBe('существит.')
+    expect(pills[1]!.classes()).toContain('word-tile--plain')
+    expect(pills[1]!.text()).toBe('место')
+    expect(pills[1]!.attributes('style')).toContain('dashed')
+    // фиксированные слова и «+» — без пилюли
+    expect(w.text()).toContain('estar')
+    expect(w.text()).toContain('en')
+    expect(w.text()).toContain('+')
+  })
+
+  it('ряд всегда в одну строку: nowrap и масштаб подгонки в стиле', () => {
+    const w = mount(TemplateTitle, { props: { title: 'местоимение + ser + прилагат.' } })
+    const row = w.findAll('span').find((s) => s.classes().includes('whitespace-nowrap'))
+    expect(row).toBeDefined()
+    // в jsdom ResizeObserver нет — остаётся scale(1); в браузере fit() ужмёт
+    expect(row!.attributes('style')).toContain('scale(1)')
+    expect(w.text()).toContain('местоимение')
+  })
+
+  it('смена title перерисовывает пилюли', async () => {
+    const w = mount(TemplateTitle, { props: { title: 'существит. + estar + en + место' } })
+    expect(w.text()).toContain('место')
+    await w.setProps({ title: 'местоимение + ser + профессия' })
+    expect(w.text()).toContain('профессия')
+    expect(w.text().replace(/\s+/g, '')).toContain('местоимение+ser+профессия')
   })
 })
 

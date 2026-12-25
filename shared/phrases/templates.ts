@@ -81,7 +81,7 @@ export const CALENDAR_NOUN_IDS: ReadonlySet<string> = new Set([
 
 /** Временны́е существительные (урок 30): «Hay una semana»,
  *  «Есть (какая-то) неделя», «Минута — сильная», «Год не старый» —
- *  так не говорят (жалоба пользователя). В оси hay и в «сущ. + качество»
+ *  так не говорят (жалоба пользователя). В оси hay и в «существит. + качество»
  *  время-календарь не участвует. n-tiempo («время») остаётся: «Hay tiempo»,
  *  «есть время», «время — важное/трудное» — естественные фразы, опасные
  *  пары («время — новое/интересное») закрыты deny-списками прилагательных */
@@ -1430,7 +1430,7 @@ export const COMP_ADJECTIVES: Word[] = ALL_WORDS.filter(
   (w) => w.pos === 'adjective' && !!w.ruComp && w.id !== 'a-mejor' && w.id !== 'a-peor',
 )
 
-/** Прилагательные, для которых вариант «menos + прил.» не генерируем:
+/** Прилагательные, для которых вариант «menos + прилагат.» не генерируем:
  *  размерные пары с прямым антонимом — «Mi café es menos pequeño que
  *  el vino — Мой кофе менее маленький, чем вино» (жалоба пользователя)
  *  не говорят ни по-испански, ни по-русски: противоположное значение
@@ -1592,7 +1592,7 @@ export const TEMPLATES: Template[] = [
     // libro» («Это ТА книга») определённый артикль пришёл бы позже,
     // и в отрицании un/una отпадает, как в заказе («No quiero café»)
     id: 't-ser-un-np',
-    title: 'ser + un/una + сущ.',
+    title: 'ser + un/una + существит.',
     lesson: 2,
     group: 'ser/estar',
     requires: ['v-ser'],
@@ -1632,7 +1632,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-pron-ser-prof',
-    title: 'мест. + ser + профессия',
+    title: 'местоимение + ser + профессия',
     lesson: 10,
     group: 'ser/estar',
     requires: ['v-ser'],
@@ -1674,7 +1674,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pron-ser-adj',
-    title: 'мест. + ser + качество',
+    title: 'местоимение + ser + качество',
     lesson: 17,
     group: 'ser/estar',
     requires: ['v-ser'],
@@ -1703,7 +1703,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-noun-ser-prof',
-    title: 'сущ. + ser + профессия',
+    title: 'существит. + ser + профессия',
     lesson: 10,
     group: 'ser/estar',
     requires: ['v-ser'],
@@ -1747,7 +1747,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-noun-ser-adj',
-    title: 'сущ. + ser + качество',
+    title: 'существит. + ser + качество',
     lesson: 17,
     group: 'ser/estar',
     requires: ['v-ser'],
@@ -1757,7 +1757,7 @@ export const TEMPLATES: Template[] = [
       {
         kind: 'npDep',
         role: 's',
-        // время в «сущ. + качество» не участвует: «Минута — сильная»,
+        // время в «существит. + качество» не участвует: «Минута — сильная»,
         // «Год не старый» — не говорят (жалоба пользователя)
         nouns: GENERIC_NOUNS.filter(notTimeNoun),
         number: 'sg',
@@ -1801,7 +1801,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-pron-estar-place',
-    title: 'мест. + estar + en + место',
+    title: 'местоимение + estar + en + место',
     lesson: 13,
     group: 'ser/estar',
     requires: ['v-estar', 'prep-en'],
@@ -1838,7 +1838,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pron-estar-state',
-    title: 'мест. + estar + состояние',
+    title: 'местоимение + estar + состояние',
     lesson: 18,
     group: 'ser/estar',
     requires: ['v-estar'],
@@ -1867,7 +1867,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-noun-estar-place',
-    title: 'сущ. + estar + en + место',
+    title: 'существит. + estar + en + место',
     lesson: 13,
     group: 'ser/estar',
     requires: ['v-estar', 'prep-en'],
@@ -1906,7 +1906,7 @@ export const TEMPLATES: Template[] = [
     // (аудит: в переводчике мыслей «где банк» не находил ничего — шаблона
     // не было вовсе). casа — «¿Dónde está la casa?» / «Где дом?»
     id: 't-qw-donde-estar-place',
-    title: '¿Dónde está + сущ.?',
+    title: '¿Dónde está + существит.?',
     lesson: 13,
     group: 'ser/estar',
     requires: ['v-estar', 'prep-en'],
@@ -1932,7 +1932,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-pron-tener-noun',
-    title: 'мест. + tener + сущ.',
+    title: 'местоимение + tener + существит.',
     lesson: 6,
     group: 'глагол + дополнение',
     requires: ['v-tener'],
@@ -1987,7 +1987,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pron-tener-num',
-    title: 'мест. + tener + числ. + сущ.',
+    title: 'местоимение + tener + числительное + существит.',
     // числа 0–10 — урок 5, tener — урок 6 (P5): конструкция осмыслена с 6-го
     lesson: 6,
     group: 'числа и время',
@@ -2032,7 +2032,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-hay-noun',
-    title: 'hay + сущ.',
+    title: 'hay + существит.',
     lesson: 7,
     group: 'there is/are (hay)',
     requires: ['cstr-hay'],
@@ -2075,7 +2075,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-hay-place',
-    title: 'hay + сущ. + en + место',
+    title: 'hay + существит. + en + место',
     lesson: 7,
     group: 'there is/are (hay)',
     requires: ['cstr-hay', 'prep-en'],
@@ -2136,7 +2136,7 @@ export const TEMPLATES: Template[] = [
     // «Я работаю», «Они не пишут», «¿Tú vives?» — самые простые фразы:
     // открываются уже после уроков 1 (местоимения) и 4 (базовые глаголы)
     id: 't-pron-v-bare',
-    title: 'мест. + глагол (без дополнения)',
+    title: 'местоимение + глагол (без дополнения)',
     lesson: 4,
     group: 'глагол + дополнение',
     requires: [],
@@ -2167,7 +2167,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-pron-v-do',
-    title: 'мест. + глагол + сущ.',
+    title: 'местоимение + глагол + существит.',
     lesson: 4,
     group: 'глагол + дополнение',
     requires: [],
@@ -2240,7 +2240,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-pron-necesitar-np',
-    title: 'мест. + necesitar + сущ.',
+    title: 'местоимение + necesitar + существит.',
     lesson: 27,
     group: 'глагол + дополнение',
     requires: ['v-necesitar'],
@@ -2280,7 +2280,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pron-v-do-adj',
-    title: 'мест. + глагол + сущ. + прил.',
+    title: 'местоимение + глагол + существит. + прилагат.',
     lesson: 17,
     group: 'глагол + дополнение',
     requires: [],
@@ -2336,7 +2336,7 @@ export const TEMPLATES: Template[] = [
   {
     // Глагол + дополнение-лицо (личное «a»): Veo a mi madre
     id: 't-pron-v-person',
-    title: 'мест. + глагол + личное a + лицо',
+    title: 'местоимение + глагол + личное a + лицо',
     lesson: 10,
     group: 'глагол + дополнение',
     requires: [],
@@ -2384,7 +2384,7 @@ export const TEMPLATES: Template[] = [
     // («учитель убирает карандаш» — не говорят: жалоба пользователя),
     // здесь — единственное естественное дополнение: дом/кухня/комната/ванная
     id: 't-pron-v-limpiar',
-    title: 'мест. + limpiar + сущ.',
+    title: 'местоимение + limpiar + существит.',
     lesson: 41,
     group: 'глагол + дополнение',
     requires: ['v-limpiar'],
@@ -2420,7 +2420,7 @@ export const TEMPLATES: Template[] = [
   {
     // Глагол + язык без предлога: hablo español
     id: 't-pron-v-lang',
-    title: 'мест. + глагол + язык',
+    title: 'местоимение + глагол + язык',
     lesson: 32,
     group: 'глагол + дополнение',
     requires: [],
@@ -2462,7 +2462,7 @@ export const TEMPLATES: Template[] = [
   {
     // Отрицание + nada: «No veo nada» — Я ничего не вижу
     id: 't-pron-v-nada',
-    title: 'мест. + no + глагол + nada',
+    title: 'местоимение + no + глагол + nada',
     lesson: 30,
     group: 'глагол + дополнение',
     requires: ['p-nada'],
@@ -2490,7 +2490,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-noun-v-do',
-    title: 'сущ. + глагол + сущ.',
+    title: 'существит. + глагол + существит.',
     lesson: 8,
     group: 'глагол + дополнение',
     requires: [],
@@ -2552,7 +2552,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-noun-v-do-adj',
-    title: 'сущ. + глагол + сущ. + прил.',
+    title: 'существит. + глагол + существит. + прилагат.',
     lesson: 17,
     group: 'глагол + дополнение',
     requires: [],
@@ -2604,7 +2604,7 @@ export const TEMPLATES: Template[] = [
     // Существительное-подлежащее + глагол с лицом: El niño ve a la maestra.
     // Подлежащее и дополнение не совпадают: «Una maestra ve a la maestra» — не генерируем
     id: 't-noun-v-person',
-    title: 'сущ. + глагол + личное a + лицо',
+    title: 'существит. + глагол + личное a + лицо',
     lesson: 10,
     group: 'глагол + дополнение',
     requires: [],
@@ -2649,7 +2649,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-pron-v-prep-np',
-    title: 'мест. + глагол + предлог + сущ.',
+    title: 'местоимение + глагол + предлог + существит.',
     lesson: 23,
     group: 'глагол + предлог',
     requires: [],
@@ -2705,7 +2705,7 @@ export const TEMPLATES: Template[] = [
     // Без отрицания: «Я не иду с тобой» — русское отрицание движения
     // требует вида («не хожу/не поеду»), не генерируем
     id: 't-via-con-pron',
-    title: 'мест. + ir + con + мест.',
+    title: 'местоимение + ir + con + местоимение',
     lesson: 23,
     group: 'глагол + предлог',
     requires: ['p-conmigo', 'p-contigo', 'v-ir'],
@@ -2748,7 +2748,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-pron-modal-inf',
-    title: 'мест. + модальный глагол + инф.',
+    title: 'местоимение + модальный глагол + инфинитив',
     lesson: 6,
     group: 'модальные глаголы',
     requires: [],
@@ -2788,7 +2788,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pron-tener-que-inf',
-    title: 'мест. + tener que + инф.',
+    title: 'местоимение + tener que + инфинитив',
     lesson: 7,
     group: 'модальные глаголы',
     requires: ['v-tener', 'cstr-tener-que'],
@@ -2819,7 +2819,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pron-ir-a-inf',
-    title: 'мест. + ir a + инф.',
+    title: 'местоимение + ir a + инфинитив',
     lesson: 7,
     group: 'модальные глаголы',
     requires: ['v-ir', 'cstr-ir-a'],
@@ -2851,7 +2851,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-hay-que-inf',
-    title: 'hay que + инф.',
+    title: 'hay que + инфинитив',
     lesson: 7,
     group: 'модальные глаголы',
     requires: ['cstr-hay-que'],
@@ -2874,7 +2874,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-pron-gustar-np',
-    title: 'me gusta + сущ.',
+    title: 'me gusta + существит.',
     lesson: 7,
     group: 'gustar',
     requires: ['v-gustar'],
@@ -2933,9 +2933,9 @@ export const TEMPLATES: Template[] = [
   // задаёт и подразумеваемое подлежащее: me → ты (Me das), te/le/les →
   // я (Te/Le/Les doy), nos → вы (Nos dan).
   // ==========================================================
-  ioDoTemplate('t-io-dar-np', 'v-dar', 'dar + кому + сущ.'),
-  ioDoTemplate('t-io-escribir-np', 'v-escribir', 'escribir + кому + сущ.'),
-  ioDoTemplate('t-io-decir-np', 'v-decir', 'decir + кому + сущ.'),
+  ioDoTemplate('t-io-dar-np', 'v-dar', 'dar + кому + существит.'),
+  ioDoTemplate('t-io-escribir-np', 'v-escribir', 'escribir + кому + существит.'),
+  ioDoTemplate('t-io-decir-np', 'v-decir', 'decir + кому + существит.'),
 
   // ==========================================================
   // НАРЕЧИЯ
@@ -2946,7 +2946,7 @@ export const TEMPLATES: Template[] = [
     // («tampoco», «ya no», «todavía no»), иначе получается
     // «No también trabajan» / «Они не тоже работают»
     id: 't-pron-v-adverb',
-    title: 'мест. + siempre + глагол',
+    title: 'местоимение + siempre + глагол',
     lesson: 25,
     group: 'наречия',
     requires: [],
@@ -2983,7 +2983,7 @@ export const TEMPLATES: Template[] = [
     // и вопрос («Ellos ya trabajan», «¿Todavía trabajan?»).
     // Отрицание — в шаблоне t-pron-adv-no-v и t-pron-tampoco-v
     id: 't-pron-v-adverb2',
-    title: 'мест. + también/ya/casi + глагол',
+    title: 'местоимение + también/ya/casi + глагол',
     lesson: 25,
     group: 'наречия',
     requires: [],
@@ -3013,7 +3013,7 @@ export const TEMPLATES: Template[] = [
     // «Ya no trabajo» / «Todavía no trabajo» — особое отрицание:
     // наречие стоит ПЕРЕД «no» (уже не / ещё не)
     id: 't-pron-adv-no-v',
-    title: 'мест. + ya no + глагол',
+    title: 'местоимение + ya no + глагол',
     lesson: 25,
     group: 'наречия',
     requires: [],
@@ -3042,7 +3042,7 @@ export const TEMPLATES: Template[] = [
     // «Ellos tampoco trabajan» — корректное отрицание для «también».
     // Требует изученного tampoco: слово из урока 19
     id: 't-pron-tampoco-v',
-    title: 'мест. + tampoco + глагол',
+    title: 'местоимение + tampoco + глагол',
     lesson: 25,
     group: 'наречия',
     requires: ['adv-tampoco'],
@@ -3068,7 +3068,7 @@ export const TEMPLATES: Template[] = [
   {
     // «Nunca como» — никогда не ем (отдельно: никогда не сочетается с «no»)
     id: 't-pron-nunca-v',
-    title: 'мест. + nunca + глагол',
+    title: 'местоимение + nunca + глагол',
     lesson: 25,
     group: 'наречия',
     requires: ['adv-nunca'],
@@ -3093,7 +3093,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pron-v-place-adv',
-    title: 'мест. + глагол + aquí/allí',
+    title: 'местоимение + глагол + aquí/allí',
     lesson: 25,
     group: 'наречия',
     requires: [],
@@ -3131,7 +3131,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pron-v-manner',
-    title: 'мест. + глагол + наречие образа действия',
+    title: 'местоимение + глагол + наречие образа действия',
     lesson: 26,
     group: 'наречия',
     requires: [],
@@ -3167,7 +3167,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-pron-estar-gerund',
-    title: 'мест. + estar + герундий',
+    title: 'местоимение + estar + герундий',
     lesson: 32,
     group: 'модальные глаголы',
     requires: ['v-estar', 'cstr-estar-gerundio'],
@@ -3362,7 +3362,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-qw-cuanto-cuesta',
-    title: '¿Cuánto cuesta + сущ.?',
+    title: '¿Cuánto cuesta + существит.?',
     lesson: 37,
     group: 'цены и часы',
     requires: ['v-costar'],
@@ -3568,7 +3568,7 @@ export const TEMPLATES: Template[] = [
     // «¿Quieres un café?» — предложение. Артикль — только un/una
     // (правило урока 5; el/la в заказе не звучит, «Quiero el café» — нет)
     id: 't-cafe-quiero',
-    title: 'quiero + сущ. (заказ)',
+    title: 'quiero + существит. (заказ)',
     lesson: 39,
     group: 'кафе и магазин',
     requires: ['n-cuenta'],
@@ -3606,7 +3606,7 @@ export const TEMPLATES: Template[] = [
     // «Pido un menú» — pedir (e→i: pido/pides) — глагол заказа.
     // Как quiero: без подлежащего, в вопросе «ты», артикль un/una
     id: 't-cafe-pido',
-    title: 'pido + сущ. (заказ)',
+    title: 'pido + существит. (заказ)',
     lesson: 39,
     group: 'кафе и магазин',
     requires: ['n-cuenta'],
@@ -3638,7 +3638,7 @@ export const TEMPLATES: Template[] = [
     // Без артикля — только еда/напитки и menú (mass/order-words):
     // un/el в перевод не видны — неоднозначность в сборке (см. gustar)
     id: 't-cafe-tiene',
-    title: '¿Tiene + сущ.?',
+    title: '¿Tiene + существит.?',
     lesson: 39,
     group: 'кафе и магазин',
     requires: ['n-cuenta'],
@@ -3677,7 +3677,7 @@ export const TEMPLATES: Template[] = [
     // в вопросе — «ты»: «¿Te gustaría un café?» — предложение гостю.
     // Без отрицания: «No me gustaría pan» в заказе не говорят
     id: 't-cafe-gustaria',
-    title: 'me gustaría + сущ. (заказ)',
+    title: 'me gustaría + существит. (заказ)',
     lesson: 39,
     group: 'кафе и магазин',
     requires: ['n-cuenta'],
@@ -3818,7 +3818,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-qw-cual-es',
-    title: '¿Cuál es + сущ.?',
+    title: '¿Cuál es + существит.?',
     lesson: 12,
     group: 'вопросы',
     requires: ['v-ser', 'qw-cual'],
@@ -3875,7 +3875,7 @@ export const TEMPLATES: Template[] = [
     // «La semana pasada descansé». Испанский маркер — в начале,
     // в общем вопросе — в конце («¿Trabajaste ayer?»)
     id: 't-past-adv-bare',
-    title: 'мест. + глагол (indefinido)',
+    title: 'местоимение + глагол (indefinido)',
     lesson: 40,
     group: 'прошедшее время',
     // A2-гейт: маркер урока 40 — без него «Ayer trabajé» открывалось бы на уроке 19
@@ -3910,7 +3910,7 @@ export const TEMPLATES: Template[] = [
     // estar в прошедшем + место + маркер: «Anoche estuve en casa»,
     // «La semana pasada estuve en el trabajo»
     id: 't-past-estar-place',
-    title: 'мест. + estar (indefinido) + место',
+    title: 'местоимение + estar (indefinido) + место',
     lesson: 40,
     group: 'прошедшее время',
     requires: ['v-estar', 'adv-anoche'],
@@ -3980,7 +3980,7 @@ export const TEMPLATES: Template[] = [
     // ser в прошедшем + качество: «La película fue interesante»,
     // «El café no fue barato» — noun-подлежащее, согласование adj
     id: 't-past-ser-adj',
-    title: 'сущ. + ser (indefinido) + качество',
+    title: 'существит. + ser (indefinido) + качество',
     lesson: 40,
     group: 'прошедшее время',
     requires: ['v-ser', 'adv-anoche'],
@@ -4029,7 +4029,7 @@ export const TEMPLATES: Template[] = [
     // Прошедшее + прямое дополнение: «Comí pan», «Leí el libro»,
     // «Pagó por la comida», «No pude…» нет — это t-past-modal-inf
     id: 't-past-obj',
-    title: 'мест. + глагол + сущ. (indefinido)',
+    title: 'местоимение + глагол + существит. (indefinido)',
     lesson: 41,
     group: 'прошедшее время',
     // A2-гейт: глаголы оси — урока 41+, но для явности — маркер A2
@@ -4066,7 +4066,7 @@ export const TEMPLATES: Template[] = [
     // tener в прошедшем: «Tuve un problema» → «У меня была проблема»,
     // отрицание — «не было»: «No tuve tiempo» → «У меня не было времени»
     id: 't-past-tener-noun',
-    title: 'мест. + tener (indefinido) + сущ.',
+    title: 'местоимение + tener (indefinido) + существит.',
     lesson: 42,
     group: 'прошедшее время',
     requires: ['v-tener', 'adv-anoche'],
@@ -4109,7 +4109,7 @@ export const TEMPLATES: Template[] = [
     // Модальные в прошедшем + инфинитив: «No pude dormir» →
     // «Я не смог спать», «Quise comer» → «Я хотел есть»
     id: 't-past-modal-inf',
-    title: 'мест. + модальный глагол (indefinido) + инф.',
+    title: 'местоимение + модальный глагол (indefinido) + инфинитив',
     lesson: 42,
     group: 'прошедшее время',
     requires: ['adv-anoche'],
@@ -4187,7 +4187,7 @@ export const TEMPLATES: Template[] = [
     // Существительные — товары с ценой (PAST_PRICE_NOUNS): произвольные
     // пары («бумага менее старая, чем песо») бессмысленны
     id: 't-compar-adj',
-    title: 'сущ. + ser + más/menos + прил. + que + сущ.',
+    title: 'существит. + ser + más/menos + прилагат. + que + существит.',
     lesson: 43,
     group: 'сравнения',
     // A2-гейт: adv-menos урока 43 — иначе «más caro que» открылось бы на уроке 20
@@ -4261,7 +4261,7 @@ export const TEMPLATES: Template[] = [
     // mejor/peor без «más»: «El libro es mejor que la película» →
     // «Книга лучше фильма». Товары с ценой — осмысленные пары
     id: 't-compar-mejor',
-    title: 'сущ. + ser + mejor/peor + que + сущ.',
+    title: 'существит. + ser + mejor/peor + que + существит.',
     lesson: 43,
     group: 'сравнения',
     requires: ['v-ser', 'adv-menos'],
@@ -4314,7 +4314,7 @@ export const TEMPLATES: Template[] = [
     // тем же пулом товаров, что t-compar-adj. Русский: «такой/такая же»
     // согласуется с подлежащим, второй член — как + именительный
     id: 't-compar-tan-como',
-    title: 'сущ. + ser + tan + прил. + como + сущ.',
+    title: 'существит. + ser + tan + прилагат. + como + существит.',
     lesson: 43,
     group: 'сравнения',
     // A2-гейт: adv-menos урока 43 — как в t-compar-adj
@@ -4450,7 +4450,7 @@ export const TEMPLATES: Template[] = [
     // ir + en + транспорт: «Voy en guagua» — по-русски «еду», не «иду».
     // Без отрицания: «No voy en guagua» звучит «я не еду» — избегаем
     id: 't-transport-ir',
-    title: 'мест. + ir + en + транспорт',
+    title: 'местоимение + ir + en + транспорт',
     lesson: 45,
     group: 'транспорт',
     requires: ['v-ir'],
@@ -4485,7 +4485,7 @@ export const TEMPLATES: Template[] = [
     // ¿Cuánto costó…? в прошлом: род «стоил/стоила/стоило» по
     // русскому переводу товара
     id: 't-qw-cuanto-costo',
-    title: '¿Cuánto costó + сущ.?',
+    title: '¿Cuánto costó + существит.?',
     lesson: 47,
     group: 'цены и часы',
     // A2-гейт: boleto урока 45 — иначе «¿Cuánto costó?» открылось бы на уроке 37
@@ -4558,7 +4558,7 @@ export const TEMPLATES: Template[] = [
     // Возвратный глагол + «a la/las + час»: «Me levanto a las siete»
     // → «Я встаю в семь». Частица me/te/se/nos/se по лицу
     id: 't-refl-hora',
-    title: 'мест. + возвр. глагол + a la(s) + час',
+    title: 'местоимение + возвратный глагол + a la(s) + час',
     lesson: 48,
     group: 'возвратные глаголы',
     requires: ['v-levantarse'],
@@ -4593,7 +4593,7 @@ export const TEMPLATES: Template[] = [
     // → «Утром я моюсь». Пул глаголов зависит от части дня
     // («Утром ложусь спать» не генерируем)
     id: 't-refl-daytime',
-    title: 'время суток + мест. + возвр. глагол',
+    title: 'время суток + местоимение + возвратный глагол',
     lesson: 48,
     group: 'возвратные глаголы',
     requires: ['adv-por-manana'],
@@ -4639,7 +4639,7 @@ export const TEMPLATES: Template[] = [
     // по-русски «-ся» исчезает («мою руки», не «мою себе руки»).
     // Часть тела своя у каждого — pool зависит от глагола
     id: 't-refl-body',
-    title: 'мест. + возвр. глагол + часть тела',
+    title: 'местоимение + возвратный глагол + часть тела',
     lesson: 48,
     group: 'возвратные глаголы',
     requires: ['v-cepillarse', 'v-lavarse'],
@@ -4685,7 +4685,7 @@ export const TEMPLATES: Template[] = [
   {
     // ¿A qué hora te levantas? — «Во сколько ты встаёшь?» (по лицу субъекта)
     id: 't-qw-a-que-hora',
-    title: '¿A qué hora? + возвр. глагол',
+    title: '¿A qué hora? + возвратный глагол',
     lesson: 48,
     group: 'возвратные глаголы',
     requires: ['v-levantarse'],
@@ -4713,7 +4713,7 @@ export const TEMPLATES: Template[] = [
   {
     // Маркер habitual + действие без дополнения: «Antes yo descansaba»
     id: 't-imp-adv-bare',
-    title: 'мест. + глагол (imperfecto)',
+    title: 'местоимение + глагол (imperfecto)',
     lesson: 49,
     group: 'imperfecto',
     // A2-гейт: adv-antes урока 49 — иначе «Antes trabajaba»
@@ -4749,7 +4749,7 @@ export const TEMPLATES: Template[] = [
     // Маркер habitual + прямое дополнение: «Antes yo leía libros»,
     // «Normalmente yo pagaba por la comida» (pagar — с por)
     id: 't-imp-obj',
-    title: 'мест. + глагол + сущ. (imperfecto)',
+    title: 'местоимение + глагол + существит. (imperfecto)',
     lesson: 49,
     group: 'imperfecto',
     requires: ['adv-antes'],
@@ -4790,7 +4790,7 @@ export const TEMPLATES: Template[] = [
   {
     // Маркер будущего + действие без дополнения: «Mañana yo dormiré»
     id: 't-fut-adv-bare',
-    title: 'мест. + глагол (futuro)',
+    title: 'местоимение + глагол (futuro)',
     lesson: 50,
     group: 'будущее время',
     // A2-гейт: adv-esta-noche урока 50 — «Завтра» слово A1 (урок 19)
@@ -4832,7 +4832,7 @@ export const TEMPLATES: Template[] = [
     // Маркер будущего + прямое дополнение: «Esta noche yo compraré pan»
     // → «Сегодня вечером я куплю хлеб» (совершенный вид — ruFut)
     id: 't-fut-obj',
-    title: 'мест. + глагол + сущ. (futuro)',
+    title: 'местоимение + глагол + существит. (futuro)',
     lesson: 50,
     group: 'будущее время',
     requires: ['adv-esta-noche'],
@@ -4875,7 +4875,7 @@ export const TEMPLATES: Template[] = [
     // estar в будущем + место: «Mañana yo estaré en casa»
     // → «Завтра я буду дома» (русское «буду» совпадает)
     id: 't-fut-estar-place',
-    title: 'мест. + estar (futuro) + место',
+    title: 'местоимение + estar (futuro) + место',
     lesson: 50,
     group: 'будущее время',
     requires: ['v-estar', 'adv-esta-noche'],
@@ -4921,7 +4921,7 @@ export const TEMPLATES: Template[] = [
     // tener в будущем: «Mañana yo tendré tiempo» → «Завтра у меня будет время»,
     // отрицание — «не будет»: «No tendré tiempo» → «У меня не будет времени»
     id: 't-fut-tener-noun',
-    title: 'мест. + tener (futuro) + сущ.',
+    title: 'местоимение + tener (futuro) + существит.',
     lesson: 50,
     group: 'будущее время',
     requires: ['v-tener', 'adv-esta-noche'],
@@ -4966,7 +4966,7 @@ export const TEMPLATES: Template[] = [
     // → «Завтра я смогу отдохнуть» (querer/в будущем без инфинитива звучит
     // оборванно — только poder)
     id: 't-fut-poder-inf',
-    title: 'мест. + poder (futuro) + инф.',
+    title: 'местоимение + poder (futuro) + инфинитив',
     lesson: 50,
     group: 'будущее время',
     requires: ['v-poder', 'adv-esta-noche'],
@@ -5039,7 +5039,7 @@ export const TEMPLATES: Template[] = [
   {
     // Маркер недавнего + действие без дополнения: «Hoy he trabajado»
     id: 't-perf-adv-bare',
-    title: 'мест. + haber + причастие',
+    title: 'местоимение + haber + причастие',
     lesson: 74,
     group: 'perfecto compuesto',
     // A2-гейт: adv-esta-semana урока 74 — без него «Hoy he comido»
@@ -5089,7 +5089,7 @@ export const TEMPLATES: Template[] = [
     // Маркер недавнего + прямое дополнение: «Ya he visto la película»,
     // «Esta semana he comprado pan» (семантика дополнения — verbObj)
     id: 't-perf-obj',
-    title: 'мест. + haber + причастие + сущ.',
+    title: 'местоимение + haber + причастие + существит.',
     lesson: 74,
     group: 'perfecto compuesto',
     requires: ['adv-esta-semana'],
@@ -5314,7 +5314,7 @@ export const TEMPLATES: Template[] = [
     // (генерика), не un («Prefiero un café» = один из, не то). Гейт —
     // v-preferir: до урока 76 preferir неизвестен
     id: 't-prefiero-np',
-    title: 'мест. + preferir + сущ. (e → ie)',
+    title: 'местоимение + preferir + существит. (e → ie)',
     lesson: 76,
     group: 'чередование корня',
     requires: ['v-preferir'],
@@ -5357,7 +5357,7 @@ export const TEMPLATES: Template[] = [
     // Определители полные (mi/tu/el/un): «No encuentro mi llave»,
     // «No encuentro el hotel»; масса голая («No encuentro dinero»)
     id: 't-no-encuentro-np',
-    title: 'мест. + encontrar + сущ. (o → ue)',
+    title: 'местоимение + encontrar + существит. (o → ue)',
     lesson: 76,
     group: 'чередование корня',
     requires: ['v-encontrar'],
@@ -5396,7 +5396,7 @@ export const TEMPLATES: Template[] = [
     // «Almuerzo a las dos» — обед по часам (как acostarse в t-refl-hora,
     // но без частицы): «в час / в два часа» — механика aLasHour
     id: 't-almuerzo-hora',
-    title: 'мест. + almorzar + во сколько (o → ue)',
+    title: 'местоимение + almorzar + во сколько (o → ue)',
     lesson: 76,
     group: 'чередование корня',
     requires: ['v-almorzar'],
@@ -5437,7 +5437,7 @@ export const TEMPLATES: Template[] = [
     // «Podría viajar» — возможность/просьба «бы»: формы по лицу
     // (podría/podrías/podría…), инфинитив — полные без дополнения
     id: 't-pron-podria-inf',
-    title: 'мест. + podría + инф.',
+    title: 'местоимение + podría + инфинитив',
     lesson: 77,
     group: 'condicional',
     requires: ['cstr-podria'],
@@ -5470,7 +5470,7 @@ export const TEMPLATES: Template[] = [
     // yesno — «ты»: предложение гостю, как в t-cafe-gustaria).
     // Русское «хотелось бы» не зависит от рода — удобно для глосса
     id: 't-gustaria-inf',
-    title: 'me gustaría + инф.',
+    title: 'me gustaría + инфинитив',
     lesson: 77,
     group: 'condicional',
     requires: ['cstr-me-gustaria'],
@@ -5495,7 +5495,7 @@ export const TEMPLATES: Template[] = [
     // глагол — deber + -ía (debería/deberías…). Русский — дательный
     // + «следовало бы» (мягче, чем «должен» урока 63)
     id: 't-pron-deberia-inf',
-    title: 'мест. + debería + инф.',
+    title: 'местоимение + debería + инфинитив',
     lesson: 77,
     group: 'condicional',
     requires: ['cstr-deberia'],
@@ -5562,7 +5562,7 @@ export const TEMPLATES: Template[] = [
     // Русский — «давай + инфинитив» (несовершенный вид):
     // «Давай танцевать», «Давай есть»
     id: 't-vamos-a-inf',
-    title: 'Vamos a + инф. (приглашение)',
+    title: 'Vamos a + инфинитив (приглашение)',
     lesson: 78,
     group: 'модальные глаголы',
     requires: ['cstr-vamos-a'],
@@ -5730,7 +5730,7 @@ export const TEMPLATES: Template[] = [
     // «Dame un café, por favor» — просьба о еде/напитке. Артикль un/una
     // обязателен (как в заказе t-cafe-quiero); «No dame» — не говорят
     id: 't-dame-np',
-    title: 'Dame + сущ.',
+    title: 'Dame + существит.',
     lesson: 33,
     group: 'спасательные фразы',
     requires: ['cstr-dame'],
@@ -5754,7 +5754,7 @@ export const TEMPLATES: Template[] = [
     // «Dime la verdad» — просьба о речи: определённый артикль
     // (правду-то конкретную просим); «Dime una verdad» — не звучит
     id: 't-dime-np',
-    title: 'Dime + сущ.',
+    title: 'Dime + существит.',
     lesson: 33,
     group: 'спасательные фразы',
     requires: ['cstr-dime'],
@@ -5783,7 +5783,7 @@ export const TEMPLATES: Template[] = [
   {
     // «Deme un café, por favor» — вежливый заказ в кафе и магазине
     id: 't-deme-np',
-    title: 'Deme + сущ. (Вы)',
+    title: 'Deme + существит. (Вы)',
     lesson: 33,
     group: 'спасательные фразы',
     requires: ['cstr-deme'],
@@ -5806,7 +5806,7 @@ export const TEMPLATES: Template[] = [
   {
     // «Dígame la verdad» — вежливая просьба о речи (определённый артикль)
     id: 't-digame-np',
-    title: 'Dígame + сущ. (Вы)',
+    title: 'Dígame + существит. (Вы)',
     lesson: 33,
     group: 'спасательные фразы',
     requires: ['cstr-digame'],
@@ -5880,7 +5880,7 @@ export const TEMPLATES: Template[] = [
   {
     // «Abre la puerta», «Cierra la ventana» — на «ты»
     id: 't-abre-obj',
-    title: 'Abre + сущ.',
+    title: 'Abre + существит.',
     lesson: 33,
     group: 'спасательные фразы',
     requires: ['v-abrir'],
@@ -5904,7 +5904,7 @@ export const TEMPLATES: Template[] = [
   {
     // «Abra la puerta», «Cierre la ventana» — то же на «вы»
     id: 't-abre-objU',
-    title: 'Abra + сущ. (Вы)',
+    title: 'Abra + существит. (Вы)',
     lesson: 33,
     group: 'спасательные фразы',
     requires: ['v-abrir'],
@@ -5928,7 +5928,7 @@ export const TEMPLATES: Template[] = [
   {
     // «Prende la luz», «Apaga la computadora» — на «ты»
     id: 't-prende-obj',
-    title: 'Prende + сущ.',
+    title: 'Prende + существит.',
     lesson: 33,
     group: 'спасательные фразы',
     requires: ['v-prender'],
@@ -5952,7 +5952,7 @@ export const TEMPLATES: Template[] = [
   {
     // «Prenda la luz», «Apague la computadora» — то же на «вы»
     id: 't-prende-objU',
-    title: 'Prenda + сущ. (Вы)',
+    title: 'Prenda + существит. (Вы)',
     lesson: 33,
     group: 'спасательные фразы',
     requires: ['v-prender'],
@@ -5977,7 +5977,7 @@ export const TEMPLATES: Template[] = [
     // «Pon el libro en la mesa» — что и куда положить, на «ты».
     // Русское «куда» — направление («на стол»), не место («на столе»)
     id: 't-pon-place',
-    title: 'Pon + сущ. + en + место',
+    title: 'Pon + существит. + en + место',
     lesson: 33,
     group: 'спасательные фразы',
     requires: ['v-poner', 'prep-en'],
@@ -6010,7 +6010,7 @@ export const TEMPLATES: Template[] = [
   {
     // «Ponga el libro en la mesa» — то же на «вы»
     id: 't-pon-placeU',
-    title: 'Ponga + сущ. + en + место (Вы)',
+    title: 'Ponga + существит. + en + место (Вы)',
     lesson: 33,
     group: 'спасательные фразы',
     requires: ['v-poner', 'prep-en'],
@@ -6048,7 +6048,7 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
   {
     id: 't-pron-do',
-    title: 'мест. + lo/la + глагол',
+    title: 'местоимение + lo/la + глагол',
     lesson: 30,
     group: 'прямое дополнение',
     requires: ['p-lo', 'v-ver'],
@@ -6085,7 +6085,7 @@ export const TEMPLATES: Template[] = [
     // прямые дополнения: с людьми обязательное личное «a»,
     // в русском — «кого-то» (вин.) / «никого» (род. при отрицании)
     id: 't-pron-alguien',
-    title: 'мест. + глагол + alguien',
+    title: 'местоимение + глагол + alguien',
     lesson: 30,
     group: 'прямое дополнение',
     requires: ['p-alguien', 'v-ver'],
@@ -6235,7 +6235,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pais-ser-de',
-    title: 'мест. + ser de + страна',
+    title: 'местоимение + ser de + страна',
     lesson: 67,
     group: 'страны',
     requires: ['v-ser', 'prep-de'],
@@ -6254,7 +6254,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-pais-ir',
-    title: 'мест. + ir a + страна',
+    title: 'местоимение + ir a + страна',
     lesson: 67,
     group: 'страны',
     requires: ['v-ir'],
@@ -6568,7 +6568,7 @@ export const TEMPLATES: Template[] = [
     // «Busco un vecino que hable ruso» → «Ищу соседа, который говорит
     // по-русски» — только un/una: человека ещё нет, он существует в желании
     id: 't-subj-relatives',
-    title: 'сущ. + que + subjuntivo',
+    title: 'существит. + que + subjuntivo',
     lesson: 86,
     group: 'subjuntivo',
     requires: ['n-secretario'],
@@ -6670,7 +6670,7 @@ export const TEMPLATES: Template[] = [
   // объявлении ед.ч. звучит естественней — число фиксировано sg
   {
     id: 't-passive-vender',
-    title: 'se vende + сущ.',
+    title: 'se vende + существит.',
     lesson: 120,
     group: 'пассив',
     requires: ['cstr-se-vende'],
@@ -6697,7 +6697,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 't-passive-alquilar',
-    title: 'se alquila + сущ.',
+    title: 'se alquila + существит.',
     lesson: 120,
     group: 'пассив',
     requires: ['cstr-se-alquila'],
@@ -6725,7 +6725,7 @@ export const TEMPLATES: Template[] = [
   {
     // «Se busca cocinero» — объявление о вакансии; лица без артикля
     id: 't-passive-buscar',
-    title: 'se busca + сущ.',
+    title: 'se busca + существит.',
     lesson: 120,
     group: 'пассив',
     requires: ['cstr-se-busca'],
@@ -6765,7 +6765,7 @@ export const TEMPLATES: Template[] = [
     // «Я бы уже закончил отчёт» — то, что случилось бы раньше,
     // если бы… (отрицание в главной части)
     id: 't-condperf',
-    title: 'мест. + habría + причастие',
+    title: 'местоимение + habría + причастие',
     lesson: 121,
     group: 'condicional compuesto',
     requires: ['cstr-habria'],
@@ -6798,7 +6798,7 @@ export const TEMPLATES: Template[] = [
     // «Я закончу отчёт (к тому моменту)» — действие будет
     // ЗАВЕРШЕНО к моменту
     id: 't-futperf',
-    title: 'мест. + habrá + причастие',
+    title: 'местоимение + habrá + причастие',
     lesson: 123,
     group: 'futuro perfecto',
     requires: ['cstr-habre'],
@@ -6888,7 +6888,7 @@ export const TEMPLATES: Template[] = [
     // Se accidental: «Se me olvidaron las llaves» → «Я забыл
     // ключи» — действие «случилось само», вины не видно
     id: 't-se-me-olvido',
-    title: 'se me olvida + сущ. (se accidental)',
+    title: 'se me olvida + существит. (se accidental)',
     lesson: 151,
     group: 'se accidental',
     requires: ['cstr-se-me-olvido'],
