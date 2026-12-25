@@ -184,6 +184,7 @@ export const ES: Dict = {
   'cons.templatesN': '{n} plant.',
   'cons.locked': 'Aparecerá cuando aprendas las palabras de las lecciones',
   'cons.pickTemplate': 'Elige una plantilla',
+  'cons.legend': 'сущ. = sustantivo · мест. = pronombre · прил. = adjetivo · инф. = infinitivo · возвр. = verbo reflexivo',
   'cons.count': 'frases: {n}',
   'cons.random': 'Armar al azar',
   'cons.otherTemplate': 'Otra plantilla',

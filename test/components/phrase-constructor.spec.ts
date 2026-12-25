@@ -10,7 +10,7 @@ import SentenceTypeTiles from '../../app/components/SentenceTypeTiles.vue'
 import TemplateTiles from '../../app/components/TemplateTiles.vue'
 import GeneratedPhraseView from '../../app/components/GeneratedPhraseView.vue'
 import SlotHighlighter from '../../app/components/SlotHighlighter.vue'
-import { constructorPools, countOfKind, generateRandomPhrase, emptyBuffers, templateSlots, type ConstructorTile } from '../../shared/phrases/constructor'
+import { constructorPools, countOfKind, generateRandomPhrase, emptyBuffers, type ConstructorTile } from '../../shared/phrases/constructor'
 import { ALL_WORDS } from '../../shared/data/words'
 
 const known = new Set(ALL_WORDS.filter((w) => w.lesson <= 20).map((w) => w.id))
@@ -47,25 +47,24 @@ describe('SentenceTypeTiles', () => {
 })
 
 describe('TemplateTiles', () => {
-  it('плитки шаблонов: группа, счётчик фраз, схема слотов', () => {
+  it('плитки шаблонов: группа, счётчик фраз, грамотное название конструкции', () => {
     const pools = constructorPools('a1', known)
     const tiles: ConstructorTile[] = pools.statement.slice(0, 3).map((tpl) => ({
       template: tpl,
       count: countOfKind(tpl, known, 'aff'),
-      slots: templateSlots(tpl),
     }))
     const w = mount(TemplateTiles, { props: { tiles, title: 'Выберите шаблон' } })
     expect(w.text()).toContain('Выберите шаблон')
     expect(w.findAll('button.card').length).toBe(3)
     expect(w.text()).toContain('фраз:')
-    // схема слотов первого шаблона на месте
-    expect(w.text()).toContain(tiles[0]!.slots[0]!)
+    // название конструкции первого шаблона на месте
+    expect(w.text()).toContain(tiles[0]!.template.title)
   })
 
   it('клики: выбор шаблона и назад', async () => {
     const pools = constructorPools('a1', known)
     const tpl = pools.statement[0]!
-    const tiles: ConstructorTile[] = [{ template: tpl, count: 5, slots: templateSlots(tpl) }]
+    const tiles: ConstructorTile[] = [{ template: tpl, count: 5 }]
     const w = mount(TemplateTiles, { props: { tiles, title: 'Шаблоны' } })
     await w.find('button.card').trigger('click')
     expect(w.emitted('pick')?.[0]).toEqual([tpl])

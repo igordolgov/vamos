@@ -262,6 +262,26 @@ describe('Конструктор (ТЗ v2.0): типы, пулы, слоты, г
     }
   })
 
+  it('названия конструкций: у всех шаблонов, непустые, уникальные (различают плитки)', () => {
+    const titles = new Set<string>()
+    for (const t of allTemplates()) {
+      expect(t.title.length).toBeGreaterThan(3)
+      expect(t.title).not.toContain('undefined')
+      expect(titles.has(t.title)).toBe(false)
+      titles.add(t.title)
+    }
+    expect(titles.size).toBe(allTemplates().length)
+  })
+
+  it('пример пользователя: «сущ. + estar + en + место» — t-noun-estar-place', () => {
+    // 4-я плитка на скриншоте (обобщённый слот «Кто/Что») — это
+    // конструкция сущ. + estar + en + где: название различает её
+    // от «мест. + estar + en + место» и от «¿Dónde está + сущ.?»
+    expect(templateOf('t-noun-estar-place').title).toBe('сущ. + estar + en + место')
+    expect(templateOf('t-pron-estar-place').title).toBe('мест. + estar + en + место')
+    expect(templateOf('t-qw-donde-estar-place').title).toBe('¿Dónde está + сущ.?')
+  })
+
   it('countOfKind = countTemplate по одному варианту, чужой вариант — 0', () => {
     const known = lessons(26)
     for (const id of ['t-ser-un-np', 't-pron-v-do', 't-noun-v-do']) {

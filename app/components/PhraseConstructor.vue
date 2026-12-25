@@ -31,7 +31,6 @@ import {
   groupsOf,
   kindForType,
   pushRecent,
-  templateSlots,
   type ConstructorTile,
   type ConstructorType,
   type GeneratedPhrase,
@@ -79,14 +78,13 @@ const counts = computed<Record<ConstructorType, number>>(() => ({
   negative: pools.value.negative.length,
 }))
 
-// Плитки шаблонов текущего типа: счётчик фраз выбранного типа +
-// схема слотов. kindForType непуст для шаблонов пула (прошли
-// templateHasType в constructorPools)
+// Плитки шаблонов текущего типа: счётчик фраз выбранного типа.
+// Название плитки — грамотная формула шаблона template.title;
+// kindForType непуст для шаблонов пула (прошли templateHasType)
 const tiles = computed<ConstructorTile[]>(() =>
   pools.value[type.value].map((tpl) => ({
     template: tpl,
     count: countOfKind(tpl, known.value, kindForType(tpl, type.value)!),
-    slots: templateSlots(tpl),
   })),
 )
 
@@ -234,7 +232,7 @@ div
         .mt-5
           .flex.items-baseline.justify-between.flex-wrap.gap-1
             h2.text-base.font-semibold {{ t('cons.allPhrases') }}
-            span.text-xs(class="text-base-content/50") {{ template.id }} · {{ t('phrases.total', { n: fmtN(listData.total) }) }}
+            span.text-xs(class="text-base-content/50") {{ template.title }} · {{ t('phrases.total', { n: fmtN(listData.total) }) }}
 
           .flex.flex-col.mt-2(class="gap-1.5 lg:gap-2 lg:grid lg:grid-cols-3 xl:grid-cols-4")
             PhraseRow.anim-rise(
