@@ -19,6 +19,7 @@ import type { Word } from '#shared/types'
 import { useT } from '~/composables/useI18n'
 import { speakEs } from '~/composables/useSpeech'
 import { splitRuPrompt } from '#shared/phrases/ru'
+import { useHintFading } from '~/composables/useHintFading'
 import SpeakButton from './SpeakButton.vue'
 
 const props = defineProps<{
@@ -32,7 +33,10 @@ const t = useT()
 const flipped = ref(false)
 
 /** Подсказки в скобках русского промпта («Вы (вежл.)») — серым */
-const frontParts = computed(() => splitRuPrompt(props.word.ru[0] ?? ''))
+// Fading подсказок (Renkl/Atkinson): на B1/B2 служебные скобки скрыты;
+// смысловые скобки перевода остаются («курица (мясо)»)
+const { fade } = useHintFading()
+const frontParts = computed(() => splitRuPrompt(fade(props.word.ru[0] ?? '')))
 
 function flip() {
   if (flipped.value) return

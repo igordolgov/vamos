@@ -2669,6 +2669,55 @@ export function sampleFill(t: Template, known: Set<string>, rand: () => number =
   return fill
 }
 
+/** Ключи заполнения, которые вносит юнит (для guidedFill) */
+function unitFillKeys(unit: Unit): string[] {
+  switch (unit.kind) {
+    case 'free':
+      return [unit.role]
+    case 'np':
+      return [`${unit.role}#noun`, `${unit.role}#num`, `${unit.role}#det`, `${unit.role}#adj`]
+    case 'verbObj':
+      return [unit.verbRole, `${unit.nounRole}#noun`, `${unit.nounRole}#num`, `${unit.nounRole}#det`, `${unit.nounRole}#adj`]
+    case 'verbPrep':
+      return [unit.verbRole, unit.prepRole, `${unit.nounRole}#noun`, `${unit.nounRole}#num`, `${unit.nounRole}#det`, `${unit.nounRole}#adj`]
+    case 'npDep':
+      return [`${unit.role}#noun`, `${unit.role}#num`, `${unit.role}#det`, `${unit.role}#adj`, unit.depRole]
+    case 'anchorDep':
+      return [unit.anchorRole, unit.depRole]
+  }
+}
+
+/**
+ * Заполнение по разобранному примеру (worked example, Sweller/Renkl —
+ * fading guidance): для каждого юнита пытаемся взять вариант, где ключи
+ * guidedDefaults заполнены указанными словами (t.guidedDefaults:
+ * «yo», «casa», «libro»); ось без примера — случайная, но из ИЗВЕСТНЫХ
+ * слов и со всеми ограничениями совместимости (те же options движка).
+ * Пример слова не выучен / не входит в ось → ось собирается случайно —
+ * пример никогда не ломает сборку.
+ */
+export function guidedFill(t: Template, guided: Record<string, string>, known: Set<string>, rand: () => number = Math.random): Fill | null {
+  if (!templateReady(t, known)) return null
+  const fill: Fill = {}
+  for (const unit of t.units) {
+    const opts = unitOptionsWithIndexes(unit, fill, known)
+    if (opts.length === 0) return null
+    const wanted = unitFillKeys(unit).filter((k) => !!guided[k])
+    let picked: Record<string, Word | GramNumber | null> | undefined
+    if (wanted.length > 0) {
+      picked = opts.find(([opt]) =>
+        wanted.every((k) => {
+          const v = opt[k]
+          return v !== null && typeof v === 'object' && 'id' in v && (v as Word).id === guided[k]
+        }),
+      )?.[0]
+    }
+    if (!picked) picked = opts[Math.floor(rand() * opts.length)]![0]
+    for (const [k, v] of Object.entries(picked)) fill[k] = v
+  }
+  return fill
+}
+
 // ============================================================
 // 4a. Конструктор фраз: пошаговый выбор слов пользователем
 //

@@ -15,6 +15,7 @@
 // ============================================================
 
 import type { GramNumber, Word } from '../types'
+import type { LevelId } from '../data/lessons'
 
 /** Вариант фразы: утверждение / отрицание / общий вопрос */
 export type PhraseKind = 'aff' | 'neg' | 'yesno' | 'qw'
@@ -154,6 +155,132 @@ export type Unit =
       detFilter?: (d: Word, noun?: Word) => boolean
     }
 
+/**
+ * Коммуникативная функция шаблона (CEFR, коммуникативная методика):
+ * что учащийся СМОЖЕТ СДЕЛАТЬ с фразами шаблона (попросить, описать,
+ * рассказать), а не какое грамматическое правило они отрабатывают —
+ * грамматика остаётся в group (для сортировки и справки).
+ */
+export type PhraseFunctionId =
+  | 'greeting' // знакомство и приветствие
+  | 'description' // описать человека/вещь/место
+  | 'action' // действия здесь и сейчас
+  | 'plans' // планы и будущее
+  | 'narration' // рассказ о прошлом
+  | 'info' // запрос информации
+  | 'time' // время, даты, сроки
+  | 'compare' // сравнения
+  | 'opinion' // вкус и мнение
+  | 'emotion' // чувства и желания
+  | 'hypothesis' // гипотезы и нереальное
+  | 'polite' // вежливая просьба/предложение
+  | 'cafe' // кафе и покупки
+  | 'health' // здоровье
+  | 'weather' // погода
+  | 'routine' // распорядок дня
+  | 'transport' // дорога и транспорт
+  | 'emergency' // срочные фразы
+
+/** Подписи коммуникативных функций (порядок — для фильтра интерфейса) */
+export const PHRASE_FUNCTIONS: Array<{ id: PhraseFunctionId; ru: string; es: string }> = [
+  { id: 'greeting', ru: 'знакомство и приветствие', es: 'saludos y presentaciones' },
+  { id: 'description', ru: 'описать человека / вещь / место', es: 'describir persona / cosa / lugar' },
+  { id: 'action', ru: 'действия здесь и сейчас', es: 'acciones aquí y ahora' },
+  { id: 'plans', ru: 'планы и будущее', es: 'planes y futuro' },
+  { id: 'narration', ru: 'рассказ о прошлом', es: 'contar el pasado' },
+  { id: 'info', ru: 'спросить и узнать', es: 'preguntar y averiguar' },
+  { id: 'time', ru: 'время, даты, сроки', es: 'horas, fechas, plazos' },
+  { id: 'compare', ru: 'сравнения', es: 'comparaciones' },
+  { id: 'opinion', ru: 'вкус и мнение', es: 'gustos y opiniones' },
+  { id: 'emotion', ru: 'чувства и желания', es: 'sentimientos y deseos' },
+  { id: 'hypothesis', ru: 'гипотезы и нереальное', es: 'hipótesis e irreal' },
+  { id: 'polite', ru: 'вежливая просьба', es: 'petición cortés' },
+  { id: 'cafe', ru: 'кафе и покупки', es: 'café y compras' },
+  { id: 'health', ru: 'здоровье', es: 'salud' },
+  { id: 'weather', ru: 'погода', es: 'el tiempo (clima)' },
+  { id: 'routine', ru: 'распорядок дня', es: 'rutina del día' },
+  { id: 'transport', ru: 'дорога и транспорт', es: 'camino y transporte' },
+  { id: 'emergency', ru: 'срочные фразы', es: 'frases de emergencia' },
+]
+
+/**
+ * Типовая функция группы: значение по умолчанию для шаблонов группы.
+ * Шаблон может переопределить своим function — у тематических шаблонов
+ * внутри грамматической группы функция часто своя (ir a в «модальных
+ * глаголах» — планы, а не действие).
+ */
+export const GROUP_FUNCTION: Record<PhraseGroup, PhraseFunctionId> = {
+  'ser/estar': 'description',
+  'глагол + дополнение': 'action',
+  'глагол + предлог': 'action',
+  'модальные глаголы': 'action',
+  gustar: 'opinion',
+  'le/les (получатель)': 'action',
+  'there is/are (hay)': 'description',
+  вопросы: 'info',
+  наречия: 'action',
+  'числа и время': 'time',
+  'дни и месяцы': 'time',
+  'цены и часы': 'cafe',
+  погода: 'weather',
+  'кафе и магазин': 'cafe',
+  'спасательные фразы': 'emergency',
+  'прямое дополнение': 'action',
+  'прошедшее время': 'narration',
+  'perfecto compuesto': 'narration',
+  сравнения: 'compare',
+  здоровье: 'health',
+  транспорт: 'transport',
+  'возвратные глаголы': 'routine',
+  imperfecto: 'narration',
+  'будущее время': 'plans',
+  'два прошедших': 'narration',
+  'чередование корня': 'action',
+  condicional: 'polite',
+  'приветствия и вежливость': 'greeting',
+  страны: 'description',
+  subjuntivo: 'emotion',
+  'нереальные условия': 'hypothesis',
+  'косвенная речь': 'narration',
+  пассив: 'info',
+  'condicional compuesto': 'hypothesis',
+  'futuro perfecto': 'hypothesis',
+  'se accidental': 'narration',
+  'se impersonal': 'info',
+  'три прошедших': 'narration',
+}
+
+/** Ситуация общения (где фраза выживает): расширяемый список */
+export type PhraseSituationId =
+  | 'cafe' // кафе, заказ
+  | 'shop' // магазин
+  | 'street' // улица, город
+  | 'doctor' // врач, аптека
+  | 'transport' // транспорт, дорога
+  | 'home' // дом
+  | 'school' // учёба, работа
+
+/** Подписи ситуаций */
+export const PHRASE_SITUATIONS: Record<PhraseSituationId, { ru: string; es: string }> = {
+  cafe: { ru: 'кафе и ресторан', es: 'café y restaurante' },
+  shop: { ru: 'магазин', es: 'tienda' },
+  street: { ru: 'улица и город', es: 'calle y ciudad' },
+  doctor: { ru: 'врач и аптека', es: 'médico y farmacia' },
+  transport: { ru: 'транспорт', es: 'transporte' },
+  home: { ru: 'дом', es: 'casa' },
+  school: { ru: 'учёба и работа', es: 'estudio y trabajo' },
+}
+
+/** Типовая ситуация группы (шаблон может переопределить своим situation) */
+export const GROUP_SITUATION: Partial<Record<PhraseGroup, PhraseSituationId>> = {
+  'кафе и магазин': 'cafe',
+  'цены и часы': 'shop',
+  здоровье: 'doctor',
+  транспорт: 'transport',
+  погода: 'street',
+  'возвратные глаголы': 'home',
+}
+
 /** Комбинаторный шаблон фразы */
 export interface Template {
   id: string
@@ -172,6 +299,21 @@ export interface Template {
   group: string
   /** Обязательные слова — без них шаблон не активен */
   requires: string[]
+  /**
+   * Коммуникативная функция (что умеет учащийся) — переопределяет
+   * типовую функцию группы GROUP_FUNCTION. Резолвер — templateFunction
+   * в constructor.ts (филтр «функция» в Конструкторе).
+   */
+  function?: PhraseFunctionId
+  /** Ситуация общения — переопределяет GROUP_SITUATION */
+  situation?: PhraseSituationId
+  /**
+   * Трудность независимо от урока (урок ≠ трудность: учащийся может
+   * знать слова урока 5, но не уроков 3–4). Пусто — берётся
+   * lessonLevel(lesson). Используется гейтом конструктора и планировщиком
+   * повторений (зона ближайшего развития, Vygotsky).
+   */
+  difficulty?: LevelId
   /** Варианты: утверждение/отрицание/вопрос; у вопросительных — только 'qw' */
   variants: PhraseKind[]
   /** Вопросительное слово (для kind='qw') */
@@ -190,6 +332,30 @@ export interface Template {
    * Пример: «Которая сумка?» — «¿Cuál es la bolsa?» и «¿Cuál bolsa?»
    */
   altEs?: (fill: Fill, kind: PhraseKind) => string[]
+  /**
+   * Контрастивная заметка (контрастивный анализ, Lado): расхождение
+   * L1→L2, на котором держится шаблон — самая продуктивная точка
+   * обучения («un/una не переводится», «место — только estar…»).
+   * Показывается в Конструкторе на экране фразы и в разборе.
+   */
+  contrastNote?: string
+  /**
+   * Контрастная группа: ser/estar, imperfecto/indefinido, perfecto/
+   * indefinido… Шаблоны одной группы показываются рядом и
+   * интерливируются при повторении (планировщик ставит их соседями).
+   */
+  contrastGroup?: string
+  /** Парные шаблоны для кнопки «Сравнить» (id из allTemplates) */
+  contrastWith?: string[]
+  /**
+   * Разобранный пример (worked example, Sweller/Renkl — fading
+   * guidance): ключ заполнения → id каноничного слова («yo», «casa»,
+   * «libro»). Первый показ шаблона в Конструкторе собирает пример
+   * из этих слов (если выучены), дальше — случайные сборки.
+   * Ключи — ключи заполнения: роль свободной оси ('s', 'v') или
+   * составные ключи именной группы ('o#noun', 'o#det').
+   */
+  guidedDefaults?: Record<string, string>
 }
 
 /** Группы фраз (для фильтров интерфейса) */
@@ -233,6 +399,14 @@ export const PHRASE_GROUPS = [
   'нереальные условия',
   'косвенная речь',
   'пассив',
+  // B1/B2: группы, которые шаблоны уже использовали, но в списке
+  // не было — groupsOf их отфильтровывал (исправление найдено
+  // при добавлении GROUP_FUNCTION/педагогических полей)
+  'condicional compuesto',
+  'futuro perfecto',
+  'se accidental',
+  'se impersonal',
+  'три прошедших',
 ] as const
 
 export type PhraseGroup = (typeof PHRASE_GROUPS)[number]

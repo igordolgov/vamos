@@ -26,12 +26,53 @@
 
 import type { PartOfSpeech, Word } from '../types'
 import type { Fill, PhraseKind, Template, Unit } from './schema'
-import { PHRASE_GROUPS } from './schema'
-import { countTemplate, sampleFill, templateReady } from './engine'
+import {
+  GROUP_FUNCTION,
+  GROUP_SITUATION,
+  PHRASE_FUNCTIONS,
+  PHRASE_GROUPS,
+  type PhraseFunctionId,
+  type PhraseSituationId,
+} from './schema'
+import { countTemplate, guidedFill, sampleFill, templateReady } from './engine'
 import { lessonLevel, LEVEL_ORDER, type LevelId } from '../data/lessons'
 import { allTemplates } from './templates'
 import { ALL_WORDS } from '../data/words'
 import { wordForms } from '../practice'
+
+// ============================================================
+// Педагогические резолверы: функция / ситуация / трудность
+// ============================================================
+
+/**
+ * Коммуникативная функция шаблона (CEFR): что учащийся сможет сделать.
+ * Своя функция шаблона > типовая функция группы (грамматика остаётся
+ * в group — она для сортировки и справки, не для выбора). Фильтр
+ * «функция» в Конструкторе строится по этому резолверу.
+ */
+export function templateFunction(t: Template): PhraseFunctionId {
+  return t.function ?? GROUP_FUNCTION[t.group as keyof typeof GROUP_FUNCTION] ?? 'description'
+}
+
+/** Ситуация общения (где фраза выживает): шаблон > группа */
+export function templateSituation(t: Template): PhraseSituationId | undefined {
+  return t.situation ?? GROUP_SITUATION[t.group as keyof typeof GROUP_SITUATION]
+}
+
+/**
+ * Трудность шаблона независимо от урока (урок ≠ трудность: учащийся
+ * может знать слова урока 5, но не знать урока 3). Явная difficulty
+ * переопределяет урок — иначе гейт по уровню урока как раньше.
+ */
+export function templateDifficulty(t: Template): LevelId {
+  return t.difficulty ?? lessonLevel(t.lesson)
+}
+
+/** Функции, представленные среди плиток, в порядке PHRASE_FUNCTIONS */
+export function functionsOf(tiles: Array<{ template: Template }>): Array<{ id: PhraseFunctionId; ru: string; es: string }> {
+  const present = new Set(tiles.map((x) => templateFunction(x.template)))
+  return PHRASE_FUNCTIONS.filter((f) => present.has(f.id))
+}
 
 /** Тип предложения в конструкторе (ТЗ: statement | question | negative) */
 export type ConstructorType = 'statement' | 'question' | 'negative'
@@ -101,7 +142,10 @@ export function constructorPools(
   const maxOrder = LEVEL_ORDER[level]
   const master = allTemplates()
     .filter((t) => !CONSTRUCTOR_HIDDEN_IDS.has(t.id))
-    .filter((t) => LEVEL_ORDER[lessonLevel(t.lesson)] <= maxOrder)
+    // Зона ближайшего развития (Vygotsky): трудность шаблона — это
+    // не обязательно его урок (урок ≠ трудность); explicit difficulty
+    // переопределяет lessonLevel (см. templateDifficulty)
+    .filter((t) => LEVEL_ORDER[templateDifficulty(t)] <= maxOrder)
     .filter((t) => t.requires.every((id) => known.has(id)))
     .filter((t) => countTemplate(t, known) > 0)
     .sort(
@@ -397,4 +441,24 @@ export function generateRandomPhrase(
     if (best.overlap === 0) break
   }
   return best ? buildGenerated(t, best.fill, kind) : null
+}
+
+/**
+ * Разобранный пример шаблона (worked example, Sweller — novices first):
+ * первая встреча с шаблоном в Конструкторе собирает каноничную фразу из
+ * t.guidedDefaults («yo», «casa», «libro»), дальше — случайные сборки
+ * (fading: подсказка убирается, остаётся problem solving). Слова примера
+ * не выучены или ось не совпадает → ось случайна; примера нет вовсе →
+ * null (вызывающий падает на generateRandomPhrase).
+ */
+export function generateWorkedExample(
+  t: Template,
+  known: Set<string>,
+  kind: PhraseKind,
+  rand: () => number = Math.random,
+): GeneratedPhrase | null {
+  if (!kind || !t.variants.includes(kind) || !templateReady(t, known)) return null
+  if (!t.guidedDefaults) return null
+  const fill = guidedFill(t, t.guidedDefaults, known, rand)
+  return fill ? buildGenerated(t, fill, kind) : null
 }

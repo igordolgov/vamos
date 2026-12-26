@@ -19,7 +19,7 @@
 // сбрасывает буферы (ТЗ п. 13).
 // ============================================================
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { useT } from '~/composables/useI18n'
+import { useT, useLocale } from '~/composables/useI18n'
 import { useProgress } from '~/composables/useProgress'
 import { knownSet } from '#shared/progress-core'
 import { unlockKeys } from '#shared/stats'
@@ -28,8 +28,12 @@ import {
   countOfKind,
   emptyBuffers,
   generateRandomPhrase,
-  groupsOf,
+  generateWorkedExample,
+  templateFunction,
+  functionsOf,
+  CONSTRUCTOR_HIDDEN_IDS,
   kindForType,
+  templateHasType,
   pushRecent,
   type ConstructorTile,
   type ConstructorType,
@@ -37,8 +41,8 @@ import {
   type RecentBuffers,
 } from '#shared/phrases/constructor'
 import { enumerateTemplate } from '#shared/phrases/engine'
-import type { Template } from '#shared/phrases/schema'
-import type { PhraseGroup } from '#shared/phrases/schema'
+import { allTemplates } from '#shared/phrases/templates'
+import type { Template, PhraseFunctionId } from '#shared/phrases/schema'
 import type { LevelId } from '#shared/data/lessons'
 import SentenceTypeTiles from './SentenceTypeTiles.vue'
 import TemplateTiles from './TemplateTiles.vue'
@@ -49,6 +53,7 @@ import UnlockKeyCard from './UnlockKeyCard.vue'
 import EmptyState from './EmptyState.vue'
 
 const t = useT()
+const locale = useLocale()
 const { progress, progressReady, ensureLoaded } = useProgress()
 onMounted(() => {
   void ensureLoaded()
@@ -64,6 +69,9 @@ const template = ref<Template | null>(null)
 const phrase = ref<GeneratedPhrase | null>(null)
 // Буферы недавних фраз/слов — защита от повторов (ТЗ п. 8.4)
 const recent = reactive<RecentBuffers>(emptyBuffers())
+// Шаблоны, чей worked-пример уже показан в этой сессии (fading: первый
+// показ — разобранный пример, дальше — случайные сборки)
+const guidedShown = ref(new Set<string>())
 
 // Пулы шаблонов по типам (фильтры: уровень, выученные слова,
 // собираемость). Пока прогресс не загружен — пустые пулы (скелетон)
@@ -89,11 +97,15 @@ const tiles = computed<ConstructorTile[]>(() =>
   })),
 )
 
-// ── Фильтр группы (из бывшей вкладки «Все») ────────────────────
-const groupFilter = ref<PhraseGroup | 'all'>('all')
-const groups = computed(() => groupsOf(tiles.value))
+// ── Фильтр по коммуникативной функции (CEFR) — вместо грамматической
+// группы: учащийся выбирает «что я хочу уметь» (попросить, описать,
+// рассказать); грамматика остаётся в group для сортировки и справки ──
+const functionFilter = ref<PhraseFunctionId | 'all'>('all')
+const functions = computed(() => functionsOf(tiles.value))
 const filteredTiles = computed<ConstructorTile[]>(() =>
-  groupFilter.value === 'all' ? tiles.value : tiles.value.filter((x) => x.template.group === groupFilter.value),
+  functionFilter.value === 'all'
+    ? tiles.value
+    : tiles.value.filter((x) => templateFunction(x.template) === functionFilter.value),
 )
 
 // ── Все фразы шаблона (экран 3, из бывшей вкладки «Все») ───────
@@ -109,10 +121,10 @@ function fmtN(n: number): string {
   return n.toLocaleString('ru-RU')
 }
 
-// Смена типа/шаблона сбрасывает список и фильтр группы
+// Смена типа/шаблона сбрасывает список и фильтр функции
 watch([type, template], () => {
   page.value = 0
-  groupFilter.value = 'all'
+  functionFilter.value = 'all'
 })
 
 // Ключи-подсказки «какие слова откроют фразы» — в пустых состояниях
@@ -153,12 +165,22 @@ function pickTemplate(tpl: Template) {
   template.value = tpl
   Object.assign(recent, emptyBuffers())
   const kind = kindForType(tpl, type.value)
-  const p = kind ? generateRandomPhrase(tpl, known.value, kind, recent) : null
+  // Worked example (Sweller — novices first): первая встреча с шаблоном
+  // в этой сессии собирает каноничную фразу из guidedDefaults («yo»,
+  // «casa», «libro»); дальше — случайные сборки (fading: подсказка
+  // затухает, остаётся вариативность). Пример не собрался — обычный
+  // генератор; буферы пополняются, чтобы сборка не повторила пример
+  const firstTime = !guidedShown.value.has(tpl.id)
+  guidedShown.value.add(tpl.id)
+  let p = firstTime && kind ? generateWorkedExample(tpl, known.value, kind) : null
+  if (!p && kind) p = generateRandomPhrase(tpl, known.value, kind, recent)
   if (!p) {
-    // Редкий случай: счётчик > 0, но случайная сборка не удалась —
-    // молча остаёмся на экране шаблонов (ТЗ: «шаблон не собирается —
-    // молча пропускается»)
+    // Редкий случай: счётчик > 0, но сборка не удалась — спокойно
+    // возвращаемся на экран шаблонов (ТЗ: «шаблон не собирается —
+    // молча пропускается»); экран фразы не оставляем в сломанном виде
     template.value = null
+    phrase.value = null
+    step.value = 'template'
     toast(t('cons.lackWords'), 'lightbulb')
     return
   }
@@ -166,6 +188,21 @@ function pickTemplate(tpl: Template) {
   pushRecent(recent, p)
   step.value = 'phrase'
 }
+
+// Парные шаблоны «Сравнить» (contrastWith): существуют, не скрыты,
+// обслуживают текущий тип предложения и СОБИРАЮТСЯ сейчас (в пуле —
+// слова выучены): сравнивать можно только с тем, что уже видно
+const contrastTemplates = computed<Template[]>(() => {
+  const tpl = template.value
+  if (!tpl?.contrastWith?.length) return []
+  const poolIds = new Set(pools.value[type.value].map((t) => t.id))
+  return tpl.contrastWith
+    .map((id) => allTemplates().find((x) => x.id === id))
+    .filter(
+      (x): x is Template =>
+        !!x && !CONSTRUCTOR_HIDDEN_IDS.has(x.id) && templateHasType(x, type.value) && poolIds.has(x.id),
+    )
+})
 </script>
 
 <template lang="pug">
@@ -204,10 +241,10 @@ div
       // Фильтр группы — из бывшей вкладки «Все»: выбор группы сужает
       // плитки (выбор ВАРИАНТА — плитка типа на экране 1)
       template(v-else-if="step === 'template'")
-        .flex.flex-wrap.gap-2.mb-2(v-if="groups.length > 1")
-          select.select.select-bordered.select-sm.w-full(class="sm:w-52" v-model="groupFilter")
-            option(value="all") {{ t('phrases.groupAll') }}
-            option(v-for="g in groups" :key="g" :value="g") {{ g }}
+        .flex.flex-wrap.gap-2.mb-2(v-if="functions.length > 1")
+          select.select.select-bordered.select-sm.w-full(class="sm:w-52" v-model="functionFilter")
+            option(value="all") {{ t('cons.funcAll') }}
+            option(v-for="f in functions" :key="f.id" :value="f.id") {{ locale === 'ru' ? f.ru : f.es }}
         TemplateTiles(v-if="filteredTiles.length" :tiles="filteredTiles" :title="t('cons.pickTemplate')" @pick="pickTemplate" @back="step = 'type'")
         div(v-else)
           button.btn.btn-ghost.btn-sm.btn-circle(aria-label="←" @click="step = 'type'") ←
@@ -228,6 +265,20 @@ div
       // и спокойный просмотр того, что уже собирается)
       template(v-else-if="step === 'phrase' && phrase")
         GeneratedPhraseView(:phrase="phrase" @random="randomize" @other="step = 'template'" @back="step = 'type'")
+
+        // Контрастивная заметка (Lado) — расхождение L1→L2, на котором
+        // держится шаблон, + кнопки «Сравнить» с парными шаблонами
+        .card.bg-base-100.shadow-sm.border.border-base-300.mt-3(v-if="template.contrastNote" class="p-3")
+          p.text-xs.font-semibold.uppercase.tracking-wide(class="text-base-content/50") {{ t('cons.contrastTitle') }}
+          p.text-sm.mt-1(class="text-base-content/75") {{ template.contrastNote }}
+          .flex.flex-wrap.items-center.gap-1.mt-2(v-if="contrastTemplates.length")
+            span.text-xs(class="text-base-content/50") {{ t('cons.compare') }}
+            button.btn.btn-ghost.btn-xs.h-auto.py-1(
+              v-for="c in contrastTemplates"
+              :key="c.id"
+              @click="pickTemplate(c)"
+            )
+              TemplateTitle(:title="c.title")
 
         // ── Все фразы шаблона ──
         .mt-5

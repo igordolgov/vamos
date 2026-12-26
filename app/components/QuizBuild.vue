@@ -30,6 +30,7 @@ import { useLeadMemory } from '~/composables/useLeadMemory'
 import type { WordTip } from '#shared/data/word-tips'
 import { randomPraise } from '#shared/progress-core'
 import { splitRuPrompt } from '#shared/phrases/ru'
+import { useHintFading } from '~/composables/useHintFading'
 import type { PartOfSpeech } from '#shared/types'
 
 // Тяжёлые модули подсказок/словаря — ленивые динамические импорты:
@@ -1439,7 +1440,9 @@ defineExpose({ revealTimeout })
 // шрифтом: это служебные метки, а не слова для сборки.
 // В обеих темах приглушённый цвет различим, но не спорит с заданием.
 // ============================================================
-const hintParts = computed(() => splitRuPrompt(props.hint ?? ''))
+// Fading подсказок (Renkl/Atkinson): на B1/B2 служебные скобки скрыты
+const { fade } = useHintFading()
+const hintParts = computed(() => splitRuPrompt(fade(props.hint ?? '')))
 
 onBeforeUnmount(() => {
   detachDragListeners()

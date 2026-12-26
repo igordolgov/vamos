@@ -11,6 +11,9 @@ import { useT } from '~/composables/useI18n'
 import { useLeadMemory } from '~/composables/useLeadMemory'
 import { randomPraise } from '#shared/progress-core'
 import { splitRuPrompt } from '#shared/phrases/ru'
+import { useHintFading } from '~/composables/useHintFading'
+
+const { fade } = useHintFading()
 import type { WordTip } from '#shared/data/word-tips'
 import SpeakButton from './SpeakButton.vue'
 
@@ -83,7 +86,8 @@ function btnClass(index: number): string {
 /** Артикль-подсказка в скобках перед существительными («(la) mesa»)
  *  — серым, как подсказки-скобки в русских промптах */
 function optionParts(option: string) {
-  return splitRuPrompt(option)
+  // Fading: на B1/B2 артикль-подсказка «(la) mesa» скрывается
+  return splitRuPrompt(fade(option))
 }
 
 // ============================================================
@@ -121,7 +125,7 @@ defineExpose({ revealTimeout })
 
 /** Вопрос RU→ES тоже содержит служебные скобки: «вы (вежл.)»,
  *  «его (вин. п)» — скобочная часть серым, как в остальных местах */
-const questionParts = computed(() => splitRuPrompt(props.questionRu ?? ''))
+const questionParts = computed(() => splitRuPrompt(fade(props.questionRu ?? '')))
 </script>
 
 <template lang="pug">

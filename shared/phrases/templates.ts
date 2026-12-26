@@ -1595,6 +1595,10 @@ export const TEMPLATES: Template[] = [
     title: 'ser + un/una + существит.',
     lesson: 2,
     group: 'ser/estar',
+    // Контрастивная заметка (Lado): артикль — главное L1→L2 расхождение шаблона
+    contrastGroup: 'ser-estar',
+    contrastNote: 'un/una в русском не переводится: Es un libro — «это книга». Перед счётным предметом испанский обязан ставить артикль, русский обходится без него',
+    guidedDefaults: { 'o#noun': 'n-libro' },
     requires: ['v-ser'],
     units: [
       {
@@ -1635,6 +1639,10 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + ser + профессия',
     lesson: 10,
     group: 'ser/estar',
+    contrastGroup: 'ser-estar',
+    contrastNote: 'ser — кем человек ЯВЛЯЕТСЯ: профессия, национальность, кто он вообще. Как человек себя чувствует СЕЙЧАС — через estar (сравните с «местоимение + estar + состояние»)',
+    contrastWith: ['t-pron-estar-state'],
+    guidedDefaults: { s: 'p-yo', n: 'n-maestro' },
     requires: ['v-ser'],
     // Якорь — местоимение, зависимость — профессия того же рода
     units: [
@@ -1677,6 +1685,10 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + ser + качество',
     lesson: 17,
     group: 'ser/estar',
+    contrastGroup: 'ser-estar',
+    contrastNote: 'ser + качество — постоянная черта (Es simpático — «он симпатичный вообще»). Состояние на сейчас — estar: Está contento — «он доволен (сейчас)»',
+    contrastWith: ['t-pron-estar-state'],
+    guidedDefaults: { s: 'p-yo', adj: 'a-simpatico' },
     requires: ['v-ser'],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
@@ -1706,6 +1718,9 @@ export const TEMPLATES: Template[] = [
     title: 'существит. + ser + профессия',
     lesson: 10,
     group: 'ser/estar',
+    contrastGroup: 'ser-estar',
+    contrastNote: 'ser — кем ЯВЛЯЕТСЯ (постоянное). Где находится и как себя чувствует — всегда estar',
+    contrastWith: ['t-noun-estar-place'],
     requires: ['v-ser'],
     // Подлежащее + профессия того же рода («El hombre es maestro»)
     units: [
@@ -1750,6 +1765,9 @@ export const TEMPLATES: Template[] = [
     title: 'существит. + ser + качество',
     lesson: 17,
     group: 'ser/estar',
+    contrastGroup: 'ser-estar',
+    contrastNote: 'ser + качество — постоянное свойство (La mesa es grande). Состояние предмета сейчас — estar: La sopa está caliente',
+    contrastWith: ['t-pron-estar-state'],
     requires: ['v-ser'],
     // Прилагательное согласуется с существительным и по форме, и по смыслу:
     // «Молоко — вкусное» — да, «Молоко — трудное», «Кровать — лёгкая» — нет
@@ -1804,6 +1822,10 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + estar + en + место',
     lesson: 13,
     group: 'ser/estar',
+    contrastGroup: 'ser-estar',
+    contrastNote: 'Место — только estar: Estoy en casa. ser в испанском место не выражает — первое правило выбора между ser и estar',
+    contrastWith: ['t-pais-ser-de'],
+    guidedDefaults: { s: 'p-yo', 'o#noun': 'n-casa' },
     requires: ['v-estar', 'prep-en'],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
@@ -1841,6 +1863,10 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + estar + состояние',
     lesson: 18,
     group: 'ser/estar',
+    contrastGroup: 'ser-estar',
+    contrastNote: 'estar + состояние — то, что СЕЙЧАС: усталость, настроение (Está cansado — «он устал сейчас»). Постоянная черта — ser (сравните с «местоимение + ser + качество»)',
+    contrastWith: ['t-pron-ser-adj'],
+    guidedDefaults: { s: 'p-yo', adj: 'a-cansado' },
     requires: ['v-estar'],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
@@ -1870,6 +1896,10 @@ export const TEMPLATES: Template[] = [
     title: 'существит. + estar + en + место',
     lesson: 13,
     group: 'ser/estar',
+    contrastGroup: 'ser-estar',
+    contrastNote: 'Находиться где — всегда estar (главное расхождение ser/estar): ser с местом не употребляется',
+    contrastWith: ['t-pais-ser-de'],
+    guidedDefaults: { 's#noun': 'n-libro', 'o#noun': 'n-casa' },
     requires: ['v-estar', 'prep-en'],
     units: [
       { kind: 'np', role: 's', nouns: SURFACE_NOUNS, number: 'sg', detSet: 'subject', bareAuto: false, withAdj: false, detFilter: detNoIndefForRelatives },
@@ -1909,6 +1939,9 @@ export const TEMPLATES: Template[] = [
     title: '¿Dónde está + существит.?',
     lesson: 13,
     group: 'ser/estar',
+    contrastGroup: 'ser-estar',
+    contrastNote: '¿Dónde está…? — где НАХОДИТСЯ предмет (спросить дорогу). О происхождении человека — ¿De dónde eres? (ser de)',
+    contrastWith: ['t-pais-ser-de'],
     requires: ['v-estar', 'prep-en'],
     questionWord: getWord('qw-donde'),
     units: [
@@ -1935,6 +1968,10 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + tener + существит.',
     lesson: 6,
     group: 'глагол + дополнение',
+    contrastGroup: 'tener-haber',
+    contrastNote: 'tener — что есть У КОГО-то: Tengo un libro. hay — что вообще существует: Hay un libro en la mesa. По-русски оба «есть» — по-испански разные слова',
+    contrastWith: ['t-hay-noun'],
+    guidedDefaults: { s: 'p-yo', 'o#noun': 'n-llave' },
     requires: ['v-tener'],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
@@ -1991,6 +2028,7 @@ export const TEMPLATES: Template[] = [
     // числа 0–10 — урок 5, tener — урок 6 (P5): конструкция осмыслена с 6-го
     lesson: 6,
     group: 'числа и время',
+    function: 'description',
     requires: ['v-tener'],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
@@ -2035,6 +2073,10 @@ export const TEMPLATES: Template[] = [
     title: 'hay + существит.',
     lesson: 7,
     group: 'there is/are (hay)',
+    contrastGroup: 'hay-estar',
+    contrastNote: 'hay = «есть (что-то)» — о неопределённом, впервые упомянутом: Hay un libro. Конкретный предмет на своём месте — estar: El libro está en la mesa. С hay сочетаются только un/una/mucho/poco',
+    contrastWith: ['t-pron-estar-place'],
+    guidedDefaults: { 'o#noun': 'n-libro' },
     requires: ['cstr-hay'],
     units: [
       {
@@ -2078,6 +2120,9 @@ export const TEMPLATES: Template[] = [
     title: 'hay + существит. + en + место',
     lesson: 7,
     group: 'there is/are (hay)',
+    contrastGroup: 'hay-estar',
+    contrastNote: 'Hay un banco en la calle — «на улице есть (какой-то) банк». Где он конкретно — ¿Dónde está el banco?',
+    contrastWith: ['t-qw-donde-estar-place'],
     requires: ['cstr-hay', 'prep-en'],
     units: [
       {
@@ -2139,6 +2184,7 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + глагол (без дополнения)',
     lesson: 4,
     group: 'глагол + дополнение',
+    guidedDefaults: { s: 'p-yo', v: 'v-hablar' },
     requires: [],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
@@ -2170,6 +2216,7 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + глагол + существит.',
     lesson: 4,
     group: 'глагол + дополнение',
+    guidedDefaults: { s: 'p-yo', v: 'v-comer', 'o#noun': 'n-pan' },
     requires: [],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
@@ -2493,6 +2540,7 @@ export const TEMPLATES: Template[] = [
     title: 'существит. + глагол + существит.',
     lesson: 8,
     group: 'глагол + дополнение',
+    guidedDefaults: { 's#noun': 'n-mujer', v: 'v-ver', 'o#noun': 'n-casa' },
     requires: [],
     units: [
       // родные — без неопределённого артикля: «(Какой-то) отец ест еду» — не говорят
@@ -2822,6 +2870,10 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + ir a + инфинитив',
     lesson: 7,
     group: 'модальные глаголы',
+    function: 'plans',
+    contrastGroup: 'ir-futuro',
+    contrastNote: 'ir a + инфинитив — план, ближайшее будущее (разговорное): Voy a comer. Прогноз, обещание, далёкое будущее — futuro: Comeré mañana',
+    contrastWith: ['t-fut-adv-bare'],
     requires: ['v-ir', 'cstr-ir-a'],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
@@ -2877,6 +2929,7 @@ export const TEMPLATES: Template[] = [
     title: 'me gusta + существит.',
     lesson: 7,
     group: 'gustar',
+    guidedDefaults: { io: 'p-me', 'o#noun': 'n-musica' },
     requires: ['v-gustar'],
     units: [
       { kind: 'free', role: 'io', words: IO_PRONOUNS },
@@ -3170,6 +3223,9 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + estar + герундий',
     lesson: 32,
     group: 'модальные глаголы',
+    contrastGroup: 'gerund-present',
+    contrastNote: 'estar + герундий — процесс ПРЯМО СЕЙЧАС: Estoy comiendo — «я (сейчас) ем». Вообще, обычно — обычное presente: Como poco',
+    contrastWith: ['t-pron-v-bare'],
     requires: ['v-estar', 'cstr-estar-gerundio'],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
@@ -3215,6 +3271,7 @@ export const TEMPLATES: Template[] = [
     title: 'hace + срок (назад)',
     lesson: 32,
     group: 'числа и время',
+    function: 'narration',
     requires: ['cstr-hace-tiempo'],
     units: [
       { kind: 'free', role: 'num', words: NUMBERS_ALL },
@@ -3331,6 +3388,7 @@ export const TEMPLATES: Template[] = [
     title: '¿Qué hora es?',
     lesson: 37,
     group: 'цены и часы',
+    function: 'time',
     requires: ['v-ser', 'qw-que'],
     units: [],
     variants: ['qw'],
@@ -3342,6 +3400,7 @@ export const TEMPLATES: Template[] = [
     title: 'Es la + час',
     lesson: 37,
     group: 'цены и часы',
+    function: 'time',
     // num-doce (урок 34): часы имеют смысл, когда числа 1–12 уже изучены
     requires: ['num-doce'],
     units: [{ kind: 'free', role: 'num', words: HOURS_1_12 }],
@@ -3680,6 +3739,9 @@ export const TEMPLATES: Template[] = [
     title: 'me gustaría + существит. (заказ)',
     lesson: 39,
     group: 'кафе и магазин',
+    contrastGroup: 'quiero-gustaria',
+    contrastNote: 'me gustaría — вежливее, чем quiero: заказ-пожелание (¿Qué le gustaría?). Прямой заказ — quiero + что-то',
+    contrastWith: ['t-cafe-quiero'],
     requires: ['n-cuenta'],
     units: [
       {
@@ -3878,6 +3940,9 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + глагол (indefinido)',
     lesson: 40,
     group: 'прошедшее время',
+    contrastGroup: 'imperf-indef',
+    contrastNote: 'indefinido — точечное завершённое «сделал»: Trabajé ayer (один раз, факт). Процесс и повторяемость «делал» — imperfecto',
+    contrastWith: ['t-imp-adv-bare'],
     // A2-гейт: маркер урока 40 — без него «Ayer trabajé» открывалось бы на уроке 19
     requires: ['adv-anoche'],
     units: [
@@ -4032,6 +4097,9 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + глагол + существит. (indefinido)',
     lesson: 41,
     group: 'прошедшее время',
+    contrastGroup: 'imperf-indef',
+    contrastNote: 'indefinido — точечное завершённое «сделал»: Comí la comida (факт, один раз). Регулярно/вообще «делал» — imperfecto',
+    contrastWith: ['t-imp-obj'],
     // A2-гейт: глаголы оси — урока 41+, но для явности — маркер A2
     requires: ['adv-anoche'],
     units: [
@@ -4716,6 +4784,9 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + глагол (imperfecto)',
     lesson: 49,
     group: 'imperfecto',
+    contrastGroup: 'imperf-indef',
+    contrastNote: 'imperfecto — «делал»: процесс, фон, повторяемость (Trabajaba mucho — работал много и регулярно). Точечное «сделал» — indefinido',
+    contrastWith: ['t-past-adv-bare'],
     // A2-гейт: adv-antes урока 49 — иначе «Antes trabajaba»
     // открылось бы через adv-ayer на уроке 19
     requires: ['adv-antes'],
@@ -4752,6 +4823,9 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + глагол + существит. (imperfecto)',
     lesson: 49,
     group: 'imperfecto',
+    contrastGroup: 'imperf-indef',
+    contrastNote: 'imperfecto — «делал»: вообще, регулярно, в процессе (Comía bien — ел хорошо, вообще). Точечное «сделал» — indefinido: Comí bien (в тот раз)',
+    contrastWith: ['t-past-obj'],
     requires: ['adv-antes'],
     units: [
       { kind: 'free', role: 'm', words: IMP_MARKERS },
@@ -4793,6 +4867,9 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + глагол (futuro)',
     lesson: 50,
     group: 'будущее время',
+    contrastGroup: 'ir-futuro',
+    contrastNote: 'Futuro — прогноз, обещание, будущее вообще (Hablaré mañana). План на ближайшее — ir a + инфинитив: Voy a hablar con él',
+    contrastWith: ['t-pron-ir-a-inf'],
     // A2-гейт: adv-esta-noche урока 50 — «Завтра» слово A1 (урок 19)
     requires: ['adv-esta-noche'],
     units: [
@@ -5042,6 +5119,9 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + haber + причастие',
     lesson: 74,
     group: 'perfecto compuesto',
+    contrastGroup: 'perf-indef',
+    contrastNote: 'he + причастие — результат к настоящему: He trabajado hoy (сегодня, уже). Законченное вчера/давно — indefinido: Trabajé ayer',
+    contrastWith: ['t-past-adv-bare'],
     // A2-гейт: adv-esta-semana урока 74 — без него «Hoy he comido»
     // открылось бы на уроке 25 через adv-hoy (маркер настоящего)
     requires: ['adv-esta-semana'],
@@ -5092,6 +5172,9 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + haber + причастие + существит.',
     lesson: 74,
     group: 'perfecto compuesto',
+    contrastGroup: 'perf-indef',
+    contrastNote: 'perfecto — опыт и результат к настоящему (He comido — уже съел, сегодня). Вчера/давно — indefinido: Comí ayer',
+    contrastWith: ['t-past-obj'],
     requires: ['adv-esta-semana'],
     units: [
       { kind: 'free', role: 'm', words: PERFECT_MARKERS },
@@ -5149,6 +5232,9 @@ export const TEMPLATES: Template[] = [
     title: 'Cuando + imperfecto, + indefinido',
     lesson: 75,
     group: 'два прошедших',
+    contrastGroup: 'imperf-indef',
+    contrastNote: 'Ключ пары: imperfecto = «делал» (фон, процесс, повторялось), indefinido = «сделал» (точечное, завершилось): Antes trabajaba… — раньше работал (вообще)',
+    contrastWith: ['t-past-obj', 't-imp-obj'],
     // Гейт — c-mientras урока 75: без него «Mientras…» открылось бы
     // сразу после урока 42 (через pastOf глаголов эпизода)
     requires: ['c-mientras'],
@@ -5242,6 +5328,9 @@ export const TEMPLATES: Template[] = [
     title: 'Hoy + perfecto, ayer + indefinido',
     lesson: 80,
     group: 'три прошедших',
+    contrastGroup: 'perf-indef',
+    contrastNote: 'Hoy he comido / Ayer comí: perfecto — период ещё идёт (сегодня, на этой неделе, уже/ещё), indefinido — период закрыт (вчера, тогда, давно)',
+    contrastWith: ['t-perf-obj', 't-past-obj'],
     // Гейт — adv-otro-dia урока 80: без него пара открылась бы на
     // уроке 74 (через PERFECT_MARKERS + PAST_MARKERS)
     requires: ['adv-otro-dia'],
@@ -5288,6 +5377,8 @@ export const TEMPLATES: Template[] = [
     title: 'Todavía no + perfecto',
     lesson: 80,
     group: 'спасательные фразы',
+    contrastGroup: 'perf-indef',
+    contrastNote: 'Todavía no he… — «ещё не… (до сих пор)»: perfecto держит связь с настоящим, поэтому вместо indefinido',
     requires: ['adv-todavia-no'],
     units: [
       { kind: 'free', role: 'v', words: TODAVIA_NO_VERBS },
@@ -5399,6 +5490,7 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + almorzar + во сколько (o → ue)',
     lesson: 76,
     group: 'чередование корня',
+    function: 'routine',
     requires: ['v-almorzar'],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
@@ -5473,6 +5565,9 @@ export const TEMPLATES: Template[] = [
     title: 'me gustaría + инфинитив',
     lesson: 77,
     group: 'condicional',
+    contrastGroup: 'quiero-gustaria',
+    contrastNote: 'me gustaría — мягкое «хотелось бы» (вежливо, мечта): Me gustaría viajar. Прямое «хочу» — quiero: Quiero comer',
+    contrastWith: ['t-cafe-quiero'],
     requires: ['cstr-me-gustaria'],
     units: [{ kind: 'free', role: 'v2', words: COND_BARE_VERBS }],
     variants: ['aff', 'neg', 'yesno'],
@@ -5565,6 +5660,7 @@ export const TEMPLATES: Template[] = [
     title: 'Vamos a + инфинитив (приглашение)',
     lesson: 78,
     group: 'модальные глаголы',
+    function: 'plans',
     requires: ['cstr-vamos-a'],
     units: [{ kind: 'free', role: 'v2', words: VAMOS_A_VERBS }],
     variants: ['aff', 'yesno'],
@@ -5598,6 +5694,7 @@ export const TEMPLATES: Template[] = [
     title: 'Vamos a + место (приглашение)',
     lesson: 79,
     group: 'модальные глаголы',
+    function: 'plans',
     requires: ['cstr-vamos-place'],
     units: [
       {
@@ -6051,6 +6148,9 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + lo/la + глагол',
     lesson: 30,
     group: 'прямое дополнение',
+    contrastGroup: 'lo-le',
+    contrastNote: 'lo/la — «его/её» про ВЕЩЬ (прямое дополнение): Lo veo — «вижу его (стол)». le — про лицо в роли «кому»: Le escribo. В Латинской Америке личное дополнение «его» — lo: Lo veo',
+    contrastWith: ['t-io-dar-np'],
     requires: ['p-lo', 'v-ver'],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
@@ -6238,6 +6338,9 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + ser de + страна',
     lesson: 67,
     group: 'страны',
+    contrastGroup: 'ser-estar',
+    contrastNote: 'ser de — происхождение: Soy de Rusia — «я из России (родом)». Где нахожусь сейчас — estar: Ahora estoy en México',
+    contrastWith: ['t-pron-estar-place'],
     requires: ['v-ser', 'prep-de'],
     units: [
       { kind: 'free', role: 'pais', words: COUNTRIES },
@@ -6257,6 +6360,8 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + ir a + страна',
     lesson: 67,
     group: 'страны',
+    function: 'plans',
+    contrastNote: 'ir a + страна — «ехать В страну»: направление по-испански всегда a, по-русски «в/на». Откуда человек — ser de: Soy de Rusia',
     requires: ['v-ir'],
     units: [
       { kind: 'free', role: 'pais', words: COUNTRIES },
@@ -6327,6 +6432,8 @@ export const TEMPLATES: Template[] = [
     title: 'querer que + subjuntivo',
     lesson: 82,
     group: 'subjuntivo',
+    contrastGroup: 'subj-indic',
+    contrastNote: 'querer que + subjuntivo — желание о ДРУГОМ человеке: Quiero que trabajes — «хочу, чтобы ты работал» (русское «чтобы» = сигнал subjuntivo). Своё действие — инфинитив: Quiero trabajar',
     requires: ['cstr-quiere-que'],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS.filter((p) => p.id !== 'p-yo') },
@@ -6385,6 +6492,8 @@ export const TEMPLATES: Template[] = [
     title: 'me alegra que + subjuntivo',
     lesson: 83,
     group: 'subjuntivo',
+    contrastGroup: 'subj-indic',
+    contrastNote: 'me alegra que + subjuntivo — эмоция о факте другого человека: Me alegra que estés aquí. Чувства о чужом факте → subjuntivo',
     requires: ['cstr-me-alegra-que'],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS.filter((p) => p.id !== 'p-yo') },
@@ -6459,6 +6568,8 @@ export const TEMPLATES: Template[] = [
     title: 'dudar que + subjuntivo',
     lesson: 84,
     group: 'subjuntivo',
+    contrastGroup: 'subj-indic',
+    contrastNote: 'dudar que + subjuntivo — сомневаюсь (Dudo que sea fácil). creer que + presente — считаю фактом: Creo que es fácil. Сомнение → subjuntivo, вера → обычное время',
     requires: ['cstr-dudo-que'],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS.filter((p) => p.id !== 'p-yo') },
@@ -6508,6 +6619,8 @@ export const TEMPLATES: Template[] = [
     title: 'es posible que + subjuntivo',
     lesson: 84,
     group: 'subjuntivo',
+    contrastGroup: 'subj-indic',
+    contrastNote: 'es posible que + subjuntivo — «возможно, что…»: неопределённость и предположение переключают глагол в subjuntivo',
     requires: ['cstr-es-posible-que'],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS.filter((p) => p.id !== 'p-yo') },
@@ -6992,6 +7105,7 @@ export const TEMPLATES: Template[] = [
     title: 'Ojalá + pluscuamperfecto subjuntivo',
     lesson: 159,
     group: 'subjuntivo',
+    contrastNote: 'Ojalá + pluscuamperfecto — «хоть бы… (но уже поздно)»: сожаление о прошлом, которое не случилось',
     requires: ['cstr-ojala-hubiera'],
     units: [
       { kind: 'free', role: 'v', words: SUPPOSE_VERBS },
