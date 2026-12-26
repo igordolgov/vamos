@@ -357,7 +357,7 @@ export const RU = {
   'practice.newWords': 'Новых слов выучено: {n}',
   'practice.again': 'Ещё сессия',
   'practice.swipeHint': 'Свайп справа налево — «Ещё сессия»',
-  'practice.toDashboard': 'На главную',
+  'practice.toDashboard': 'Выбор Практики',
   'practice.needWords': 'Сначала изучите слова в уроках — практика появится сразу после',
   'practice.examLink': 'Сдать экзамен — проверка уровня',
 

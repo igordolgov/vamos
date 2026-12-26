@@ -19,14 +19,14 @@ describe('SessionResult', () => {
     expect(w.text()).toContain('70%')
     expect(w.text()).toContain('casa — дом')
     expect(w.text()).toContain('Ещё сессия')
-    expect(w.text()).toContain('На главную')
+    expect(w.text()).toContain('Выбор Практики')
     expect(w.text()).toContain('Свайп справа налево')
   })
 
-  it('кнопки: «Ещё сессия» emits again, «На главную» emits finish', async () => {
+  it('кнопки: «Ещё сессия» emits again, «Выбор Практики emits finish', async () => {
     const w = result()
     await w.findAll('button').find((b) => b.text() === 'Ещё сессия')!.trigger('click')
-    await w.findAll('button').find((b) => b.text() === 'На главную')!.trigger('click')
+    await w.findAll('button').find((b) => b.text() === 'Выбор Практики')!.trigger('click')
     expect(w.emitted('again')).toHaveLength(1)
     expect(w.emitted('finish')).toHaveLength(1)
   })
