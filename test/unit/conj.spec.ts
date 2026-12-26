@@ -19,8 +19,10 @@ import {
   impUForm,
   isIrregularVerb,
 } from '../../shared/conj'
-import { conditionalOf, pastOf, perfectOf, imperfectOf, futureOf, conjugate } from '../../shared/phrases/es'
+import { conditionalOf, pastOf, perfectOf, imperfectOf, futureOf, conjugate, subjunctiveOf } from '../../shared/phrases/es'
 import { PRAISES, randomPraise } from '../../shared/progress-core'
+import { RU } from '../../shared/i18n/ru'
+import { ES } from '../../shared/i18n/es'
 import { makeExercise, rebuildConjExercise, sessionLength, lessonPool, SESSION_MIN_LENGTH, recordAnswer, type Exercise } from '../../shared/practice'
 import { conjAxisStats, weakConjAxes } from '../../shared/stats'
 import { mergeProgress } from '../../app/composables/useProgress'
@@ -54,15 +56,19 @@ describe('оси и гейты дрилла', () => {
     expect(axes).not.toContain('condicional')
   })
 
-  it('A2 (уроки 1–80): все оси открыты, включая condicional (77) и запрет (78)', () => {
+  it('A2 (уроки 1–80): все оси до запрета (78); subjuntivo открывается в B1 (81)', () => {
     const axes = conjAxesFor(80).map((a) => a.id)
-    expect(axes.length).toBe(CONJ_AXES.length)
+    expect(axes).not.toContain('subjuntivo')
     expect(axes).toContain('indefinido')
     expect(axes).toContain('imperfecto')
     expect(axes).toContain('futuro')
     expect(axes).toContain('perfecto')
     expect(axes).toContain('condicional')
     expect(axes).toContain('impNeg')
+    // урок 81 «Subjuntivo: образование» открывает ось — список полон
+    const b1 = conjAxesFor(81).map((a) => a.id)
+    expect(b1).toContain('subjuntivo')
+    expect(b1.length).toBe(CONJ_AXES.length)
   })
 })
 
@@ -85,6 +91,39 @@ describe('формы совпадают с хелперами курса (es.ts)
     expect(conjForm(v, 'condicional', '1s')).toBe(conditionalOf(v, '1s'))
     // неправильная футурная основа tendr- → condicional tendría
     expect(conjForm(getWord('v-tener'), 'condicional', '1s')).toBe('tendría')
+  })
+
+  it('subjuntivo: yo-правило, SUBJ_IRREGULAR, «сапог», возвратные и безличные (урок 81)', () => {
+    // yo-правило курса: hablo → hable, como → coma
+    expect(conjForm(getWord('v-hablar'), 'subjuntivo', '2s')).toBe('hables')
+    expect(conjForm(getWord('v-comer'), 'subjuntivo', '3s')).toBe('coma')
+    // совпадение с хелпером фраз (тот же код, что в сборках)
+    expect(conjForm(getWord('v-comer'), 'subjuntivo', '3p')).toBe(subjunctiveOf(getWord('v-comer'), '3p'))
+    // yo-основы неправильных сохраняются: tenga, venga, salga, conozca
+    expect(conjForm(getWord('v-tener'), 'subjuntivo', '1s')).toBe('tenga')
+    expect(conjForm(getWord('v-venir'), 'subjuntivo', '3s')).toBe('venga')
+    expect(conjForm(getWord('v-salir'), 'subjuntivo', '3s')).toBe('salga')
+    // полностью особые: sea, esté, dé, haya
+    expect(conjForm(getWord('v-ser'), 'subjuntivo', '1s')).toBe('sea')
+    expect(conjForm(getWord('v-estar'), 'subjuntivo', '2s')).toBe('estés')
+    expect(conjForm(getWord('v-dar'), 'subjuntivo', '1s')).toBe('dé')
+    // saber — тоже из «стишка» особых: sepa (haber в словаре не как слово,
+    // а как вспомогательный глагол перфектных форм — не спрашивается)
+    expect(conjForm(getWord('v-saber'), 'subjuntivo', '3s')).toBe('sepa')
+    // «сапог» расклеивается в nosotros: queramos, durmamos
+    expect(conjForm(getWord('v-querer'), 'subjuntivo', '1p')).toBe('queramos')
+    expect(conjForm(getWord('v-dormir'), 'subjuntivo', '1p')).toBe('durmamos')
+    // возвратные — частица перед формой, как в остальных осях
+    expect(conjForm(getWord('v-levantarse'), 'subjuntivo', '1s')).toBe('me levante')
+    expect(conjForm(getWord('v-despertarse'), 'subjuntivo', '3s')).toBe('se despierte')
+    // безличные — форма 3s из yo-основы: lluevo → llueva
+    expect(conjForm(getWord('v-llover'), 'subjuntivo', '3s')).toBe('llueva')
+    // орфография -car/-gar/-zar во всех лицах: busco → busque,
+    // llego → llegue (до правила — «busce»/«llege»)
+    expect(conjForm(getWord('v-buscar'), 'subjuntivo', '2s')).toBe('busques')
+    expect(conjForm(getWord('v-llegar'), 'subjuntivo', '1p')).toBe('lleguemos')
+    // recomendar 3p: subjuntivo «recomienden», не present-форма «recomiendan»
+    expect(conjForm(getWord('v-recomendar'), 'subjuntivo', '3p')).toBe('recomienden')
   })
 
   it('perfecto: haber + причастие, у неправильного причастия — увиденное (visto)', () => {
@@ -155,6 +194,14 @@ describe('пулы осей', () => {
     const pool = conjVerbsForAxis(source, 'impNeg', false)
     expect(pool.length).toBeGreaterThan(0)
     expect(pool.every((w) => w.verb?.impNeg)).toBe(true)
+  })
+
+  it('subjuntivo — все глаголы, включая возвратные (частицу ставит conjForm)', () => {
+    const pool = conjVerbsForAxis(source, 'subjuntivo', false)
+    expect(pool.length).toBeGreaterThan(0)
+    // у возвратных есть yo-форма в данных — yo-правило работает
+    expect(pool.some((w) => !!w.verb?.refl)).toBe(true)
+    expect(pool.every((w) => conjForm(w, 'subjuntivo', '1s'))).toBe(true)
   })
 
   it('фильтр «Только неправильные» (Conjugato): ser/tener внутри, hablar вне', () => {
@@ -295,6 +342,22 @@ describe('упражнение conj и запись ответа', () => {
     expect(conjRuGloss(getWord('v-visitar'), 'condicional', '3s')).toBe('посещали бы')
     const ex = conjExercise(getWord('v-visitar'), 'condicional', () => 0, 'type', CONJ_AXES.map((a) => a.id), [], '2s')
     expect(ex!.explanation).toBe('ты посещал бы')
+  })
+
+  it('глосс subjuntivo — «чтобы + прошедшее», подлежащее внутри глосса (урок 81)', () => {
+    // Курс преподаёт subjuntivo через «чтобы» + несовершенное прошедшее
+    // (теория 81: quiero que hables = «хочу, чтобы ты говорил»)
+    expect(conjRuGloss(getWord('v-llamar'), 'subjuntivo', '2s')).toBe('чтобы ты звонил')
+    // usted — вежливое «вы» согласуется во мн.ч., как в остальных осях
+    expect(conjRuGloss(getWord('v-llamar'), 'subjuntivo', '3s')).toBe('чтобы вы звонили')
+    expect(conjRuGloss(getWord('v-venir'), 'subjuntivo', '1p')).toBe('чтобы мы приходили')
+    // объяснение упражнения БЕЗ префикса «Ты»: глосс уже с подлежащим
+    // («ты чтобы позвонил» — не по-русски)
+    const ex = conjExercise(getWord('v-llamar'), 'subjuntivo', () => 0, 'type', CONJ_AXES.map((a) => a.id), [], '2s')
+    expect(ex!.explanation).toBe('чтобы ты звонил')
+    // безличные — фраза целиком (Ojalá llueva — теория урока 81)
+    expect(conjRuGloss(getWord('v-llover'), 'subjuntivo', '3s')).toBe('дай бог, дождь пойдёт')
+    expect(conjRuGloss(getWord('v-nevar'), 'subjuntivo', '3s')).toBe('дай бог, снег пойдёт')
   })
 
   it('глосс futuro — ruFut или аналитическое «будешь + инфинитив»', () => {
@@ -757,6 +820,31 @@ describe('статистика по осям (запрос пользовате�
     expect(weakConjAxes(p).map((s) => s.axis)).toEqual(['futuro', 'indefinido'])
   })
 
+  it('subjuntivo в «Ошибках по временам»: рейтинг, подпись i18n и сессия ?pool=conj-weak (урок 81)', () => {
+    const p = touchedUpTo(85)
+    p.conjAxes = {
+      present: { correct: 30, wrong: 1, unresolved: 0 },
+      subjuntivo: { correct: 2, wrong: 6, unresolved: 3 },
+    }
+    // ось видна в рейтинге раздела: больше ошибок выше
+    const stats = conjAxisStats(p)
+    expect(stats.map((s) => s.axis)).toEqual(['subjuntivo', 'present'])
+    expect(stats[0]).toMatchObject({ wrong: 6, unresolved: 3, correct: 2 })
+    // подпись строки — i18n-ключ оси есть в обоих языках (review.vue:
+    // t('conj.axis.' + s.axis) без фолбэка — отсутствие ключа сломало бы
+    // раздел молча)
+    expect(RU['conj.axis.subjuntivo']).toBeTruthy()
+    expect(ES['conj.axis.subjuntivo']).toBeTruthy()
+    // неразобранные — ось в списке «исправить» и в целевой сессии:
+    // вся выборка — subjuntivo
+    expect(weakConjAxes(p).map((s) => s.axis)).toEqual(['subjuntivo'])
+    for (let i = 0; i < 30; i++) {
+      const ex = makeExercise('conj', p, Math.random, { maxLesson: 85, conjWeak: true })
+      expect(ex).not.toBeNull()
+      expect(ex!.conjAxis).toBe('subjuntivo')
+    }
+  })
+
   it('conjWeak генератор: упражнения только со слабых осей, вес по unresolved', () => {
     const p = touchedUpTo(80)
     p.conjAxes = {
@@ -878,7 +966,9 @@ describe('безличные глаголы в дрилле (llueve/nieva, за�
 
   it('«выбрать»: только живые формы — никаких nievas/nievo/nievan (скриншот пользователя)', () => {
     const axes = CONJ_AXES.map((a) => a.id)
-    const alive = new Set(['nieva', 'nevó', 'nevaba', 'nevará', 'nevaría', 'ha nevado'])
+    // nieve — живая форма subjuntivo 3s («Ojalá nieve», ось урока 81):
+    // дистрактор с честной пометкой «это subjuntivo»
+    const alive = new Set(['nieva', 'nevó', 'nevaba', 'nevará', 'nevaría', 'ha nevado', 'nieve'])
     let built = 0
     for (let i = 0; i < 40; i++) {
       const ex = conjExercise(nevar, 'present', Math.random, 'choice', axes)

@@ -95,6 +95,23 @@ describe('B1: presente de subjuntivo (es.subjunctiveOf)', () => {
     expect(subjunctiveOf(w('v-traducir'), '3s')).toBe('traduzca')
   })
 
+  it('орфография -car/-gar/-zar: busque, llegue, pague, abrace, niegue', () => {
+    // все окончания -ar в subjuntivo начинаются с «e» — замена согласной
+    // во ВСЕХ лицах: busc- → busqu-, lleg- → llegu-, abraz- → abrac-;
+    // стем-чендж yo-основы сохраняется: niego → niegue
+    expect(subjunctiveOf(w('v-buscar'), '1s')).toBe('busque')
+    expect(subjunctiveOf(w('v-buscar'), '1p')).toBe('busquemos')
+    expect(subjunctiveOf(w('v-llegar'), '2s')).toBe('llegues')
+    expect(subjunctiveOf(w('v-llegar'), '3p')).toBe('lleguen')
+    expect(subjunctiveOf(w('v-pagar'), '1s')).toBe('pague')
+    expect(subjunctiveOf(w('v-abrazar'), '2s')).toBe('abraces')
+    expect(subjunctiveOf(w('v-negar'), '3s')).toBe('niegue')
+    expect(subjunctiveOf(w('v-explicar'), '1s')).toBe('explique')
+    // empezar/almorzar/jugar — хранимые парадигмы, до правила не доходят
+    expect(subjunctiveOf(w('v-empezar'), '3s')).toBe('empiece')
+    expect(subjunctiveOf(w('v-jugar'), '1p')).toBe('juguemos')
+  })
+
   it('полностью особые (SUBJ_IRREGULAR): sea, esté, vaya, dé, sepa, haya', () => {
     expect(subjunctiveOf(w('v-ser'), '1s')).toBe('sea')
     expect(subjunctiveOf(w('v-ser'), '3s')).toBe('sea')
@@ -181,6 +198,30 @@ describe('B1: subjuntivo-шаблоны (quiero que / espero que / emociones)', 
     expect(t.ru(fill, 'aff')).toBe('Я хочу, чтобы ты спал')
   })
 
+  it('t-subj-ojala: «Ojalá vengas» → «Хоть бы ты пришёл» (урок 81)', () => {
+    const t = T('t-subj-ojala')
+    const fill = fillOf([['s', 'p-tu'], ['v', 'v-venir']])
+    expect(t.render(fill, 'aff')).toBe('Ojalá vengas')
+    expect(t.ru(fill, 'aff')).toBe('Хоть бы ты пришёл')
+    // Ojalá не спрашивает — варианта yesno нет
+    expect(t.variants.includes('yesno')).toBe(false)
+    // отрицание — в придаточном: «Хоть бы ты НЕ пришёл»
+    expect(t.render(fill, 'neg')).toBe('Ojalá no vengas')
+    expect(t.ru(fill, 'neg')).toBe('Хоть бы ты не пришёл')
+    // род в русском глоссе: она → спала
+    const she = fillOf([['s', 'p-ella'], ['v', 'v-dormir']])
+    expect(t.render(she, 'aff')).toBe('Ojalá duerma')
+    expect(t.ru(she, 'aff')).toBe('Хоть бы она спала')
+    // yo-основа сохраняется: salgo → salga (образование из урока 81)
+    const he = fillOf([['s', 'p-el'], ['v', 'v-salir']])
+    expect(t.render(he, 'aff')).toBe('Ojalá salga')
+    expect(t.ru(he, 'aff')).toBe('Хоть бы он вышел')
+    // орфография -gar во фразе: llege → llegue (не «Ojalá llege»)
+    const arrive = fillOf([['s', 'p-tu'], ['v', 'v-llegar']])
+    expect(t.render(arrive, 'aff')).toBe('Ojalá llegues')
+    expect(t.render(fillOf([['s', 'p-ellos'], ['v', 'v-llegar']]), 'neg')).toBe('Ojalá no lleguen')
+  })
+
   it('t-subj-hope: «Espero que vengas» → «Надеюсь, что ты придёшь» (будущее)', () => {
     const t = T('t-subj-hope')
     const fill = fillOf([['s', 'p-tu'], ['v', 'v-venir']])
@@ -254,7 +295,7 @@ describe('B1: subjuntivo-шаблоны (quiero que / espero que / emociones)', 
 
   it('subjuntivo-шаблоны полны: каждая заливка даёт непустые es и ru', () => {
     for (const id of [
-      't-subj-want', 't-subj-hope', 't-subj-alegra', 't-subj-siento',
+      't-subj-ojala', 't-subj-want', 't-subj-hope', 't-subj-alegra', 't-subj-siento',
       't-subj-molesta', 't-subj-dudo', 't-subj-no-creo', 't-subj-es-posible',
       't-subj-en-cuanto', 't-subj-relatives', 't-subj-si',
     ]) {
@@ -302,9 +343,9 @@ describe('B1: косвенная речь и пассив (уроки 117–120)
 })
 
 describe('B1: гейтинг шаблонов и конструкции', () => {
-  it('subjuntivo-шаблоны гейтятся словами уроков 82–86', () => {
+  it('subjuntivo-шаблоны гейтятся словами уроков 81–86', () => {
     const gates: Record<string, number> = {
-      't-subj-want': 82, 't-subj-hope': 82, 't-subj-alegra': 83, 't-subj-siento': 83,
+      't-subj-ojala': 81, 't-subj-want': 82, 't-subj-hope': 82, 't-subj-alegra': 83, 't-subj-siento': 83,
       't-subj-molesta': 83, 't-subj-dudo': 84, 't-subj-no-creo': 84,
       't-subj-es-posible': 84, 't-subj-en-cuanto': 85, 't-subj-relatives': 86,
       't-subj-si': 88, 't-indirect-dijo': 117,

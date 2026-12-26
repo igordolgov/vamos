@@ -451,6 +451,7 @@ const AXIS_REF: Record<ConjAxis, string> = {
   futuro: 'ref-futuro',
   perfecto: 'ref-perfecto',
   condicional: 'ref-condicional',
+  subjuntivo: 'ref-subjuntivo',
 }
 
 const refTopic = ref<RefTopic | null>(null)

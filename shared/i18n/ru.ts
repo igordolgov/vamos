@@ -368,6 +368,7 @@ export const RU = {
   'conj.axis.perfecto': 'Perfecto',
   'conj.axis.condicional': 'Condicional',
   'conj.axis.impNeg': 'Запрет (no…)',
+  'conj.axis.subjuntivo': 'Subjuntivo («чтобы…»)',
   // Справка о форме: чип оси в «Спряженнях» кликабелен — открывает
   // тему справочника про это время/наклонение (запрос пользователя)
   'conj.formRef': 'Справка о форме: когда используется и как строится',

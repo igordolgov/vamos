@@ -370,7 +370,7 @@ const SUBJ_IRREGULAR: Record<string, Record<import('../types').VerbPerson, strin
   // B1: чередование в новых глаголах (nosotros «расклеивается»)
   'v-resolver': { '1s': 'resuelva', '2s': 'resuelvas', '3s': 'resuelva', '1p': 'resolvamos', '2p': 'resolváis', '3p': 'resuelvan' },
   'v-sugerir': { '1s': 'sugiera', '2s': 'sugieras', '3s': 'sugiera', '1p': 'sugiramos', '2p': 'sugiráis', '3p': 'sugieran' },
-  'v-recomendar': { '1s': 'recomiende', '2s': 'recomiendes', '3s': 'recomiende', '1p': 'recomendemos', '2p': 'recomendéis', '3p': 'recomiendan' },
+  'v-recomendar': { '1s': 'recomiende', '2s': 'recomiendes', '3s': 'recomiende', '1p': 'recomendemos', '2p': 'recomendéis', '3p': 'recomienden' },
   // B2: boot verbs новых глаголов (yo-основа даёт 1s/2s/3s/3p —
   // «сапог» расклеивается в nosotros/vosotros — полная парадигма)
   'v-aprobar': { '1s': 'apruebe', '2s': 'apruebes', '3s': 'apruebe', '1p': 'aprobemos', '2p': 'aprobéis', '3p': 'aprueben' },
@@ -387,7 +387,11 @@ const SUBJ_IRREGULAR: Record<string, Record<import('../types').VerbPerson, strin
  * и добавляем противоположную гласную: hablo → hable, como →
  * coma; tengo → tenga, conozco → conozca, digo → diga; e→i у
  * -ir глаголов идёт по всем лицам: pido → pida, pidamos.
- * Boot verbs и особые — из SUBJ_IRREGULAR. Возвратные:
+ * Boot verbs и особые — из SUBJ_IRREGULAR. Орфография -car/-gar/-zar:
+ * все окончания -ar в subjuntivo начинаются с «e», поэтому замена
+ * согласной идёт во ВСЕХ лицах: busco → busque, llego → llegue,
+ * abrazo → abrace, niego → niegue (almorzar/empezar/jugar хранятся
+ * в SUBJ_IRREGULAR — до правила не доходят). Возвратные:
  * форма считается по основе verb.refl (частицу добавляет
  * вызывающий шаблон, как в reflForm).
  */
@@ -401,6 +405,10 @@ export function subjunctiveOf(verb: Word, person: import('../types').VerbPerson)
     const p: Record<import('../types').VerbPerson, string> = {
       '1s': 'e', '2s': 'es', '3s': 'e', '1p': 'emos', '2p': 'éis', '3p': 'en',
     }
+    // c/g/z перед «e» меняются на qu/gu/c: busc- → busqu-, lleg- → llegu-,
+    // abraz- → abrac- (yo-основа всегда кончается этой согласной)
+    const ortho = inf.endsWith('car') ? 'qu' : inf.endsWith('gar') ? 'gu' : inf.endsWith('zar') ? 'c' : null
+    if (ortho) return stem.slice(0, -1) + ortho + p[person]
     return stem + p[person]
   }
   const p: Record<import('../types').VerbPerson, string> = {

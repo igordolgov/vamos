@@ -357,6 +357,7 @@ export const ES: Dict = {
   'conj.axis.perfecto': 'Perfecto',
   'conj.axis.condicional': 'Condicional',
   'conj.axis.impNeg': 'Prohibición (no…)',
+  'conj.axis.subjuntivo': 'Subjuntivo',
   // Справка о форме: чип оси в «Спряженнях» кликабелен — открывает
   // тему справочника про это время/наклонение (запрос пользователя)
   'conj.formRef': 'Guía de la forma: cuándo se usa y cómo se forma',

@@ -6425,6 +6425,43 @@ export const TEMPLATES: Template[] = [
   // ==========================================================
 
   {
+    // Урок 81 — урок ОБРАЗОВАНИЯ subjuntivo, единственная его
+    // конструкция — «Ojalá — всегда + subjuntivo» (теория урока).
+    // Шаблон гейтится словом урока (adv-ojala), поэтому «Сборка
+    // фразы» в практике по уроку 81 показывает subjuntivo сразу,
+    // не дожидаясь конструкций «Quiero que…» урока 82. Формы —
+    // subjunctiveOf: yo-основы неправильных сохраняются
+    // (vengo → venga, salgo → salga, duermo → duerma).
+    // Русское «хоть бы …» — глосс слова (adv-ojala: «хоть бы,
+    // дай бог») и образец урока 159 «Ojalá hubiera estudiado —
+    // Хоть бы я учился раньше»; Ojalá не спрашивает — вариантов
+    // yesno нет.
+    id: 't-subj-ojala',
+    title: 'Ojalá + subjuntivo',
+    lesson: 81,
+    group: 'subjuntivo',
+    requires: ['adv-ojala'],
+    units: [
+      { kind: 'free', role: 's', words: SUBJECT_PRONOUNS.filter((p) => p.id !== 'p-yo') },
+      { kind: 'free', role: 'v', words: SUBJ_WISH_VERBS },
+    ],
+    variants: ['aff', 'neg'],
+    render: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const verb = subjunctiveOf(v, pronPerson(p))
+      if (kind === 'neg') return capitalize(`Ojalá no ${verb}`)
+      return capitalize(`Ojalá ${verb}`)
+    },
+    ru: (fill, kind) => {
+      const p = fill.s as Word
+      const v = fill.v as Word
+      const ruV = ruPastForPron(v, p)
+      if (kind === 'neg') return `Хоть бы ${ruPron(p).toLowerCase()} не ${ruV}`
+      return `Хоть бы ${ruPron(p).toLowerCase()} ${ruV}`
+    },
+  },
+  {
     // Желание о другом человеке: «Quiero que me llames» →
     // «Я хочу, чтобы ты позвонил». Отрицание — в придаточном
     // («чтобы НЕ позвонил»), вопрос — ¿Quieres que…?

@@ -10,18 +10,19 @@
 // — оси (времена) отпираются гейтами уроков: ось появляется в дрилле
 //   только когда её правило пройдено (настоящее — урок 4,
 //   impT/impU — 33, indefinido — 40, imperfecto — 49, futuro — 50,
-//   perfecto — 74, condicional — 77, запрет (no…) — 78);
+//   perfecto — 74, condicional — 77, запрет (no…) — 78,
+//   subjuntivo — 81);
 // — набор лиц латиноамериканский — как во всех фразах курса;
 // — ответ записывается в статистику САМОГО ГЛАГОЛА (wordIds) —
 //   слабый глагол попадает в «Слабые слова» и SRS.
 //
 // Формы считаются тем же кодом, что генерирует фразы курса
-// (es.ts: pastOf/imperfectOf/futureOf/conditionalOf/participleOf) —
-// дрилл никогда не противоречит фразам практики.
+// (es.ts: pastOf/imperfectOf/futureOf/conditionalOf/participleOf/
+// subjunctiveOf) — дрилл никогда не противоречит фразам практики.
 // ============================================================
 
 import type { VerbPerson, Word } from './types'
-import { conjugate, pastOf, imperfectOf, futureOf, conditionalOf, participleOf, reflPronOf } from './phrases/es'
+import { conjugate, pastOf, imperfectOf, futureOf, conditionalOf, participleOf, reflPronOf, subjunctiveOf } from './phrases/es'
 import { RU_IMP_PAST } from './ru-imp-past'
 import { RU_PERF_PAST } from './ru-perf-past'
 import type { Exercise } from './practice'
@@ -45,6 +46,7 @@ export type ConjAxis =
   | 'perfecto'
   | 'condicional'
   | 'impNeg'
+  | 'subjuntivo'
 
 /** Ось дрилла: id + урок-гейт (правило оси пройдено не позже) */
 export interface ConjAxisDef {
@@ -57,7 +59,8 @@ export interface ConjAxisDef {
  * Оси дрилла в порядке гейтов. Гейты — по курсу:
  * настоящее (урок 4, базовые глаголы), императив «ты» и «вы» (урок 33,
  * спасательные фразы), indefinido (уроки 40–42), imperfecto (49),
- * futuro (50), perfecto (74), condicional (77), запрет «наоборот» (78).
+ * futuro (50), perfecto (74), condicional (77), запрет «наоборот» (78),
+ * subjuntivo (81, урок «образование»: yo-основа + противоположная гласная).
  */
 export const CONJ_AXES: ConjAxisDef[] = [
   { id: 'present', gate: 4 },
@@ -69,6 +72,7 @@ export const CONJ_AXES: ConjAxisDef[] = [
   { id: 'perfecto', gate: 74 },
   { id: 'condicional', gate: 77 },
   { id: 'impNeg', gate: 78 },
+  { id: 'subjuntivo', gate: 81 },
 ]
 
 /** Оси, доступные на границе уроков maxLesson (уровень пользователя) */
@@ -164,6 +168,15 @@ export function conjForm(verb: Word, axis: ConjAxis, person: VerbPerson = '2s'):
       const f = conditionalOf(verb, person)
       return refl ? `${reflPronOf(person)} ${f}` : f
     }
+    case 'subjuntivo': {
+      // Форма «чтобы» урока 81: yo-основа + противоположная гласная
+      // (hablo → hable, tengo → tenga; sea/esté/vaya/dé/sepa/haya —
+      // из SUBJ_IRREGULAR, «сапог» расклеивается — queramos, durmamos).
+      // Возвратные — частица перед формой, как в остальных осях:
+      // levantarse → me levante
+      const f = subjunctiveOf(verb, person)
+      return refl ? `${reflPronOf(person)} ${f}` : f
+    }
     case 'perfecto':
       // perfecto у возвратных — частица ПЕРЕД haber: «me he levantado»
       return refl ? `${reflPronOf(person)} ${perfectForm(verb, person)}` : perfectForm(verb, person)
@@ -216,6 +229,7 @@ const IMPERSONAL_GLOSS: Record<string, Partial<Record<ConjAxis, string>>> = {
     futuro: 'пойдёт дождь',
     perfecto: 'пошёл дождь',
     condicional: 'пошёл бы дождь',
+    subjuntivo: 'дай бог, дождь пойдёт',
   },
   'v-nevar': {
     indefinido: 'пошёл снег',
@@ -223,6 +237,7 @@ const IMPERSONAL_GLOSS: Record<string, Partial<Record<ConjAxis, string>>> = {
     futuro: 'пойдёт снег',
     perfecto: 'пошёл снег',
     condicional: 'пошёл бы снег',
+    subjuntivo: 'дай бог, снег пойдёт',
   },
 }
 
@@ -249,6 +264,11 @@ const RU_FUT_AUX = ['буду', 'будешь', 'будет', 'будем', 'б�
  *   (несовершенное будущее грамматично всегда);
  * — condicional: прошедший + «бы» (несовершенный вид — «мог бы»,
  *   как в шаблонах condicional урока 77);
+ * — subjuntivo: «чтобы» + несовершенное прошедшее — так курс
+ *   преподаёт subjuntivo (теория урока 81: quiero que hables =
+ *   «хочу, чтобы ты говорил»). Глосс УЖЕ с подлежащим: conjExercise
+ *   не добавляет RU_DRILL_PRON на этой оси («ты чтобы позвонил» —
+ *   не по-русски);
  * — императивы: ruImp/ruImpNeg/ruImpU; безличные (llover/nevar) —
  *   фраза целиком из IMPERSONAL_GLOSS (подлежащего нет).
  */
@@ -303,6 +323,14 @@ export function conjRuGloss(verb: Word, axis: ConjAxis, person: VerbPerson = '2s
       const past = RU_IMP_PAST[verb.id] ?? v.ruPast
       const form = plural ? past?.pl : past?.m
       return form ? `${form} бы` : undefined
+    }
+    case 'subjuntivo': {
+      // «чтобы ты позвонил» — курс преподаёт subjuntivo через «чтобы» +
+      // несовершенное прошедшее (теория 81: quiero que hables = «хочу,
+      // чтобы ты говорил»). Глосс уже с подлежащим (см. доку выше)
+      const past = RU_IMP_PAST[verb.id] ?? v.ruPast
+      const form = plural ? past?.pl : past?.m
+      return form ? `чтобы ${RU_DRILL_PRON[person].toLowerCase()} ${form}` : undefined
     }
     case 'impT':
       return v.ruImp
@@ -411,6 +439,7 @@ const AXIS_NOTE: Record<ConjAxis, string> = {
   perfecto: 'perfecto («he…»)',
   condicional: 'condicional («…бы»)',
   impNeg: 'запрет («no…»)',
+  subjuntivo: 'subjuntivo (форма «чтобы»)',
 }
 
 /** Перемешивание Фишера–Йетса с внешним жребием (детерминизм в тестах) */
@@ -546,8 +575,12 @@ export function conjExercise(
   // пользователя: внизу — «usted gana — Вы выигрываете», а не «gana —
   // выигрывает»: подлежащее дрилла usted, а не «он»). Полная испанская
   // фраза («usted gana») — жирная строка ответа карточки; императивы и
-  // безличные — глосс без подлежащего («положите», «идёт снег»)
-  const ruGloss = gloss && !imp && !impersonal ? `${RU_DRILL_PRON[person]} ${gloss}` : gloss
+  // безличные — глосс без подлежащего («положите», «идёт снег»).
+  // subjuntivo — глосс уже с подлежащим («чтобы ты позвонил»):
+  // префикс дал бы «ты чтобы позвонил» — не по-русски
+  const ruGloss = gloss && !imp && !impersonal && axis !== 'subjuntivo'
+    ? `${RU_DRILL_PRON[person]} ${gloss}`
+    : gloss
   const choices =
     mode === 'choice'
       ? conjChoices(verb, axis, person, form, axes, otherVerbs, rand)
