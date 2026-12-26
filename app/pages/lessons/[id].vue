@@ -44,6 +44,11 @@ const lockedLevelLabel = computed(() => lessonLevel(lessonNumber.value).toUpperC
 
 const knownCount = computed(() => words.value.filter((w) => known.value.has(w.id)).length)
 
+// Зачёт по уроку (/exam?lesson=N): кнопка «перепрыгнуть урок с проверкой»
+// рядом с «Практикой по уроку»; бейдж — зачёт уже сдан (лучший %)
+const lessonTest = computed(() => progress.value.lessonTests?.[String(lessonNumber.value)])
+const unknownCount = computed(() => words.value.length - knownCount.value)
+
 const cards = computed(() =>
   words.value.map((w) => {
     const wp = progress.value.words[w.id]
@@ -71,12 +76,20 @@ function toggleStar(id: string, starred: boolean) {
 <template lang="pug">
 .flex.items-center.justify-between.gap-2.mb-2
   NuxtLink.btn.btn-ghost.btn-sm.px-2(to="/lessons") ← {{ t('lessons.back') }}
-  // Закрепление урока: практика только по словам этого урока
-  // (lockedByLevel зависит от прогресса — до загрузки скелетон кнопки)
-  NuxtLink.btn.btn-primary.btn-sm(v-if="lesson && !lockedByLevel && progressReady" :to="`/practice?lesson=${lesson.number}`")
-    AppIcon(name="target" class="inline-block mr-1.5 align-[-0.15em]")
-    | {{ t('lessons.practice') }}
-  .skeleton.h-9.w-32(v-else='')
+  // Правая группа: «Зачёт» (перепрыгнуть с проверкой) + бейдж сданного
+  // + «Практика по уроку». Зачёт скрыт, когда отмечать нечего (все слова
+  // известны) — тогда остаётся бейдж сданного, если он был
+  .flex.items-center.gap-2(v-if="lesson && !lockedByLevel && progressReady")
+    NuxtLink.btn.btn-outline.btn-sm(v-if="unknownCount > 0" :to="`/exam?lesson=${lesson.number}`")
+      AppIcon(name="award" class="inline-block mr-1.5 align-[-0.15em]")
+      | {{ t('lessons.testBtn') }}
+    .badge.badge-success.badge-sm.gap-1(v-if="lessonTest?.passedAt")
+      AppIcon(name="circle-check" class="text-xs")
+      | {{ t('lessons.testBadge', { n: lessonTest.best }) }}
+    NuxtLink.btn.btn-primary.btn-sm(:to="`/practice?lesson=${lesson.number}`")
+      AppIcon(name="target" class="inline-block mr-1.5 align-[-0.15em]")
+      | {{ t('lessons.practice') }}
+  .skeleton.h-9.w-48(v-else='')
 
 template(v-if="lesson && lockedByLevel")
   h1.text-2xl.font-bold.text-primary № {{ lesson.number }} — {{ lesson.titleRu }}

@@ -17,10 +17,12 @@
 // ============================================================
 
 import type { Progress, Word } from './types'
-import { levelMaxLesson, LEVEL_ORDER, type LevelId } from './data/lessons'
+import { isWordKnown, KNOWN_THRESHOLD } from './types'
+import { levelMaxLesson, LEVEL_ORDER, getLesson, type LevelId } from './data/lessons'
 import { practicePool } from './practice'
 import type { Exercise, ExerciseKind } from './practice'
-import { WORDS_BY_ID } from './data/words'
+import { ALL_WORDS, WORDS_BY_ID, wordsByLesson } from './data/words'
+import { knownSet, starWord } from './progress-core'
 
 // Чистая арифметика попыток — из лёгкого ядра (re-export для страниц:
 // они импортируют одним модулем и не думают, где что лежит)
@@ -181,4 +183,83 @@ export function examLessonBreakdown(stats: Record<number, { correct: number; wro
     .map(([n, s]) => ({ lesson: Number(n), correct: s.correct, wrong: s.wrong }))
     .filter((s) => s.wrong > 0)
     .sort((a, b) => b.wrong - a.wrong || b.lesson - a.lesson)
+}
+
+// ============================================================
+// ЗАЧЁТ ПО УРОКУ (/exam?lesson=N) — «перепрыгнуть урок с проверкой».
+// Запрос пользователя: «кнопка отметить все слова урока выученными?
+// Или экзамен на эти слова? Или хотя бы предупредить, что было в уроке».
+// Здесь все три: зачёт спрашивает слова И фразы урока (правила тоже
+// спросятся), сдача (80%) отмечает незнакомые слова «Уже знал», а
+// карточка зачёта заранее объясняет, что в уроке и что произойдёт.
+// ============================================================
+
+/**
+ * Пул зачёта: ВСЕ слова урока, включая ещё не встречавшиеся — зачёт,
+ * в отличие от экзамена уровня, проверяет знание ВПЕРЁД: человек
+ * заявляет «этот урок я знаю» и доказывает это.
+ */
+export function lessonTestWords(lesson: number): Word[] {
+  return getLesson(lesson) ? wordsByLesson(lesson) : []
+}
+
+/** Гейт зачёта */
+export interface LessonTestGate {
+  /** Зачёт имеет смысл: урок существует и есть незнакомые слова */
+  ok: boolean
+  /** Незнакомых слов урока (ровно их зачёт и отметит при сдаче) */
+  unknown: number
+  /** Всего слов урока */
+  total: number
+}
+
+/**
+ * Гейт зачёта: все слова известны — отмечать нечего, зачёт бессмыслен
+ * (карточка объясняет это вместо кнопки старта).
+ */
+export function lessonTestGate(progress: Progress, lesson: number): LessonTestGate {
+  const words = lessonTestWords(lesson)
+  const known = knownSet(progress)
+  const unknown = words.filter((w) => !known.has(w.id))
+  return { ok: words.length > 0 && unknown.length > 0, unknown: unknown.length, total: words.length }
+}
+
+/**
+ * Отметить все НЕИЗВЕСТНЫЕ слова урока «Уже знал» (звёздочка — тот же
+ * механизм, что кнопка «Уже знал» на странице «Слова»: слово идёт в
+ * knownSet, включается во фразы, SRS его не спрашивает). Уже звёздные
+ * и выученные порогом не считаются: повторная сдача зачёта не надувает
+ * счётчик. Возвращает только что помеченные слова.
+ */
+export function markLessonKnown(progress: Progress, lesson: number, now: number = Date.now()): Word[] {
+  const marked: Word[] = []
+  for (const w of lessonTestWords(lesson)) {
+    if (isWordKnown(progress.words[w.id])) continue
+    starWord(progress, w.id, now)
+    marked.push(w)
+  }
+  return marked
+}
+
+/**
+ * Синтетический прогресс для ГЕНЕРАЦИИ зачёта: сдавая зачёт по уроку N,
+ * человек заявляет знание материала ДО урока включительно — поэтому
+ * слова префикса 1–N считаются встречавшимися и известными. Без этого
+ * сборка фраз на чистом прогрессе не собирается вовсе: в allowed были
+ * бы только слова урока, а без связок ранних уроков (артикли,
+ * местоимения) испанская фраза не синтезируется. Приоритет урочных
+ * заливок держит pickLessonFill (LESSON_BUILD_SHARE) — сборки остаются
+ * на материале урока, префикс — только связки и обзор.
+ * Прогресс живёт ТОЛЬКО в генераторе: статистика слов в зачёте не
+ * пишется (экзамен — измерение, а не учёба), синтетические счётчики
+ * в реальный прогресс не попадают.
+ */
+export function lessonTestProgress(base: Progress, lesson: number): Progress {
+  const synthetic: Progress = { ...base, words: { ...base.words } }
+  for (const w of ALL_WORDS) {
+    if (w.lesson <= lesson && !synthetic.words[w.id]) {
+      synthetic.words[w.id] = { correct: KNOWN_THRESHOLD, wrong: 0 }
+    }
+  }
+  return synthetic
 }

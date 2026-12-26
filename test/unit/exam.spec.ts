@@ -5,7 +5,7 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
-import { emptyProgress, type Progress } from '../../shared/types'
+import { emptyProgress, isWordKnown, type Progress } from '../../shared/types'
 import {
   EXAM_PASS_PERCENT,
   EXAM_TIME_LIMITS,
@@ -20,7 +20,13 @@ import {
   examGate,
   examKindBag,
   examPool,
+  lessonTestGate,
+  lessonTestWords,
+  lessonTestProgress,
+  markLessonKnown,
 } from '../../shared/exam'
+import { applyLessonTestResult } from '../../shared/exam-core'
+import { knownSet } from '../../shared/progress-core'
 import { mergeProgress } from '../../app/composables/useProgress'
 import { makeExercise } from '../../shared/practice'
 import { ALL_WORDS, getWord } from '../../shared/data/words'
@@ -278,5 +284,156 @@ describe('бейджи «Экзамен сдан»', () => {
 
   it('курс LESSONS покрывает урок 80 — экзамен A2 проверяет весь диапазон', () => {
     expect(LESSONS.length).toBeGreaterThanOrEqual(80)
+  })
+})
+
+// ============================================================
+// Зачёт по уроку (/exam?lesson=N) — «перепрыгнуть урок с проверкой»:
+// сдача порога отмечает незнакомые слова урока «Уже знал»
+// ============================================================
+
+describe('зачёт по уроку: гейт и материал', () => {
+  it('пул зачёта — ВСЕ слова урока, включая не встречавшиеся (в отличие от экзамена уровня)', () => {
+    const p = emptyProgress()
+    const words = lessonTestWords(41)
+    expect(words.length).toBeGreaterThan(0)
+    // Прогресс пустой — а пул зачёта полон: зачёт проверяет знание ВПЕРЁД
+    expect(words.every((w) => w.lesson === 41)).toBe(true)
+    const gate = lessonTestGate(p, 41)
+    expect(gate.ok).toBe(true)
+    expect(gate.unknown).toBe(words.length)
+    expect(gate.total).toBe(words.length)
+  })
+
+  it('несуществующий урок — пул пуст, гейт закрыт', () => {
+    const p = emptyProgress()
+    expect(lessonTestWords(9999)).toEqual([])
+    expect(lessonTestGate(p, 9999).ok).toBe(false)
+  })
+
+  it('все слова известны — гейт закрыт: отмечать нечего', () => {
+    const p = emptyProgress()
+    for (const w of lessonTestWords(41)) {
+      p.words[w.id] = { correct: 5, wrong: 0 } // выше порога KNOWN_THRESHOLD
+    }
+    const gate = lessonTestGate(p, 41)
+    expect(gate.ok).toBe(false)
+    expect(gate.unknown).toBe(0)
+  })
+
+  it('упражнения зачёта собираются на ЧИСТОМ прогрессе (материал урока, все 4 типа)', () => {
+    // Зачёт — для человека, который ещё ничего не отвечал. Генерация
+    // идёт на синтетическом прогрессе (lessonTestProgress): сдавая
+    // зачёт по уроку N, человек заявляет знание материала до N —
+    // связки префикса известны, фразы собираются. Слова вопросов —
+    // только урока зачёта и раньше
+    const p = lessonTestProgress(emptyProgress(), 41)
+    for (const kind of examKindBag()) {
+      let built = 0
+      for (let i = 0; i < 6; i++) {
+        const ex = makeExercise(kind, p, Math.random, { lesson: 41 })
+        if (!ex) continue
+        for (const id of ex.wordIds) expect(getWord(id)?.lesson).toBeLessThanOrEqual(41)
+        built++
+      }
+      expect(built).toBeGreaterThan(0)
+    }
+  })
+
+  it('lessonTestProgress: префикс урока известен, база не мутирует', () => {
+    const base = emptyProgress()
+    const synthetic = lessonTestProgress(base, 41)
+    // База не тронута, синтетика содержит слова префикса с порогом
+    expect(Object.keys(base.words).length).toBe(0)
+    const prefix = ALL_WORDS.filter((w) => w.lesson <= 41)
+    for (const w of prefix) {
+      expect(synthetic.words[w.id]?.correct).toBe(2)
+      expect(isWordKnown(synthetic.words[w.id])).toBe(true)
+    }
+    // Слова после урока не затронуты
+    const future = ALL_WORDS.find((w) => w.lesson > 41)
+    expect(future && synthetic.words[future.id]).toBeUndefined()
+  })
+})
+
+describe('зачёт по уроку: запись попытки', () => {
+  it('порог не взят: попытка записана, passedAt нет, XP не начисляется', () => {
+    const p = emptyProgress()
+    const out = applyLessonTestResult(p, 41, 75, NOW)
+    expect(out.passed).toBe(false)
+    expect(out.firstPass).toBe(false)
+    expect(out.bonusXp).toBe(0)
+    expect(p.lessonTests?.['41']).toEqual({ best: 75, ts: NOW, attempts: 1 })
+    expect(p.lessonTests?.['41']?.passedAt).toBeUndefined()
+  })
+
+  it('сдача впервые: passedAt; награда зачёта — отметка слов (вне ядра)', () => {
+    const p = emptyProgress()
+    applyLessonTestResult(p, 41, 60, NOW)
+    const out = applyLessonTestResult(p, 41, 85, NOW + 1000)
+    expect(out.passed).toBe(true)
+    expect(out.firstPass).toBe(true)
+    expect(out.bonusXp).toBe(0)
+    expect(p.lessonTests?.['41']?.best).toBe(85)
+    expect(p.lessonTests?.['41']?.passedAt).toBe(NOW + 1000)
+  })
+
+  it('пересдача хуже: рекорд и дата сдачи не сбрасываются', () => {
+    const p = emptyProgress()
+    applyLessonTestResult(p, 41, 90, NOW)
+    const out = applyLessonTestResult(p, 41, 50, NOW + 5000)
+    expect(out.passed).toBe(false)
+    expect(out.firstPass).toBe(false)
+    expect(out.newBest).toBe(false)
+    expect(p.lessonTests?.['41']?.best).toBe(90)
+    expect(p.lessonTests?.['41']?.passedAt).toBe(NOW)
+    expect(p.lessonTests?.['41']?.attempts).toBe(2)
+  })
+
+  it('пересдача выше рекорда: best растёт, passedAt остаётся первым', () => {
+    const p = emptyProgress()
+    applyLessonTestResult(p, 41, 80, NOW)
+    applyLessonTestResult(p, 41, 95, NOW + 5000)
+    expect(p.lessonTests?.['41']?.best).toBe(95)
+    expect(p.lessonTests?.['41']?.passedAt).toBe(NOW)
+  })
+})
+
+describe('зачёт по уроку: отметка слов «Уже знал»', () => {
+  it('отмечаются только НЕИЗВЕСТНЫЕ слова урока; повтор — ноль новых', () => {
+    const p = emptyProgress()
+    const words = lessonTestWords(41)
+    // Два слова пользователь уже знает (порог и звёздочка) —
+    // отмечаются остальные
+    p.words[words[0]!.id] = { correct: 5, wrong: 0 }
+    p.words[words[1]!.id] = { correct: 0, wrong: 0, star: NOW }
+    const marked = markLessonKnown(p, 41, NOW + 1000)
+    expect(marked.length).toBe(words.length - 2)
+    // Все слова урока теперь известны, у отмеченных — звёздочка
+    expect(lessonTestGate(p, 41).ok).toBe(false)
+    expect(p.words[words[2]!.id]?.star).toBe(NOW + 1000)
+    // Повторная отметка (пересдача/второй клик) — ни одного нового слова
+    expect(markLessonKnown(p, 41, NOW + 2000).length).toBe(0)
+  })
+
+  it('слова урока после отметки — в knownSet (статистика уроков, фразы, SRS)', () => {
+    const p = emptyProgress()
+    const words = lessonTestWords(41)
+    markLessonKnown(p, 41, NOW)
+    const known = knownSet(p)
+    for (const w of words) expect(known.has(w.id)).toBe(true)
+  })
+})
+
+describe('mergeProgress переносит зачёты', () => {
+  it('те же правила слияния, что у экзаменов: сданный зачёт не «рассыпается»', () => {
+    const local = emptyProgress()
+    local.lessonTests = { '41': { best: 90, ts: NOW, attempts: 2, passedAt: NOW } }
+    const remote = emptyProgress()
+    remote.lessonTests = { '41': { best: 65, ts: NOW + 10, attempts: 3 } }
+    const merged = mergeProgress(local, remote)
+    expect(merged.lessonTests?.['41']?.best).toBe(90)
+    expect(merged.lessonTests?.['41']?.attempts).toBe(3)
+    expect(merged.lessonTests?.['41']?.passedAt).toBe(NOW)
   })
 })

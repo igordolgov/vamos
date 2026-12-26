@@ -122,6 +122,11 @@ export const ES: Dict = {
   'lessons.level': 'Nivel',
   'lessons.levelLocked': 'Esta lección es del nivel {level} — activa el nivel {level} en la página de lecciones',
   'lessons.levelEmpty': 'Todavía no hay lecciones de este nivel — aparecerán a medida que se complete el curso',
+  // Прыжок на уровень: подсказка механики зачёта
+  'lessons.jumpHint': 'Conoces {known} de {total} palabras del nivel. ¿Conoces el tema? En cualquier lección hay «Examen de salto»: al aprobarlo las palabras de la lección se marcan como sabidas; también hay marcado sin prueba',
+  'lessons.jumpFirst': 'Primera lección del nivel',
+  'lessons.testBtn': 'Examen de salto',
+  'lessons.testBadge': 'examen · {n}%',
   'lessons.knownOf': 'aprendidas {known} de {total}',
   'lessons.open': 'Abrir',
   'lessons.practice': 'Práctica de la lección',
@@ -401,6 +406,22 @@ export const ES: Dict = {
   'exam.lessonsTitle': 'Dónde fallaste más:',
   'exam.lessonsLesson': 'Lección {n}',
   'exam.lessonsClean': 'Ningún error: nivel parejo en todas las temas',
+
+  // Зачёт по уроку (/exam?lesson=N): сдача порога отмечает слова урока
+  'exam.lessonTitle': 'Examen de salto: lección {n}',
+  'exam.lessonMode': 'Examen de salto: pistas desactivadas',
+  'exam.lessonDesc': 'Palabras desconocidas de la lección: {unknown} de {total}. Se preguntarán palabras y frases de la lección — también las reglas',
+  'exam.lessonOnPass': 'Si apruebas ({n}%+): todas las palabras desconocidas se marcarán «Ya lo sabía» — la práctica y el repaso ya no las preguntarán',
+  'exam.lessonOnFail': 'Si no llegas al umbral, no cambiará nada: las palabras de la lección seguirán en estudio',
+  'exam.lessonStart': 'Empezar el examen de salto',
+  'exam.lessonAllKnown': 'Todas las palabras de la lección ya están aprendidas — el examen no hace falta',
+  'exam.lessonPassedTitle': '¡Lección aprobada!',
+  'exam.lessonMarked': 'Palabras de la lección marcadas como sabidas: {n}',
+  'exam.lessonNext': 'Siguiente lección',
+  'exam.lessonBack': 'A la lección {n}',
+  'exam.lessonSkip': 'Marcar como sabidas sin examen',
+  'exam.lessonSkipArm': '¿Marcar seguro? Pulsa otra vez',
+  'exam.lessonLocked': 'La lección es del nivel {level} — actívalo en la página «Lecciones»',
 
   // Повторение (флешки-SRS + слабые слова)
   'review.title': 'Repaso',

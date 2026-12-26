@@ -36,6 +36,17 @@ function onLevel(e: Event) {
 
 const lessons = computed(() => progressByLessons(progress.value, shownLevel.value))
 const totalKnown = computed(() => lessons.value.reduce((acc, l) => acc + l.known, 0))
+const totalWords = computed(() => lessons.value.reduce((acc, l) => acc + l.total, 0))
+
+// Прыжок на уровень: почти все слова уровня незнакомы (< 15%) —
+// человек, скорее всего, перепрыгнул сюда (или только включил уровень).
+// Подсказываем механику зачёта: сдать урок с проверкой или отметить
+// выученным без неё, и даём кнопку первого урока (запрос пользователя:
+// «хотя бы предупредить/сообщить о том, что было в этом уроке/курсе» —
+// состав уровня уже в подзаголовке, здесь — доля известного и путь)
+const knownShare = computed(() => (totalWords.value > 0 ? totalKnown.value / totalWords.value : 0))
+const firstLessonNumber = computed(() => lessonsMeta.value[0]?.number ?? 0)
+const showJumpHint = computed(() => progressReady && lessonsMeta.value.length > 0 && knownShare.value < 0.15)
 
 const lessonsMeta = computed(() => lessonsOfLevel(shownLevel.value))
 
@@ -71,6 +82,16 @@ const subtitleKey = computed(() => {
   .skeleton.h-9.w-24.rounded-lg(v-else='')
 
 p(class="text-base-content/60 mb-2") {{ t(subtitleKey) }}
+
+// Прыжок на уровень: доля известных слов уровня мала — человек
+// перепрыгнул сюда (или только включил уровень). Подсказка механики
+// зачёта + кнопка первого урока; исчезает сама, когда слова выучены
+.alert.mt-1.mb-2(v-if="showJumpHint" class="bg-info/10 py-2 border border-info/40 flex flex-col gap-1.5")
+  span.text-sm {{ t('lessons.jumpHint', { known: totalKnown, total: totalWords }) }}
+  div
+    NuxtLink.btn.btn-outline.btn-xs(:to="`/lessons/${firstLessonNumber}`")
+      AppIcon(name="rocket" class="inline-block mr-1 align-[-0.15em]")
+      | {{ t('lessons.jumpFirst') }} · №{{ firstLessonNumber }}
 
 // Сетка уроков: карточки с прогрессом — только после чтения прогресса,
 // иначе SSR рисует нулевые проценты, а после загрузки они «прыгают».

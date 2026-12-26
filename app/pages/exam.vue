@@ -26,7 +26,7 @@ import { speakEs, unlockSpeech } from '~/composables/useSpeech'
 import { useProgress } from '~/composables/useProgress'
 import { unlockSound, useSound } from '~/composables/useSound'
 import { useSwipeActions } from '~/composables/useSwipe'
-import { levelMaxLesson, getLesson } from '#shared/data/lessons'
+import { levelMaxLesson, getLesson, lessonLevel, LEVEL_ORDER } from '#shared/data/lessons'
 import { pluralRu, pluralEs } from '#shared/i18n/plural'
 import type { Exercise, ExerciseKind } from '#shared/practice'
 import type { ExamId } from '#shared/exam-core'
@@ -39,8 +39,21 @@ import SpeakButton from '~/components/SpeakButton.vue'
 
 const t = useT()
 const locale = useLocale()
-const { progress, progressReady, ensureLoaded, recordExam } = useProgress()
+const route = useRoute()
+const { progress, progressReady, ensureLoaded, recordExam, recordLessonTest, markLessonWordsKnown } = useProgress()
 const { playAnswer } = useSound()
+
+// Зачёт по уроку (?lesson=N): «перепрыгнуть урок с проверкой» —
+// сдача порога (80%) отмечает незнакомые слова урока «Уже знал»
+// (запрос пользователя: кнопка «отметить все слова урока выученными»,
+// экзамен на эти слова или хотя бы предупреждение — здесь всё три).
+// Режим читается из URL один раз: страница экзамена не ждёт
+// навигации между режимами в рамках одной сессии
+const lessonTest = ref<number | null>(null)
+{
+  const q = Number(route.query.lesson)
+  if (Number.isInteger(q) && q > 0 && getLesson(q)) lessonTest.value = q
+}
 
 onMounted(() => {
   void ensureLoaded()
@@ -60,6 +73,10 @@ onMounted(() => {
 const engine = ref<Awaited<typeof import('#shared/practice')> | null>(null)
 const exam = ref<Awaited<typeof import('#shared/exam')> | null>(null)
 const ready = computed(() => engine.value !== null && exam.value !== null)
+
+/** Синтетический прогресс зачёта (префикс урока — заявленно известен;
+ *  строится на старте зачёта, в сессии статистика слов не пишется) */
+const testProgress = ref<import('#shared/types').Progress | null>(null)
 
 // ============================================================
 // Состояние
@@ -101,8 +118,63 @@ interface ExamOutcomeView {
   newBest: boolean
   bonusXp: number
   record: { best: number; attempts: number }
+  /** Зачёт: сколько слов урока отмечено «Уже знал» при сдаче */
+  marked?: number
+  /** Это была попытка зачёта (не экзамена уровня) */
+  lessonTest?: boolean
 }
 const outcome = ref<ExamOutcomeView | null>(null)
+
+// ============================================================
+// Карточка зачёта в меню: гейт, замок уровня, сдан ли раньше
+// ============================================================
+const lessonTestInfo = computed(() => {
+  if (!exam.value || lessonTest.value === null) return null
+  const lesson = getLesson(lessonTest.value)
+  if (!lesson) return null
+  const gate = exam.value.lessonTestGate(progress.value, lessonTest.value)
+  // Урок уровня ВЫШЕ активного — замок, как на странице уроков:
+  // сдать зачёт «на бумаге» нельзя, сначала включите уровень
+  const lvl = lessonLevel(lessonTest.value)
+  const active: import('#shared/data/lessons').LevelId = progress.value.settings.level ?? 'a1'
+  return {
+    lesson,
+    gate,
+    levelLocked: LEVEL_ORDER[lvl] > LEVEL_ORDER[active],
+    lockedLevel: lvl.toUpperCase(),
+    passed: progress.value.lessonTests?.[String(lessonTest.value)],
+  }
+})
+
+/** Следующий урок (для «Следующий урок» после зачёта) */
+const nextLesson = computed(() =>
+  lessonTest.value !== null && getLesson(lessonTest.value + 1) ? lessonTest.value + 1 : null,
+)
+
+// «Отметить выученными без зачёта»: явный выбор пользователя перепрыгнуть
+// урок без проверки. Вместо confirm-диалога — двухкликовая страховка:
+// первый клик вооружает кнопку (на 3 с), второй — отмечает
+const skipArmed = ref(false)
+const skipMarked = ref<number | null>(null)
+let skipArmTimer: number | undefined
+
+function skipTest() {
+  if (lessonTest.value === null) return
+  if (!skipArmed.value) {
+    skipArmed.value = true
+    window.clearTimeout(skipArmTimer)
+    skipArmTimer = window.setTimeout(() => {
+      skipArmed.value = false
+    }, 3000)
+    return
+  }
+  skipArmed.value = false
+  const lesson = lessonTest.value
+  void markLessonWordsKnown(lesson).then((n) => {
+    if (mode.value === 'menu') void navigateTo(`/lessons/${lesson}`)
+    else skipMarked.value = n
+  })
+}
 
 // ============================================================
 // Меню: карточки экзаменов с гейтом и рекордом
@@ -150,6 +222,27 @@ function startExam(id: ExamId) {
   unlockSpeech()
   unlockSound()
   examId.value = id
+  startSession()
+}
+
+/** Старт зачёта по уроку: та же строгая сессия, материал — урок */
+function startLessonTest() {
+  if (!ready.value || lessonTest.value === null) return
+  unlockSpeech()
+  unlockSound()
+  examId.value = null
+  skipMarked.value = null
+  // Синтетический прогресс на сессию: сдавая зачёт по уроку N, человек
+  // заявляет знание материала до N — слова префикса известны (связки
+  // для сборок). Статистика слов в зачёте не пишется — синтетика
+  // никогда не попадает в реальный прогресс
+  testProgress.value = exam.value!.lessonTestProgress(progress.value, lessonTest.value)
+  startSession()
+}
+
+/** Общая подготовка сессии (экзамен уровня и зачёт различаются
+ *  только источником материала и итогом) */
+function startSession() {
   kindBag.value = exam.value!.examKindBag()
   index.value = 0
   correctCount.value = 0
@@ -167,7 +260,27 @@ function startExam(id: ExamId) {
 }
 
 function generateExamExercise(kind: ExerciseKind): Exercise | null {
-  if (!engine.value || !exam.value || !examId.value) return null
+  if (!engine.value || !exam.value) return null
+  if (lessonTest.value !== null) {
+    // Зачёт по уроку: материал УРОКА (makeExercise с opts.lesson —
+    // та же генерация, что в «Практике по уроку»: слова урока в
+    // выбор/вводе, урочные шаблоны в сборках и фразах-аудио) —
+    // правила урока проверяются сборками, слова — выбором и вводом.
+    // Генерация — на синтетическом прогрессе (префикс известен),
+    // см. lessonTestProgress / startLessonTest
+    const genProgress = testProgress.value ?? progress.value
+    const lessonOpts = () => ({ lesson: lessonTest.value!, usedWordIds })
+    let ex = engine.value.makeExercise(kind, genProgress, Math.random, lessonOpts())
+    for (let i = 0; i < 8 && ex && lastSignature && exerciseSignature(ex) === lastSignature; i++) {
+      ex = engine.value.makeExercise(kind, genProgress, Math.random, lessonOpts())
+    }
+    if (ex) {
+      lastSignature = exerciseSignature(ex)
+      for (const wid of ex.wordIds) usedWordIds.add(wid)
+    }
+    return ex
+  }
+  if (!examId.value) return null
   const def = exam.value.examDef(examId.value)
   if (!def) return null
   const opts = {
@@ -275,6 +388,7 @@ function onExpired() {
 onBeforeUnmount(() => {
   stopTimer()
   clearAutoNext()
+  window.clearTimeout(skipArmTimer)
 })
 
 /** Ответ экзаменуемого: одна попытка, статистика слов НЕ пишется */
@@ -324,8 +438,26 @@ function onNext() {
 async function finishExam() {
   stopTimer()
   clearAutoNext()
-  if (!exam.value || !examId.value) return
+  if (!exam.value) return
   const percent = exam.value.examPercent(correctCount.value, wrongCount.value)
+  // Зачёт по уроку: попытка + при первой сдаче — отметка слов урока;
+  // XP нет — награда зачёта сам переход (см. recordLessonTest)
+  if (lessonTest.value !== null) {
+    const res = await recordLessonTest(lessonTest.value, percent)
+    outcome.value = {
+      percent,
+      passed: res.passed,
+      firstPass: res.firstPass,
+      newBest: res.newBest,
+      bonusXp: 0,
+      record: { best: res.record.best, attempts: res.record.attempts },
+      marked: res.marked,
+      lessonTest: true,
+    }
+    mode.value = 'result'
+    return
+  }
+  if (!examId.value) return
   const res = await recordExam(examId.value, percent)
   outcome.value = {
     percent,
@@ -340,7 +472,8 @@ async function finishExam() {
 
 /** Пересдача: та же сессия заново (новый мешок типов и вопросов) */
 function retake() {
-  if (examId.value) startExam(examId.value)
+  if (lessonTest.value !== null) startLessonTest()
+  else if (examId.value) startExam(examId.value)
 }
 
 function toMenu() {
@@ -376,12 +509,59 @@ function speakAudio() {
 </script>
 
 <template lang="pug">
-h1.text-2xl.font-bold.text-primary {{ t('exam.title') }}
+h1.text-2xl.font-bold.text-primary {{ lessonTest !== null ? t('exam.lessonTitle', { n: lessonTest }) : t('exam.title') }}
+
+// ============================================================
+// МЕНЮ ЗАЧЁТА: одна карточка урока — что внутри, что произойдёт
+// при сдаче/провале (предупреждение — третья часть запроса)
+// ============================================================
+div(v-if="mode === 'menu' && lessonTest !== null && progressReady")
+  p.mt-1(class="text-base-content/60") {{ t('exam.lessonDesc', { unknown: lessonTestInfo?.gate.unknown ?? 0, total: lessonTestInfo?.gate.total ?? 0 }) }}
+  .alert.mt-2(class="bg-success/10 py-2 border border-success/40")
+    span.text-sm {{ t('exam.lessonOnPass', { n: exam?.EXAM_PASS_PERCENT ?? 80 }) }}
+  p.text-xs.mt-1(class="text-base-content/50") {{ t('exam.lessonOnFail') }}
+  p.text-xs.mt-1(class="text-base-content/50") {{ t('exam.rules') }}
+
+  .card.bg-base-100.shadow-sm.border.border-base-300.mt-3.max-w-xl(class="anim-rise")
+    .card-body(class="p-3 gap-2 sm:p-4 sm:gap-2.5")
+      .flex.items-start.gap-3
+        .flex.flex-col.items-center.gap-1.shrink-0
+          AppIcon(name="award" class="text-primary text-3xl")
+          // Зачёт уже сдан раньше — бейдж
+          .badge.badge-success.badge-sm.gap-1(v-if="lessonTestInfo?.passed?.passedAt")
+            AppIcon(name="circle-check" class="text-xs")
+            | {{ t('exam.passBadge') }}
+        .flex-1.min-w-0
+          h2.card-title.text-lg {{ t('exam.lessonTitle', { n: lessonTest }) }}
+          p.text-sm(class="text-base-content/60") {{ locale === 'ru' ? lessonTestInfo?.lesson.titleRu : lessonTestInfo?.lesson.titleEs }}
+          p.text-xs.mt-1(v-if="lessonTestInfo?.passed" class="text-base-content/50")
+            | {{ t('exam.best', { n: lessonTestInfo.passed.best }) }} ·
+            | {{ t('exam.attempts', { n: lessonTestInfo.passed.attempts }) }}
+
+      // Замок уровня — как на странице уроков (прямая ссылка извне)
+      .alert.py-2.border(v-if="lessonTestInfo?.levelLocked" class="bg-warning/10 border-warning/40")
+        span.text-sm {{ t('exam.lessonLocked', { level: lessonTestInfo.lockedLevel }) }}
+      // Все слова уже известны — отмечать нечего
+      .alert.py-2.border(v-else-if="lessonTestInfo && !lessonTestInfo.gate.ok" class="bg-success/10 border-success/40")
+        span.text-sm {{ t('exam.lessonAllKnown') }}
+      template(v-else-if="lessonTestInfo")
+        button.btn.btn-primary.btn-sm.w-full.mt-1(@click="startLessonTest()")
+          | {{ lessonTestInfo.passed ? t('exam.retake') : t('exam.lessonStart') }}
+        // Явный отказ от проверки: двухкликовая страховка вместо confirm
+        button.btn.btn-ghost.btn-sm.w-full(
+          class="mt-0.5"
+          v-if="!lessonTestInfo.passed?.passedAt"
+          :class="skipArmed ? 'btn-warning text-warning' : ''"
+          @click="skipTest()"
+        ) {{ skipArmed ? t('exam.lessonSkipArm') : t('exam.lessonSkip') }}
+
+  p.text-sm.mt-2.text-success(v-if="skipMarked !== null") {{ t('exam.lessonMarked', { n: skipMarked }) }}
+  NuxtLink.btn.btn-ghost.btn-sm.mt-1(:to="`/lessons/${lessonTest}`") {{ t('exam.lessonBack', { n: lessonTest }) }}
 
 // ============================================================
 // МЕНЮ: карточки экзаменов
 // ============================================================
-div(v-if="mode === 'menu' && progressReady")
+div(v-else-if="mode === 'menu' && progressReady")
   p.mt-1(class="text-base-content/60") {{ t('exam.subtitle') }}
   .alert.mt-2(class="bg-info/10 py-2 border border-info/40")
     span.text-sm {{ t('exam.menuHint') }}
@@ -447,7 +627,7 @@ div(v-else-if="mode === 'menu'" aria-busy="true")
 )
   // Баннер строгого режима: льгот практики здесь нет
   .alert.mb-2(class="bg-warning/10 py-2 border border-warning/40")
-    span.text-sm.font-medium {{ t('exam.examMode') }}
+    span.text-sm.font-medium {{ lessonTest !== null ? t('exam.lessonMode') : t('exam.examMode') }}
 
   // Верхняя строка: «Вопрос N из 20» + счёт
   .flex.items-center.justify-between.mb-1
@@ -579,11 +759,11 @@ div(v-else-if="mode === 'menu'" aria-busy="true")
   class="anim-rise"
 )
   .card-body(class="p-4 sm:p-5 gap-3 items-center text-center")
-    // Баннер: сдан / не сдан
+    // Баннер: сдан / не сдан (у зачёта — свой текст: «Урок зачтён!»)
     .alert.w-full.py-2.border(
       :class="outcome.passed ? 'bg-success/10 border-success/40' : 'bg-warning/10 border-warning/40'"
     )
-      span.font-semibold {{ outcome.passed ? t('exam.passed') : t('exam.failed') }}
+      span.font-semibold {{ outcome.passed ? (outcome.lessonTest ? t('exam.lessonPassedTitle') : t('exam.passed')) : t('exam.failed') }}
 
     // Кольцо процента (как в итогах сессии)
     .relative.h-24.w-24
@@ -607,6 +787,12 @@ div(v-else-if="mode === 'menu'" aria-busy="true")
     // Разбор порога при провале: сколько верных не хватило
     .alert.w-full.py-2.border(v-if="!outcome.passed" class="bg-warning/10 border-warning/40")
       span.text-sm {{ t('exam.failedBanner', { n: exam?.EXAM_PASS_PERCENT ?? 80, m: requiredCorrect, total: exam?.EXAM_QUESTIONS ?? 20 }) }}
+
+    // Зачёт: сдача отметила слова урока (обещание карточки выполнено)
+    p.text-sm.text-success(v-if="outcome.lessonTest && outcome.passed && outcome.marked") {{ t('exam.lessonMarked', { n: outcome.marked }) }}
+    // Зачёт провален, но пользователь выбрал «всё равно отметить»
+    .alert.w-full.py-2.border(v-if="skipMarked !== null" class="bg-success/10 border-success/40")
+      span.text-sm {{ t('exam.lessonMarked', { n: skipMarked }) }}
 
     // Разбор по темам (Полиглот: «оценка по каждому уроку»): уроки с
     // ошибками этой попытки, сверху — где промахов больше. Названия —
@@ -638,7 +824,20 @@ div(v-else-if="mode === 'menu'" aria-busy="true")
       | {{ t('exam.best', { n: outcome.record.best }) }} ·
       | {{ t('exam.attempts', { n: outcome.record.attempts }) }}
 
-    .flex.gap-2(class="mt-1.5")
+    // Кнопки итогов. Зачёт: при сдаче или после «всё равно отметить» —
+    // переходы по урокам (перепрыгивание сшивается: сдан — вперёд к
+    // следующему); при провале — пересдача и явный отказ от проверки
+    template(v-if="outcome.lessonTest")
+      .flex.gap-2.flex-wrap.w-full(class="mt-1.5" v-if="outcome.passed || skipMarked !== null")
+        NuxtLink.btn.btn-primary(v-if="nextLesson" :to="`/lessons/${nextLesson}`") {{ t('exam.lessonNext') }}
+        NuxtLink.btn.btn-ghost(:to="`/lessons/${lessonTest}`") {{ t('exam.lessonBack', { n: lessonTest }) }}
+      .flex.gap-2.flex-wrap.w-full.justify-center(v-else class="mt-1.5")
+        button.btn.btn-primary(@click="retake()") {{ t('exam.again') }}
+        button.btn.btn-ghost(
+          :class="skipArmed ? 'btn-warning text-warning' : ''"
+          @click="skipTest()"
+        ) {{ skipArmed ? t('exam.lessonSkipArm') : t('exam.lessonSkip') }}
+    .flex.gap-2(v-else class="mt-1.5")
       button.btn.btn-primary(@click="retake()") {{ t('exam.again') }}
       button.btn.btn-ghost(@click="toMenu()") {{ t('exam.toMenu') }}
 </template>

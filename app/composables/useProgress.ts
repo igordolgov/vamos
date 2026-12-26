@@ -50,7 +50,7 @@ import {
   XP_WRONG,
   type ChestReward,
 } from '#shared/gamify'
-import { mergeExamRecords, applyExamResult, EXAM_BONUS_XP, type ExamId, type ExamOutcome } from '#shared/exam-core'
+import { mergeExamRecords, applyExamResult, applyLessonTestResult, EXAM_BONUS_XP, type ExamId, type ExamOutcome } from '#shared/exam-core'
 
 const LS_KEY = 'vamos.progress'
 
@@ -281,6 +281,12 @@ export function mergeProgress(local: Progress, remote: Progress): Progress {
   if (local.exams || remote.exams) {
     merged.exams = mergeExamRecords(local.exams, remote.exams)
   }
+  // Зачёты по урокам — те же правила слияния, что у экзаменов
+  // (сданный зачёт остаётся сданным даже при синке с устройством,
+  // которое ещё не видело первую сдачу)
+  if (local.lessonTests || remote.lessonTests) {
+    merged.lessonTests = mergeExamRecords(local.lessonTests, remote.lessonTests)
+  }
   // Геймификация: XP/бустер/заморозки — максимум, тепловая карта —
   // максимум по дням (монотонно, двойного счёта нет)
   mergeGamify(merged, local, remote)
@@ -422,6 +428,65 @@ export async function recordExam(
     ...outcome,
     record: record ?? { best: Math.round(percent), ts: now, attempts: 1 },
   }
+}
+
+/**
+ * Записать попытку ЗАЧЁТА ПО УРОКУ (/exam?lesson=N) — «перепрыгнуть
+ * урок с проверкой». Учёт попыток — как у экзамена (best/attempts/
+ * passedAt), XP не начисляется (награда — сам переход). Первая сдача
+ * порога (80%) отмечает все НЕИЗВЕСТНЫЕ слова урока «Уже знал»
+ * (markLessonKnown) — ровно то, что обещает карточка зачёта.
+ * Серия дней и тепловая карта продлеваются: попытка была занятием.
+ */
+export async function recordLessonTest(
+  lesson: number,
+  percent: number,
+): Promise<ExamOutcome & { record: ExamResult; marked: number }> {
+  const now = Date.now()
+  const before = progressState.value
+  const next: Progress = JSON.parse(JSON.stringify(progressState.value))
+  const outcome = applyLessonTestResult(next, lesson, percent, now)
+  // Отметка слов — только при первой сдаче: пересдача уже ничего
+  // не отмечает (слова стали известными при первой)
+  let marked = 0
+  if (outcome.firstPass) {
+    const { markLessonKnown } = await import('#shared/exam')
+    marked = markLessonKnown(next, lesson, now).length
+  }
+  next.streakDates = touchStreak(next, new Date(now))
+  bumpDayCounts(next, new Date(now))
+  next.updatedAt = now
+  const { evaluateAchievements } = await import('#shared/achievements')
+  const achieved = evaluateAchievements(next, now)
+  progressState.value = next
+  lsSet(next)
+  fireMotivation(before, next)
+  if (achieved.length) pendingToasts.value = [...pendingToasts.value, ...achieved]
+  scheduleSync()
+  const record = next.lessonTests?.[String(lesson)]
+  return {
+    ...outcome,
+    record: record ?? { best: Math.round(percent), ts: now, attempts: 1 },
+    marked,
+  }
+}
+
+/**
+ * «Всё равно отметить выученными» — явный выбор пользователя перепрыгнуть
+ * урок БЕЗ зачёта (запрос: «кнопка отметить все слова урока выученными»).
+ * Та же отметка «Уже знал», что при сдаче зачёта; попытка зачёта не
+ * записывается. Возвращает число помеченных слов (для тоста).
+ */
+export async function markLessonWordsKnown(lesson: number): Promise<number> {
+  const now = Date.now()
+  const next: Progress = JSON.parse(JSON.stringify(progressState.value))
+  const { markLessonKnown } = await import('#shared/exam')
+  const marked = markLessonKnown(next, lesson, now)
+  next.updatedAt = now
+  progressState.value = next
+  lsSet(next)
+  scheduleSync()
+  return marked.length
 }
 
 /**
@@ -752,6 +817,8 @@ export function useProgress() {
     ensureLoaded,
     applyAnswer,
     recordExam,
+    recordLessonTest,
+    markLessonWordsKnown,
     claimChest,
     setProgressSetting,
     resetProgress,

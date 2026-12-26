@@ -106,6 +106,37 @@ export function applyExamResult(
 }
 
 /**
+ * Записать попытку ЗАЧЁТА ПО УРОКУ (/exam?lesson=N) — «перепрыгнуть
+ * урок с проверкой» (запрос пользователя: кнопка «отметить все слова
+ * урока выученными» или экзамен на эти слова; порог тот же — 80%).
+ * Учёт попыток — как у экзамена уровня (best/attempts/ts/passedAt),
+ * но XP-бонуса нет: награда зачёта — сам переход, отметку слов
+ * («Уже знал») делает вызывающий код при firstPass (markLessonKnown
+ * в exam.ts — там словарь).
+ */
+export function applyLessonTestResult(
+  progress: Progress,
+  lesson: number,
+  percent: number,
+  now: number,
+): ExamOutcome {
+  const clamped = Math.max(0, Math.min(100, Math.round(percent)))
+  const passed = clamped >= EXAM_PASS_PERCENT
+  const key = String(lesson)
+  const rec: ExamResult = progress.lessonTests?.[key] ?? { best: 0, ts: now, attempts: 0 }
+  const firstPass = passed && rec.passedAt === undefined
+  const newBest = clamped > rec.best
+  const next: ExamResult = {
+    best: Math.max(rec.best, clamped),
+    ts: now,
+    attempts: rec.attempts + 1,
+    ...(rec.passedAt !== undefined ? { passedAt: rec.passedAt } : firstPass ? { passedAt: now } : {}),
+  }
+  progress.lessonTests = { ...(progress.lessonTests ?? {}), [key]: next }
+  return { passed, firstPass, newBest, bonusXp: 0 }
+}
+
+/**
  * Слияние экзаменов при синке: best и attempts — максимум,
  * ts — позднее, passedAt — раннее (экзамен остаётся сданным,
  * даже если второе устройство ещё «не знает» о первой сдаче).
