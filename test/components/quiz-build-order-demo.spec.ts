@@ -27,7 +27,14 @@ describe('QuizBuild: демо правильного порядка', () => {
   it('слова верные, порядок другой: красные → перестановка → всё зелёное → показ повторяется', async () => {
     vi.useFakeTimers()
     const w = mount(QuizBuild, {
-      props: { tiles: ['quiero', 'yo'], answerTiles: ['yo', 'quiero'], hint: 'Я хочу' },
+      props: {
+        // Демо ждёт финального раскрытия (после «Попробовать ещё раз», план
+        // Фазы 1): strict ведёт прямо по пути раскрытия — путь демо тот же
+        strict: true,
+        tiles: ['quiero', 'yo'],
+        answerTiles: ['yo', 'quiero'],
+        hint: 'Я хочу',
+      },
     })
     const pool = w.findAll('button.word-tile')
     await pool[0]!.trigger('click') // quiero
@@ -69,7 +76,14 @@ describe('QuizBuild: демо правильного порядка', () => {
   it('верный порядок — без демо: плитки зелёные сразу и не меняются', async () => {
     vi.useFakeTimers()
     const w = mount(QuizBuild, {
-      props: { tiles: ['quiero', 'yo'], answerTiles: ['yo', 'quiero'], hint: 'Я хочу' },
+      props: {
+        // Демо ждёт финального раскрытия (после «Попробовать ещё раз», план
+        // Фазы 1): strict ведёт прямо по пути раскрытия — путь демо тот же
+        strict: true,
+        tiles: ['quiero', 'yo'],
+        answerTiles: ['yo', 'quiero'],
+        hint: 'Я хочу',
+      },
     })
     const pool = w.findAll('button.word-tile')
     await pool[1]!.trigger('click') // yo
@@ -91,7 +105,14 @@ describe('QuizBuild: демо правильного порядка', () => {
   it('не те слова — обычный фидбек без демо-перестановки', async () => {
     vi.useFakeTimers()
     const w = mount(QuizBuild, {
-      props: { tiles: ['quiero', 'agua'], answerTiles: ['yo', 'quiero'], hint: 'Я хочу воду' },
+      props: {
+        // Демо ждёт финального раскрытия (после «Попробовать ещё раз», план
+        // Фазы 1): strict ведёт прямо по пути раскрытия — путь демо тот же
+        strict: true,
+        tiles: ['quiero', 'agua'],
+        answerTiles: ['yo', 'quiero'],
+        hint: 'Я хочу воду',
+      },
     })
     const pool = w.findAll('button.word-tile')
     await pool[0]!.trigger('click') // quiero
@@ -112,7 +133,14 @@ describe('QuizBuild: демо правильного порядка', () => {
 describe('QuizBuild: перелёт плиток в тестовом окружении', () => {
   it('нулевые rect — полёта нет: плитка появляется сразу, без inline-стилей', async () => {
     const w = mount(QuizBuild, {
-      props: { tiles: ['quiero', 'yo'], answerTiles: ['yo', 'quiero'], hint: 'Я хочу' },
+      props: {
+        // Демо ждёт финального раскрытия (после «Попробовать ещё раз», план
+        // Фазы 1): strict ведёт прямо по пути раскрытия — путь демо тот же
+        strict: true,
+        tiles: ['quiero', 'yo'],
+        answerTiles: ['yo', 'quiero'],
+        hint: 'Я хочу',
+      },
     })
     await w.findAll('button.word-tile')[0]!.trigger('click')
     await flushPromises()

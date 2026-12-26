@@ -29,6 +29,9 @@ describe('QuizBuild: демо «не хватает слова»', () => {
     vi.useFakeTimers()
     const w = mount(QuizBuild, {
       props: {
+        // Демо ждёт финального раскрытия (после «Попробовать ещё раз», план
+        // Фазы 1): strict ведёт прямо по пути раскрытия — путь демо тот же
+        strict: true,
         tiles: ['quiero', 'agua', 'hoy'],
         answerTiles: ['yo', 'quiero', 'agua'],
         hint: 'Я хочу воду',
@@ -76,6 +79,9 @@ describe('QuizBuild: демо «не хватает слова»', () => {
     vi.useFakeTimers()
     const w = mount(QuizBuild, {
       props: {
+        // Демо ждёт финального раскрытия (после «Попробовать ещё раз», план
+        // Фазы 1): strict ведёт прямо по пути раскрытия — путь демо тот же
+        strict: true,
         tiles: ['quiero', 'ver', 'la'],
         answerTiles: ['quiero', 'ver', 'la', 'tele'],
         hint: 'Я хочу смотреть телевизор',
@@ -97,6 +103,9 @@ describe('QuizBuild: демо «не хватает слова»', () => {
     vi.useFakeTimers()
     const w = mount(QuizBuild, {
       props: {
+        // Демо ждёт финального раскрытия (после «Попробовать ещё раз», план
+        // Фазы 1): strict ведёт прямо по пути раскрытия — путь демо тот же
+        strict: true,
         tiles: ['yo', 'agua', 'quiero'],
         answerTiles: ['yo', 'quiero', 'agua'],
         hint: 'Я хочу воду',
@@ -119,6 +128,9 @@ describe('QuizBuild: демо «не хватает слова»', () => {
     vi.useFakeTimers()
     const w = mount(QuizBuild, {
       props: {
+        // Демо ждёт финального раскрытия (после «Попробовать ещё раз», план
+        // Фазы 1): strict ведёт прямо по пути раскрытия — путь демо тот же
+        strict: true,
         tiles: ['quiero', 'yo', 'agua'],
         answerTiles: ['yo', 'quiero', 'agua'],
         hint: 'Я хочу воду',
@@ -149,6 +161,9 @@ describe('QuizBuild: демо «не хватает слова»', () => {
     vi.useFakeTimers()
     const w = mount(QuizBuild, {
       props: {
+        // Демо ждёт финального раскрытия (после «Попробовать ещё раз», план
+        // Фазы 1): strict ведёт прямо по пути раскрытия — путь демо тот же
+        strict: true,
         tiles: ['quiero', 'agua', 'hoy'],
         answerTiles: ['yo', 'quiero'],
         hint: 'Я хочу',
@@ -172,6 +187,9 @@ describe('QuizBuild: демо «не хватает слова»', () => {
     vi.useFakeTimers()
     const w = mount(QuizBuild, {
       props: {
+        // Демо ждёт финального раскрытия (после «Попробовать ещё раз», план
+        // Фазы 1): strict ведёт прямо по пути раскрытия — путь демо тот же
+        strict: true,
         tiles: ['quiero', 'agua', 'yo'],
         answerTiles: ['yo', 'quiero', 'agua'],
         hint: 'Я хочу воду',
@@ -193,6 +211,9 @@ describe('QuizBuild: демо «не хватает слова»', () => {
     vi.useFakeTimers()
     const w = mount(QuizBuild, {
       props: {
+        // Демо ждёт финального раскрытия (после «Попробовать ещё раз», план
+        // Фазы 1): strict ведёт прямо по пути раскрытия — путь демо тот же
+        strict: true,
         tiles: ['da', 'la'],
         answerTiles: ['da', 'da', 'la'],
         hint: 'Дай-ка',
@@ -222,6 +243,9 @@ describe('QuizBuild: демо «не хватает слова»', () => {
     try {
       const w = mount(QuizBuild, {
         props: {
+          // Демо ждёт финального раскрытия (после «Попробовать ещё раз», план
+          // Фазы 1): strict ведёт прямо по пути раскрытия — путь демо тот же
+          strict: true,
           tiles: ['quiero', 'agua'],
           answerTiles: ['yo', 'quiero', 'agua'],
           hint: 'Я хочу воду',

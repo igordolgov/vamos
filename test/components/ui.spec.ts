@@ -517,6 +517,10 @@ describe('QuizBuild — сборка фразы из плиток', () => {
         answerTiles: ANSWER,
         hint: 'Я хочу говорить',
         tip: { why: 'Порядок слов.', hack: 'Лайфхак.' },
+        // В обычном режиме неверная проверка предлагает «Попробовать ещё
+        // раз» (план Фазы 1), а эталон и объяснение приходят после попыток;
+        // раскладка в момент раскрытия та же — strict ведёт туда сразу
+        strict: true,
       },
     })
     // каскад anim-pop убран: плитки появляются мгновенно (запрос:
@@ -541,7 +545,14 @@ describe('QuizBuild — сборка фразы из плиток', () => {
 
   it('неправильный порядок → answered(false) и показ верного ответа на месте плиток', async () => {
     const wrapper = mount(QuizBuild, {
-      props: { tiles: TILES, answerTiles: ANSWER, hint: 'Я хочу говорить' },
+      props: {
+        tiles: TILES,
+        answerTiles: ANSWER,
+        hint: 'Я хочу говорить',
+        // Момент раскрытия эталона: в обычном режиме — после попыток
+        // «Попробовать ещё раз», strict ведёт туда сразу (раскладка та же)
+        strict: true,
+      },
     })
     await tileBtn(wrapper, 'hablar').trigger('click')
     await tileBtn(wrapper, 'Yo').trigger('click')
@@ -609,6 +620,9 @@ describe('QuizBuild — сборка фразы из плиток', () => {
         answerTiles: ['Tú', 'eres', 'alto'],
         altAnswers: ['eres alto'],
         hint: 'Ты высокий',
+        // Демо «не хватает слова» стартует на раскрытии эталона (в обычном
+        // режиме — после попыток «Попробовать ещё раз»): strict ведёт туда сразу
+        strict: true,
       },
     })
     await tileBtn(wrong, 'alto').trigger('click')

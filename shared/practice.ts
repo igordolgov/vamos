@@ -15,8 +15,11 @@
 import type { PhraseFix, Progress, Word } from './types'
 import { KNOWN_THRESHOLD } from './types'
 import { ALL_WORDS, getWord, wordsByLesson } from './data/words'
-import { LESSONS } from './data/lessons'
+import { LESSONS, lessonLevel } from './data/lessons'
 import { allTemplates, templateById } from './phrases/templates'
+// Порог лестницы уровней шаблона — ОДИН источник с review.ts (точки
+// прогресса на плитках Конструктора считают по тому же порогу)
+import { TEMPLATE_LEVEL_OK } from './phrases/review'
 import { sampleFill, countTemplate } from './phrases/engine'
 // Формы, которые шаблоны строят на лету (pastOf/futureOf/imperfectOf/
 // gerundOf, conditionalOf урока 77, participleOf урока 74) — нужны
@@ -27,7 +30,7 @@ import { phraseKey } from './phrases/schema'
 import { WORD_TIPS, PHRASE_TIPS } from './data/word-tips'
 import type { WordTip } from './data/word-tips'
 import type { PartOfSpeech } from './types'
-import type { Fill, Template, Unit } from './phrases/schema'
+import type { Fill, PhraseKind, Template, Unit } from './phrases/schema'
 // Дрилл спряжений: генератор упражнения + пулы осей (re-export выше —
 // для страниц; здесь — рантайм-импорт для ветки 'conj' в makeExerciseRaw)
 import { conjExercise, conjAxesFor, conjVerbsForAxis } from './conj'
@@ -1160,6 +1163,63 @@ function conjDrillPool(progress: Progress, opts: MakeExerciseOpts): Word[] {
   })
 }
 
+// ============================================================
+// ПОШАГОВАЯ СЛОЖНОСТЬ ШАБЛОНА (план педагогики, Фаза 1): сборка фразы
+// ведёт пользователя по лестнице «утверждение → отрицание → вопрос».
+// Уровень считается из СУЩЕСТВУЮЩЕЙ статистики фраз (progress.phrases,
+// ключ t-id|0|kind — новые счётчики не нужны; тот же порог
+// TEMPLATE_LEVEL_OK, что у точек прогресса Конструктора в review.ts):
+// после TEMPLATE_LEVEL_OK верных сборок утверждений открываются
+// отрицания, после стольких же — вопросы да/нет. Отдельные
+// «вопросительные» шаблоны (qw) живут как раньше — их варианты
+// не раскладываются по лестнице
+// ============================================================
+
+/**
+ * Уровень шаблона по прогрессу: 1 — утверждения, 2 — + отрицания,
+ * 3 — + вопросы да/нет. Согласован с TemplateProgress.level (review.ts)
+ */
+export function templateBuildLevel(progress: Progress, templateId: string): 1 | 2 | 3 {
+  const correctOf = (kind: PhraseKind): number =>
+    progress.phrases[phraseKey(templateId, [0], kind)]?.correct ?? 0
+  if (correctOf('aff') >= TEMPLATE_LEVEL_OK && correctOf('neg') >= TEMPLATE_LEVEL_OK) return 3
+  if (correctOf('aff') >= TEMPLATE_LEVEL_OK) return 2
+  return 1
+}
+
+/** Допустимые варианты по уровню шаблона */
+const LEVEL_KINDS: Record<1 | 2 | 3, PhraseKind[]> = {
+  1: ['aff'],
+  2: ['aff', 'neg'],
+  3: ['aff', 'neg', 'yesno'],
+}
+
+/**
+ * Вариант сборки по уровню шаблона: пока утверждения не освоены
+ * (TEMPLATE_LEVEL_OK верных), отрицания и вопросы не приходят.
+ * Шаблоны без утверждения (qw и т.п.) — как раньше, первый вариант.
+ */
+export function pickBuildVariant(t: Template, progress: Progress, rand: () => number): PhraseKind {
+  const allowed = LEVEL_KINDS[templateBuildLevel(progress, t.id)].filter((k) => t.variants.includes(k))
+  if (!allowed.length) return t.variants[0]!
+  return allowed[Math.floor(rand() * allowed.length)]!
+}
+
+// ============================================================
+// ЕСТЕСТВЕННОСТЬ (план, Фаза 1): шаблоны с naturalness < 3 не попадают
+// в генератор упражнений на уровнях ниже B2 — учим только то, что
+// реально скажешь в жизни. Семантика та же, что у templateNaturalness
+// в constructor.ts (пусто = 4; порог 3); дублируется локально —
+// constructor.ts импортирует practice (wordForms), обратный импорт
+// дал бы цикл. Оценки проставляются шаблонам постепенно — TODO.md
+// ============================================================
+export function naturalEnough(t: Template, maxLesson: number | undefined): boolean {
+  const n = t.naturalness ?? 4
+  if (n >= 3) return true
+  if (maxLesson === undefined) return true
+  return lessonLevel(maxLesson) === 'b2'
+}
+
 /** Опции генератора упражнений */
 export interface MakeExerciseOpts {
   /** Практика по уроку: пул — только слова этого урока */
@@ -1188,6 +1248,21 @@ export interface MakeExerciseOpts {
    *  раздел «Ошибки по временам») — жребий оси из мешка неразобранных
    *  ошибок (вес = unresolved); все разобраны — равномерно по всем осям */
   conjWeak?: boolean
+  /** Шаблоны последних фраз сессии (интерливинг, план Фаза 1): сессия
+   *  10–15 фраз собирается так, чтобы две соседние не брались из одного
+   *  шаблона — смена контекста заставляет вспоминать структуру заново
+   *  (веса недавних сэмплы избегают; при бедном материале — смиряемся) */
+  recentTemplates?: string[]
+}
+
+/**
+ * Интерливинг шаблонов: сэмпл шаблона не должен повторять последних двух.
+ * Порог attempts: первые попытки недавние шаблоны пропускаются, последние
+ * — разрешены (при бедном материале фраза собирается, а не сессия обрывается).
+ */
+function templateInterleaved(t: Template, recent: string[] | undefined, attempt: number): boolean {
+  if (!recent?.length || !recent.includes(t.id)) return true
+  return attempt >= 7
 }
 
 /**
@@ -1228,6 +1303,9 @@ function pickLessonFill(
   starredPhrases: Record<string, number>,
   allowed: Set<string>,
   rand: () => number,
+  /** Вариант по уровню шаблона (пошаговая сложность): задан в сборке/говорении,
+   *  аудио-распознавание работает как раньше — по равномерному жребию */
+  variantOf?: (t: Template) => PhraseKind,
 ): FillPick | null {
   const usesLessonWord = (fill: Fill): boolean =>
     Object.values(fill).some(
@@ -1251,7 +1329,7 @@ function pickLessonFill(
   const tryFill = (t: Template): void => {
     const fill = sampleFill(t, allowed, rand)
     if (!fill) return
-    const variant = t.variants[Math.floor(rand() * t.variants.length)]
+    const variant = variantOf ? variantOf(t) : t.variants[Math.floor(rand() * t.variants.length)]
     const key = normalizePhraseKey(t.render(fill, variant))
     if (hiddenPhrases[key]) return // 👎 — даже в запас не берём
     const r = rank(key)
@@ -1346,7 +1424,7 @@ function makePhraseAudio(
     // Слова ДРУГИХ непройденных уроков по-прежнему не просачиваются
     const lessonIds = new Set(lessonPool(opts.lesson).map((w) => w.id))
     const allowed = new Set([...known, ...lessonIds])
-    const templates = allTemplates().filter((t) => countTemplate(t, allowed) > 0)
+    const templates = allTemplates().filter((t) => countTemplate(t, allowed) > 0 && naturalEnough(t, opts.maxLesson))
     if (templates.length === 0) return null
     const lessonTemplates = lessonFocusedTemplates(templates, opts.lesson, lessonIds)
     const pick = pickLessonFill(
@@ -1368,10 +1446,12 @@ function makePhraseAudio(
       .map((w) => w.id),
     ...withinMaxLesson(known, opts.maxLesson),
   ])
-  const templates = allTemplates().filter((t) => countTemplate(t, seen) > 0)
+  const templates = allTemplates().filter((t) => countTemplate(t, seen) > 0 && naturalEnough(t, opts.maxLesson))
   for (let i = 0; i < 10; i++) {
     const t = templates[Math.floor(rand() * templates.length)]
     if (!t) break
+    // Интерливинг: недавние шаблоны пропускаем до поздних попыток
+    if (!templateInterleaved(t, opts.recentTemplates, i)) continue
     const fill = sampleFill(t, seen, rand)
     if (!fill) continue
     const variant = t.variants[Math.floor(rand() * t.variants.length)]
@@ -1670,16 +1750,19 @@ function makeExerciseRaw(
     // Долю «урочных» сборок ведёт pickLessonFill (LESSON_BUILD_SHARE)
     const lessonIds = new Set(lessonPool(opts.lesson).map((w) => w.id))
     const allowed = new Set([...known, ...lessonIds])
-    const templates = allTemplates().filter((t) => countTemplate(t, allowed) > 0)
+    const templates = allTemplates().filter((t) => countTemplate(t, allowed) > 0 && naturalEnough(t, opts.maxLesson))
     if (templates.length === 0) return null
     const knownMaxLesson = ALL_WORDS.filter((w) => known.has(w.id)).reduce(
       (m, w) => Math.max(m, w.lesson), 0,
     )
     const lessonTemplates = lessonFocusedTemplates(templates, opts.lesson, lessonIds)
+    // Пошаговая сложность (план Фаза 1): утверждение → отрицание → вопрос —
+    // уровень шаблона считается из верных сборок (progress.phrases)
+    const variantOf = (t: Template) => pickBuildVariant(t, progress, rand)
     const picked = pickLessonFill(
       templates, lessonTemplates, lessonIds, opts.lesson,
       progress.hiddenPhrases ?? {}, progress.likedPhrases ?? {}, progress.starredPhrases ?? {},
-      allowed, rand,
+      allowed, rand, variantOf,
     )
     return picked
       ? sayMode
@@ -1703,13 +1786,19 @@ function makeExerciseRaw(
     ...withinMaxLesson(known, opts.maxLesson),
   ])
   // Шаблоны, в которых собирается хотя бы одна фраза из встречавшихся слов
-  const templates = allTemplates().filter((t) => countTemplate(t, seen) > 0)
+  const templates = allTemplates().filter((t) => countTemplate(t, seen) > 0 && naturalEnough(t, opts.maxLesson))
+  // Пошаговая сложность (план Фаза 1): утверждение → отрицание → вопрос —
+  // уровень шаблона считается из верных сборок (progress.phrases)
+  const variantOf = (t: Template) => pickBuildVariant(t, progress, rand)
   for (let i = 0; i < 10; i++) {
     if (templates.length === 0) break
     const t = templates[Math.floor(rand() * templates.length)]
+    // Интерливинг: две соседние фразы сессии — из разных шаблонов
+    // (первые попытки недавние пропускаем; при бедном материале — смиряемся)
+    if (!templateInterleaved(t, opts.recentTemplates, i)) continue
     const fill = sampleFill(t, seen, rand)
     if (!fill) continue
-    const kind2 = t.variants[Math.floor(rand() * t.variants.length)]
+    const kind2 = variantOf(t)
     const key = normalizePhraseKey(t.render(fill, kind2))
     // 👎 — скрытая фраза не показывается вовсе
     if (hiddenPhrases[key]) continue

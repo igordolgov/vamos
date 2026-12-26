@@ -505,6 +505,7 @@ function startSession() {
   mistakes.value = []
   // Мешок слов тоже: новая сессия — без повторов предыдущей
   usedWordIds.clear()
+  recentTemplates.value = []
   sessionStartXp.value = progress.value.xp ?? 0
   earnedXp.value = 0
   mode.value = 'session'
@@ -549,6 +550,11 @@ let lastSignature: string | null = null
 // чистится в startSession — новая сессия, новый мешок
 const usedWordIds = new Set<string>()
 
+// Интерливинг шаблонов (план Фаза 1): id шаблонов последних фраз сессии —
+// генератор не ставит две соседние фразы из одного шаблона (смена
+// контекста заставляет вспомнить структуру заново). Чистится в startSession
+const recentTemplates = ref<string[]>([])
+
 function exerciseSignature(ex: Exercise): string {
   if (ex.kind === 'build') return 'b:' + (ex.answerTiles ?? []).join(' ').toLowerCase()
   if (ex.kind === 'say') return 's:' + (ex.answerEs ?? '').toLowerCase()
@@ -565,6 +571,7 @@ function generateUnique(chosen: ExerciseKind): Exercise | null {
     pool: weakPool.value,
     maxLesson: maxLesson.value,
     usedWordIds,
+    recentTemplates: recentTemplates.value,
     conjAxis: chosen === 'conj' ? conjAxisSel.value : undefined,
     conjIrregular: chosen === 'conj' ? conjIrregular.value : undefined,
     conjMode: chosen === 'conj' ? conjMode.value : undefined,
@@ -582,6 +589,10 @@ function generateUnique(chosen: ExerciseKind): Exercise | null {
     // ошибок ser/estar, gustar…): undefined — правил нет
     currentErrorRules.value =
       ex.kind === 'build' ? engine.value.errorRulesForPhrase(ex.phraseKey) : undefined
+    // Шаблон фразы — в окно интерливинга (последние два): следующая
+    // фраза сессии возьмётся из другого шаблона, если есть выбор
+    const tid = ex.phraseKey?.split('|')[0]
+    if (tid) recentTemplates.value = [...new Set([...recentTemplates.value, tid])].slice(-2)
   }
   return ex
 }
