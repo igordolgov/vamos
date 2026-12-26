@@ -1598,6 +1598,12 @@ export const TEMPLATES: Template[] = [
     // Контрастивная заметка (Lado): артикль — главное L1→L2 расхождение шаблона
     contrastGroup: 'ser-estar',
     contrastNote: 'un/una в русском не переводится: Es un libro — «это книга». Перед счётным предметом испанский обязан ставить артикль, русский обходится без него',
+    // Микро-объяснение по типу ошибки (продуктивный провал): артикль —
+    // главное расхождение L1→L2, ошибки здесь — почти всегда «забыл
+    // un/una» или «не тот род» (detectErrorKind → wrongArticle)
+    errorRules: {
+      wrongArticle: 'Перед счётным предметом нужен артикль: un для мужского рода, una — для женского (una mesa). un/una в русский перевод не попадает',
+    },
     guidedDefaults: { 'o#noun': 'n-libro' },
     requires: ['v-ser'],
     units: [
@@ -1688,6 +1694,10 @@ export const TEMPLATES: Template[] = [
     contrastGroup: 'ser-estar',
     contrastNote: 'ser + качество — постоянная черта (Es simpático — «он симпатичный вообще»). Состояние на сейчас — estar: Está contento — «он доволен (сейчас)»',
     contrastWith: ['t-pron-estar-state'],
+    // Постоянный признак — ser; частая ошибка — estar (смежный шаблон)
+    errorRules: {
+      wrongVerbForm: 'Здесь нужен ser: качество — постоянная черта («симпатичный вообще»). Состояние на сейчас («доволен сейчас») — это estar',
+    },
     guidedDefaults: { s: 'p-yo', adj: 'a-simpatico' },
     requires: ['v-ser'],
     units: [
@@ -1825,6 +1835,10 @@ export const TEMPLATES: Template[] = [
     contrastGroup: 'ser-estar',
     contrastNote: 'Место — только estar: Estoy en casa. ser в испанском место не выражает — первое правило выбора между ser и estar',
     contrastWith: ['t-pais-ser-de'],
+    // Частая ошибка — ser вместо estar: место ser не выражает
+    errorRules: {
+      wrongVerbForm: 'Место — только estar: estoy/en está/están. ser место не выражает — это первое правило выбора между ser и estar',
+    },
     guidedDefaults: { s: 'p-yo', 'o#noun': 'n-casa' },
     requires: ['v-estar', 'prep-en'],
     units: [
@@ -1866,6 +1880,10 @@ export const TEMPLATES: Template[] = [
     contrastGroup: 'ser-estar',
     contrastNote: 'estar + состояние — то, что СЕЙЧАС: усталость, настроение (Está cansado — «он устал сейчас»). Постоянная черта — ser (сравните с «местоимение + ser + качество»)',
     contrastWith: ['t-pron-ser-adj'],
+    // Частая ошибка — ser вместо estar: состояние — временное
+    errorRules: {
+      wrongVerbForm: 'Здесь нужен estar: состояние — то, что сейчас («устал сейчас»). Постоянная черта («симпатичный вообще») — это ser',
+    },
     guidedDefaults: { s: 'p-yo', adj: 'a-cansado' },
     requires: ['v-estar'],
     units: [
@@ -2929,6 +2947,12 @@ export const TEMPLATES: Template[] = [
     title: 'me gusta + существит.',
     lesson: 7,
     group: 'gustar',
+    // Порядок слов в gustar — главное расхождение: по-русски «я люблю
+    // кофе», по-испански сначала то, что нравится (продуктивный провал:
+    // detectErrorKind → wrongOrder попадает в это правило)
+    errorRules: {
+      wrongOrder: 'В gustar сначала ТО, ЧТО нравится, потом кому: me gusta el café (буквально «кофе нравится мне»). Кому — me/te/le/les/nos, перед глаголом',
+    },
     guidedDefaults: { io: 'p-me', 'o#noun': 'n-musica' },
     requires: ['v-gustar'],
     units: [
@@ -7359,4 +7383,15 @@ function ruFromCountry(pais: Word): string {
 // Экспорт для тестов и страниц
 export function allTemplates(): Template[] {
   return TEMPLATES
+}
+
+/** Индекс «id → шаблон» (лениво, при первом обращении) */
+let BY_ID: Map<string, Template> | null = null
+
+/** Шаблон по id: errorRules/contrastWith в «Сборке фразы» и Конструкторе */
+export function templateById(id: string): Template | undefined {
+  if (!BY_ID) {
+    BY_ID = new Map(TEMPLATES.map((t) => [t.id, t]))
+  }
+  return BY_ID.get(id)
 }

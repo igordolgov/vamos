@@ -190,6 +190,15 @@ export const ES: Dict = {
   'cons.locked': 'Aparecerá cuando aprendas las palabras de las lecciones',
   'cons.pickTemplate': 'Elige una plantilla',
   'cons.funcAll': 'Todas las funciones',
+  'cons.situationAll': 'Todas las situaciones',
+  // «Микс шаблонов» (сводный план, слой E): интерливинг, ≤ 2 подряд из одной
+  'cons.mix': 'Mezcla de plantillas',
+  'cons.mixSub': 'Plantilla al azar · construcciones distintas seguidas',
+  // «Шаблон недели» (сводный план, слой B)
+  'cons.weekTitle': 'Plantilla de la semana',
+  'cons.weekOpen': 'Abrir',
+  // Точки прогресса уровней 1–3 (утверждение → отрицание → вопрос)
+  'cons.levelTip': 'Dominio: {n} de 3 · enunciativa → negativa → interrogativa',
   'cons.contrastTitle': 'Diferencia con el ruso',
   'cons.compare': 'Comparar:',
   'cons.legend': 'Las píldoras marcan partes de la oración · grises punteadas: palabra que se insertará de lo aprendido',
@@ -276,6 +285,9 @@ export const ES: Dict = {
   'practice.questionRuEs': '¿Cómo se dice en español?',
   'practice.listen': 'Escucha y elige la traducción',
   'practice.check': 'Comprobar',
+  // Состояние «попробуй ещё раз» в сборке (продуктивный провал):
+  // первая ошибка — не раскрывает эталон, а зовёт переставить
+  'practice.retryTitle': 'Revisa la frase e inténtalo otra vez — la respuesta correcta aparecerá tras el segundo intento',
   'practice.next': 'Siguiente',
   'practice.correct': '¡Correcto!',
   'practice.answerWas': 'Respuesta correcta:',

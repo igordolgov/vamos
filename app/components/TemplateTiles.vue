@@ -8,6 +8,10 @@
 // части речи в названии раскрашены той же легендой, что и слова
 // собранной фразы (запрос пользователя: «части речи в виде
 // раскрашенных пилюль… главное чтобы всё вмещалось в одну строку»).
+// Точки прогресса уровней 1–3 (сводный план п.2.2): утверждение →
+// отрицание → вопрос — сколько вариантов освоено (≥ 3 верных
+// сборок на вариант; review.templateProgressOf). Пока индикатор,
+// жёсткий гейтинг — фаза 3 (masteryGate).
 // Плитки показывают только собираемые шаблоны (фильтр в constructorPools).
 // ============================================================
 import TemplateTitle from './TemplateTitle.vue'
@@ -15,13 +19,23 @@ import { useT } from '~/composables/useI18n'
 import type { Template } from '#shared/phrases/schema'
 import type { ConstructorTile } from '#shared/phrases/constructor'
 
-defineProps<{ tiles: ConstructorTile[]; title: string }>()
+const props = defineProps<{
+  tiles: ConstructorTile[]
+  title: string
+  /** Уровень освоения 1–3 по шаблону (пусто — без точек) */
+  levels?: Record<string, number>
+}>()
 const emit = defineEmits<{
   (e: 'pick', template: Template): void
   (e: 'back'): void
 }>()
 
 const t = useT()
+
+/** Уровень шаблона (1–3); без истории — 1 */
+function levelOf(id: string): number {
+  return props.levels?.[id] ?? 1
+}
 </script>
 
 <template lang="pug">
@@ -46,6 +60,18 @@ div
       .flex.flex-wrap.items-center.gap-1
         span.badge.badge-ghost.badge-sm {{ tile.template.group }}
         span.badge.badge-sm.badge-outline {{ t('cons.count', { n: tile.count }) }}
+        // Точки уровней 1–3 (план п.2.2): заполненные — освоенные
+        // варианты (утверждение → отрицание → вопрос). title — подсказка
+        span.flex.items-center(v-if="levels" class="gap-0.5 ml-0.5"
+          :title="t('cons.levelTip', { n: levelOf(tile.template.id) })"
+          :aria-label="t('cons.levelTip', { n: levelOf(tile.template.id) })"
+        )
+          span.rounded-full.inline-block(
+            v-for="d in 3"
+            :key="d"
+            class="w-1.5 h-1.5 transition-colors"
+            :class="d <= levelOf(tile.template.id) ? 'bg-success' : 'bg-base-300'"
+          )
       // Грамотное название конструкции пилюлями — «существит. + estar + en + место»
       TemplateTitle(:title="tile.template.title" class="mt-1.5")
 </template>

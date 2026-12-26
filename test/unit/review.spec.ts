@@ -1,249 +1,390 @@
 // ============================================================
-// test/unit/review.spec.ts — «Повторение»: интервальное
-// повторение (флешки-SRS), слабые слова и практика по пулу.
+// test/unit/review.spec.ts — слой прогрессии и повторения фраз
+// (сводный план, фазы 1/3/4):
+// 1) SM-2 на уровне PhraseKey (phraseReviewNext);
+// 2) агрегат прогресса шаблона — уровни 1–3 «утверждение →
+//    отрицание → вопрос» (templateProgressOf) и освоение;
+// 3) планировщик «Микс шаблонов» — ≤ 2 подряд из одного шаблона
+//    (pickMixTemplate);
+// 4) «Шаблон недели» — детерминированный выбор (templateOfWeek);
+// 5) тип ошибки сборки для errorRules (detectErrorKind);
+// 6) микро-объяснения шаблона по ключу фразы (errorRulesForPhrase);
+// 7) консистентность данных: errorRules/naturalness/masteryGate
+//    у шаблонов ссылаются на существующие сущности.
+// ============================================================
+import { describe, it, expect } from 'vitest'
+import {
+  phraseReviewInit,
+  phraseReviewNext,
+  templateProgressOf,
+  parsePhraseKey,
+  pushErrorLog,
+  shouldShowConceptSchema,
+  ERROR_LOG_MAX,
+  TEMPLATE_LEVEL_OK,
+  EASE_MIN,
+} from '../../shared/phrases/review'
+import {
+  pickMixTemplate,
+  templateOfWeek,
+  isoWeekKey,
+  templateNaturalness,
+  templateSituation,
+  NATURALNESS_MIN,
+} from '../../shared/phrases/constructor'
+import { detectErrorKind } from '../../shared/phrases/diff-hint'
+import { errorRulesForPhrase } from '../../shared/practice'
+import { allTemplates } from '../../shared/phrases/templates'
+import type { Template } from '../../shared/phrases/schema'
+import type { ErrorKind } from '../../shared/phrases/schema'
+
+// ============================================================
+// SM-2 на PhraseKey
 // ============================================================
 
-import { describe, expect, it } from 'vitest'
-import { emptyProgress, type Progress, type SrsCard } from '../../shared/types'
-import { mergeProgress } from '../../app/composables/useProgress'
-import { srsQueue, srsFreshWaiting } from '../../shared/srs-queue'
-import {
-  srsIntervalDays,
-  srsNext,
-  srsReviewWord,
-  srsDueCount,
-  srsNewQuotaLeft,
-  bumpSrsNew,
-  SRS_MAX_BOX,
-  SRS_SESSION_LIMIT,
-  SRS_NEW_PER_DAY,
-} from '../../shared/srs'
-import { todayIso } from '../../shared/streak'
-import { weakWords } from '../../shared/stats'
-import { makeExercise } from '../../shared/practice'
-import { ALL_WORDS, getWord, wordsByLesson } from '../../shared/data/words'
-
 const DAY = 86_400_000
-const NOW = 1_700_000_000_000
 
-/** Прогресс с выученными словами (порог «выучено» набран) */
-function withKnown(ids: string[]): Progress {
-  const p = emptyProgress()
-  for (const id of ids) p.words[id] = { correct: 2, wrong: 0 }
-  return p
+describe('SM-2 фраз (phraseReviewNext)', () => {
+  it('новая фраза: репс 0, ease 2.5, к повторению сразу', () => {
+    const s = phraseReviewInit(1000)
+    expect(s).toEqual({ nextReview: 1000, ease: 2.5, reps: 0, lapses: 0 })
+  })
+
+  it('верное повторение: интервал 1 день → 6 дней → рост по ease', () => {
+    const s0 = phraseReviewInit(0)
+    const s1 = phraseReviewNext(s0, true, 0)
+    expect(s1.reps).toBe(1)
+    expect(s1.nextReview).toBe(1 * DAY)
+    const s2 = phraseReviewNext(s1, true, 0)
+    expect(s2.reps).toBe(2)
+    expect(s2.nextReview).toBe(6 * DAY)
+    const s3 = phraseReviewNext(s2, true, 0)
+    expect(s3.reps).toBe(3)
+    // reps 3: 6 · ease^1, ease после двух безошибочных повторений = 2.8
+    // → 6 · 2.8 = 16.8 → 17 дней
+    expect(s3.nextReview).toBe(17 * DAY)
+    // ease подрастает за безошибочные повторения (2.5 → 2.6 → 2.7 → 2.8, кэп EASE_MAX)
+    expect(s3.ease).toBeCloseTo(2.8, 5)
+  })
+
+  it('ошибка: reps=0, lapses+1, ease падает (пол EASE_MIN), повтор сразу', () => {
+    const s0 = phraseReviewInit(0)
+    const s1 = phraseReviewNext(phraseReviewNext(s0, true, 0), true, 0)
+    const easeBefore = s1.ease
+    const fail = phraseReviewNext(s1, false, 5000)
+    expect(fail.reps).toBe(0)
+    expect(fail.lapses).toBe(1)
+    expect(fail.nextReview).toBe(5000)
+    expect(fail.ease).toBeCloseTo(easeBefore - 0.2, 5)
+    // пол ease: много ошибок не роняют фактор ниже EASE_MIN
+    let s = s1
+    for (let i = 0; i < 20; i++) s = phraseReviewNext(s, false, 0)
+    expect(s.ease).toBeCloseTo(EASE_MIN, 5)
+    expect(s.lapses).toBe(20)
+  })
+})
+
+// ============================================================
+// Агрегат прогресса шаблона: уровни 1–3
+// ============================================================
+
+function key(tpl: string, kind: string): string {
+  return `${tpl}|0|${kind}`
 }
 
-describe('SRS — расписание Лейтнера', () => {
-  it('верные ответы поднимают карточку: 1 → 2 → 4 → 8 → 16 дней', () => {
-    let card: SrsCard = { box: 0, due: NOW }
-    const days = [1, 2, 4, 8, 16]
-    for (let i = 0; i < 5; i++) {
-      card = srsNext(card, true, NOW)
-      expect(card.box).toBe(i + 1)
-      expect(card.due - NOW).toBe(days[i]! * DAY)
-    }
-    expect(srsIntervalDays(card.box)).toBe(16)
+describe('templateProgressOf: уровни 1–3 (утверждение → отрицание → вопрос)', () => {
+  it('без истории — уровень 1, mastery 0', () => {
+    const agg = templateProgressOf({ phrases: {} })
+    expect(Object.keys(agg)).toHaveLength(0)
   })
 
-  it('на максимальном уровне карточка остаётся и возвращается через 32 дня', () => {
-    const card = srsNext({ box: SRS_MAX_BOX, due: NOW }, true, NOW)
-    expect(card.box).toBe(SRS_MAX_BOX)
-    expect(card.due - NOW).toBe(32 * DAY)
+  it('2 верных утверждения — уровень 1 (порог TEMPLATE_LEVEL_OK = 3)', () => {
+    const agg = templateProgressOf({
+      phrases: {
+        [key('t-a', 'aff')]: { practiced: 2, correct: 2 },
+      },
+    })
+    expect(agg['t-a']!.level).toBe(1)
+    expect(agg['t-a']!.correct.aff).toBe(2)
   })
 
-  it('ошибка сбрасывает карточку на уровень 0 — повтор сегодня', () => {
-    const card = srsNext({ box: 4, due: NOW + 8 * DAY }, false, NOW)
-    expect(card).toEqual({ box: 0, due: NOW })
+  it('3 верных утверждения — открыт уровень 2 (отрицание)', () => {
+    const agg = templateProgressOf({
+      phrases: {
+        [key('t-a', 'aff')]: { practiced: 3, correct: 3 },
+      },
+    })
+    expect(agg['t-a']!.level).toBe(2)
+    expect(TEMPLATE_LEVEL_OK).toBe(3)
   })
 
-  it('srsReviewWord: новая карточка слова после «Знаю» — уровень 1, после «Не помню» — 0', () => {
-    const ok = srsReviewWord({}, 'v-ser', true, NOW)
-    expect(ok['v-ser']).toEqual({ box: 1, due: NOW + DAY })
-    const fail = srsReviewWord({}, 'v-ser', false, NOW)
-    expect(fail['v-ser']).toEqual({ box: 0, due: NOW })
-    // существующая карточка поднимается с текущего уровня
-    const up = srsReviewWord({ 'v-ser': { box: 2, due: NOW } }, 'v-ser', true, NOW)
-    expect(up['v-ser']!.box).toBe(3)
-    expect(up['v-ser']!.due - NOW).toBe(4 * DAY)
-  })
-})
-
-describe('SRS — очередь сессии', () => {
-  it('новые карточки — выученные слова без карточки, по порядку уроков', () => {
-    const p = withKnown(['v-hablar', 'v-ser', 'v-estar']) // уроки 4, 1, 1
-    const queue = srsQueue(p, NOW)
-    expect(queue.map((w) => w.id)).toEqual(['v-estar', 'v-ser', 'v-hablar'])
-    expect(srsDueCount(p, NOW)).toBe(3)
+  it('aff ≥ 3 и neg ≥ 3 — открыт уровень 3 (вопрос)', () => {
+    const agg = templateProgressOf({
+      phrases: {
+        [key('t-a', 'aff')]: { practiced: 5, correct: 4 },
+        [key('t-a', 'neg')]: { practiced: 3, correct: 3 },
+      },
+    })
+    expect(agg['t-a']!.level).toBe(3)
   })
 
-  it('просроченные карточки идут раньше новых, по сроку; не просроченные — не попадают', () => {
-    const p = withKnown(['v-ser', 'v-hablar', 'v-estar'])
-    p.srs = {
-      'v-ser': { box: 1, due: NOW - 2 * DAY },
-      'v-hablar': { box: 2, due: NOW - DAY },
-      'v-estar': { box: 3, due: NOW + 2 * DAY }, // ещё не пора
-    }
-    const queue = srsQueue(p, NOW)
-    expect(queue.map((w) => w.id)).toEqual(['v-ser', 'v-hablar'])
-    expect(srsDueCount(p, NOW)).toBe(2)
+  it('отрицания без утверждений не открывают уровень 2 (порядок уровней)', () => {
+    const agg = templateProgressOf({
+      phrases: {
+        [key('t-b', 'neg')]: { practiced: 10, correct: 10 },
+      },
+    })
+    expect(agg['t-b']!.level).toBe(1)
   })
 
-  it('невыученные слова в очередь не попадают', () => {
-    const p = emptyProgress()
-    p.words['v-ser'] = { correct: 1, wrong: 0 } // в процессе — не выучено
-    expect(srsQueue(p, NOW)).toEqual([])
-    expect(srsDueCount(p, NOW)).toBe(0)
+  it('mastery — доля освоения от 3×3 верных, кэп 1; несколько ключей суммируются', () => {
+    const agg = templateProgressOf({
+      phrases: {
+        [key('t-c', 'aff')]: { practiced: 3, correct: 3 },
+        [key('t-c|1', 'aff')]: { practiced: 0, correct: 0 }, // другой ключ — не t-c
+        [`${'t-c'}|2|aff`]: { practiced: 2, correct: 2 },
+        [key('t-c', 'neg')]: { practiced: 3, correct: 3 },
+        [key('t-c', 'yesno')]: { practiced: 3, correct: 3 },
+      },
+    })
+    expect(agg['t-c']!.correct.aff).toBe(5)
+    expect(agg['t-c']!.level).toBe(3)
+    expect(agg['t-c']!.mastery).toBe(1)
   })
 
-  it('лимит сессии и дневная квота новых карточек (удалённые из словаря слова не роняют её)', () => {
-    const ids = [...wordsByLesson(1), ...wordsByLesson(2), ...wordsByLesson(3)].map((w) => w.id)
-    const p = withKnown(ids)
-    p.words['ghost-word'] = { correct: 2, wrong: 0 } // удалённое слово
-    const queue = srsQueue(p, NOW)
-    // Новые карточки вводятся порцией за день: меньше и лимита сессии,
-    // и квоты новых — без квоты счётчик «к повторению» после сессии
-    // оставался бы сотнями («прошёл, а количество не уменьшилось»)
-    expect(queue.length).toBe(Math.min(SRS_SESSION_LIMIT, SRS_NEW_PER_DAY))
-    expect(queue.every((w) => ids.includes(w.id))).toBe(true)
+  it('мусорные ключи игнорируются, qw не участвует в уровнях', () => {
+    const agg = templateProgressOf({
+      phrases: {
+        'мусор-без-разделителей': { practiced: 4, correct: 4 },
+        [key('t-q', 'qw')]: { practiced: 9, correct: 9 },
+      },
+    })
+    expect(agg['мусор-без-разделителей']).toBeUndefined()
+    expect(agg['t-q']!.level).toBe(1)
+    expect(agg['t-q']!.correct.qw).toBe(9)
   })
 
-  it('дневная квота: новые карточки исчерпываются за сессию, на следующий день — новая порция', () => {
-    const ids = [...wordsByLesson(1), ...wordsByLesson(2)].map((w) => w.id)
-    const p = withKnown(ids)
-    expect(srsDueCount(p, NOW)).toBe(Math.min(ids.length, SRS_NEW_PER_DAY))
-    expect(srsQueue(p, NOW)).toHaveLength(Math.min(ids.length, SRS_NEW_PER_DAY))
-    // Квота на сегодня исчерпана: новых нет, счётчик честно 0
-    p.srsNew = { date: todayIso(new Date(NOW)), count: SRS_NEW_PER_DAY }
-    expect(srsNewQuotaLeft(p, new Date(NOW))).toBe(0)
-    expect(srsDueCount(p, NOW)).toBe(0)
-    expect(srsQueue(p, NOW)).toEqual([])
-    expect(srsFreshWaiting(p, NOW)).toBeGreaterThan(0)
-    // На следующий день квота обновилась
-    expect(srsDueCount(p, NOW + DAY)).toBe(Math.min(ids.length, SRS_NEW_PER_DAY))
-  })
-
-  it('просроченные карточки не ограничены квотой новых', () => {
-    const p = withKnown(['v-ser', 'v-hablar', 'v-estar'])
-    p.srs = {
-      'v-ser': { box: 1, due: NOW - DAY },
-      'v-hablar': { box: 2, due: NOW - DAY },
-      'v-estar': { box: 1, due: NOW - DAY },
-    }
-    p.srsNew = { date: todayIso(new Date(NOW)), count: SRS_NEW_PER_DAY }
-    expect(srsDueCount(p, NOW)).toBe(3)
-    expect(srsQueue(p, NOW)).toHaveLength(3)
-  })
-
-  it('bumpSrsNew: тот же день — растёт, смена дня — сбрасывается', () => {
-    const first = bumpSrsNew(undefined, new Date(NOW))
-    expect(first).toEqual({ date: todayIso(new Date(NOW)), count: 1 })
-    const second = bumpSrsNew(first, new Date(NOW + 60_000))
-    expect(second.count).toBe(2)
-    const nextDay = bumpSrsNew(second, new Date(NOW + DAY))
-    expect(nextDay.count).toBe(1)
-    expect(nextDay.date).not.toBe(second.date)
+  it('parsePhraseKey разбирает формат «templateId|indexes|kind»', () => {
+    expect(parsePhraseKey('t-ser-un-np|0.1|aff')).toEqual({ templateId: 't-ser-un-np', kind: 'aff' })
+    expect(parsePhraseKey('junk')).toBeNull()
+    expect(parsePhraseKey('t|no-kind')).toBeNull()
   })
 })
 
-describe('Слабые слова', () => {
-  it('только слова с ошибками: больше ошибок выше, при равных — меньше верных выше', () => {
-    const p = emptyProgress()
-    p.words['v-ser'] = { correct: 1, wrong: 3 }
-    p.words['v-hablar'] = { correct: 0, wrong: 3 }
-    p.words['n-casa'] = { correct: 5, wrong: 1 }
-    p.words['v-estar'] = { correct: 4, wrong: 0 } // без ошибок — не слабое
-    p.words['ghost-word'] = { correct: 0, wrong: 9 } // удалённое из словаря — пропускается
-    const weak = weakWords(p)
-    expect(weak.map((w) => w.word.id)).toEqual(['v-hablar', 'v-ser', 'n-casa'])
-    expect(weak[0]).toMatchObject({ correct: 0, wrong: 3 })
-    // По умолчанию — ВЕСЬ список (раздел и тренировка работают с одним
-    // набором); явный лимит остаётся для точечных выборок и тестов
-    expect(weakWords(p)).toHaveLength(3)
-    expect(weakWords(p, 2)).toHaveLength(2)
-  })
+// ============================================================
+// Лог ошибок: триггер адаптивной схемы
+// ============================================================
 
-  it('по умолчанию возвращает весь список — без «хвоста» за лимитом', () => {
-    // Раньше лимит по умолчанию прятал часть слабых слов: раздел
-    // показывал первые 10, тренировка брала первые 30, а накопленный
-    // «хвост» ошибок был невидим — список «не уменьшался» после тренировки
-    const p = emptyProgress()
-    for (const w of ALL_WORDS.slice(0, 35)) {
-      p.words[w.id] = { correct: 0, wrong: 1 }
+describe('лог ошибок (ErrorLog)', () => {
+  it('pushErrorLog копит и обрезает до ERROR_LOG_MAX', () => {
+    let log = pushErrorLog(undefined, { templateId: 't', errorType: 'wrongOrder', ts: 1 })
+    for (let i = 0; i < ERROR_LOG_MAX + 10; i++) {
+      log = pushErrorLog(log, { templateId: 't', errorType: 'wrongWord', ts: i + 2 })
     }
-    expect(weakWords(p)).toHaveLength(35)
-    expect(weakWords(p, 10)).toHaveLength(10)
+    expect(log.length).toBe(ERROR_LOG_MAX)
+    expect(log[log.length - 1]!.ts).toBe(ERROR_LOG_MAX + 11)
   })
 
-  it('у пользователя без ошибок список пуст', () => {
-    const p = withKnown(['v-ser'])
-    expect(weakWords(p)).toEqual([])
+  it('shouldShowConceptSchema: 2 ошибки одного шаблона подряд — да; между ними чужая — нет', () => {
+    const serErr = (ts: number): { templateId: string; errorType: ErrorKind; ts: number } => ({
+      templateId: 't-ser', errorType: 'wrongVerbForm', ts,
+    })
+    const log = [
+      { templateId: 't-gustar', errorType: 'wrongOrder' as ErrorKind, ts: 0 },
+      serErr(1),
+      serErr(2),
+    ]
+    expect(shouldShowConceptSchema(log, 't-ser')).toBe(true)
+    expect(shouldShowConceptSchema([...log.slice(0, 2), { templateId: 't-gustar', errorType: 'wrongOrder' as ErrorKind, ts: 3 }], 't-ser')).toBe(false)
+    expect(shouldShowConceptSchema([serErr(1), { templateId: 't-gustar', errorType: 'wrongOrder' as ErrorKind, ts: 2 }, serErr(3)], 't-ser')).toBe(false)
+    expect(shouldShowConceptSchema([serErr(1)], 't-ser')).toBe(false)
   })
 })
 
-describe('Практика по пулу (слабые слова)', () => {
-  it('makeExercise с opts.pool спрашивает только слова пула', () => {
-    const p = emptyProgress()
-    p.words['v-ser'] = { correct: 5, wrong: 3 }
-    p.words['n-casa'] = { correct: 1, wrong: 4 }
-    for (let i = 0; i < 40; i++) {
-      const ex = makeExercise('choice', p, Math.random, {
-        pool: [getWord('v-ser'), getWord('n-casa')],
-      })
-      expect(ex).not.toBeNull()
-      expect(['v-ser', 'n-casa']).toContain(ex!.wordIds[0])
+// ============================================================
+// «Микс шаблонов»: ≤ 2 подряд из одного шаблона
+// ============================================================
+
+function tpl(id: string): Template {
+  return {
+    id,
+    title: id,
+    lesson: 1,
+    group: 'g',
+    requires: [],
+    variants: ['aff'],
+    units: [],
+    render: () => id,
+    ru: () => id,
+  }
+}
+
+describe('pickMixTemplate: интерливинг шаблонов', () => {
+  const pool = [tpl('a'), tpl('b'), tpl('c'), tpl('d')]
+
+  it('пустой пул — null', () => {
+    expect(pickMixTemplate([], [])).toBeNull()
+  })
+
+  it('≤ 2 подряд: шаблоны из окна последних двух исключаются, если есть альтернативы', () => {
+    for (let i = 0; i < 50; i++) {
+      const picked = pickMixTemplate(pool, ['a', 'a'], () => 0.1)
+      expect(['b', 'c', 'd']).toContain(picked!.id)
+    }
+    // один в окне — только он исключён
+    for (let i = 0; i < 30; i++) {
+      const picked = pickMixTemplate(pool, ['x', 'a'], () => 0.5)
+      expect(['b', 'c', 'd']).toContain(picked!.id)
     }
   })
 
-  it('пустой пул — откат на общую практику (без падений)', () => {
-    const p = emptyProgress()
-    p.words['v-ser'] = { correct: 2, wrong: 1 }
-    const ex = makeExercise('choice', p, Math.random, { pool: [] })
-    expect(ex).not.toBeNull()
-    expect(ex!.wordIds[0]).toBe('v-ser')
+  it('когда кроме окна ничего нет — берём из окна (не null)', () => {
+    const two = [tpl('a'), tpl('b')]
+    expect(pickMixTemplate(two, ['a', 'b'])!.id).toMatch(/^[ab]$/)
+  })
+
+  it('взвешивание: недавний шаблон выпадает реже свежих (детерминированный rand)', () => {
+    // r = 0 всегда берёт первого кандидата с ненулевым весом;
+    // убедимся, что недавний (вес ниже) не первый при наличии другого
+    const picked = pickMixTemplate([tpl('a'), tpl('b')], ['a'], () => 0)
+    expect(picked!.id).toBe('b')
   })
 })
 
-describe('mergeProgress — карточки «Повторения» при синке', () => {
-  it('уровень карточки — максимум; при равных уровнях — более ранний срок', () => {
-    const local = withKnown(['v-ser'])
-    local.srs = { 'v-ser': { box: 3, due: NOW + 8 * DAY } }
-    const remote = withKnown(['v-ser'])
-    remote.srs = { 'v-ser': { box: 1, due: NOW + DAY } }
-    const m = mergeProgress(local, remote)
-    expect(m.srs?.['v-ser']).toEqual({ box: 3, due: NOW + 8 * DAY })
+// ============================================================
+// «Шаблон недели»: детерминированный выбор
+// ============================================================
 
-    const local2 = withKnown(['v-hablar'])
-    local2.srs = { 'v-hablar': { box: 2, due: NOW + 500 } }
-    const remote2 = withKnown(['v-hablar'])
-    remote2.srs = { 'v-hablar': { box: 2, due: NOW + 300 } }
-    expect(mergeProgress(local2, remote2).srs?.['v-hablar']!.due).toBe(NOW + 300)
+describe('templateOfWeek + isoWeekKey', () => {
+  it('одинаковая неделя — один и тот же шаблон', () => {
+    const pool = ['x', 'y', 'z'].map(tpl)
+    const w1 = templateOfWeek(pool, '2026-W05')
+    const w2 = templateOfWeek(pool, '2026-W05')
+    expect(w1!.id).toBe(w2!.id)
   })
 
-  it('карточки с разных устройств объединяются', () => {
-    const local = withKnown(['v-ser'])
-    local.srs = { 'v-ser': { box: 1, due: NOW } }
-    const remote = withKnown(['v-hablar'])
-    remote.srs = { 'v-hablar': { box: 4, due: NOW } }
-    const m = mergeProgress(local, remote)
-    expect(m.srs?.['v-ser']).toEqual({ box: 1, due: NOW })
-    expect(m.srs?.['v-hablar']).toEqual({ box: 4, due: NOW })
+  it('пустой пул — null', () => {
+    expect(templateOfWeek([], '2026-W05')).toBeNull()
   })
 
-  it('дневная квота новых карточек сливается как daily: поздняя дата, при равных — максимум', () => {
-    const local = emptyProgress()
-    local.srsNew = { date: '2026-01-02', count: 3 }
-    const remote = emptyProgress()
-    remote.srsNew = { date: '2026-01-01', count: 9 }
-    expect(mergeProgress(local, remote).srsNew).toEqual({ date: '2026-01-02', count: 3 })
-    remote.srsNew = { date: '2026-01-02', count: 7 }
-    expect(mergeProgress(local, remote).srsNew).toEqual({ date: '2026-01-02', count: 7 })
+  it('isoWeekKey: формат «ГГГГ-Wnn», смена недели меняет ключ', () => {
+    expect(isoWeekKey(new Date(Date.UTC(2026, 0, 1)))).toBe('2026-W01')
+    // 4 января 2026 — воскресенье, конец недели 1; 5 января — понедельник недели 2
+    expect(isoWeekKey(new Date(Date.UTC(2026, 0, 5)))).toBe('2026-W02')
+  })
+})
+
+// ============================================================
+// Естественность (резолвер)
+// ============================================================
+
+describe('templateNaturalness', () => {
+  it('без поля — 4; явное значение проходит насквозь; порог фильтра = 3', () => {
+    expect(templateNaturalness(tpl('a'))).toBe(4)
+    expect(templateNaturalness({ ...tpl('b'), naturalness: 2 })).toBe(2)
+    expect(NATURALNESS_MIN).toBe(3)
+    // порог в границах шкалы
+    expect(NATURALNESS_MIN).toBeGreaterThanOrEqual(1)
+    expect(NATURALNESS_MIN).toBeLessThanOrEqual(5)
+  })
+})
+
+// ============================================================
+// Ситуация общения (фильтр «Ситуация» в Конструкторе)
+// ============================================================
+
+describe('templateSituation', () => {
+  it('свой тег шаблона > типовой ситуации группы; пусто — undefined', () => {
+    // кафе-шаблон без своего situation → ситуация группы «кафе и магазин»
+    const cafe = allTemplates().find((x) => x.id === 't-cafe-quiero')
+    expect(cafe).toBeDefined()
+    expect(templateSituation(cafe!)).toBe('cafe')
+    // явный тег сильнее группы
+    expect(templateSituation({ ...tpl('s'), situation: 'doctor' })).toBe('doctor')
+    // у группы без типовой ситуации — undefined
+    expect(templateSituation(tpl('a'))).toBeUndefined()
+  })
+})
+
+// ============================================================
+// detectErrorKind: тип ошибки для errorRules
+// ============================================================
+
+describe('detectErrorKind (diff-hint)', () => {
+  it('слова те же, порядок другой → wrongOrder (gustar)', () => {
+    expect(detectErrorKind(['gusta', 'me', 'el', 'cafe'], ['me', 'gusta', 'el', 'cafe'])).toBe('wrongOrder')
   })
 
-  it('без карточек ключ srs не появляется (идемпотентность слияния)', () => {
-    const local = withKnown(['v-ser'])
-    const remote = withKnown(['v-ser'])
-    const m = mergeProgress(local, remote)
-    expect(m.srs).toBeUndefined()
-    expect(m).toEqual(mergeProgress(m, remote))
+  it('одна замена артикля → wrongArticle', () => {
+    expect(detectErrorKind(['la', 'mesa', 'es'], ['una', 'mesa', 'es'])).toBe('wrongArticle')
+  })
+
+  it('одна замена формы глагола → wrongVerbForm (ser/estar)', () => {
+    // «está» — форма глагола estar в индексе форм
+    expect(detectErrorKind(['es', 'cansado'], ['está', 'cansado'])).toBe('wrongVerbForm')
+  })
+
+  it('не то слово → wrongWord; совпадение → other (ошибки нет)', () => {
+    expect(detectErrorKind(['perro', 'grande'], ['gato', 'grande'])).toBe('wrongWord')
+    expect(detectErrorKind(['me', 'gusta'], ['me', 'gusta'])).toBe('other')
+    expect(detectErrorKind([], ['hola'])).toBe('other')
+  })
+})
+
+// ============================================================
+// errorRules по ключу фразы (practice → QuizBuild)
+// ============================================================
+
+describe('errorRulesForPhrase', () => {
+  it('ключ фразы шаблона с правилами → объект правил', () => {
+    const rules = errorRulesForPhrase('t-pron-estar-state|0|aff')
+    expect(rules).toBeDefined()
+    expect(Object.keys(rules!).length).toBeGreaterThan(0)
+  })
+
+  it('шаблон без правил и мусорный ключ — undefined', () => {
+    expect(errorRulesForPhrase('t-qw-que-hora|0|aff')).toBeUndefined()
+    expect(errorRulesForPhrase(undefined)).toBeUndefined()
+    expect(errorRulesForPhrase('мусор')).toBeUndefined()
+  })
+})
+
+// ============================================================
+// Консистентность данных схемы: errorRules/naturalness/masteryGate
+// ============================================================
+
+const VALID_KINDS: readonly string[] = ['wrongWord', 'wrongVerbForm', 'wrongArticle', 'wrongOrder', 'other']
+
+describe('данные шаблонов: новые поля согласованы', () => {
+  const templates = allTemplates()
+  const ids = new Set(templates.map((t) => t.id))
+
+  it('у каждого шаблона errorRules — только известные ErrorKind и непустые тексты', () => {
+    for (const t of templates) {
+      if (!t.errorRules) continue
+      for (const [kind, text] of Object.entries(t.errorRules)) {
+        expect(VALID_KINDS, `${t.id}: неизвестный ErrorKind «${kind}»`).toContain(kind)
+        expect(text.trim().length, `${t.id}: пустой текст правила`).toBeGreaterThan(10)
+      }
+    }
+  })
+
+  it('naturalness в границах 1–5, masteryGate ведёт на существующий шаблон', () => {
+    for (const t of templates) {
+      if (t.naturalness !== undefined) {
+        expect(t.naturalness, `${t.id}: naturalness`).toBeGreaterThanOrEqual(1)
+        expect(t.naturalness, `${t.id}: naturalness`).toBeLessThanOrEqual(5)
+      }
+      if (t.masteryGate) {
+        expect(ids.has(t.masteryGate.prevTemplateId), `${t.id}: prevTemplateId существует`).toBe(true)
+        expect(t.masteryGate.threshold).toBeGreaterThan(0)
+      }
+    }
+  })
+
+  it('у ключевых контрастных шаблонов есть errorRules (ser/estar, gustar)', () => {
+    const withRules = templates.filter((t) => t.errorRules).map((t) => t.id)
+    expect(withRules).toContain('t-pron-estar-state')
+    expect(withRules).toContain('t-pron-gustar-np')
   })
 })

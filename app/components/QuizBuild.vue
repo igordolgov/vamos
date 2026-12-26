@@ -39,8 +39,12 @@ import type { PartOfSpeech } from '#shared/types'
 const diffHintApi = ref<Awaited<typeof import('#shared/phrases/diff-hint')> | null>(null)
 const practiceApi = ref<Awaited<typeof import('#shared/practice')> | null>(null)
 onMounted(() => {
-  void import('#shared/phrases/diff-hint').then((m) => (diffHintApi.value = m))
-  void import('#shared/practice').then((m) => (practiceApi.value = m))
+  // Копия модуля ({ ...m }): namespace-объект нельзя класть в реактивный
+  // ref (внутренние проверки Vue читают с него служебные ключи, а
+  // строгие namespace тестовой среды бросают исключение на чтении
+  // несуществующих экспортов). Плоская копия безопасна и дешевле
+  void import('#shared/phrases/diff-hint').then((m) => (diffHintApi.value = { ...m }))
+  void import('#shared/practice').then((m) => (practiceApi.value = { ...m }))
 })
 
 // withDefaults: Vue приводит отсутствующий boolean-проп к false —
@@ -66,6 +70,16 @@ const props = withDefaults(
     /** Строгий режим (экзамен): без честной метки «знал/догадался» —
      *  измерение, а не учёба */
     strict?: boolean
+    /** Микро-объяснения шаблона по типу ошибки (продуктивный провал):
+     *  ErrorKind → правило «почему нельзя» (t.errorRules из schema).
+     *  Показывается при НЕверной сборке, когда diff-hint однозначно
+     *  определил тип ошибки (detectErrorKind) */
+    errorRules?: Record<string, string>
+    /** «Попробуй ещё раз» (продуктивный провал): первая ошибка сборки
+     *  не раскрывает эталон — зона краснеет, плитки на месте, до 2
+     *  попыток. Включает практика (план п.6.2); экзамен (strict) и
+     *  поэтапный режим игнорируют его — попытка там одна */
+    allowRetry?: boolean
   }>(),
   { colorTiles: true },
 )
@@ -76,6 +90,17 @@ const t = useT()
 /** Выбранные плитки: индексы в исходном массиве tiles */
 const selected = ref<number[]>([])
 const revealed = ref(false)
+// Попытки сборки в этом упражнении: первая ошибка даёт шанс
+// попробовать ещё раз (продуктивный провал), вторая раскрывает эталон
+const attempts = ref(0)
+// Состояние «попробуй ещё раз»: зона сборки краснеет, плитки остаются
+// на месте, эталон не показывается; пользователь переставляет и жмёт
+// «Проверить» снова. Ошибка при этом УЖЕ записана (честная статистика)
+const retryWrong = ref(false)
+// Ошибка/успех этого упражнения уже отправлены странице (answered):
+// при повторной попытке emit не дублируется — страница записала
+// промах на первой попытке и повторный emit игнорировал бы
+const recorded = ref(false)
 // Похвала-вариации (Полиглот): испанское междометие на верный ответ
 // (см. progress-core — лёгкий модуль без словаря)
 const praise = ref('')
@@ -1389,6 +1414,22 @@ function demoKey(w: string, pos: number): string {
 
 function check() {
   if (revealed.value || builtWords.value.length === 0) return
+  // Продуктивный провал (Kapur; сводный план п.6.2): первая ошибка
+  // сборки — шанс попробовать ещё раз. Ошибка уже записана (emit ниже
+  // — честная статистика: счётчик ✗, очередь повторения, серии), но
+  // эталон НЕ раскрывается: зона сборки краснеет, плитки остаются на
+  // месте (можно переставить/вернуть), показывается целевая подсказка
+  // конкретной ошибки. Вторая ошибка (или экзамен/поэтапный режим —
+  // там попытка одна) — как раньше: эталон + разбор
+  if (!isCorrect.value && props.allowRetry && attempts.value === 0 && !props.strict && !staged.value) {
+    attempts.value++
+    retryWrong.value = true
+    recorded.value = true
+    clearFlights()
+    emit('answered', false)
+    return
+  }
+  retryWrong.value = false
   revealed.value = true
   // Похвала-вариации (Полиглот): на верной сборке — испанское
   // междометие вместо одной «¡Correcto!» (см. progress-core); подряд
@@ -1404,18 +1445,38 @@ function check() {
   clearFlights()
   startOrderDemo()
   startMissingDemo()
-  // Без автоматической озвучки после ответа — только ручные кнопки 🔊
-  emit('answered', isCorrect.value)
+  // Без автоматической озвучки после ответа — только ручные кнопки 🔊.
+  // После неудачной первой попытки ответ уже записан (recorded):
+  // повторный emit не отправляется — страница не переписывает счётчики
+  if (!recorded.value) {
+    recorded.value = true
+    emit('answered', isCorrect.value)
+  }
 }
 
 /** Целевая подсказка про КОНКРЕТНУЮ ошибку. Сравнивает собранную фразу
  *  с ответом: если ошибка однозначная (пропущен/лишний артикль, lo вместо
  *  le, контракция a+el, форма глагола, порядок слов…) — объясняется
  *  именно это правило. Если ошибок несколько или не то слово — null,
- *  и показывается общий tip шаблона (why/hack). */
+ *  и показывается общий tip шаблона (why/hack). Показывается и в
+ *  состоянии «попробуй ещё раз» (до раскрытия эталона) — объяснение
+ *  помогает исправить сборку самому (продуктивный провал) */
 const focusHint = computed<string | null>(() => {
-  if (!revealed.value || isCorrect.value) return null
+  if (isCorrect.value) return null
+  if (!revealed.value && !retryWrong.value) return null
   return diffHintApi.value?.targetedHint(builtWords.value, props.answerTiles, props.altAnswers) ?? null
+})
+
+/** Микро-объяснение шаблона по типу ошибки (errorRules): тип определяет
+ *  detectErrorKind по собранной фразе; сначала конкретный вид ошибки
+ *  (wrongVerbForm/wrongArticle/wrongOrder), потом общий 'other'. null —
+ *  у шаблона нет правила для этой ошибки (остаётся targetedHint/tip) */
+const errorRule = computed<string | null>(() => {
+  if (!revealed.value || isCorrect.value || !props.errorRules) return null
+  const api = diffHintApi.value
+  if (!api) return null
+  const kind = api.detectErrorKind(builtWords.value, props.answerTiles, props.altAnswers)
+  return props.errorRules[kind] ?? props.errorRules.other ?? null
 })
 
 // ============================================================
@@ -1426,8 +1487,9 @@ const focusHint = computed<string | null>(() => {
 // после этого сама переходит к следующему вопросу
 // ============================================================
 function revealTimeout() {
-  if (revealed.value) return
+  if (revealed.value || recorded.value) return
   revealed.value = true
+  recorded.value = true
   praise.value = ''
   clearFlights()
   emit('answered', false)
@@ -1477,8 +1539,11 @@ onBeforeUnmount(() => {
     // (меняется содержимое) — pointer-capture перетаскивания не рвётся.
     // В ДЕМО порядка (после проверки, перетаскивание выключено) —
     // ключ = слово+вхождение: узлы ПЕРЕСТАВЛЯЮТСЯ и доезжают FLIP-ом
-    .border.border-dashed.border-base-300.rounded-2xl.p-2.flex.flex-wrap.gap-1.items-center.relative(
+    // При «попробуй ещё раз» зона сборки краснеет (слот с ошибкой
+    // подсвечен, плитки на месте — можно переставить) — план п.6.2
+    .border.border-dashed.rounded-2xl.p-2.flex.flex-wrap.gap-1.items-center.relative(
       class="bg-base-200/50 min-h-[94px] sm:min-h-[102px]"
+      :class="retryWrong ? 'border-error ring-2 ring-error/30' : 'border-base-300'"
       aria-label="Собранная фраза"
       ref="buildZone"
     )
@@ -1510,6 +1575,19 @@ onBeforeUnmount(() => {
       // плиток не трогает; pointer-events-none — не мешает жесту
       span.drag-ghost(v-if="dragGhost" :style="ghostStyle" aria-hidden="true")
       span(class="text-sm text-base-content/30" v-if="builtWords.length === 0 && !demo") …
+
+    // Состояние «попробуй ещё раз» (продуктивный провал, план п.6.2):
+    // эталон не раскрывается — вместо него объяснение ошибки и призыв
+    // переставить. Блок ПОСЛЕ зоны сборки и до «Проверить»:
+    // появление не двигает кнопку (как tip-блок после «Дальше»)
+    .w-full(v-if="retryWrong")
+      .rounded-xl.text-left(class="bg-error/10 p-2 border border-error/30")
+        p.text-sm.font-semibold(class="text-error leading-snug")
+          AppIcon(name="triangle-alert" class="mr-1.5 inline-block align-[-0.15em]")
+          | {{ t('practice.retryTitle') }}
+        p.text-sm(class="mt-0.5 leading-snug" v-if="focusHint")
+          AppIcon(name="target" class="mr-1.5 inline-block align-[-0.15em]")
+          | {{ focusHint }}
 
     // Пул плиток. Обычный режим — весь пул сразу. Поэтапный («Слова
     // по шагам») — только кандидаты ТЕКУЩЕГО шага: верное слово среди
@@ -1597,6 +1675,17 @@ onBeforeUnmount(() => {
       span.flex.items-center.gap-1(v-for="c in LEGEND" :key="c.key")
         span.legend-dot(:class="c.cls" aria-hidden="true")
         | {{ t(c.key) }}
+
+    // Микро-объяснение шаблона по типу ошибки (errorRules, продуктивный
+    // провал): «Здесь нужен estar…», «порядок в gustar…» — правило
+    // конкретного шаблона и конкретной ошибки (detectErrorKind), стоит
+    // ВЫШЕ общей целевой подсказки. Как и tip-блок — после кнопки:
+    // появление не двигает «Дальше»
+    .w-full(v-if="errorRule")
+      .rounded-xl.text-left(class="bg-secondary/10 p-2 border border-secondary/30")
+        p.text-sm(class="leading-snug")
+          AppIcon(name="lightbulb" class="mr-1.5 inline-block align-[-0.15em]")
+          | {{ errorRule }}
 
     // Объяснение ошибки: сначала — целевая подсказка про конкретную
     // ошибку (🎯 артикль, le/les, предлог, форма глагола…), если она

@@ -91,6 +91,10 @@ const lastCorrect = ref<boolean | null>(null)
 /** Очередь ошибок для повторения в конце сессии (как в Duolingo):
  *  заполняется в onAnswered, показывается в режиме 'mistakes' */
 const mistakes = ref<Exercise[]>([])
+/** Микро-объяснения шаблона текущей сборки (продуктивный провал):
+ *  t.errorRules по ключу фразы — показываются при неверной сборке
+ *  (QuizBuild). Ставится при выдаче упражнения, движок уже загружен */
+const currentErrorRules = ref<Record<string, string> | undefined>(undefined)
 
 // Пул практики — только уже встречавшийся материал (слова уроков и
 // предыдущих сессий). Если пользователь ещё не проходил ни одного урока
@@ -574,6 +578,10 @@ function generateUnique(chosen: ExerciseKind): Exercise | null {
     lastSignature = exerciseSignature(ex)
     // Слова упражнения — в мешок: следующие упражнения сессии их не повторят
     for (const id of ex.wordIds) usedWordIds.add(id)
+    // Микро-объяснения шаблона для сборок (errorRules — правил частых
+    // ошибок ser/estar, gustar…): undefined — правил нет
+    currentErrorRules.value =
+      ex.kind === 'build' ? engine.value.errorRulesForPhrase(ex.phraseKey) : undefined
   }
   return ex
 }
@@ -692,6 +700,7 @@ function startMistakes() {
   seq.value++
   current.value = mistakes.value[0] ?? null
   lastCorrect.value = null
+  syncErrorRules()
 }
 
 /** Текущее упражнение выбывает из очереди (верный ответ / 👍 / 👎 /
@@ -710,6 +719,16 @@ function advanceMistakes() {
   seq.value++
   current.value = mistakes.value[0] ?? null
   lastCorrect.value = null
+  syncErrorRules()
+}
+
+/** errorRules текущей сборки (продуктивный провал): для упражнений из
+ *  очереди ошибок — отдельный путь (startMistakes/advanceMistakes),
+ *  движок там уже загружен; undefined — не сборка или правил нет */
+function syncErrorRules() {
+  const ex = current.value
+  currentErrorRules.value =
+    ex && ex.kind === 'build' ? engine.value?.errorRulesForPhrase(ex.phraseKey) : undefined
 }
 
 /** «Дальше» и свайп: в повторении — шаг очереди ошибок (неверный
@@ -1083,6 +1102,8 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :hint="current.hint ?? ''"
       :tip="current.tip"
       :color-tiles="colorTiles"
+      :error-rules="currentErrorRules"
+      :allow-retry="true"
       @answered="onAnswered"
       @guessed="onGuessed"
       @next="onNext"

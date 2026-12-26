@@ -702,3 +702,50 @@ export function targetedHint(
   }
   return best && best.dist <= 1 ? best.hint : null
 }
+
+// ============================================================
+// Тип ошибки (сводный план, слой C): ErrorKind для errorRules —
+// микро-объяснений конкретного шаблона. Классификация по той же
+// разнице «собранное ↔ ответ», что и targetedHint, но грубее:
+// порядок / форма глагола / артикль / не то слово.
+// ============================================================
+
+/**
+ * Определить тип ошибки сборки. Совпадение с ответом или альтернативой
+ * → 'other' (ошибки нет); слова те же, порядок другой → 'wrongOrder';
+ * одна замена: форма глагола → 'wrongVerbForm', артикль → 'wrongArticle',
+ * остальное → 'wrongWord'; несколько правок → 'wrongWord'.
+ */
+export function detectErrorKind(
+  built: string[],
+  answer: string[],
+  altAnswers?: string[],
+): import('./schema').ErrorKind {
+  const b = built.map((s) => s.trim().toLowerCase()).filter(Boolean)
+  const answers: string[][] = [
+    answer.map((s) => s.trim().toLowerCase()).filter(Boolean),
+    ...(altAnswers ?? []).map((s) =>
+      s
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean),
+    ),
+  ]
+  if (b.length === 0 || answers[0]!.length === 0) return 'other'
+  if (answers.some((a) => a.join(' ') === b.join(' '))) return 'other'
+  // Перестановка: слова те же, порядок другой
+  if (answers.some((a) => sameMultiset(b, a))) return 'wrongOrder'
+  // Одна замена — классифицируем по ТОМУ (верному) токену:
+  // ser↔estar — форма глагола, un↔la — артикль, остальное — слово
+  for (const a of answers) {
+    const { dist, ops } = editScript(b, a)
+    if (dist === 1 && ops.length === 1 && ops[0]!.kind === 'sub') {
+      const at = a[ops[0]!.ai!]!
+      if (ARTICLE_INFO[at]) return 'wrongArticle'
+      const w = tokenWord(at)
+      if (w?.pos === 'verb') return 'wrongVerbForm'
+      return 'wrongWord'
+    }
+  }
+  return 'wrongWord'
+}

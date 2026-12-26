@@ -462,3 +462,89 @@ export function generateWorkedExample(
   const fill = guidedFill(t, t.guidedDefaults, known, rand)
   return fill ? buildGenerated(t, fill, kind) : null
 }
+
+// ============================================================
+// Естественность, «Микс шаблонов» и «Шаблон недели»
+// (сводный план, слои E/F: интерливинг и автономия выбора)
+// ============================================================
+
+/** Порог фильтра «только частотные»: шаблоны ниже скрываются */
+export const NATURALNESS_MIN = 3
+
+/**
+ * Естественность шаблона (1–5): явная naturalness > по умолчанию 4
+ * (корпус собран из живых конструкций; ниже помечаются только
+ * редкие/книжные комбинации — разметка корпуса ведётся постепенно).
+ */
+export function templateNaturalness(t: Template): number {
+  return t.naturalness ?? 4
+}
+
+/**
+ * Микс шаблонов (план, слой E, п.3.1): выбрать шаблон для следующей
+ * фразы сессии. Жёсткое ограничение — не более 2 фраз подряд из одного
+ * шаблона (если кроме «последних двух» ничего нет — разрешаем любой);
+ * мягкий вес — шаблоны, встречавшиеся чаще, выпадают реже
+ * (w = 1 / (1 + recentCount)). Пустой пул → null.
+ */
+export function pickMixTemplate(
+  pool: Template[],
+  recent: string[],
+  rand: () => number = Math.random,
+): Template | null {
+  if (pool.length === 0) return null
+  // Жёсткое окно «≤ 2 подряд»: исключаем шаблоны из двух последних
+  const window = recent.slice(-2)
+  const hard = pool.filter((t) => !window.includes(t.id))
+  const candidates = hard.length > 0 ? hard : pool
+  const counts = new Map<string, number>()
+  for (const id of recent) counts.set(id, (counts.get(id) ?? 0) + 1)
+  // Взвешенная жеребьёвка: свежие шаблоны тяжелее
+  const weights = candidates.map((t) => 1 / (1 + (counts.get(t.id) ?? 0)))
+  const total = weights.reduce((a, b) => a + b, 0)
+  let r = rand() * total
+  for (let i = 0; i < candidates.length; i++) {
+    r -= weights[i]!
+    if (r <= 0) return candidates[i]!
+  }
+  return candidates[candidates.length - 1]!
+}
+
+/**
+ * «Шаблон недели» (план, слой B, п.2.1): один выделенный шаблон недели
+ * среди доступных. Выбор ДЕТЕРМИНИРОВАННЫЙ и стабильный в течение
+ * недели — hash(weekKey + templateId) % список, чтобы у всех сессий
+ * недели он совпадал и не прыгал при смене уровня/словаря.
+ * Пустой пул → null.
+ */
+export function templateOfWeek(pool: Template[], weekKey: string): Template | null {
+  if (pool.length === 0) return null
+  let best: { t: Template; h: number } | null = null
+  for (const t of pool) {
+    const h = strHash(`${weekKey}#${t.id}`)
+    if (!best || h > best.h) best = { t, h }
+  }
+  return best?.t ?? null
+}
+
+/** ISO-неделя ключом «2026-W05»: смена недели меняет шаблон недели */
+export function isoWeekKey(d: Date = new Date()): string {
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
+  const day = date.getUTCDay() || 7
+  date.setUTCDate(date.getUTCDate() + 4 - day)
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1))
+  const week = Math.ceil(((date.getTime() - yearStart.getTime()) / DAY_MS + 1) / 7)
+  return `${date.getUTCFullYear()}-W${String(week).padStart(2, '0')}`
+}
+
+const DAY_MS = 86_400_000
+
+/** Стабильный 32-битный hash строки (FNV-1a) — для «шаблона недели» */
+function strHash(s: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return h >>> 0
+}

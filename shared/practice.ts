@@ -16,7 +16,7 @@ import type { PhraseFix, Progress, Word } from './types'
 import { KNOWN_THRESHOLD } from './types'
 import { ALL_WORDS, getWord, wordsByLesson } from './data/words'
 import { LESSONS } from './data/lessons'
-import { allTemplates } from './phrases/templates'
+import { allTemplates, templateById } from './phrases/templates'
 import { sampleFill, countTemplate } from './phrases/engine'
 // Формы, которые шаблоны строят на лету (pastOf/futureOf/imperfectOf/
 // gerundOf, conditionalOf урока 77, participleOf урока 74) — нужны
@@ -1739,6 +1739,21 @@ function makeExerciseRaw(
       ? sayExercise(picked.fill, picked.templateId, picked.variant, rand, frontier, seen)
       : buildExercise(picked.fill, picked.templateId, picked.variant, rand, frontier, seen, opts.staged === true)
     : null
+}
+
+/**
+ * Микро-объяснения шаблона по ключу фразы (продуктивный провал):
+ * «Сборка фразы» показывает правило частой ошибки ЭТОГО шаблона
+ * (errorRules из schema) при неверной сборке — тип ошибки определяет
+ * detectErrorKind (diff-hint). undefined — у шаблона нет правил.
+ */
+export function errorRulesForPhrase(
+  phraseKey: string | undefined,
+): Record<string, string> | undefined {
+  if (!phraseKey) return undefined
+  const first = phraseKey.indexOf('|')
+  if (first <= 0) return undefined
+  return templateById(phraseKey.slice(0, first))?.errorRules
 }
 
 /** Записать ответ в прогресс: возвращает слова, которые стали выученными */

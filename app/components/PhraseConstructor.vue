@@ -29,7 +29,11 @@ import {
   emptyBuffers,
   generateRandomPhrase,
   generateWorkedExample,
+  isoWeekKey,
+  pickMixTemplate,
   templateFunction,
+  templateSituation,
+  templateOfWeek,
   functionsOf,
   CONSTRUCTOR_HIDDEN_IDS,
   kindForType,
@@ -40,9 +44,13 @@ import {
   type GeneratedPhrase,
   type RecentBuffers,
 } from '#shared/phrases/constructor'
+// Прогресс шаблонов — уровни 1–3 (точки на плитках) и освоение:
+// агрегат по progress.phrases (лёгкий модуль без словаря)
+import { templateProgressOf } from '#shared/phrases/review'
 import { enumerateTemplate } from '#shared/phrases/engine'
 import { allTemplates } from '#shared/phrases/templates'
-import type { Template, PhraseFunctionId } from '#shared/phrases/schema'
+import type { Template, PhraseFunctionId, PhraseSituationId } from '#shared/phrases/schema'
+import { PHRASE_SITUATIONS } from '#shared/phrases/schema'
 import type { LevelId } from '#shared/data/lessons'
 import SentenceTypeTiles from './SentenceTypeTiles.vue'
 import TemplateTiles from './TemplateTiles.vue'
@@ -102,11 +110,28 @@ const tiles = computed<ConstructorTile[]>(() =>
 // рассказать); грамматика остаётся в group для сортировки и справки ──
 const functionFilter = ref<PhraseFunctionId | 'all'>('all')
 const functions = computed(() => functionsOf(tiles.value))
-const filteredTiles = computed<ConstructorTile[]>(() =>
-  functionFilter.value === 'all'
-    ? tiles.value
-    : tiles.value.filter((x) => templateFunction(x.template) === functionFilter.value),
-)
+// ── Фильтр по ситуации (сводный план, слой F): «где фраза выживает» —
+// кафе, магазин, врач… Тег situation резолвится templateSituation —
+// свой тег шаблона > типовой ситуации группы. Вариативный контекст ──
+const situationFilter = ref<PhraseSituationId | 'all'>('all')
+const situations = computed(() => {
+  const present = new Set(
+    tiles.value
+      .map((x) => templateSituation(x.template))
+      .filter((s): s is PhraseSituationId => !!s),
+  )
+  return (Object.keys(PHRASE_SITUATIONS) as PhraseSituationId[]).filter((s) => present.has(s))
+})
+const filteredTiles = computed<ConstructorTile[]>(() => {
+  let out = tiles.value
+  if (functionFilter.value !== 'all') {
+    out = out.filter((x) => templateFunction(x.template) === functionFilter.value)
+  }
+  if (situationFilter.value !== 'all') {
+    out = out.filter((x) => templateSituation(x.template) === situationFilter.value)
+  }
+  return out
+})
 
 // ── Все фразы шаблона (экран 3, из бывшей вкладки «Все») ───────
 const PAGE_SIZE = 20
@@ -121,10 +146,11 @@ function fmtN(n: number): string {
   return n.toLocaleString('ru-RU')
 }
 
-// Смена типа/шаблона сбрасывает список и фильтр функции
+// Смена типа/шаблона сбрасывает список и фильтры функции/ситуации
 watch([type, template], () => {
   page.value = 0
   functionFilter.value = 'all'
+  situationFilter.value = 'all'
 })
 
 // Ключи-подсказки «какие слова откроют фразы» — в пустых состояниях
@@ -184,10 +210,96 @@ function pickTemplate(tpl: Template) {
     toast(t('cons.lackWords'), 'lightbulb')
     return
   }
+  rememberTemplate(tpl)
   phrase.value = p
   pushRecent(recent, p)
   step.value = 'phrase'
 }
+
+// ── «Микс шаблонов» (сводный план, слой E, п.3.1): фраза из случайного
+// доступного шаблона — интерливинг конструкций. Жёсткое ограничение —
+// ≤ 2 фраз подряд из одного шаблона (pickMixTemplate); буфер помнит
+// шаблоны ВСЕХ сборок сессии — и микса, и ручного выбора ──
+const mixRecent = ref<string[]>([])
+
+/** Общий пул доступных шаблонов всех типов — источник микса и недели */
+const allPool = computed<Template[]>(() => {
+  const seen = new Set<string>()
+  const out: Template[] = []
+  for (const tpl of [...pools.value.statement, ...pools.value.question, ...pools.value.negative]) {
+    if (!seen.has(tpl.id)) {
+      seen.add(tpl.id)
+      out.push(tpl)
+    }
+  }
+  return out
+})
+
+function rememberTemplate(tpl: Template) {
+  mixRecent.value = [...mixRecent.value, tpl.id].slice(-10)
+}
+
+/** Первый поддерживаемый шаблоном тип (statement → question → negative):
+ *  микс не привязан к текущему экрану типа */
+function firstTypeOf(tpl: Template): ConstructorType | null {
+  for (const t of ['statement', 'question', 'negative'] as ConstructorType[]) {
+    if (templateHasType(tpl, t)) return t
+  }
+  return null
+}
+
+/** Следующая фраза микса: новый шаблон (≤ 2 подряд), случайная сборка.
+ *  Worked-пример не показываем — микс это вариативный контекст */
+function mixNext() {
+  const tpl = pickMixTemplate(allPool.value, mixRecent.value)
+  const t2 = tpl ? firstTypeOf(tpl) : null
+  const kind = tpl && t2 ? kindForType(tpl, t2) : null
+  if (!tpl || !t2 || !kind) {
+    toast(t('cons.lackWords'), 'lightbulb')
+    return
+  }
+  type.value = t2
+  template.value = tpl
+  Object.assign(recent, emptyBuffers())
+  const p = generateRandomPhrase(tpl, known.value, kind, recent)
+  if (!p) {
+    template.value = null
+    phrase.value = null
+    toast(t('cons.lackWords'), 'lightbulb')
+    return
+  }
+  rememberTemplate(tpl)
+  phrase.value = p
+  pushRecent(recent, p)
+  step.value = 'phrase'
+}
+
+// ── «Шаблон недели» (сводный план, слой B, п.2.1): один выделенный
+// шаблон недели среди доступных — детерминированный выбор по ISO-неделе,
+// стабильный в течение недели (не прыгает при смене словаря) ──
+const week = computed<Template | null>(() =>
+  progressReady.value ? templateOfWeek(allPool.value, isoWeekKey()) : null,
+)
+
+function openWeek() {
+  const tpl = week.value
+  if (!tpl) return
+  const t2 = firstTypeOf(tpl)
+  if (!t2) return
+  type.value = t2
+  pickTemplate(tpl)
+}
+
+// ── Уровни 1–3 (утверждение → отрицание → вопрос; сводный план, слой B,
+// п.2.2): точки прогресса на плитках из агрегата progress.phrases.
+// Пока только индикатор (гейтинг освоения — TODO фазы 3) ──
+const levels = computed<Record<string, number>>(() => {
+  if (!progressReady.value) return {}
+  const agg = templateProgressOf(progress.value)
+  const out: Record<string, number> = {}
+  for (const tpl of allPool.value) out[tpl.id] = agg[tpl.id]?.level ?? 1
+  return out
+})
 
 // Парные шаблоны «Сравнить» (contrastWith): существуют, не скрыты,
 // обслуживают текущий тип предложения и СОБИРАЮТСЯ сейчас (в пуле —
@@ -235,17 +347,47 @@ div
 
     template(v-else)
       // Экран 1: тип предложения
-      SentenceTypeTiles(v-if="step === 'type'" :counts="counts" @pick="pickType")
+      template(v-if="step === 'type'")
+        // «Шаблон недели» (план п.2.1): один выделенный шаблон недели —
+        // фокус вместо всех плиток сразу; выбор детерминированный по неделе
+        button.card.bg-base-100.shadow-sm.w-full.text-left(
+          v-if="week"
+          class="mb-2 p-3 border border-primary/30 transition hover:border-primary"
+          :aria-label="t('cons.weekTitle')"
+          @click="openWeek"
+        )
+          .flex.flex-wrap.items-center.gap-2
+            span.badge.badge-sm.badge-outline.badge-primary.flex.items-center.gap-1
+              AppIcon(name="calendar" class="w-3 h-3")
+              | {{ t('cons.weekTitle') }}
+            span.badge.badge-ghost.badge-sm {{ week.group }}
+          TemplateTitle(:title="week.title" class="mt-1.5")
+        SentenceTypeTiles(:counts="counts" @pick="pickType")
+
+        // «Микс шаблонов» (план п.3.1): случайный шаблон из доступных —
+        // интерливинг конструкций, ≤ 2 подряд из одной
+        button.card.bg-base-100.shadow-sm.w-full.text-left(
+          class="mt-2 p-3 border border-base-300 transition hover:border-primary"
+          @click="mixNext"
+        )
+          .flex.items-center.gap-3
+            AppIcon(name="puzzle" class="text-xl text-primary shrink-0")
+            div
+              .font-semibold.text-sm {{ t('cons.mix') }}
+              .text-xs(class="text-base-content/50") {{ t('cons.mixSub') }}
 
       // Экран 2: шаблон (пустой пул — подсказка-заглушка с ключами).
-      // Фильтр группы — из бывшей вкладки «Все»: выбор группы сужает
-      // плитки (выбор ВАРИАНТА — плитка типа на экране 1)
+      // Фильтры функции и ситуации — из бывшей вкладки «Все»: выбор
+      // сужает плитки (выбор ВАРИАНТА — плитка типа на экране 1)
       template(v-else-if="step === 'template'")
-        .flex.flex-wrap.gap-2.mb-2(v-if="functions.length > 1")
-          select.select.select-bordered.select-sm.w-full(class="sm:w-52" v-model="functionFilter")
+        .flex.flex-wrap.gap-2.mb-2(v-if="functions.length > 1 || situations.length > 1")
+          select.select.select-bordered.select-sm(v-if="functions.length > 1" class="w-full sm:w-52" v-model="functionFilter" :aria-label="t('cons.funcAll')")
             option(value="all") {{ t('cons.funcAll') }}
             option(v-for="f in functions" :key="f.id" :value="f.id") {{ locale === 'ru' ? f.ru : f.es }}
-        TemplateTiles(v-if="filteredTiles.length" :tiles="filteredTiles" :title="t('cons.pickTemplate')" @pick="pickTemplate" @back="step = 'type'")
+          select.select.select-bordered.select-sm(v-if="situations.length > 1" class="w-full sm:w-52" v-model="situationFilter" :aria-label="t('cons.situationAll')")
+            option(value="all") {{ t('cons.situationAll') }}
+            option(v-for="s in situations" :key="s" :value="s") {{ locale === 'ru' ? PHRASE_SITUATIONS[s].ru : PHRASE_SITUATIONS[s].es }}
+        TemplateTiles(v-if="filteredTiles.length" :tiles="filteredTiles" :levels="levels" :title="t('cons.pickTemplate')" @pick="pickTemplate" @back="step = 'type'")
         div(v-else)
           button.btn.btn-ghost.btn-sm.btn-circle(aria-label="←" @click="step = 'type'") ←
           EmptyState(:text="t('cons.empty')" icon="message-circle")
@@ -264,7 +406,7 @@ div
       // «Все»: список с пагинацией — наблюдение паттерна в вариациях
       // и спокойный просмотр того, что уже собирается)
       template(v-else-if="step === 'phrase' && phrase")
-        GeneratedPhraseView(:phrase="phrase" @random="randomize" @other="step = 'template'" @back="step = 'type'")
+        GeneratedPhraseView(:phrase="phrase" @random="randomize" @mix="mixNext" @other="step = 'template'" @back="step = 'type'")
 
         // Контрастивная заметка (Lado) — расхождение L1→L2, на котором
         // держится шаблон, + кнопки «Сравнить» с парными шаблонами
