@@ -20,7 +20,7 @@ import { allTemplates, templateById } from './phrases/templates'
 // Порог лестницы уровней шаблона — ОДИН источник с review.ts (точки
 // прогресса на плитках Конструктора считают по тому же порогу)
 import { TEMPLATE_LEVEL_OK, parsePhraseKey, duePhraseKeys, phraseReviewInit, phraseReviewNext, pushErrorLog, templateProgressOf, templateBuildCount, selfExplainFor } from './phrases/review'
-import { sampleFill, countTemplate } from './phrases/engine'
+import { sampleFill, countTemplate, guidedFill } from './phrases/engine'
 // Формы, которые шаблоны строят на лету (pastOf/futureOf/imperfectOf/
 // gerundOf, conditionalOf урока 77, participleOf урока 74) — нужны
 // индексу форм, чтобы плитки этих форм раскрашивались
@@ -1206,6 +1206,36 @@ export function pickBuildVariant(t: Template, progress: Progress, rand: () => nu
 }
 
 // ============================================================
+// ОПОРА НОВИЧКА (план Фаза 4, worked example — Sweller/Renkl):
+// на ПЕРВОЙ встрече с шаблоном «Сборка фразы» собирает каноничный
+// пример t.guidedDefaults («yo», «casa», «libро»); дальше — случайные
+// заливки (fading guidance: опора убирается, остаётся problem solving).
+// В Конструкторе опора была с самого начала (generateWorkedExample);
+// здесь — та же механика в практике по уроку и общей практике.
+// ============================================================
+
+/**
+ * Резолвер опоры: (шаблон, пул слов, rand) → заливка по t.guidedDefaults,
+ * пока у шаблона НЕТ верных сборок (templateProgressOf +
+ * templateBuildCount). Без guidedDefaults или после первой успешной
+ * сборки — null: обычный сэмплинг. Слова примера вне пула → guidedFill
+ * сам деградирует до случайной оси — пример никогда не ломает сборку.
+ * Карта прогресса шаблонов строится ОДИН раз на сессию (не на каждый
+ * вызов) — вызовов много (по одному на попытку сэмплинга).
+ */
+export function guidedFillFor(
+  progress: Progress,
+): (t: Template, pool: Set<string>, rand: () => number) => Fill | null {
+  const tpMap = templateProgressOf(progress)
+  return (t, pool, rand) => {
+    if (!t.guidedDefaults) return null
+    const tp = tpMap[t.id]
+    if (tp && templateBuildCount(tp) > 0) return null
+    return guidedFill(t, t.guidedDefaults, pool, rand)
+  }
+}
+
+// ============================================================
 // SELF-EXPLANATION (план, Фаза 4; Chi): микровопрос «почему так» о
 // структуре конструкции после ВЕРНОЙ сборки — на 1-й, 3-й и 7-й
 // верной сборке шаблона (SELF_EXPLAIN_AT в review.ts). Вызывается
@@ -1387,6 +1417,9 @@ function pickLessonFill(
   /** Вариант по уровню шаблона (пошаговая сложность): задан в сборке/говорении,
    *  аудио-распознавание работает как раньше — по равномерному жребию */
   variantOf?: (t: Template) => PhraseKind,
+  /** Опора новичка (guidedFill): на первой встрече с шаблоном — каноничный
+   *  пример t.guidedDefaults; null — обычный сэмплинг */
+  guidedOf?: (t: Template) => Fill | null,
 ): FillPick | null {
   const usesLessonWord = (fill: Fill): boolean =>
     Object.values(fill).some(
@@ -1408,9 +1441,23 @@ function pickLessonFill(
   let review: FillPick | null = null
   let reviewRank = 3
   const tryFill = (t: Template): void => {
-    const fill = sampleFill(t, allowed, rand)
+    const pickVariant = (): PhraseKind =>
+      variantOf ? variantOf(t) : t.variants[Math.floor(rand() * t.variants.length)]!
+    // Опора новичка (план Фаза 4): первая встреча с шаблоном — каноничный
+    // пример t.guidedDefaults; скрыт 👎 — обычный сэмплинг (пример не
+    // должен отнимать попытку, когда его фраза в коллекции «не нравится»)
+    let fill = guidedOf?.(t) ?? null
+    let variant: PhraseKind | null = null
+    if (fill) {
+      variant = pickVariant()
+      if (hiddenPhrases[normalizePhraseKey(t.render(fill, variant))]) {
+        fill = null
+        variant = null
+      }
+    }
+    if (!fill) fill = sampleFill(t, allowed, rand)
     if (!fill) return
-    const variant = variantOf ? variantOf(t) : t.variants[Math.floor(rand() * t.variants.length)]
+    if (!variant) variant = pickVariant()
     const key = normalizePhraseKey(t.render(fill, variant))
     if (hiddenPhrases[key]) return // 👎 — даже в запас не берём
     const r = rank(key)
@@ -1840,10 +1887,13 @@ function makeExerciseRaw(
     // Пошаговая сложность (план Фаза 1): утверждение → отрицание → вопрос —
     // уровень шаблона считается из верных сборок (progress.phrases)
     const variantOf = (t: Template) => pickBuildVariant(t, progress, rand)
+    // Опора новичка (план Фаза 4): первая встреча с шаблоном — каноничный пример
+    const guidedOf = guidedFillFor(progress)
     const picked = pickLessonFill(
       templates, lessonTemplates, lessonIds, opts.lesson,
       progress.hiddenPhrases ?? {}, progress.likedPhrases ?? {}, progress.starredPhrases ?? {},
       allowed, rand, variantOf,
+      (t) => guidedOf(t, allowed, rand),
     )
     return picked
       ? sayMode
@@ -1871,6 +1921,8 @@ function makeExerciseRaw(
   // Пошаговая сложность (план Фаза 1): утверждение → отрицание → вопрос —
   // уровень шаблона считается из верных сборок (progress.phrases)
   const variantOf = (t: Template) => pickBuildVariant(t, progress, rand)
+  // Опора новичка (план Фаза 4): первая встреча с шаблоном — каноничный пример
+  const guidedOf = guidedFillFor(progress)
   // Целевая сессия «Фразы к повторению» (?pool=phrase-review, план слой E):
   // сборки ТОЛЬКО из просроченных по SM-2 пар «шаблон × вариант». Ничего
   // не просрочено — null: сессия заканчивается, не переключаясь на общий
@@ -1888,9 +1940,18 @@ function makeExerciseRaw(
     // Интерливинг: две соседние фразы сессии — из разных шаблонов
     // (первые попытки недавние пропускаем; при бедном материале — смиряемся)
     if (!templateInterleaved(t, opts.recentTemplates, i)) continue
-    const fill = sampleFill(t, seen, rand)
+    // Опора новичка (план Фаза 4): первая встреча с шаблоном — каноничный
+    // пример t.guidedDefaults; скрыт 👎 — обычный сэмплинг (пример не
+    // должен отнимать попытку, когда его фраза в коллекции «не нравится»)
+    let fill = guidedOf(t, seen, rand)
+    let kind2: PhraseKind | null = fill ? variantOf(t) : null
+    if (fill && kind2 && hiddenPhrases[normalizePhraseKey(t.render(fill, kind2))]) {
+      fill = null
+      kind2 = null
+    }
+    if (!fill) fill = sampleFill(t, seen, rand)
     if (!fill) continue
-    const kind2 = variantOf(t)
+    if (!kind2) kind2 = variantOf(t)
     const key = normalizePhraseKey(t.render(fill, kind2))
     // 👎 — скрытая фраза не показывается вовсе
     if (hiddenPhrases[key]) continue
