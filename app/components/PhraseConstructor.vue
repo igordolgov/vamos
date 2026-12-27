@@ -480,8 +480,8 @@ div
           button.block.w-full.text-left(@click="openDaily" :aria-label="t('cons.dailyTitle')")
             p.font-semibold.text-lg.leading-snug(class="mt-1.5") {{ daily?.es }}
             p.text-sm(class="mt-0.5 text-base-content/60") {{ daily?.ru }}
-          .flex.justify-end.mt-1
-            button.btn.btn-sm.btn-ghost.flex.items-center.gap-1(@click="shareDaily")
+          .flex.justify-end.mt-0
+            button.btn.btn-xs.btn-ghost.flex.items-center(@click="shareDaily")
               AppIcon(name="share" class="w-4 h-4")
               | {{ t('cons.dailyShare') }}
 
@@ -489,7 +489,7 @@ div
         // фокус вместо всех плиток сразу; выбор детерминированный по неделе
         button.card.bg-base-100.shadow-sm.w-full.text-left(
           v-if="week"
-          class="mb-2 p-3 border border-primary/30 transition hover:border-primary"
+          class="mb-2 p-3 border border-primary/30 hover:border-primary transition"
           :aria-label="t('cons.weekTitle')"
           @click="openWeek"
         )
@@ -504,11 +504,11 @@ div
         // «Микс шаблонов» (план п.3.1): случайный шаблон из доступных —
         // интерливинг конструкций, ≤ 2 подряд из одной
         button.card.bg-base-100.shadow-sm.w-full.text-left(
-          class="mt-2 p-3 border border-base-300 transition hover:border-primary"
+          class="mt-2 p-3 border border-base-300 hover:border-primary transition"
           @click="mixNext"
         )
           .flex.items-center.gap-3
-            AppIcon(name="puzzle" class="text-xl text-primary shrink-0")
+            AppIcon(name="puzzle" class="text-primary text-xl shrink-0")
             div
               .font-semibold.text-sm {{ t('cons.mix') }}
               .text-xs(class="text-base-content/50") {{ t('cons.mixSub') }}
@@ -517,11 +517,11 @@ div
         // свободная сборка по коммуникативной цели — цель по-русски,
         // сборка из своих слов (errorless на A1/A2, отвлекающие на B1+)
         button.card.bg-base-100.shadow-sm.w-full.text-left(
-          class="mt-2 p-3 border border-base-300 transition hover:border-primary"
+          class="mt-2 p-3 border border-base-300 hover:border-primary transition"
           @click="step = 'goal'"
         )
           .flex.items-center.gap-3
-            AppIcon(name="target" class="text-xl text-primary shrink-0")
+            AppIcon(name="target" class="text-primary text-xl shrink-0")
             div
               .font-semibold.text-sm {{ t('cons.goal') }}
               .text-xs(class="text-base-content/50") {{ t('cons.goalSub') }}
@@ -535,7 +535,7 @@ div
           .flex.items-center.gap-2.mb-2
             AppIcon(name="target" class="text-primary")
             h2.font-semibold.text-sm {{ t('cons.tasksTitle') }}
-          .grid.grid-cols-1(class="gap-1.5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-2")
+          .grid.grid-cols-1(class="gap-1.5 lg:gap-2 sm:grid-cols-2 lg:grid-cols-3")
             .flex.items-center.gap-2.rounded-md.border(
               v-for="task in taskRows"
               :key="task.id"

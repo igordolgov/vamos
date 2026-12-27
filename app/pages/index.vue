@@ -344,7 +344,7 @@ div(:aria-busy="!progressReady")
           h2.card-title.text-sm.flex.items-center.gap-2(class="min-w-0")
             AppIcon(name="medal" class="text-primary text-base shrink-0")
             span {{ t('dash.exam') }}
-            span.btn.btn-ghost.btn-xs(class="lg:mt-0.5") {{ t('dash.examHint') }}
+          span.btn.btn-ghost.btn-xs.text-right(class="lg:mt-0.5") {{ t('dash.examHint') }}
 
       // Прогресс: подробная статистика — отдельный экран (аудит:
       // «статистика — отдельно и по запросу»)

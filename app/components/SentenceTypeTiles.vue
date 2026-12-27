@@ -24,18 +24,19 @@ const tiles = computed(() => [
 <template lang="pug">
 div
   p(class="mb-2 text-sm text-base-content/60") {{ t('cons.subtitle') }}
-  .grid.grid-cols-3.gap-2
+  .grid.grid-cols-2.gap-1
     button.card.bg-base-100.shadow-sm.border.border-base-300(
       v-for="tile in tiles"
       :key="tile.id"
-      class="p-3 sm:p-4 text-left transition hover:border-primary"
+      class="p-2 hover:border-primary text-left transition"
       :class="counts[tile.id] === 0 ? 'opacity-50 cursor-not-allowed hover:border-base-300' : ''"
       :disabled="counts[tile.id] === 0"
       :aria-label="t(tile.key)"
       @click="emit('pick', tile.id)"
     )
-      AppIcon(:name="tile.icon" class="text-2xl text-primary")
-      .font-semibold(class="mt-1 text-sm sm:text-base") {{ t(tile.key) }}
+      .flex.items-center
+        AppIcon.mr-1(:name="tile.icon" class="text-md text-primary")
+        .font-semibold(class="text-sm sm:text-base") {{ t(tile.key) }}
       .text-xs(v-if="counts[tile.id] > 0" class="text-base-content/60") {{ t('cons.templatesN', { n: counts[tile.id] }) }}
       .text-xs.flex.items-center.gap-1(v-else class="text-base-content/50")
         AppIcon(name="lock" class="w-3 h-3")
