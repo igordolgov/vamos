@@ -247,7 +247,15 @@ export const HUMAN_PLACE_NOUNS: Word[] = PLACE_NOUNS.filter((w) => !!w.ruCases?.
 // «Есть конец», «нет национальности», «килограмм в ванной» — не говорят.
 // n-manera: «На моей работе нет способа» — способ без дополнения
 // («нет способа сделать») не существует (жалоба пользователя)
-const HAY_SUBJECT_DENY = new Set(['n-fin', 'n-nacionalidad', 'n-kilo', 'n-docena', 'n-mitad', 'n-precio', 'n-principio', 'n-fin-de-semana', 'n-manera'])
+const HAY_SUBJECT_DENY = new Set(['n-fin', 'n-nacionalidad', 'n-kilo', 'n-docena', 'n-mitad', 'n-precio', 'n-principio', 'n-fin-de-semana', 'n-manera',
+  // «Hay derecho/ascenso/aumento», «на реке есть десятилетие» —
+  // права/росты и временные линии не «находятся» (аудит hay-фраз, naturalness)
+  'n-derecho', 'n-aumento', 'n-ascenso', 'n-decada',
+  'n-pasado', 'n-presente', 'n-futuro', 'n-campeonato', 'n-residencia'])
+
+/** Приёмы пищи: с hay — только «есть/нет обеда», но не «мало/много ужина»
+ *  (ужин — событие, не масса: «Hay poca cena» не говорят) (аудит hay-фраз) */
+const MEAL_IDS = new Set(['n-cena', 'n-almuerzo', 'n-desayuno'])
 export const SURFACE_NOUNS: Word[] = ALL_WORDS.filter((w) => !!w.ruCases?.en && (w.nounClass === 'thing' || w.nounClass === 'food' || w.nounClass === 'drink' || w.nounClass === 'person' || w.nounClass === 'family'))
 
 /** Числа 2–4 (для «dos hermanos», «hace dos años») */
@@ -267,6 +275,15 @@ export const NUMBERS_ALL: Word[] = [
   // A2 (урок 47): сотни и тысяча
   'num-doscientos', 'num-trescientos', 'num-cuatrocientos', 'num-quinientos',
   'num-seiscientos', 'num-setecientos', 'num-ochocientos', 'num-novecientos', 'num-mil', 'num-millon',
+].map(getWord)
+
+/** Естественные сроки для «hace N минут/часов/дней» и «desde hace N»:
+ *  2–12, 20, 30 — большие числа с единицами времени неестественны
+ *  («двести минут назад», «сорок часов назад») (аудит hace-фраз) */
+const NUMBERS_TIME_OK: Word[] = [
+  'num-dos', 'num-tres', 'num-cuatro', 'num-cinco', 'num-seis', 'num-siete',
+  'num-ocho', 'num-nueve', 'num-diez', 'num-once', 'num-doce',
+  'num-veinte', 'num-treinta',
 ].map(getWord)
 
 /** Числовое значение числительного (для русского согласования: 2–4/5+) */
@@ -308,9 +325,11 @@ const DAY_RU: Record<string, { acc: string; datPl: string }> = {
   'n-domingo': { acc: 'воскресенье', datPl: 'воскресеньям' },
 }
 
-/** Глаголы для «El lunes trabajo» — действие без дополнения */
+/** Глаголы для «El lunes trabajo» — действие без дополнения.
+ *  Без vivir («В четверг я живу» — не говорят) и hablar
+ *  (говорить — только с дополнением) (аудит дней) */
 const DAY_VERBS: Word[] = [
-  'v-trabajar', 'v-estudiar', 'v-leer', 'v-escribir', 'v-comer', 'v-hablar', 'v-vivir',
+  'v-trabajar', 'v-estudiar', 'v-leer', 'v-escribir', 'v-comer',
 ].map(getWord)
 
 /** Месяцы (урок 36) */
@@ -424,6 +443,9 @@ export const PREVERB_ADVERBS_NEG_OK: Word[] = ['adv-siempre'].map(getWord)
 export const PREVERB_ADVERBS_NO_NEG: Word[] = [
   'adv-tambien', 'adv-ya', 'adv-todavia', 'adv-casi', 'adv-apenas', 'adv-ahora',
 ].map(getWord)
+/** Стативы/умения для casi/apenas: «casi entiendo», «apenas hablo» —
+ *  скажешь; «casi vienes/apenas vas» — не говорят (аудит наречий) */
+const CASI_APRENS_VERBS: Word[] = ['v-entender', 'v-hablar'].map(getWord)
 /** Наречия с особым отрицанием «наречие + no» («Ya no trabajo») */
 export const NEG_ADV_ADVERBS: Word[] = ['adv-ya', 'adv-todavia'].map(getWord)
 
@@ -2136,6 +2158,9 @@ export const TEMPLATES: Template[] = [
     // числа 0–10 — урок 5, tener — урок 6 (P5): конструкция осмыслена с 6-го
     lesson: 6,
     group: 'числа и время',
+    // учебная широта: числа × вещи («у неё есть семьдесят сестёр») —
+    // тренировка чисел, в живой речи такие сборки на грани (naturalness-аудит)
+    naturalness: 3,
     function: 'description',
     requires: ['v-tener'],
     units: [
@@ -2204,8 +2229,9 @@ export const TEMPLATES: Template[] = [
         withAdj: false,
         // vida — только «голая»: «Hay vida» («есть жизнь»), но
         // «Hay poca vida» ↔ «Есть мало жизни» и «Hay una vida» —
-        // не говорят (жалоба). Остальным — как раньше
-        detFilter: (d, n) => n?.id !== 'n-vida' && HAY_DET_OK(d),
+        // не говорят (жалоба). Остальным — как раньше; ужин/обед —
+        // без «мало/много» (событие, не масса)
+        detFilter: (d, n) => n?.id !== 'n-vida' && HAY_DET_OK(d) && !(n && MEAL_IDS.has(n.id) && !!d.det?.quantity),
       },
     ],
     variants: ['aff', 'neg'],
@@ -2233,6 +2259,10 @@ export const TEMPLATES: Template[] = [
     title: 'hay + существит. + en + место',
     lesson: 7,
     group: 'there is/are (hay)',
+    // произвольная пара «место × вещь» на грани естественности
+    // («на таможне есть корова») — в живой речи место и предмет связаны
+    // (naturalness-аудит; nounFilter ужесточён ниже)
+    naturalness: 3,
     contrastGroup: 'hay-estar',
     contrastNote: 'Hay un banco en la calle — «на улице есть (какой-то) банк». Где он конкретно — ¿Dónde está el banco?',
     contrastWith: ['t-qw-donde-estar-place'],
@@ -2252,8 +2282,8 @@ export const TEMPLATES: Template[] = [
         bareAuto: true,
         withAdj: false,
         // vida — только «голая» (как в t-hay-noun): «Hay vida en el parque» —
-        // да, «Hay poca vida …» ↔ «мало жизни» — нет
-        detFilter: (d, n) => n?.id !== 'n-vida' && HAY_DET_OK(d),
+        // да, «Hay poca vida …» ↔ «мало жизни» — нет; ужин/обед — без «мало/много»
+        detFilter: (d, n) => n?.id !== 'n-vida' && HAY_DET_OK(d) && !(n && MEAL_IDS.has(n.id) && !!d.det?.quantity),
       },
       { kind: 'np', role: 'o', nouns: HUMAN_PLACE_NOUNS, number: 'sg', detSet: 'subject', bareAuto: true, withAdj: false,
         // Место у hay — определённое: «en la cocina», «en mi cocina», но не
@@ -2988,6 +3018,10 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + ir a + инфинитив',
     lesson: 7,
     group: 'модальные глаголы',
+    errorRules: {
+      wrongVerbForm: 'Будущее через ir a: voy a comer — план, близкое будущее. Форма на -é (comeré) — прогноз и обещание (futuro simple)',
+    },
+    tense: ['futuro'],
     // «Собери сам по цели»: планы и ближайшее будущее
     goal: { ru: 'Рассказать о планах', es: 'Voy a comer' },
     guidedDefaults: { s: 'p-yo', v2: 'v-comer' },
@@ -3203,7 +3237,17 @@ export const TEMPLATES: Template[] = [
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
       { kind: 'free', role: 'adv', words: PREVERB_ADVERBS_NO_NEG },
-      { kind: 'free', role: 'v', words: PRONOUN_CONJ_VERBS },
+      // casi/apenas сочетаются только со стативами/умениями
+      // («casi entiendo», «apenas hablo») — движение и действия
+      // «почти приходишь» не говорят (аудит наречий)
+      {
+        kind: 'free',
+        role: 'v',
+        words: (chosen) => {
+          const adv = chosen.adv as Word | undefined
+          return adv?.id === 'adv-casi' || adv?.id === 'adv-apenas' ? CASI_APRENS_VERBS : PRONOUN_CONJ_VERBS
+        },
+      },
     ],
     variants: ['aff', 'yesno'],
     render: (fill, kind) => {
@@ -3352,8 +3396,16 @@ export const TEMPLATES: Template[] = [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
       { kind: 'free', role: 'v', words: MANNER_VERBS },
       // Наречие зависит от глагола: «понимают вместе», «спит медленно»
-      // не генерируем (жалоба «Ustedes no entienden juntos»)
-      { kind: 'free', role: 'adv', words: (chosen) => mannerAdverbsFor(chosen.v as Word | undefined) },
+      // не генерируем (жалоба «Ustedes no entienden juntos»); вместе —
+      // только для двоих и больше: «yo bebo juntos» нет (аудит наречий)
+      {
+        kind: 'free',
+        role: 'adv',
+        words: (chosen) => {
+          const plural = (chosen.s as Word | undefined)?.pronoun?.impliedNumber === 'pl'
+          return mannerAdverbsFor(chosen.v as Word | undefined).filter((a) => plural || a.id !== 'adv-juntos')
+        },
+      },
     ],
     variants: ['aff', 'neg', 'yesno'],
     render: (fill, kind) => {
@@ -3433,8 +3485,11 @@ export const TEMPLATES: Template[] = [
     group: 'числа и время',
     function: 'narration',
     requires: ['cstr-hace-tiempo'],
+    // «двести минут/сорок часов назад» не говорят: минуты — до 60,
+    // часы — до суток, дни — до месяца. Малые числа (2–12, 20, 30)
+    // дают естественные сроки для всех единиц (аудит hace-фраз)
     units: [
-      { kind: 'free', role: 'num', words: NUMBERS_ALL },
+      { kind: 'free', role: 'num', words: NUMBERS_TIME_OK },
       { kind: 'np', role: 'o', nouns: TIME_NOUNS, number: 'pl', detSet: 'none', bareAuto: false, withAdj: false },
     ],
     variants: ['aff'],
@@ -3469,7 +3524,7 @@ export const TEMPLATES: Template[] = [
         role: 'num',
         // + num-uno («уже год» — без него ед.ч. не собрать); без num-mil:
         // «уже тысяча лет» — неграмматично (нужен вин. «тысячу»)
-        words: [getWord('num-uno'), ...NUMBERS_ALL.filter((w) => w.id !== 'num-mil')],
+        words: [getWord('num-uno'), ...NUMBERS_TIME_OK],
       },
       { kind: 'np', role: 'o', nouns: TIME_NOUNS, number: 'pl', detSet: 'none', bareAuto: false, withAdj: false },
     ],
@@ -4109,6 +4164,11 @@ export const TEMPLATES: Template[] = [
     contrastGroup: 'imperf-indef',
     contrastNote: 'indefinido — точечное завершённое «сделал»: Trabajé ayer (один раз, факт). Процесс и повторяемость «делал» — imperfecto',
     contrastWith: ['t-imp-adv-bare'],
+    // Времена (errorRules): форма глагола решает время, русский вид не подсказывает
+    errorRules: {
+      wrongVerbForm: 'Здесь indefinido: точечное завершённое «сделал» (ayer trabajé — один раз, факт). Процесс и повторяемость «делал» — imperfecto',
+    },
+    tense: ['indefinido'],
     // A2-гейт: маркер урока 40 — без него «Ayer trabajé» открывалось бы на уроке 19
     requires: ['adv-anoche'],
     units: [
@@ -4145,6 +4205,10 @@ export const TEMPLATES: Template[] = [
     lesson: 40,
     group: 'прошедшее время',
     requires: ['v-estar', 'adv-anoche'],
+    errorRules: {
+      wrongVerbForm: 'Здесь форма прош. времени estar: estuve en casa (точечный факт «был»). Для «находился там вообще» — imperfecto estaba',
+    },
+    tense: ['indefinido'],
     units: [
       { kind: 'free', role: 'm', words: PAST_MARKERS },
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
@@ -4184,6 +4248,7 @@ export const TEMPLATES: Template[] = [
     lesson: 40,
     group: 'прошедшее время',
     requires: ['v-llover', 'adv-anoche'],
+    tense: ['indefinido'],
     units: [
       { kind: 'free', role: 'm', words: PAST_MARKERS },
       { kind: 'free', role: 'v', words: WEATHER_PRECIP },
@@ -4215,6 +4280,7 @@ export const TEMPLATES: Template[] = [
     lesson: 40,
     group: 'прошедшее время',
     requires: ['v-ser', 'adv-anoche'],
+    tense: ['indefinido'],
     units: [
       {
         kind: 'npDep',
@@ -4266,6 +4332,10 @@ export const TEMPLATES: Template[] = [
     contrastGroup: 'imperf-indef',
     contrastNote: 'indefinido — точечное завершённое «сделал»: Comí la comida (факт, один раз). Регулярно/вообще «делал» — imperfecto',
     contrastWith: ['t-imp-obj'],
+    errorRules: {
+      wrongVerbForm: 'Здесь indefinido: точечное «сделал» (comí la comida — в тот раз). Регулярное и фоновое «делал» — imperfecto',
+    },
+    tense: ['indefinido'],
     // A2-гейт: глаголы оси — урока 41+, но для явности — маркер A2
     requires: ['adv-anoche'],
     units: [
@@ -4304,6 +4374,7 @@ export const TEMPLATES: Template[] = [
     lesson: 42,
     group: 'прошедшее время',
     requires: ['v-tener', 'adv-anoche'],
+    tense: ['indefinido'],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
       {
@@ -4347,6 +4418,7 @@ export const TEMPLATES: Template[] = [
     lesson: 42,
     group: 'прошедшее время',
     requires: ['adv-anoche'],
+    tense: ['indefinido'],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
       { kind: 'free', role: 'v', words: MODAL_VERBS.filter((v) => !!v.verb?.past && !!v.verb?.ruPast && v.id !== 'v-necesitar') },
@@ -4380,6 +4452,7 @@ export const TEMPLATES: Template[] = [
     lesson: 40,
     group: 'прошедшее время',
     requires: ['v-estar', 'adv-anoche'],
+    tense: ['indefinido'],
     questionWord: getWord('qw-donde'),
     units: [{ kind: 'free', role: 's', words: SUBJECT_PRONOUNS }],
     variants: ['qw'],
@@ -4399,6 +4472,7 @@ export const TEMPLATES: Template[] = [
     lesson: 42,
     group: 'прошедшее время',
     requires: ['v-hacer', 'adv-anoche'],
+    tense: ['indefinido'],
     questionWord: getWord('qw-que'),
     units: [{ kind: 'free', role: 's', words: SUBJECT_PRONOUNS }],
     variants: ['qw'],
@@ -4961,6 +5035,10 @@ export const TEMPLATES: Template[] = [
     contrastGroup: 'imperf-indef',
     contrastNote: 'imperfecto — «делал»: процесс, фон, повторяемость (Trabajaba mucho — работал много и регулярно). Точечное «сделал» — indefinido',
     contrastWith: ['t-past-adv-bare'],
+    errorRules: {
+      wrongVerbForm: 'Здесь imperfecto: фоновое и повторяемое «делал» (trabajaba mucho — работал вообще/регулярно). Точечное «сделал» — indefinido',
+    },
+    tense: ['imperfecto'],
     // A2-гейт: adv-antes урока 49 — иначе «Antes trabajaba»
     // открылось бы через adv-ayer на уроке 19
     requires: ['adv-antes'],
@@ -5000,6 +5078,10 @@ export const TEMPLATES: Template[] = [
     contrastGroup: 'imperf-indef',
     contrastNote: 'imperfecto — «делал»: вообще, регулярно, в процессе (Comía bien — ел хорошо, вообще). Точечное «сделал» — indefinido: Comí bien (в тот раз)',
     contrastWith: ['t-past-obj'],
+    errorRules: {
+      wrongVerbForm: 'Здесь imperfecto: «делал вообще/регулярно» (comía bien — ел хорошо, вообще). Точечный факт «сделал» — indefinido',
+    },
+    tense: ['imperfecto'],
     requires: ['adv-antes'],
     units: [
       { kind: 'free', role: 'm', words: IMP_MARKERS },
@@ -5044,6 +5126,10 @@ export const TEMPLATES: Template[] = [
     contrastGroup: 'ir-futuro',
     contrastNote: 'Futuro — прогноз, обещание, будущее вообще (Hablaré mañana). План на ближайшее — ir a + инфинитив: Voy a hablar con él',
     contrastWith: ['t-pron-ir-a-inf'],
+    errorRules: {
+      wrongVerbForm: 'Здесь futuro simple: одно слово с окончанием -é/-á («hablaré — буду говорить»). Разговорный план — ir a: voy a hablar',
+    },
+    tense: ['futuro'],
     // A2-гейт: adv-esta-noche урока 50 — «Завтра» слово A1 (урок 19)
     requires: ['adv-esta-noche'],
     units: [
@@ -5087,6 +5173,10 @@ export const TEMPLATES: Template[] = [
     lesson: 50,
     group: 'будущее время',
     requires: ['adv-esta-noche'],
+    errorRules: {
+      wrongVerbForm: 'Здесь futuro simple: «сделаю/буду делать» одним словом (comeré — поем). План через ir a: voy a comer',
+    },
+    tense: ['futuro'],
     units: [
       { kind: 'free', role: 'm', words: FUT_MARKERS },
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
@@ -5130,6 +5220,7 @@ export const TEMPLATES: Template[] = [
     lesson: 50,
     group: 'будущее время',
     requires: ['v-estar', 'adv-esta-noche'],
+    tense: ['futuro'],
     units: [
       { kind: 'free', role: 'm', words: FUT_MARKERS },
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
@@ -5176,6 +5267,7 @@ export const TEMPLATES: Template[] = [
     lesson: 50,
     group: 'будущее время',
     requires: ['v-tener', 'adv-esta-noche'],
+    tense: ['futuro'],
     units: [
       { kind: 'free', role: 'm', words: FUT_MARKERS },
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
@@ -5221,6 +5313,7 @@ export const TEMPLATES: Template[] = [
     lesson: 50,
     group: 'будущее время',
     requires: ['v-poder', 'adv-esta-noche'],
+    tense: ['futuro'],
     units: [
       { kind: 'free', role: 'm', words: FUT_MARKERS },
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
@@ -5260,6 +5353,7 @@ export const TEMPLATES: Template[] = [
     lesson: 50,
     group: 'будущее время',
     requires: ['v-hacer', 'adv-esta-noche'],
+    tense: ['futuro'],
     questionWord: getWord('qw-que'),
     units: [
       { kind: 'free', role: 'm', words: FUT_MARKERS },
@@ -5296,6 +5390,10 @@ export const TEMPLATES: Template[] = [
     contrastGroup: 'perf-indef',
     contrastNote: 'he + причастие — результат к настоящему: He trabajado hoy (сегодня, уже). Законченное вчера/давно — indefinido: Trabajé ayer',
     contrastWith: ['t-past-adv-bare'],
+    errorRules: {
+      wrongVerbForm: 'Здесь perfecto: he + причастие — период ещё идёт (hoy he trabajado — сегодня). Закрытый период (ayer) — indefinido',
+    },
+    tense: ['perfecto'],
     // A2-гейт: adv-esta-semana урока 74 — без него «Hoy he comido»
     // открылось бы на уроке 25 через adv-hoy (маркер настоящего)
     requires: ['adv-esta-semana'],
@@ -5349,6 +5447,10 @@ export const TEMPLATES: Template[] = [
     contrastGroup: 'perf-indef',
     contrastNote: 'perfecto — опыт и результат к настоящему (He comido — уже съел, сегодня). Вчера/давно — indefinido: Comí ayer',
     contrastWith: ['t-past-obj'],
+    errorRules: {
+      wrongVerbForm: 'Здесь perfecto: «уже сделал к сейчас» (he comido — уже поел). Вчера/давно — indefinido (comí ayer)',
+    },
+    tense: ['perfecto'],
     requires: ['adv-esta-semana'],
     units: [
       { kind: 'free', role: 'm', words: PERFECT_MARKERS },
@@ -5413,6 +5515,10 @@ export const TEMPLATES: Template[] = [
     // — самая сложная форма пары; открывается после прочного освоения
     // чистого indefinido с дополнением (порог — 6 верных сборок)
     masteryGate: { prevTemplateId: 't-past-obj', threshold: 6 },
+    errorRules: {
+      wrongVerbForm: 'Две части — два времени: фон, во время которого что-то шло («работал») — imperfecto; вклинившийся эпизод («приехал») — indefinido. Русский вид сам показывает разницу',
+    },
+    tense: ['imperfecto', 'indefinido'],
     // Гейт — c-mientras урока 75: без него «Mientras…» открылось бы
     // сразу после урока 42 (через pastOf глаголов эпизода)
     requires: ['c-mientras'],
@@ -5460,6 +5566,10 @@ export const TEMPLATES: Template[] = [
     // Гейт — adv-de-nino урока 75 (в оси маркеров): пара «до/теперь»
     // требует уже знакомого imperfecto (урок 49) — раньше смешивать рано
     requires: ['adv-de-nino'],
+    errorRules: {
+      wrongVerbForm: 'Antes — imperfecto («раньше работал»), ahora — presente («теперь работаю»). Одна форма на обе части не подходит',
+    },
+    tense: ['imperfecto', 'presente'],
     units: [
       { kind: 'free', role: 'm', words: CONTR_IMP_MARKERS },
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
@@ -5512,6 +5622,10 @@ export const TEMPLATES: Template[] = [
     // Mastery learning: контраст perfectо/indefinido после прочного
     // освоения самого perfecto (порог — 6 верных сборок)
     masteryGate: { prevTemplateId: 't-perf-obj', threshold: 6 },
+    errorRules: {
+      wrongVerbForm: 'Маркер решает время: hoy/esta semana — perfecto (период открыт: he descansado), ayer/la semana pasada — indefinido (закрыт: trabajé)',
+    },
+    tense: ['perfecto', 'indefinido'],
     // Гейт — adv-otro-dia урока 80: без него пара открылась бы на
     // уроке 74 (через PERFECT_MARKERS + PAST_MARKERS)
     requires: ['adv-otro-dia'],
@@ -5561,6 +5675,7 @@ export const TEMPLATES: Template[] = [
     contrastGroup: 'perf-indef',
     contrastNote: 'Todavía no he… — «ещё не… (до сих пор)»: perfecto держит связь с настоящим, поэтому вместо indefinido',
     requires: ['adv-todavia-no'],
+    tense: ['perfecto'],
     units: [
       { kind: 'free', role: 'v', words: TODAVIA_NO_VERBS },
     ],
@@ -7376,6 +7491,11 @@ function ioDoTemplate(id: string, verbId: string, title: string): Template {
     lesson: 7,
     group: 'le/les (получатель)',
     requires: [],
+    // le/les-порядок: получатель — ПЕРЕД глаголом («не то слово»-правило
+    // не ставлю: перепутанное существительное — другой разбор)
+    errorRules: {
+      wrongOrder: 'Кому — le/les — перед глаголом: Le escribo una carta (буквально «ему пишу письмо»). Предмет — после глагола',
+    },
     units: [
       { kind: 'free', role: 'io', words: IO_PRONOUNS },
       { kind: 'free', role: 'v', words: [verb] },

@@ -13,6 +13,7 @@ import { onMounted, ref } from 'vue'
 import type { RefBlock, RefLetter } from '#shared/data/reference'
 import { speechAvailable } from '~/composables/useSpeech'
 import SpeakButton from './SpeakButton.vue'
+import TimeLine from './TimeLine.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -40,6 +41,9 @@ function playLetter(l: RefLetter): void {
 <template lang="pug">
 template(v-for="(b, i) in blocks" :key="i")
   p.text-sm(v-if="b.kind === 'text'") {{ b.text }}
+  // Цветовая линия времени: presente/прошедшие/будущее — одна шкала;
+  // подсветка — время темы (presente → presente, dos-pasados → пара)
+  TimeLine(v-else-if="b.kind === 'timeline'" class="mb-1" :highlight="b.highlight")
   ul.list-disc.list-inside.text-sm.flex.flex-col.gap-1(v-else-if="b.kind === 'points'")
     li(v-for="(item, j) in b.items" :key="j") {{ item }}
   // Таблица: w-full — заполняет контейнер целиком (раньше была уже

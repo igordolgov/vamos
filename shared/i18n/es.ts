@@ -354,6 +354,16 @@ export const ES: Dict = {
   // Self-explanation (Chi): микровопрос «почему так?» после верной
   // сборки — осмысление структуры, статистику не пишет
   'build.selfExplain': '¿Por qué? Compruébalo',
+  // Цветовая линия времени (сводный план): presente/прошедшие/будущее
+  // — одна шкала; в разборе ошибки формы глагола подсвечиваются
+  // времена шаблона (t.tense), в справочнике — блок темы про время
+  'timeline.title': 'La línea del tiempo',
+  'timeline.note': 'Todos los tiempos en una sola línea. Lo resaltado es el tiempo de que se trata: «trabajaba» — imperfecto, «trabajé ayer» — indefinido, «ya he trabajado» — perfecto, «trabajo» — presente, «trabajaré» — futuro',
+  'timeline.t.imperfecto': 'de siempre',
+  'timeline.t.indefinido': 'ayer, terminado',
+  'timeline.t.perfecto': 'ya hecho',
+  'timeline.t.presente': 'ahora',
+  'timeline.t.futuro': 'mañana',
   'practice.progress': 'Pregunta {n} de {total}',
   'practice.left': 'quedan {n} {w}',
   'practice.left1': 'queda 1 {w}',

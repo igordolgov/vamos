@@ -74,7 +74,10 @@ export function v(
     ru,
     lesson,
     verb: {
-      forms: opts.forms ?? regularForms(es),
+      // Возвратным без явных forms формы считаются по основе БЕЗ -se
+      // («mudarse» → mudar → mudo/mudas…, не «mudaro» — стем-«se»
+      // давал архаичные futuro subjuntivo-формы) (аудит фраз)
+      forms: opts.forms ?? regularForms(opts.refl ?? es),
       past: opts.past,
       imp: opts.imp,
       fut: opts.fut,

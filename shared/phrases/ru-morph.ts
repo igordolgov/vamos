@@ -67,7 +67,7 @@ const GEN_EXCEPTIONS: Record<string, string> = {
  *  (аудит форм). */
 const INDECLINABLE: ReadonlySet<string> = new Set([
   'кофе', 'песо', 'пальто', 'метро', 'манго', 'авокадо',
-  'меню', 'такси', 'радио', 'видео', 'пианино',
+  'меню', 'такси', 'радио', 'видео', 'пианино', 'резюме',
   'Перу', 'Чили',
 ])
 
@@ -227,9 +227,22 @@ export function ruGenitive(noun: Word): string {
   const baseWord = raw
   const g = noun.ruGender ?? 'm'
   if (g === 'n') {
-    // средний род: о→а, е→я (окно → окна, море → моря), ё→я (жильё → жилья)
+    // субстантивированные прилагательные: «нет мороженого/прошлого»,
+    // не «мороженоя/прошлоя» (аудит hay-фраз); после ж/ш/ч/щ — «его»
+    // («настоящего»), иначе «ого» («мороженого»)
+    if (baseWord.endsWith('ое') || baseWord.endsWith('ее')) {
+      const stem = baseWord.slice(0, -2)
+      return stem + ('жшчщ'.includes(stem.slice(-1)) ? 'его' : 'ого')
+    }
+    // средний род: о→а (окно → окна), ё→я (жильё → жилья);
+    // е: стем на ж/ш/ч/щ/ц — твёрдый → «-а» («полотенца/солнца/сердца»),
+    // иначе «-я» («моря») — не «полотенця/солнця» (аудит hay-фраз)
     if (baseWord.endsWith('о')) return baseWord.slice(0, -1) + 'а'
-    if (baseWord.endsWith('ё') || baseWord.endsWith('е')) return baseWord.slice(0, -1) + 'я'
+    if (baseWord.endsWith('ё')) return baseWord.slice(0, -1) + 'я'
+    if (baseWord.endsWith('е')) {
+      const stem = baseWord.slice(0, -1)
+      return stem + ('жшщчц'.includes(stem.slice(-1)) ? 'а' : 'я')
+    }
     return baseWord
   }
   if (g === 'f') {
@@ -283,10 +296,19 @@ export function ruPlural(noun: Word): string {
   if (ec) return ec + 'ы'
   const g = noun.ruGender ?? 'm'
   if (g === 'n') {
+    // субстантивированные прилагательные: «мороженые/прошлые», «настоящие»
+    if (baseWord.endsWith('ое') || baseWord.endsWith('ее')) {
+      const stem = baseWord.slice(0, -2)
+      return stem + ('жшчщ'.includes(stem.slice(-1)) ? 'ие' : 'ые')
+    }
     if (baseWord.endsWith('о')) return baseWord.slice(0, -1) + 'а'
     // жильё → жилья (как поле → поля)
     if (baseWord.endsWith('ё')) return baseWord.slice(0, -1) + 'я'
-    if (baseWord.endsWith('е')) return baseWord.slice(0, -1) + 'я'
+    // е: после ж/ш/ч/щ/ц — «-а» (солнца/полотенца), иначе «-я» (моря)
+    if (baseWord.endsWith('е')) {
+      const stem = baseWord.slice(0, -1)
+      return stem + ('жшщчц'.includes(stem.slice(-1)) ? 'а' : 'я')
+    }
     return baseWord
   }
   if (g === 'f') {
@@ -393,6 +415,9 @@ const GEN_PLURAL: Record<string, string> = {
   толчок: 'толчков',       // беглая «о» (не «толчоков»)
   'агрорынок': 'агрорынков', // беглая «о»
   сердце: 'сердец',
+  солнце: 'солнц',          // не «солнцей» (аудит hay-фраз)
+  полотенце: 'полотенец',   // беглая «е», не «полотенцей»
+  жильё: 'жилий',           // книжн. мн.ч., не «жильё»
   век: 'веков',
   // -мя: «нет времён/имён», не «время/имя»
   время: 'времён',
@@ -532,9 +557,32 @@ export function ruGenitivePlural(noun: Word): string {
     if (w.endsWith('ь')) return w.slice(0, -1) + 'ей'
     return w
   }
-  // средний: -о → без окончания (слово → слов), -е → -ей (море → морей)
+  // средний: субстантивированные прилагательные — «-ых/-их» (мороженое →
+  // мороженых, настоящее → настоящих); -о → без окончания (слово → слов);
+  // -е: стем на «и» → «-ий» (задание → заданий, не «заданией»), «-нье» →
+  // «-ний» (печенье → печений, воскресенье → воскресений), «-ье» → «-ьев»
+  // (платье → платьев), иначе «-ей» (море → морей)
+  if (w.endsWith('ое') || w.endsWith('ее')) {
+    const stem = w.slice(0, -2)
+    return stem + ('жшчщ'.includes(stem.slice(-1)) ? 'их' : 'ых')
+  }
   if (w.endsWith('о')) return w.slice(0, -1)
-  if (w.endsWith('е')) return w.slice(0, -1) + 'ей'
+  if (w.endsWith('е')) {
+    const stem = w.slice(0, -1)
+    if (stem.endsWith('и')) return stem + 'й'
+    if (w.endsWith('ье')) {
+      const stem = w.slice(0, -1)
+      // стем на «ь»: после т/д/з/с — «-ьев» (платье → платьев), иначе
+      // «ь»→«и» + «й» (печенье → печений, воскресенье → воскресений,
+      // здоровье → здоровий)
+      if (stem.endsWith('ь')) {
+        const hard = stem.slice(0, -1)
+        return /[тдзс]$/.test(hard) ? hard + 'ьев' : hard + 'ий'
+      }
+      return stem + 'ьев'
+    }
+    return stem + 'ей'
+  }
   return w
 }
 
@@ -646,6 +694,12 @@ export function ruDative(noun: Word): string {
   }
   const g = noun.ruGender ?? 'm'
   if (g === 'n') {
+    // субстантивированные прилагательные: «к прошлому/мороженому»,
+    // не «прошлою»; после ж/ш/ч/щ — «ему» («настоящему»)
+    if (raw.endsWith('ое') || raw.endsWith('ее')) {
+      const stem = raw.slice(0, -2)
+      return stem + ('жшчщ'.includes(stem.slice(-1)) ? 'ему' : 'ому')
+    }
     // средний род: о→у (окно → окну), е/ё→ю (море → морю, жильё → жилью);
     // без этой ветки механика давала «окноу», «ухоу», «плечоу» (аудит форм);
     // после ж/ш/ч/щ/ц — «-у»: сердце → сердцу (не «сердцю»)

@@ -30,13 +30,14 @@ import {
   errorRulesForPhrase,
   selfExplainForPhrase,
   templateOfPhrase,
+  tenseOfPhrase,
   type SelfExplainItem,
 } from '#shared/practice'
 import { goalFillFor, kindForType, firstTypeOf } from '#shared/phrases/constructor'
 import { templateProgressOf, templateBuildCount, shouldShowConceptSchema } from '#shared/phrases/review'
 import { schemaForTemplate } from '#shared/phrases/concept'
 import type { Template } from '#shared/phrases/schema'
-import type { ErrorKind } from '#shared/phrases/schema'
+import type { ErrorKind, TenseId } from '#shared/phrases/schema'
 import type { LevelId } from '#shared/data/lessons'
 import QuizBuild from './QuizBuild.vue'
 import AppIcon from './AppIcon.vue'
@@ -69,6 +70,9 @@ const count = ref(0)
 const concept = ref<string | null>(null)
 const selfExplain = ref<SelfExplainItem | null>(null)
 const errorRules = ref<Record<string, string> | undefined>(undefined)
+// Времена шаблона (template.tense) для линии времени при ошибке
+// формы глагола — тот же ориентир, что в практике
+const tense = ref<TenseId[] | null>(null)
 
 const goal = computed(() => props.tpl.goal)
 
@@ -94,6 +98,7 @@ function nextPhrase() {
   concept.value = null
   selfExplain.value = null
   errorRules.value = errorRulesForPhrase(next.phraseKey)
+  tense.value = tenseOfPhrase(next.phraseKey)
   count.value++
   seq.value++
 }
@@ -145,6 +150,7 @@ div
     :tip="ex.tip"
     :color-tiles="colorTiles"
     :error-rules="errorRules"
+    :tense="tense ?? undefined"
     :concept-id="concept ?? undefined"
     :self-explain="selfExplain"
     :allow-retry="true"

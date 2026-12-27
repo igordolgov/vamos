@@ -33,7 +33,9 @@ import { splitRuPrompt } from '#shared/phrases/ru'
 import { useHintFading } from '~/composables/useHintFading'
 import type { PartOfSpeech } from '#shared/types'
 import type { ErrorKind } from '#shared/phrases/schema'
+import type { TenseId } from '#shared/phrases/schema'
 import ConceptSchema from '~/components/ConceptSchema.vue'
+import TimeLine from '~/components/TimeLine.vue'
 
 // Тяжёлые модули подсказок/словаря — ленивые динамические импорты:
 // чанк практики уже грузится движком к моменту первого упражнения,
@@ -93,6 +95,11 @@ const props = withDefaults(
      *  3-й, 7-й). Ответ статистику не пишет — рефлексия, не оценка;
      *  экзамен и поэтапный режим вопрос не получают (пусто = нет) */
     selfExplain?: { q: string; options: string[]; correct: number; why: string } | null
+    /** Времена шаблона на линии времени (template.tense): при ошибке
+     *  ФОРМЫ ГЛАГОЛА (wrongVerbForm) в разборе подсвечивается, где
+     *  нужное время на шкале — ориентир «где я во времени». Пусто —
+     *  шаблон вне шкалы (subjuntivo — не время), линия не показывается */
+    tense?: TenseId[]
   }>(),
   { colorTiles: true },
 )
@@ -1510,10 +1517,20 @@ const focusHint = computed<string | null>(() => {
  *  detectErrorKind по собранной фразе; сначала конкретный вид ошибки
  *  (wrongVerbForm/wrongArticle/wrongOrder), потом общий 'other'. null —
  *  у шаблона нет правила для этой ошибки (остаётся targetedHint/tip) */
+const errorKind = computed<ErrorKind | null>(() => {
+  if (!revealed.value || isCorrect.value) return null
+  return detectErrorKind()
+})
 const errorRule = computed<string | null>(() => {
-  if (!revealed.value || isCorrect.value || !props.errorRules) return null
-  const kind = detectErrorKind()
-  return props.errorRules[kind] ?? props.errorRules.other ?? null
+  if (!props.errorRules || !errorKind.value) return null
+  return props.errorRules[errorKind.value] ?? props.errorRules.other ?? null
+})
+
+/** Цветовая линия времени: только при ошибке ФОРМЫ ГЛАГОЛА и когда
+ *  у шаблона есть времена (template.tense) — «вот где indefinido на
+ *  шкале». После кнопки «Дальше» — появление её не двигает */
+const showTimeline = computed<boolean>(() => {
+  return !!props.tense?.length && errorKind.value === 'wrongVerbForm'
 })
 
 // ============================================================
@@ -1770,6 +1787,15 @@ onBeforeUnmount(() => {
           p.text-sm(class="mt-0.5 leading-snug" v-if="tip.ex")
             AppIcon(name="message-circle" class="mr-1.5 inline-block align-[-0.15em]")
             | <b>{{ t('practice.tipEx') }}:</b> «{{ tip.ex.es }}» — {{ tip.ex.ru }}
+
+    // Цветовая линия времени (wrongVerbForm + t.tense): подсветка
+    // времён шаблона на шкале — «вот где indefinido». ПОСЛЕ кнопки:
+    // появление не двигает «Дальше»
+    TimeLine(
+      v-if="showTimeline"
+      class="w-full mt-1"
+      :highlight="tense"
+    )
 
     // Адаптивная схема концепта (2 ошибки подряд в шаблоне контрастной
     // группы — shouldShowConceptSchema, план п.4.3): образ ser/estar,

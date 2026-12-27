@@ -88,7 +88,8 @@ function blocksText(blocks: RefBlock[]): string[] {
     else if (b.kind === 'points') out.push(...b.items)
     else if (b.kind === 'table') out.push(...b.rows.flat())
     else if (b.kind === 'letters') out.push(...b.items.flatMap((l) => [l.letter, l.name, l.hint, l.example, l.exampleTr]))
-    else out.push(...b.items.flatMap((ex) => [ex.es, ex.ru]))
+    // линия времени — только картинка, текст для поиска не даёт
+    else if (b.kind !== 'timeline') out.push(...b.items.flatMap((ex) => [ex.es, ex.ru]))
   }
   return out
 }

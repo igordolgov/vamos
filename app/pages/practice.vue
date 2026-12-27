@@ -14,7 +14,7 @@ import { useSwipeActions } from '~/composables/useSwipe'
 import { levelMaxLesson, type LevelId } from '#shared/data/lessons'
 import { CHEST_MIN_ANSWERS } from '#shared/gamify'
 import { pluralRu, pluralEs } from '#shared/i18n/plural'
-import { PRACTICE_HINT_THRESHOLD, SESSION_MIN_LENGTH, selfExplainForPhrase, type SelfExplainItem } from '#shared/practice'
+import { PRACTICE_HINT_THRESHOLD, SESSION_MIN_LENGTH, selfExplainForPhrase, tenseOfPhrase, type SelfExplainItem } from '#shared/practice'
 import { shouldShowConceptSchema } from '#shared/phrases/review'
 import { schemaForTemplate } from '#shared/phrases/concept'
 import { scaffoldLevel, type SessionBias } from '#shared/feedback'
@@ -68,6 +68,10 @@ const newWords = ref<Array<{ es: string; ru: string[] }>>([])
 const lastCorrect = ref<boolean | null>(null)
 const mistakes = ref<Exercise[]>([])
 const currentErrorRules = ref<Record<string, string> | undefined>(undefined)
+// Времена шаблона на линии времени (template.tense): при ошибке
+// ФОРМЫ ГЛАГОЛА QuizBuild подсвечивает точки шкалы. Сбрасывается
+// вместе с errorRules на каждом следующем упражнении
+const currentTense = ref<import('#shared/phrases/schema').TenseId[] | null>(null)
 const currentConcept = ref<string | null>(null)
 // Микровопрос self-explanation (Chi): приходит из практики ПОСЛЕ записи
 // верного ответа — счёт верных сборок шаблона уже учитывает эту сборку;
@@ -399,6 +403,7 @@ function generateUnique(chosen: ExerciseKind): Exercise | null {
     for (const id of ex.wordIds) usedWordIds.add(id)
     currentErrorRules.value =
       ex.kind === 'build' ? engine.value.errorRulesForPhrase(ex.phraseKey) : undefined
+    currentTense.value = ex.kind === 'build' ? tenseOfPhrase(ex.phraseKey) : null
     const tid = ex.phraseKey?.split('|')[0]
     if (tid) recentTemplates.value = [...new Set([...recentTemplates.value, tid])].slice(-2)
   }
@@ -516,6 +521,7 @@ function syncErrorRules() {
   const ex = current.value
   currentErrorRules.value =
     ex && ex.kind === 'build' ? engine.value?.errorRulesForPhrase(ex.phraseKey) : undefined
+  currentTense.value = ex && ex.kind === 'build' ? tenseOfPhrase(ex.phraseKey) : null
   // Разбор ошибок — повтор неверного: микровопрос не показываем
   // (триггер считает только ВЕРНЫЕ сборки, а here счёт не растёт)
   currentSelfExplain.value = null
@@ -799,6 +805,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :tip="current.tip"
       :color-tiles="colorTiles"
       :error-rules="currentErrorRules"
+      :tense="currentTense ?? undefined"
       :concept-id="currentConcept ?? undefined"
       :self-explain="currentSelfExplain"
       :allow-retry="true"

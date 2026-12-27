@@ -209,12 +209,30 @@
       Renkl/Atkinson → fading guidance → desirable difficulty).
 
 ### Контент и мелочи
-- [ ] Разметить `naturalness` корпуса (механизм готов; начать с групп
-      «наречия», «числа и время», «hay»).
-- [ ] Расширить покрытие errorRules (сейчас ser/estar, un/una, порядок
-      gustar — добавить le/les-порядок, por/para, времена).
-- [ ] Цветовая линия времени (presente/прошедшие/будущее — одна шкала)
-      к справочнику и разбору ошибок.
+- [x] Разметить `naturalness` корпуса — срез «наречия», «числа и время»,
+      «hay» (+ смежные «цены и часы», «дни и месяцы»): полный прогон фраз
+      (scripts/audit-natural-sample.mjs — фильтр групп argv[3]) и правка
+      точечных неестественностей nounFilter'ами (см. «Аудит naturalness»
+      ниже); метки: t-pron-tener-num = 3 (учебная широта «70 сестёр» —
+      тренировка чисел), t-hay-place = 3 (произвольная пара «место × вещь»).
+      Остальные сборки срезов частотны — поле остаётся по умолчанию 4.
+- [x] Расширить покрытие errorRules: le/les-порядок (ioDoTemplate —
+      dar/escribir/decir: «Кому — le/les — перед глаголом»), времена
+      (11 шаблонов: indefinido×3, imperfecto×2, futuro simple×2,
+      ir a, perfecto×2 и три контрастных — правило по маркеру/виду).
+      por/para — в шаблонах фраз не встречается (только pagar-por и
+      «por favor»): правило появится вместе с шаблонами por/para.
+- [x] Цветовая линия времени: единая шкала TENSE_ORDER (imperfecto →
+      indefinido → perfecto → presente → futuro), у каждого времени
+      постоянный цвет. TimeLine.vue (SVG): подсветка t.tense в разборе
+      ошибки формы глагола (wrongVerbForm — «вот где indefinido на шкале»)
+      в практике и «Собери сам по цели»; блок { kind: 'timeline' } в
+      семи темах справочника (presente/indefinido/imperfecto/futuro/
+      perfecto/dos-pasados/tres-pasados); tense размечен у всех шаблонов
+      времённых групп (24), резолвер tenseOfPhrase (practice). i18n ru+es.
+      Тесты unit/time-timeline (7) + components/time-line (3) +
+      components/quiz-build-retry (+2: показ при wrongVerbForm, отсутствие
+      при wrongOrder/вне шкалы).
 - [x] «Фраза дня» с кнопкой «Поделиться»: детерминированная фраза суток
       — кандидаты по hash(dayKey + templateId), первый собираемый из
       выученных слов, заполнение seeded PRNG (mulberry32) с пустыми
@@ -222,6 +240,36 @@
       «Поделиться» — navigator.share с фолбэком в буфер обмена (тост).
       Карта над «шаблоном недели» на экране 1 Конструктора.
       Тесты unit/constructor-mastery (детерминизм, смена суток, пул).
+
+### Аудит naturalness срезов (попутные находки, зафиксировано)
+- **Морфология с.р.**: ветка «-е → -я» не знала твёрдых стемов —
+  «полотенця/солнця», «мороженоя/прошлоя/настоящея/будущея»,
+  «заданией/мнений»-паттерны, «платьем/печеньем», «резюмю». Правки
+  ru-morph.ts: gen ед.ч. (адъективные -ое/-ее → -ого/-его; -це/шипящие
+  → -а), gen мн.ч. (адъективные → -ых/-их; -ние → -ий; -нье → -ний;
+  -ье → -ьев/-ий по стему; исключения солнц/полотенец/жилий),
+  мн.ч. (адъективные → -ые/-ие; -це → -а), датив (адъективные → -ому/-ему),
+  INDECLINABLE += «резюме». Род n-experiencia: 'm' → 'f' («un experiencia»
+  → «una experiencia»). Регрессия unit/morph-audit (+3 кейса, 22 теста).
+- **Возвратные глаголы без явных forms**: regularForms(es) считал стем от
+  «-arse» — «me mudaro/te mudares/se mudare» (архаичный futuro subjuntivo
+  вместо presente!) у 8 глаголов (mudarse, quejarse, curarse, preocuparse,
+  enfadarse, enamorarse, ocuparse, casarse). Фикс helpers.ts: forms без
+  явного списка считаются по refl (инфинитив без -se): «me mudo».
+- **Точечные фильтры фраз** (аудит фраз срезов):
+  - hay: HAY_SUBJECT_DENY += derecho/aumento/ascenso/decada/pasado/
+    presente/futuro/campeonato/residencia («Hay derecho», «на реке есть
+    десятилетие»); приёмы пищи без «мало/много» («Hay poca cena» нет —
+    ужин — событие, не масса);
+  - наречия: casi/apenas — только стативы/умения («casi entiendo» да,
+    «casi vienes» нет); juntos — только с мн.ч. подлежащим («yo bebo
+    juntos» нет);
+  - дни недели: без vivir и hablar («В четверг я живу» — не говорят);
+  - сроки: NUMBERS_TIME_OK 2–12/20/30 для hace-tiempo и desde-hace
+    («двести минут назад», «сорок часов назад» — нет);
+  - ценовые массы sg-only: pan/cerveza/jugo/vino/queso в
+    SINGULAR_ONLY_NOUNS («¿Cuánto cuestan mis cervezas?» → «сколько
+    стоят пива» — нет). Константа PHRASES_MLN 5199,7 → 5199,6.
 
 ## Как проверять
 - Тесты: `bunx vitest run --project unit` и `--project components`.
@@ -233,3 +281,6 @@
   на прод-сборке (`PORT=… node .output/server/index.mjs`).
 - Сид для QA фильтров/лестницы: `scripts/make-seed-lesson40.mjs`
   (уроки 1–40, уровень a2).
+- Аудиторский прогон фраз (naturalness): `bun scripts/audit-natural-sample.mjs
+  [лимит] [группы через запятую]` → /tmp/vamos-audit-sample.txt.
+- Морфологический прогон словаря: `bun scripts/audit-ru-morph.ts`.

@@ -370,6 +370,16 @@ export const RU = {
   // Self-explanation (Chi): микровопрос «почему так?» после верной
   // сборки — осмысление структуры, статистику не пишет
   'build.selfExplain': 'Почему так? Проверь себя',
+  // Цветовая линия времени (сводный план): presente/прошедшие/будущее
+  // — одна шкала; в разборе ошибки формы глагола подсвечиваются
+  // времена шаблона (t.tense), в справочнике — блок темы про время
+  'timeline.title': 'Линия времени',
+  'timeline.note': 'Все времена — одна шкала. Подсвечено то, о котором идёт речь: «работал вообще» — imperfecto, «сделал вчера» — indefinido, «уже сделал» — perfecto, «делаю» — presente, «сделаю» — futuro',
+  'timeline.t.imperfecto': 'делал вообще',
+  'timeline.t.indefinido': 'сделал (вчера)',
+  'timeline.t.perfecto': 'уже сделал',
+  'timeline.t.presente': 'делаю (сейчас)',
+  'timeline.t.futuro': 'сделаю / буду делать',
   'practice.progress': 'Вопрос {n} из {total}',
   'practice.left': 'осталось {n} {w}',
   'practice.left1': 'осталось 1 {w}',

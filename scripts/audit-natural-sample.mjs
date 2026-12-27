@@ -8,12 +8,16 @@ import { writeFileSync } from 'node:fs'
 
 const ALL = new Set(ALL_WORDS.map((w) => w.id))
 const MAX_PER_TPL = Number(process.argv[2] ?? 120)
+// Фильтр групп (argv[3]): список групп через запятую — аудиторский прогон
+// одного среза корпуса (naturalness-разметка); без аргумента — все шаблоны
+const GROUPS = process.argv[3] ? process.argv[3].split(',') : null
 let seed = 20261205
 const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 }
 
 const out = []
 let totalLines = 0
 for (const t of allTemplates()) {
+  if (GROUPS && !GROUPS.includes(t.group)) continue
   const n = countTemplate(t, ALL)
   if (n === 0) continue
   const lines = []

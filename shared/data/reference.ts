@@ -42,6 +42,7 @@ export type RefBlock =
   | { kind: 'table'; head: string[]; rows: string[][] }
   | { kind: 'examples'; items: RefExample[] }
   | { kind: 'letters'; items: RefLetter[] }
+  | { kind: 'timeline'; highlight?: import('../phrases/schema').TenseId[] }
 
 /** Тема справочника */
 export interface RefTopic {
@@ -368,6 +369,9 @@ const refPresente: RefTopic = {
   lesson: 4,
   summary: 'три спряжения -ar/-er/-ir + главные неправильные: soy, tengo, voy, hago, salgo',
   blocks: [
+    // Цветовая линия времени (сводный план): все времена — одна шкала,
+    // подсвечено время темы
+    { kind: 'timeline', highlight: ['presente'] },
     {
       kind: 'table',
       head: ['Лицо', '-ar (hablar)', '-er (comer)', '-ir (vivir)'],
@@ -879,6 +883,9 @@ const refIndefinido: RefTopic = {
   lesson: 40,
   summary: 'trabajé, comí, viví + неправильные fui, estuve, tuve: завершённое прошлое',
   blocks: [
+    // Цветовая линия времени (сводный план): все времена — одна шкала,
+    // подсвечено время темы
+    { kind: 'timeline', highlight: ['indefinido'] },
     {
       kind: 'table',
       head: ['Лицо', '-ar (trabajar)', '-er/-ir (comer/vivir)'],
@@ -993,6 +1000,9 @@ const refImperfecto: RefTopic = {
   lesson: 49,
   summary: 'trabajaba, era, iba: «раньше», «обычно» — и как выбрать между indefinido и imperfecto',
   blocks: [
+    // Цветовая линия времени (сводный план): все времена — одна шкала,
+    // подсвечено время темы
+    { kind: 'timeline', highlight: ['imperfecto'] },
     {
       kind: 'table',
       head: ['Лицо', '-ar (trabajar)', '-er/-ir (comer/vivir)'],
@@ -1034,6 +1044,9 @@ const refFuturo: RefTopic = {
   lesson: 50,
   summary: 'trabajaré, tendré, haré — и разговорное voy a + инфинитив',
   blocks: [
+    // Цветовая линия времени (сводный план): все времена — одна шкала,
+    // подсвечено время темы
+    { kind: 'timeline', highlight: ['futuro'] },
     {
       kind: 'table',
       head: ['Лицо', '-ar/-er/-ir (одинаково: hablar)', 'Русский'],
@@ -1084,6 +1097,9 @@ const refPerfecto: RefTopic = {
   lesson: 74,
   summary: 'he comido = «я (уже) поел»: недавнее прошлое с маркерами hoy, ya, esta semana',
   blocks: [
+    // Цветовая линия времени (сводный план): все времена — одна шкала,
+    // подсвечено время темы
+    { kind: 'timeline', highlight: ['perfecto'] },
     {
       kind: 'table',
       head: ['Лицо', 'haber', 'пример (-ar)', 'пример (-er/-ir)'],
@@ -1120,6 +1136,9 @@ const refDosPasados: RefTopic = {
   lesson: 75,
   summary: 'фон — imperfecto, эпизод — indefinido: Mientras yo trabajaba, ella llegó',
   blocks: [
+    // Цветовая линия времени (сводный план): все времена — одна шкала,
+    // подсвечено время темы
+    { kind: 'timeline', highlight: ['imperfecto', 'indefinido'] },
     {
       kind: 'table',
       head: ['Ситуация', 'Время', 'Пример', 'Русский'],
@@ -1302,6 +1321,9 @@ const refTresPasados: RefTopic = {
   lesson: 80,
   summary: 'маркер решает: период не закрыт — he trabajado, закрыт — trabajé, фон и привычка — trabajaba',
   blocks: [
+    // Цветовая линия времени (сводный план): все времена — одна шкала,
+    // подсвечено время темы
+    { kind: 'timeline', highlight: ['perfecto', 'indefinido'] },
     {
       kind: 'table',
       head: ['Маркер', 'Время', 'Пример', 'Русский'],

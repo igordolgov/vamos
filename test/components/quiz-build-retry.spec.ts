@@ -191,4 +191,46 @@ describe('QuizBuild: «попробуй ещё раз» (продуктивны�
     expect(w.text()).toContain('Здесь нужен estar')
     expect(w.text()).toContain('Верный ответ')
   })
+
+  it('линия времени: ошибка формы глагола + t.tense — шкала с подсветкой времени шаблона', async () => {
+    const w = mount(QuizBuild, {
+      props: { ...BASE, allowRetry: true, tense: ['indefinido'] },
+    })
+    await flushPromises()
+    await pickTiles(w, ['yo', 'es', 'cansado']) // es→está — wrongVerbForm в моке
+    await checkButton(w).trigger('click')
+    await checkButton(w).trigger('click')
+    await flushPromises()
+    await nextTick()
+
+    expect(w.text()).toContain('Линия времени')
+    // метка значения показывается только у подсвеченных времен
+    expect(w.text()).toContain('сделал (вчера)')
+    expect(w.text()).not.toContain('делал вообще')
+    w.unmount()
+  })
+
+  it('линия времени: другая ошибка (порядок) или нет t.tense — шкалы нет', async () => {
+    // wrongOrder: слова те же, порядок другой (мок вернёт wrongOrder)
+    const w1 = mount(QuizBuild, { props: { ...BASE, allowRetry: true, tense: ['indefinido'] } })
+    await flushPromises()
+    await pickTiles(w1, ['está', 'yo', 'cansado'])
+    await checkButton(w1).trigger('click')
+    await checkButton(w1).trigger('click')
+    await flushPromises()
+    await nextTick()
+    expect(w1.text()).not.toContain('Линия времени')
+    w1.unmount()
+
+    // ошибка формы есть, но шаблон вне шкалы (subjuntivo) — линии нет
+    const w2 = mount(QuizBuild, { props: { ...BASE, allowRetry: true } })
+    await flushPromises()
+    await pickTiles(w2, ['yo', 'es', 'cansado'])
+    await checkButton(w2).trigger('click')
+    await checkButton(w2).trigger('click')
+    await flushPromises()
+    await nextTick()
+    expect(w2.text()).not.toContain('Линия времени')
+    w2.unmount()
+  })
 })

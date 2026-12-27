@@ -2152,6 +2152,15 @@ export function templateOfPhrase(
   return first > 0 ? templateById(phraseKey.slice(0, first)) : undefined
 }
 
+/** Времена шаблона на линии времени (null — шаблон вне шкалы):
+ *  подсветка в разборе ошибки формы глагола — «вот где indefinido» */
+export function tenseOfPhrase(
+  phraseKey: string | undefined,
+): import('./phrases/schema').TenseId[] | null {
+  const tpl = templateOfPhrase(phraseKey)
+  return tpl?.tense && tpl.tense.length ? tpl.tense : null
+}
+
 /** Записать ответ в прогресс: возвращает слова, которые стали выученными.
  *  errorKind — тип ошибки сборки (detectErrorKind в QuizBuild): попадает
  *  в лог ошибок (progress.errorLog) — источник адаптивных схем концептов */

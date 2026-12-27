@@ -380,7 +380,7 @@ const B1_NOUNS: Word[] = withRuMeta([
   n('n-curriculum', 'currículum', 'm', 'currículums', ['резюме'], 93, 'abstract', { esAlt: ['currículum vitae'] }),
   n('n-contrato', 'contrato', 'm', 'contratos', ['договор', 'контракт'], 93, 'abstract'),
   n('n-puesto', 'puesto', 'm', 'puestos', ['должность', 'рабочее место'], 93, 'place'),
-  n('n-experiencia', 'experiencia', 'm', 'experiencias', ['опыт'], 93, 'abstract', { ruHint: 'Tengo cinco años de experiencia — У меня пять лет опыта' }),
+  n('n-experiencia', 'experiencia', 'f', 'experiencias', ['опыт'], 93, 'abstract', { ruHint: 'Tengo cinco años de experiencia — У меня пять лет опыта' }),
   n('n-candidato', 'candidato', 'm', 'candidatos', ['кандидат'], 93, 'person', { ruHint: 'la candidata — кандидат (женщина)' }),
 
   // квартира (94)

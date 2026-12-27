@@ -54,6 +54,14 @@ export const ERROR_KIND_LABELS: Record<ErrorKind, { ru: string; es: string }> = 
   other: { ru: 'другое', es: 'otro' },
 }
 
+/** Время на цветовой линии времени (сводный план, п. «линия времени»):
+ *  все времена на ОДНОЙ шкале с постоянным цветом — ориентир «где я
+ *  во времени» в разборе ошибок (wrongVerbForm) и справочнике */
+export type TenseId = 'imperfecto' | 'indefinido' | 'perfecto' | 'presente' | 'futuro'
+
+/** Точки линии времени: слева направо по оси времени */
+export const TENSE_ORDER: TenseId[] = ['imperfecto', 'indefinido', 'perfecto', 'presente', 'futuro']
+
 /** Юнит выбора в шаблоне */
 export type Unit =
   | {
@@ -494,6 +502,14 @@ export interface Template {
    * скрывает такие шаблоны, пока хватает альтернатив.
    */
   naturalness?: number
+  /**
+   * Времена шаблона на линии времени (TENSE_ORDER): подсветка нужных
+   * точек в разборе ошибки формы глагола (wrongVerbForm) — «вот где
+   * indefinido на шкале». У контрастных шаблонов два времени
+   * (t-contr-imp-past: imperfecto + indefinido). У шаблонов вне
+   * линии времени (subjuntivo — не время) пусто.
+   */
+  tense?: TenseId[]
   /**
    * Идентификатор концепта для образной схемы (SVG): ser/estar =
    * «ядро / оболочка», gustar = «источник → поток → получатель»,

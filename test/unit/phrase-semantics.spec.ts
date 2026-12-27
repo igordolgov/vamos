@@ -293,13 +293,19 @@ describe('семантика фраз: жалобы «странное соче�
       for (const banned of ['v-entender', 'v-ir', 'v-vivir', 'v-venir']) expect(ids.has(banned), id + ': ' + banned).toBe(false)
       expect(ids.has('v-trabajar')).toBe(true)
     }
-    // siempre-ось тоже без этих глаголов, «Ya entiendo» — ось adverb2 — цел
+    // siempre-ось тоже без этих глаголов, «Ya entiendo» — ось adverb2 — цел;
+    // casi/apenas — только стативы («casi entiendo» да, «casi vienes» нет)
     const adverb = allTemplates().find((x) => x.id === 't-pron-v-adverb')!
     const ids = new Set(((adverb.units[2] as unknown as { words: Array<{ id: string }> }).words).map((v) => v.id))
     expect(ids.has('v-ir')).toBe(false)
     expect(ids.has('v-entender')).toBe(false)
     const adverb2 = allTemplates().find((x) => x.id === 't-pron-v-adverb2')!
-    const ids2 = new Set(((adverb2.units[2] as unknown as { words: Array<{ id: string }> }).words).map((v) => v.id))
+    const adverbWords = (adverb2.units[2] as unknown as { words: (chosen: { adv?: { id: string } }) => Array<{ id: string }> }).words
+    const ids2 = new Set(adverbWords({ adv: { id: 'adv-ya' } }).map((v) => v.id))
     expect(ids2.has('v-entender')).toBe(true) // «Ya entiendo» сохранён
+    const idsCasi = new Set(adverbWords({ adv: { id: 'adv-casi' } }).map((v) => v.id))
+    expect(idsCasi.has('v-entender')).toBe(true)
+    expect(idsCasi.has('v-venir')).toBe(false)
+    expect(idsCasi.has('v-vivir')).toBe(false)
   })
 })

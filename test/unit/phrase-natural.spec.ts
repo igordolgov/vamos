@@ -49,10 +49,13 @@ function allPhrases(templateId: string): string[] {
 
 describe('аудит естественности: сотни', () => {
   it('сотни согласуются по роду существительного', () => {
-    const phrases = allPhrases('t-hace-tiempo')
-    const bad = phrases.filter((p) => /ientos (horas|semanas|libras|amigas|hermanas|jarras|maletas|ideas|preguntas|tortugas|mochilas)/.test(p))
+    // hace-tiempo больше не содержит сотен («двести минут назад» —
+    // не говорят, naturalness-аудит): согласование сотен лочится
+    // на tener-num («doscientas casas» — ж.р.)
+    const phrases = allPhrases('t-pron-tener-num')
+    const bad = phrases.filter((p) => /ientos (casas|llaves|mesas|ideas|preguntas)/.test(p))
     expect(bad, `нарушения: ${bad.slice(0, 3).join(' | ')}`).toEqual([])
-    expect(phrases.some((p) => /doscientas horas/.test(p) || /doscientas semanas/.test(p))).toBe(true)
+    expect(phrases.some((p) => /doscientas casas/.test(p) || /doscientas mesas/.test(p))).toBe(true)
   })
 })
 

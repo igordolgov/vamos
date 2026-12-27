@@ -48,4 +48,4 @@ export const TEMPLATE_TOTAL = 169
  *  направлением и вежливый запрет. Ранее 678,2 — волна 5 (уроки
  *  76–78): чередование корня, condicional и imperativo II.
  *  Ранее 642,9 — волна 4 (урок 75): контраст двух прошедших */
-export const PHRASES_MLN = '5199,7'
+export const PHRASES_MLN = '5199,6'

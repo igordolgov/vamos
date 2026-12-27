@@ -231,4 +231,38 @@ describe('Морфология: регрессия аудита форм', () =>
     expect(ruPlural(w('n-resto'))).toBe('остатки')
     expect(ruGenitive(w('n-resto'))).toBe('остатка')
   })
+
+  it('с.р. на -це: полотенца/солнца, «полотенця/солнця» нет (аудит hay-фраз)', () => {
+    expect(ruGenitive(w('n-toalla'))).toBe('полотенца')
+    expect(ruPlural(w('n-toalla'))).toBe('полотенца')
+    expect(ruGenitivePlural(w('n-toalla'))).toBe('полотенец')
+    expect(ruDative(w('n-toalla'))).toBe('полотенцу')
+    expect(ruGenitive(w('n-sol'))).toBe('солнца')
+    expect(ruPlural(w('n-sol'))).toBe('солнца')
+    expect(ruGenitivePlural(w('n-sol'))).toBe('солнц')
+  })
+
+  it('адъективные с.р.: мороженого/прошлого/настоящих/будущему, «прошлоя/мороженою» нет', () => {
+    expect(ruGenitive(w('n-helado'))).toBe('мороженого')
+    expect(ruPlural(w('n-helado'))).toBe('мороженые')
+    expect(ruGenitivePlural(w('n-helado'))).toBe('мороженых')
+    expect(ruDative(w('n-helado'))).toBe('мороженому')
+    expect(ruGenitive(w('n-pasado'))).toBe('прошлого')
+    expect(ruPlural(w('n-pasado'))).toBe('прошлые')
+    expect(ruDative(w('n-presente'))).toBe('настоящему')
+    expect(ruGenitivePlural(w('n-presente'))).toBe('настоящих')
+    expect(ruGenitivePlural(w('n-futuro'))).toBe('будущих')
+  })
+
+  it('resumo и genPl с.р. на -ие/-ье: резюме (нескл.), заданий/мнений/печений/воскресений/платьев/здоровий', () => {
+    expect(ruGenitive(w('n-curriculum'))).toBe('резюме')
+    expect(ruDative(w('n-curriculum'))).toBe('резюме')
+    expect(ruPlural(w('n-curriculum'))).toBe('резюме')
+    expect(ruGenitivePlural(w('n-tarea'))).toBe('заданий')
+    expect(ruGenitivePlural(w('n-opinion'))).toBe('мнений')
+    expect(ruGenitivePlural(w('n-galleta'))).toBe('печений')
+    expect(ruGenitivePlural(w('n-domingo'))).toBe('воскресений')
+    expect(ruGenitivePlural(w('n-vestido'))).toBe('платьев')
+    expect(ruGenitivePlural(w('n-salud'))).toBe('здоровий')
+  })
 })
