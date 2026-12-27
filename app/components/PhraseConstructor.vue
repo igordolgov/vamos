@@ -498,24 +498,31 @@ div
               .text-xs(class="text-base-content/50") {{ t('cons.mixSub') }}
 
         // Карта коммуникативных задач (план слой B): «что я уже умею» —
-        // чипы задач с прогрессом (закрыта при 6 верных сборок)
+        // чипы задач с прогрессом (закрыта при 6 верных сборок).
+        // ФИКС: на мобильном 1 колонка — длинные названия («Простые фразы»,
+        // «Фразы для выживания» и т.д.) не помещались в grid-cols-2 и
+        // обрезались по truncate до «Фраз…». sm+ 2 колонки, lg+ 3.
         .card.bg-base-100.shadow-sm.border.border-base-300.mt-3(class="p-3")
           .flex.items-center.gap-2.mb-2
             AppIcon(name="target" class="text-primary")
             h2.font-semibold.text-sm {{ t('cons.tasksTitle') }}
-          .grid.grid-cols-2(class="gap-1.5 lg:gap-2")
+          .grid.grid-cols-1(class="gap-1.5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-2")
             .flex.items-center.gap-2.rounded-md.border(
               v-for="task in taskRows"
               :key="task.id"
-              class="p-2"
+              class="p-2 min-w-0"
               :class="task.done ? 'border-success/40 bg-success/10' : 'border-base-300'"
             )
               AppIcon(:name="task.icon" class="shrink-0" :class="task.done ? 'text-success' : 'text-base-content/50'")
+              // ФИКС: убран truncate — текст переносится на 2 строки вместо обрезки;
+              // leading-tight — компактнее при переносе. title оставлен для тултипа
               .min-w-0.flex-1
-                .text-xs.font-medium.truncate(:title="locale === 'ru' ? task.ru : task.es") {{ locale === 'ru' ? task.ru : task.es }}
-              span.badge.badge-ghost.badge-sm.flex.items-center(class="gap-0.5" v-if="task.done" :aria-label="t('cons.taskDone')")
+                .text-xs.font-medium.leading-tight(:title="locale === 'ru' ? task.ru : task.es") {{ locale === 'ru' ? task.ru : task.es }}
+              // ФИКС: counter не сжимается (shrink-0), чтобы «3/6» всегда было
+              // читаемым, даже когда текст занял две строки
+              span.badge.badge-ghost.badge-sm.flex.items-center.shrink-0(class="gap-0.5" v-if="task.done" :aria-label="t('cons.taskDone')")
                 AppIcon(name="circle-check" class="w-3 h-3")
-              span.text-xs(v-else class="text-base-content/50") {{ Math.min(task.correct, TASK_DONE_OK) }}/{{ TASK_DONE_OK }}
+              span.text-xs.shrink-0(v-else class="text-base-content/50") {{ Math.min(task.correct, TASK_DONE_OK) }}/{{ TASK_DONE_OK }}
 
       // Экран 2: шаблон (пустой пул — подсказка-заглушка с ключами).
       // Фильтры функции и ситуации — из бывшей вкладки «Все»: выбор
