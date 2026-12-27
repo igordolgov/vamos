@@ -109,7 +109,7 @@ const entry = computed(() => engine.value?.entryLesson(progress.value) ?? 0)
 // в режимах урока и слабых слов пул задан и подсказывать нечего.
 // null при пустом пуле: новичку показываетс баннер входного урока
 const poolHint = computed(() => {
-  if (!engineReady.value || lessonFilter.value || weakFilter.value || conjWeakFilter.value) return null
+  if (!engineReady.value || lessonFilter.value || weakFilter.value || conjWeakFilter.value || phraseReviewFilter.value) return null
   return engine.value?.practiceHint(progress.value) ?? null
 })
 // «Слово/palabra» в форме, подходящей к числу (для текста подсказки)
@@ -441,6 +441,12 @@ const weakPool = computed(() =>
 // см. makeExerciseRaw); явный чип оси важнее взвешивания
 const conjWeakFilter = computed(() => route.query.pool === 'conj-weak')
 
+// Фразы к повторению: /practice?pool=phrase-review (раздел «Фразы к
+// повторению» на «Повторении», план слой E — SM-2 на фразах). Сборки —
+// только из пар «шаблон × вариант» с наступившим сроком (opts.phraseReview);
+// приоритет контрастных групп; всё повторено — сессия заканчивается
+const phraseReviewFilter = computed(() => route.query.pool === 'phrase-review')
+
 function startWith(k: ExerciseKind | 'mixed') {
   // Движок ещё не догрузился (медленная сеть) — плитка кликабельна
   // только после готовности; на всякий случай тихо игнорируем клик
@@ -572,6 +578,9 @@ function generateUnique(chosen: ExerciseKind): Exercise | null {
     maxLesson: maxLesson.value,
     usedWordIds,
     recentTemplates: recentTemplates.value,
+    // «Фразы к повторению» (SM-2): только просроченные пары;
+    // всё повторено — generateUnique вернёт null и сессия завершится
+    phraseReview: phraseReviewFilter.value || undefined,
     conjAxis: chosen === 'conj' ? conjAxisSel.value : undefined,
     conjIrregular: chosen === 'conj' ? conjIrregular.value : undefined,
     conjMode: chosen === 'conj' ? conjMode.value : undefined,
@@ -604,8 +613,9 @@ function nextExercise() {
   current.value = generateUnique(chosen)
   // Страховка: если выбранный тип не собрался (например, в миксе попалась
   // сборка без подходящих шаблонов) — пробуем тест-выбор, и только потом
-  // завершаем сессию
-  if (!current.value && chosen !== 'choice') {
+  // завершаем сессию. В целевой сессии «Фраз к повторению» фолбэка нет:
+  // просроченных пар больше нет — сессия честно заканчивается
+  if (!current.value && chosen !== 'choice' && !phraseReviewFilter.value) {
     current.value = generateUnique('choice')
   }
   if (!current.value) {
@@ -843,6 +853,12 @@ h1.text-2xl.font-bold.text-primary(v-if="mode !== 'session' && mode !== 'mistake
 // оси дрилла — с весом по неразобранным ошибкам; явный чип оси важнее
 .alert.mb-2(v-if="conjWeakFilter" class="bg-error/10 py-2 border border-error/40")
   span.text-sm.font-medium {{ t('practice.conjWeakMode') }}
+  NuxtLink.btn.btn-ghost.btn-xs(to="/practice") {{ t('practice.lessonAll') }}
+
+// Баннер целевой сессии «Фразы к повторению» (?pool=phrase-review):
+// сборки только из пар «шаблон × вариант» с наступившим сроком (SM-2)
+.alert.mb-2(v-if="phraseReviewFilter" class="bg-info/10 py-2 border border-info/40")
+  span.text-sm.font-medium {{ t('practice.phraseReviewMode') }}
   NuxtLink.btn.btn-ghost.btn-xs(to="/practice") {{ t('practice.lessonAll') }}
 
 // Пул мал, но материал есть: рекомендуем входной урок, который его

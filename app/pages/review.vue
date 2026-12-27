@@ -14,13 +14,17 @@
 // (/practice?pool=weak).
 // ============================================================
 import { computed, onMounted, ref } from 'vue'
-import { useT } from '~/composables/useI18n'
+import { useT, useLocale } from '~/composables/useI18n'
 import { useProgress, applySrsReview } from '~/composables/useProgress'
 import { unlockSpeech } from '~/composables/useSpeech'
 import { useSwipeActions } from '~/composables/useSwipe'
 import { srsQueue, srsFreshWaiting } from '#shared/srs-queue'
 import { srsDueCount, SRS_SESSION_LIMIT, SRS_NEW_PER_DAY } from '#shared/srs'
 import { weakWords, knownWordsCount, conjAxisStats, weakConjAxes } from '#shared/stats'
+import { duePhraseKeys, parsePhraseKey } from '#shared/phrases/review'
+import { templateById } from '#shared/phrases/templates'
+import { KIND_LABELS } from '#shared/phrases/schema'
+import type { PhraseKind } from '#shared/phrases/schema'
 import { pluralRu } from '#shared/i18n/plural'
 import type { Word } from '#shared/types'
 import Flashcard from '~/components/Flashcard.vue'
@@ -131,6 +135,34 @@ function trainConjWeak() {
   void router.push('/practice?pool=conj-weak')
 }
 
+// ============================================================
+// Фразы к повторению (SM-2 на фразах, план слой E): пары «шаблон ×
+// вариант», срок которых наступил (progress.phraseReviews, пишется в
+// recordAnswer). Кнопка ведёт в целевую сессию ?pool=phrase-review —
+// сборки только из просроченных пар; верный ответ отодвигает фразу
+// по интервалам SM-2, ошибка возвращает её на сегодня. Работает с тем
+// же набором, что показывает раздел (как у «Слабых слов»)
+// ============================================================
+const locale = useLocale()
+const phraseDue = computed(() =>
+  duePhraseKeys(progress.value.phraseReviews, Date.now()).map((key) => {
+    const parsed = parsePhraseKey(key)
+    const tpl = parsed ? templateById(parsed.templateId) : null
+    return {
+      key,
+      title: tpl?.title ?? parsed?.templateId ?? key,
+      kind: parsed?.kind ?? null,
+    }
+  }),
+)
+const phraseDueShown = computed(() => phraseDue.value.slice(0, 12))
+const phraseDueMore = computed(() => Math.max(0, phraseDue.value.length - phraseDueShown.value.length))
+const kindLabel = (k: PhraseKind) => KIND_LABELS[k][locale.value === 'es' ? 'es' : 'ru']
+
+function trainPhraseReview() {
+  void router.push('/practice?pool=phrase-review')
+}
+
 // Десктоп-разметка меню: колонка «слабых слов» видна, пока прогресс
 // не прочитан (скелетон) или если есть выученные слова. Без неё
 // карточка SRS растягивается на всю ширину (lg:col-span-12).
@@ -226,6 +258,28 @@ div(v-if="mode === 'menu'" :class="weakColumn ? 'lg:grid lg:grid-cols-12 lg:gap-
         button.btn.btn-primary.btn-sm(v-if="conjWeak.length" @click="trainConjWeak()")
           AppIcon(name="target" class="mr-1.5 inline-block align-[-0.15em]")
           | {{ t('review.conjTrain') }}
+
+    // Фразы к повторению (SM-2, план слой E): пары «шаблон × вариант»
+    // с наступившим сроком — как у слов (SRS), но на уровне фраз.
+    // Раздел появляется, когда расписание уже ведётся (были ответы на
+    // фразовые упражнения) и есть просроченные
+    section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise(v-if="progressReady && phraseDue.length")
+      .card-body(class="p-3 sm:p-4 gap-2")
+        .flex.items-center.justify-between(class="gap-2")
+          h2.card-title.text-base
+            AppIcon(name="clock" class="mr-1.5 inline-block align-[-0.15em]")
+            | {{ t('review.phrasesTitle') }}
+          span.badge.badge-primary.font-medium {{ phraseDue.length }}
+        p(class="text-xs text-base-content/55") {{ t('review.phrasesHint') }}
+        .divide-y
+          .flex.items-center.gap-2(v-for="row in phraseDueShown" :key="row.key" class="py-1.5")
+            span.font-semibold.text-primary.truncate {{ row.title }}
+            span.badge.badge-ghost.badge-sm.shrink-0(v-if="row.kind") {{ kindLabel(row.kind) }}
+            span(class="text-sm text-base-content/50 ml-auto shrink-0") {{ t('review.phrasesDue') }}
+        p(v-if="phraseDueMore > 0" class="text-xs text-base-content/45") {{ t('review.phrasesMore', { n: phraseDueMore }) }}
+        button.btn.btn-primary.btn-sm(@click="trainPhraseReview()")
+          AppIcon(name="target" class="mr-1.5 inline-block align-[-0.15em]")
+          | {{ t('review.phrasesTrain') }}
 
 // Сессия: карточка + самооценка
 .max-w-xl.mx-auto.w-full(v-else-if="mode === 'session'")

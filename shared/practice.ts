@@ -19,7 +19,7 @@ import { LESSONS, lessonLevel } from './data/lessons'
 import { allTemplates, templateById } from './phrases/templates'
 // Порог лестницы уровней шаблона — ОДИН источник с review.ts (точки
 // прогресса на плитках Конструктора считают по тому же порогу)
-import { TEMPLATE_LEVEL_OK } from './phrases/review'
+import { TEMPLATE_LEVEL_OK, parsePhraseKey, duePhraseKeys, phraseReviewInit, phraseReviewNext } from './phrases/review'
 import { sampleFill, countTemplate } from './phrases/engine'
 // Формы, которые шаблоны строят на лету (pastOf/futureOf/imperfectOf/
 // gerundOf, conditionalOf урока 77, participleOf урока 74) — нужны
@@ -1253,6 +1253,13 @@ export interface MakeExerciseOpts {
    *  шаблона — смена контекста заставляет вспоминать структуру заново
    *  (веса недавних сэмплы избегают; при бедном материале — смиряемся) */
   recentTemplates?: string[]
+  /** Целевая сессия «Фразы к повторению» (?pool=phrase-review, план
+   *  слой E — SM-2 на фразах): сборки идут ТОЛЬКО из пар «шаблон ×
+   *  вариант», срок которых наступил (progress.phraseReviews,
+   *  nextReview <= now); приоритет — контрастные группы (contrastGroup).
+   *  Просроченных нет — null (сессия заканчивается, не переключаясь
+   *  на общий материал) */
+  phraseReview?: boolean
 }
 
 /**
@@ -1263,6 +1270,48 @@ export interface MakeExerciseOpts {
 function templateInterleaved(t: Template, recent: string[] | undefined, attempt: number): boolean {
   if (!recent?.length || !recent.includes(t.id)) return true
   return attempt >= 7
+}
+
+/**
+ * Выбор заливки для целевой сессии «Фразы к повторению»
+ * (?pool=phrase-review, план слой E — SM-2 на фразах).
+ *
+ * Из расписания progress.phraseReviews берутся пары «шаблон × вариант»,
+ * срок которых наступил (nextReview <= now); каждая собирается заливкой
+ * из встречавшихся слов (seen). Жребий взвешен: пары контрастных групп
+ * (contrastGroup — ser↔estar, imperf↔indef, por↔para) попадают в мешок
+ * ×4 — повторение «двойников» вперемешку закрепляет различение, ради
+ * которого контрастные шаблоны и вводятся. Скрытые 👎 заливки
+ * пропускаются (10 попыток). null — просроченных пар нет (или они
+ * не собираются из встречавшегося материала).
+ */
+function phraseReviewPick(
+  progress: Progress,
+  seen: Set<string>,
+  rand: () => number,
+): FillPick | null {
+  const store = progress.phraseReviews
+  const due = duePhraseKeys(store, Date.now())
+  if (!due.length) return null
+  const templates = allTemplates().filter((t) => countTemplate(t, seen) > 0)
+  const byId = new Map(templates.map((t) => [t.id, t]))
+  const bag: Array<{ tpl: Template; kind: PhraseKind }> = []
+  for (const key of due) {
+    const parsed = parsePhraseKey(key)
+    if (!parsed) continue
+    const tpl = byId.get(parsed.templateId)
+    if (!tpl || !tpl.variants.includes(parsed.kind)) continue
+    const weight = tpl.contrastGroup ? 4 : 1
+    for (let i = 0; i < weight; i++) bag.push({ tpl, kind: parsed.kind })
+  }
+  for (let i = 0; i < 10 && bag.length > 0; i++) {
+    const { tpl, kind } = bag[Math.floor(rand() * bag.length)]!
+    const fill = sampleFill(tpl, seen, rand)
+    if (!fill) continue
+    if (progress.hiddenPhrases?.[normalizePhraseKey(tpl.render(fill, kind))]) continue
+    return { fill, templateId: tpl.id, variant: kind }
+  }
+  return null
 }
 
 /**
@@ -1790,6 +1839,17 @@ function makeExerciseRaw(
   // Пошаговая сложность (план Фаза 1): утверждение → отрицание → вопрос —
   // уровень шаблона считается из верных сборок (progress.phrases)
   const variantOf = (t: Template) => pickBuildVariant(t, progress, rand)
+  // Целевая сессия «Фразы к повторению» (?pool=phrase-review, план слой E):
+  // сборки ТОЛЬКО из просроченных по SM-2 пар «шаблон × вариант». Ничего
+  // не просрочено — null: сессия заканчивается, не переключаясь на общий
+  // материал (фолбэк на тест-выбор в nextExercise отключён для этого режима)
+  if (opts.phraseReview) {
+    const due = phraseReviewPick(progress, seen, rand)
+    if (!due) return null
+    return sayMode
+      ? sayExercise(due.fill, due.templateId, due.variant, rand, frontier, seen)
+      : buildExercise(due.fill, due.templateId, due.variant, rand, frontier, seen, opts.staged === true)
+  }
   for (let i = 0; i < 10; i++) {
     if (templates.length === 0) break
     const t = templates[Math.floor(rand() * templates.length)]
@@ -1889,6 +1949,13 @@ export function recordAnswer(
     pp.practiced++
     if (correct) pp.correct++
     progress.phrases[ex.phraseKey] = pp
+    // SM-2 (план слой E): расписание повторения фразы. Верно — интервал
+    // 1 → 6 → reps·ease дней (ease +0.1, кэп 2.8); неверно — срок = сейчас
+    // (фраза вернётся в целевой сессии ?pool=phrase-review сегодня же).
+    // Гранулярность — та же, что у счётчиков phrases: «шаблон × вариант»
+    const prev = progress.phraseReviews?.[ex.phraseKey]
+    const next = phraseReviewNext(prev ?? phraseReviewInit(now), correct, now)
+    progress.phraseReviews = { ...(progress.phraseReviews ?? {}), [ex.phraseKey]: next }
   }
   // «Спряжения»: статистика по осям (временам) — id оси → счётчики.
   // correct/wrong — вся история (рейтинг «какие времена чаще ошибаются»

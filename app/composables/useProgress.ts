@@ -254,6 +254,18 @@ export function mergeProgress(local: Progress, remote: Progress): Progress {
     }
     merged.conjAxes = axes
   }
+  // SM-2-расписание фраз: по ключу выигрывает состояние с более поздним
+  // сроком (nextReview) — расписание, ушедшее дальше по интервалам,
+  // и есть более «продвинутое»; ошибка ставит срок = сейчас, поэтому
+  // поздний срок никогда не теряет прогресс повторения
+  if (local.phraseReviews || remote.phraseReviews) {
+    const reviews: NonNullable<Progress['phraseReviews']> = { ...(local.phraseReviews ?? {}) }
+    for (const [key, st] of Object.entries(remote.phraseReviews ?? {})) {
+      const l = reviews[key]
+      reviews[key] = !l || st.nextReview > l.nextReview ? { ...st } : l
+    }
+    merged.phraseReviews = reviews
+  }
   // Дневная цель: у записи выигрывает более поздняя дата (продолжили
   // на другом устройстве); при равных датах — максимум (ответы только растут)
   const ld = local.daily

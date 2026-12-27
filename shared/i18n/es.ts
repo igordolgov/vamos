@@ -280,6 +280,7 @@ export const ES: Dict = {
   'practice.lessonAll': 'Toda la práctica',
   'practice.weakMode': 'Refuerzo de palabras débiles ({n})',
   'practice.conjWeakMode': 'Refuerzo de errores por tiempos — más a menudo se preguntará lo que falla más',
+  'practice.phraseReviewMode': 'Repetición de frases (SM-2) — primero lo que venció; frase repasada sale del calendario',
   'practice.repeat': 'Repaso',
   'practice.question': '¿Cómo se traduce?',
   'practice.questionRuEs': '¿Cómo se dice en español?',
@@ -464,6 +465,12 @@ export const ES: Dict = {
   'review.conjHint': 'Los tiempos de «Conjugaciones» que cuestan más. Un acierto quita el tiempo de la lista — repásalos en una sesión aparte',
   'review.conjEmpty': 'Aún no hay respuestas en «Conjugaciones» — haz el ejercicio y aquí verás qué tiempos cuestan más',
   'review.conjTrain': 'Corregir los errores',
+  // Фразы к повторению (SM-2 на фразах, план слой E): см. ru.ts
+  'review.phrasesTitle': 'Frases para repasar',
+  'review.phrasesHint': 'Repetición espaciada de frases (SM-2): un error devuelve la frase para hoy, una respuesta correcta la aplaza según el calendario — 1 → 6 → intervalos más largos',
+  'review.phrasesDue': 'para repasar',
+  'review.phrasesMore': 'y {n} más',
+  'review.phrasesTrain': 'Repasar frases',
 
   'opps.title': 'Oportunidades',
   'opps.subtitle': 'Aprendes una palabra — sabrás muchas frases',

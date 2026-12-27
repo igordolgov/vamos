@@ -44,6 +44,24 @@ export function phraseReviewInit(now: number): PhraseReviewState {
 }
 
 /**
+ * Ключи фраз, СРОК которых наступил (nextReview <= now), по возрастанию
+ * срока: сначала те, что просрочены сильнее (план, слой E — выборка
+ * «к повторению» для раздела на «Повторении» и целевой сессии).
+ * Ключи формата phraseKey — «templateId|indexes|kind».
+ */
+export function duePhraseKeys(
+  store: Record<string, PhraseReviewState> | undefined,
+  now: number,
+): string[] {
+  if (!store) return []
+  const due: Array<{ key: string; nextReview: number }> = []
+  for (const [key, st] of Object.entries(store)) {
+    if (st.nextReview <= now) due.push({ key, nextReview: st.nextReview })
+  }
+  return due.sort((a, b) => a.nextReview - b.nextReview).map((d) => d.key)
+}
+
+/**
  * Следующее состояние по SM-2 (упрощение: качество ответа двоичное —
  * верно/неверно, как в остальной практике).
  * Верно: reps+1, интервал 1 → 6 → reps·interval·ease дней

@@ -10,6 +10,7 @@
 // ============================================================
 
 import type { LevelId } from './data/lessons'
+import type { PhraseReviewState } from './phrases/review'
 
 /** Части речи, по которым организованы слова и уроки */
 export type PartOfSpeech =
@@ -450,6 +451,12 @@ export interface Progress {
   /** Карточки интервального повторения: id слова → карточка.
    *  Появляются только у выученных слов (knownSet) */
   srs?: Record<string, SrsCard>
+  /** SM-2-расписание повторения ФРАЗ (фаза 3 плана): ключ фразы
+   *  (templateId|indexes|kind — та же гранулярность, что у progress.phrases)
+   *  → состояние. Пишется в recordAnswer при каждом ответе на фразовое
+   *  упражнение; выборка «nextReview <= now» — раздел «Фразы к повторению»
+   *  на «Повторении» и целевая сессия ?pool=phrase-review */
+  phraseReviews?: Record<string, PhraseReviewState>
   /** Новые карточки за сегодня: дата ISO + сколько введено.
    *  Дневной лимит (SRS_NEW_PER_DAY) — иначе сотни свежих карточек
    *  выученных слов показывались «к повторению» все разом и счётчик
