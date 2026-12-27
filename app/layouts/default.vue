@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // ============================================================
 // default.vue — основной макет: шапка, контент, мобильная
-// навигация, липкий футер (min-h-screen flex flex-col + mt-auto).
+// навигация, липкий футер (min-h-dvh flex flex-col + mt-auto).
 // ============================================================
 import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
@@ -16,42 +16,21 @@ import { checkForUpdateOnceADay } from '~/composables/useUpdateCheck'
 import { setupReminder } from '~/composables/useReminder'
 import { PHRASES_MLN, TEMPLATE_TOTAL, WORD_TOTAL } from '#shared/totals'
 
-// Цифры футера — константы корпуса (shared/totals.ts): раньше здесь
-// импортировался весь словарь и все шаблоны — стартовый бандл каждой
-// страницы раздувался на сотни килобайт ради трёх чисел
 const wordCount = WORD_TOTAL
 const templateCount = TEMPLATE_TOTAL
 const totalMln = PHRASES_MLN
 
 onMounted(() => {
-  // Загружаем прогресс, голоса синтеза и хук установки PWA.
-  // ensureLoaded синхронно читает localStorage — размер шрифта применяем сразу
   void ensureLoaded()
   applyFontSize()
   warmUpVoices()
   initInstallPrompt()
-  // Раз в сутки сами спрашиваем сервер о новой версии service worker:
-  // при обновлении баннер «Доступна новая версия» поднимется сам
   checkForUpdateOnceADay()
 })
 
-// Пункты мобильной нижней навигации (labels — ключи i18n).
-// «Повторение» — флешки по интервалам (SRS) и слабые слова.
-// «Уроки» возвращены в меню «как было» (запрос пользователя:
-// «вернём вкладку Уроки в меню (как было)»); «Конструктор» (бывшие
-// «Фразы») живёт в меню Практики: 6 пунктов в сетке.
-// Настройки здесь нет: иконка настроек — в шапке (AppHeader, правый угол,
-// видна и на ПК)
-//
-// Иконки — одноцветные SVG из реестра appIcons (стиль Lucide):
-// AppIcon наследует цвет пункта меню (активный — primary).
 const t = useT()
 const router = useRouter()
 
-// Напоминание о занятии (Настройки → «Напоминание о занятии»):
-// таймер живёт на всех страницах (layout монтируется один раз);
-// системное уведомление (если разрешено) открывает «Практику»,
-// тост виден всегда
 setupReminder({
   texts: () => ({
     title: t('remind.title'),
@@ -79,10 +58,11 @@ const mobileNav = [
 .min-h-dvh.flex.flex-col.bg-base-200
   AppHeader
 
-  // Контент страницы (на десктопе шире — меньше вертикальной прокрутки;
-  // 2xl до 1440px — на широких мониторах контент занимает больше места,
-  // а не сжимается в узкую колонку посреди пустых полей)
-  main.flex-1.w-full(class="mx-auto px-2.5 sm:px-4 pt-0 pb-24 lg:pb-3 2xl:max-w-360 max-w-5xl lg:max-w-6xl xl:max-w-7xl")
+  // ФИКС: overflow-x-clip — горизонтальный оверфлоу со страниц
+  // (чипы, длинные слова, -mx-1 хаки) не расширит layout viewport.
+  // Использую clip, а не hidden, чтобы не ломать position: sticky.
+  // pb-24 → pb-28: 96px впритык не хватало на iPhone с safe-area (34px).
+  main.flex-1.w-full.overflow-x-clip(class="mx-auto px-2.5 sm:px-4 pt-0 pb-28 lg:pb-3 2xl:max-w-360 max-w-5xl lg:max-w-6xl xl:max-w-7xl")
     NuxtPage
 
   // Липкий футер (прижат к низу на коротких страницах)
@@ -105,9 +85,6 @@ const mobileNav = [
         AppIcon(:name="item.icon" stroke-width="1.8" class="mb-0.5 w-6 h-6")
         span {{ t(item.key) }}
 
-  // PWA-уведомления: новая версия (service worker ждёт активации)
-  // и предложение установки — над нижней навигацией
   AppPwaNotices
-
   AppToasts
 </template>
