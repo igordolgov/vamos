@@ -76,7 +76,7 @@ const mobileNav = [
 </script>
 
 <template lang="pug">
-.min-h-screen.flex.flex-col.bg-base-200
+.min-h-dvh.flex.flex-col.bg-base-200
   AppHeader
 
   // Контент страницы (на десктопе шире — меньше вертикальной прокрутки;
