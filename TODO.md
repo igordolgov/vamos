@@ -118,8 +118,19 @@
       (fade во Flashcard/QuizChoice/QuizBuild; splitRuPrompt режет
       части). Переопределение hintFading:{A1,B1} у конкретного шаблона
       (clitics, порядок слов) — когда появится такой шаблон.
-- [ ] selfExplain: вопрос на 1-й/3-й/7-й сборке шаблона (данные в schema —
-      UI в сборке).
+- [x] selfExplain: микровопрос «почему так?» после ВЕРНОЙ сборки — на
+      1-й, 3-й и 7-й верной сборке шаблона (SELF_EXPLAIN_AT,
+      selfExplainFor/templateBuildCount в review.ts; резолвер
+      selfExplainForPhrase в practice — вызывается ПОСЛЕ recordAnswer,
+      счёт верных уже с этой сборкой). UI — карточка в QuizBuild под
+      SRL-строкой (появление не двигает «Дальше»): варианты — один
+      клик, верный зелёным, ошибочный красным, объяснение; ответ
+      статистику не пишет (рефлексия, не оценка). Экзамен и поэтапный
+      режим вопрос не получают. Данные — selfExplain у пяти ключевых
+      шаблонов errorRules (un/una — 2 вопроса, ser-качество,
+      estar-место, estar-состояние, порядок gustar — 2 вопроса).
+      Тесты unit/review (триггер, резолвер, инвариант данных) +
+      components/quiz-build-self-explain.
 - [ ] «Собери сам по цели» (свободная сборка из известных слов,
       productive failure на B1+, errorless-механика A1/A2 через
       detFilter/compat/notSameNounAs) + `goal: {ru, es}` в карте целей.

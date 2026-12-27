@@ -1621,6 +1621,30 @@ export const TEMPLATES: Template[] = [
     errorRules: {
       wrongArticle: 'Перед счётным предметом нужен артикль: un для мужского рода, una — для женского (una mesa). un/una в русский перевод не попадает',
     },
+    // Self-explanation (Chi): почему в испанском нужен артикль, а в
+    // русском нет — вопрос о СТРУКТУРЕ (показ на 1-й/3-й/7-й сборке)
+    selfExplain: [
+      {
+        q: 'Почему Es un libro, а по-русски просто «это книга»?',
+        options: [
+          'По-испански перед счётным предметом артикль обязателен',
+          'un здесь — числительное «один», его можно опустить',
+          'Артикль нужен только перед именами людей',
+        ],
+        correct: 0,
+        why: 'un/una — обязательный артикль счётного предмета; в русский он не переводится: Es una mesa — «это стол»',
+      },
+      {
+        q: 'Как выбрать между un и una?',
+        options: [
+          'По последней букве существительного наугад',
+          'По роду существительного: un libro, una mesa',
+          'un всегда — una только во мн. ч.',
+        ],
+        correct: 1,
+        why: 'un — для мужского рода (un libro), una — для женского (una mesa); род существительного нужно знать',
+      },
+    ],
     guidedDefaults: { 'o#noun': 'n-libro' },
     requires: ['v-ser'],
     units: [
@@ -1715,6 +1739,19 @@ export const TEMPLATES: Template[] = [
     errorRules: {
       wrongVerbForm: 'Здесь нужен ser: качество — постоянная черта («симпатичный вообще»). Состояние на сейчас («доволен сейчас») — это estar',
     },
+    // Self-explanation (Chi): выбор ser/estar — осмысление ЯДРА правила
+    selfExplain: [
+      {
+        q: '«Es simpática» — почему ser, а не estar?',
+        options: [
+          'Качество — постоянная черта («добрая вообще»)',
+          'С прилагательными всегда ser',
+          'ser ставят, когда говорят о женщинах',
+        ],
+        correct: 0,
+        why: 'качество — постоянная черта → ser. Состояние на сейчас («доволен сейчас») — estar: Está contenta',
+      },
+    ],
     guidedDefaults: { s: 'p-yo', adj: 'a-simpatico' },
     requires: ['v-ser'],
     units: [
@@ -1856,6 +1893,19 @@ export const TEMPLATES: Template[] = [
     errorRules: {
       wrongVerbForm: 'Место — только estar: estoy/en está/están. ser место не выражает — это первое правило выбора между ser и estar',
     },
+    // Self-explanation (Chi): место — первая половина правила ser/estar
+    selfExplain: [
+      {
+        q: 'Какой глагол скажет, ГДЕ находится вещь?',
+        options: [
+          'ser: la llave es en la mesa',
+          'estar: la llave está en la mesa',
+          'haber: la llave hay en la mesa',
+        ],
+        correct: 1,
+        why: 'место — только estar: está en la mesa. ser место не выражает — это первое правило выбора между ser и estar',
+      },
+    ],
     guidedDefaults: { s: 'p-yo', 'o#noun': 'n-casa' },
     requires: ['v-estar', 'prep-en'],
     units: [
@@ -1901,6 +1951,20 @@ export const TEMPLATES: Template[] = [
     errorRules: {
       wrongVerbForm: 'Здесь нужен estar: состояние — то, что сейчас («устал сейчас»). Постоянная черта («симпатичный вообще») — это ser',
     },
+    // Self-explanation (Chi): вторая половина правила ser/estar —
+    // состояние на сейчас
+    selfExplain: [
+      {
+        q: '«Está cansado» — почему estar, а не ser?',
+        options: [
+          'Разницы нет, это просто стиль',
+          'cansado всегда употребляется с estar',
+          'Состояние на сейчас — временное, а не постоянная черта',
+        ],
+        correct: 2,
+        why: 'состояние «устал сейчас» — временное → estar. Постоянная черта («симпатичный вообще») — ser: Es simpático',
+      },
+    ],
     guidedDefaults: { s: 'p-yo', adj: 'a-cansado' },
     requires: ['v-estar'],
     units: [
@@ -2970,6 +3034,30 @@ export const TEMPLATES: Template[] = [
     errorRules: {
       wrongOrder: 'В gustar сначала ТО, ЧТО нравится, потом кому: me gusta el café (буквально «кофе нравится мне»). Кому — me/te/le/les/nos, перед глаголом',
     },
+    // Self-explanation (Chi): порядок слов gustar — главное расхождение
+    // с русским («я люблю кофе» vs «кофе нравится мне»)
+    selfExplain: [
+      {
+        q: 'Какой порядок слов в me gusta el café?',
+        options: [
+          'Сначала кто любит: yo gusta el café',
+          'Сначала то, что нравится, потом кому: me gusta el café',
+          'Глагол всегда первый: gusta me el café',
+        ],
+        correct: 1,
+        why: 'gustar дословно «нравится»: el café нравится мне. Кому — me/te/le/les/nos — стоит ПЕРЕД глаголом; «я люблю кофе» по-испански не говорят',
+      },
+      {
+        q: 'Как сказать «ей нравится музыка»?',
+        options: [
+          'Le gusta la música',
+          'Ella gusta la música',
+          'La gusta la música',
+        ],
+        correct: 0,
+        why: 'кому — косвенное местоимение перед глаголом: le (ей/ему). «Ella gusta…» не говорят: субъект фразы — la música, а не ella',
+      },
+    ],
     guidedDefaults: { io: 'p-me', 'o#noun': 'n-musica' },
     requires: ['v-gustar'],
     units: [

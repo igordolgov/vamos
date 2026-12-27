@@ -14,7 +14,7 @@ import { useSwipeActions } from '~/composables/useSwipe'
 import { levelMaxLesson, type LevelId } from '#shared/data/lessons'
 import { CHEST_MIN_ANSWERS } from '#shared/gamify'
 import { pluralRu, pluralEs } from '#shared/i18n/plural'
-import { PRACTICE_HINT_THRESHOLD, SESSION_MIN_LENGTH } from '#shared/practice'
+import { PRACTICE_HINT_THRESHOLD, SESSION_MIN_LENGTH, selfExplainForPhrase, type SelfExplainItem } from '#shared/practice'
 import { shouldShowConceptSchema } from '#shared/phrases/review'
 import { schemaForTemplate } from '#shared/phrases/concept'
 import { scaffoldLevel, type SessionBias } from '#shared/feedback'
@@ -69,6 +69,11 @@ const lastCorrect = ref<boolean | null>(null)
 const mistakes = ref<Exercise[]>([])
 const currentErrorRules = ref<Record<string, string> | undefined>(undefined)
 const currentConcept = ref<string | null>(null)
+// Микровопрос self-explanation (Chi): приходит из практики ПОСЛЕ записи
+// верного ответа — счёт верных сборок шаблона уже учитывает эту сборку;
+// вопрос показывается только когда счёт попал в точку SELF_EXPLAIN_AT
+// (1-й, 3-й, 7-й). Сбрасывается на каждом следующем упражнении
+const currentSelfExplain = ref<SelfExplainItem | null>(null)
 
 const hasMaterial = computed(() => engine.value?.hasPracticeMaterial(progress.value) ?? false)
 const entry = computed(() => engine.value?.entryLesson(progress.value) ?? 0)
@@ -404,6 +409,7 @@ function nextExercise() {
   lastCorrect.value = null
   seq.value++
   currentConcept.value = null
+  currentSelfExplain.value = null
   const chosen = pickKind()
   current.value = generateUnique(chosen)
   if (!current.value && chosen !== 'choice' && !phraseReviewFilter.value) {
@@ -434,6 +440,14 @@ async function onAnswered(correct: boolean, errorKind?: import('#shared/phrases/
   else wrongCount.value++
   if (newly.length) newWords.value = [...newWords.value, ...newly.map((w) => ({ es: w.es, ru: w.ru }))]
   currentConcept.value = !correct ? conceptSchemaOf(current.value) : null
+  // Self-explanation ПОСЛЕ записи ответа: счёт верных сборок шаблона
+  // уже с этой сборкой — вопрос показывается ровно на сборке,
+  // достигшей точки триггера (1-й/3-й/7-й верной сборке шаблона).
+  // Только сборка (build) и только верная: рефлексия после результата
+  currentSelfExplain.value =
+    correct && current.value.kind === 'build' && current.value.phraseKey
+      ? selfExplainForPhrase(progress.value, current.value.phraseKey)
+      : null
   if (!correct) {
     const sig = exerciseSignature(current.value)
     if (!mistakes.value.some((m) => exerciseSignature(m) === sig)) {
@@ -502,6 +516,9 @@ function syncErrorRules() {
   const ex = current.value
   currentErrorRules.value =
     ex && ex.kind === 'build' ? engine.value?.errorRulesForPhrase(ex.phraseKey) : undefined
+  // Разбор ошибок — повтор неверного: микровопрос не показываем
+  // (триггер считает только ВЕРНЫЕ сборки, а here счёт не растёт)
+  currentSelfExplain.value = null
 }
 
 function onNext() {
@@ -783,6 +800,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :color-tiles="colorTiles"
       :error-rules="currentErrorRules"
       :concept-id="currentConcept ?? undefined"
+      :self-explain="currentSelfExplain"
       :allow-retry="true"
       @answered="onAnswered"
       @guessed="onGuessed"

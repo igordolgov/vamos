@@ -19,7 +19,7 @@ import { LESSONS, lessonLevel } from './data/lessons'
 import { allTemplates, templateById } from './phrases/templates'
 // Порог лестницы уровней шаблона — ОДИН источник с review.ts (точки
 // прогресса на плитках Конструктора считают по тому же порогу)
-import { TEMPLATE_LEVEL_OK, parsePhraseKey, duePhraseKeys, phraseReviewInit, phraseReviewNext, pushErrorLog } from './phrases/review'
+import { TEMPLATE_LEVEL_OK, parsePhraseKey, duePhraseKeys, phraseReviewInit, phraseReviewNext, pushErrorLog, templateProgressOf, templateBuildCount, selfExplainFor } from './phrases/review'
 import { sampleFill, countTemplate } from './phrases/engine'
 // Формы, которые шаблоны строят на лету (pastOf/futureOf/imperfectOf/
 // gerundOf, conditionalOf урока 77, participleOf урока 74) — нужны
@@ -1203,6 +1203,38 @@ export function pickBuildVariant(t: Template, progress: Progress, rand: () => nu
   const allowed = LEVEL_KINDS[templateBuildLevel(progress, t.id)].filter((k) => t.variants.includes(k))
   if (!allowed.length) return t.variants[0]!
   return allowed[Math.floor(rand() * allowed.length)]!
+}
+
+// ============================================================
+// SELF-EXPLANATION (план, Фаза 4; Chi): микровопрос «почему так» о
+// структуре конструкции после ВЕРНОЙ сборки — на 1-й, 3-й и 7-й
+// верной сборке шаблона (SELF_EXPLAIN_AT в review.ts). Вызывается
+// страницей ПОСЛЕ recordAnswer: счёт верных сборок уже учитывает
+// только что собранную фразу — вопрос показывается ровно на сборке,
+// которая достигла точки триггера. Статистику не пишет.
+// ============================================================
+
+/** Форма микровопроса self-explanation (selfExplain шаблона) */
+export interface SelfExplainItem {
+  q: string
+  options: string[]
+  correct: number
+  why: string
+}
+
+/**
+ * Микровопрос для текущей фразы сборки: шаблон по phraseKey →
+ * selfExplain списка → триггер по общему числу верных сборок шаблона.
+ * Без шаблона/вопросов/точки триггера — null (карточка не рисуется).
+ */
+export function selfExplainForPhrase(progress: Progress, key: string): SelfExplainItem | null {
+  const parsed = parsePhraseKey(key)
+  if (!parsed) return null
+  const t = templateById(parsed.templateId)
+  if (!t?.selfExplain?.length) return null
+  const tp = templateProgressOf(progress)[parsed.templateId]
+  if (!tp) return null
+  return selfExplainFor(t.selfExplain, templateBuildCount(tp))
 }
 
 // ============================================================

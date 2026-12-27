@@ -23,6 +23,9 @@ import {
   ERROR_LOG_MAX,
   TEMPLATE_LEVEL_OK,
   EASE_MIN,
+  selfExplainFor,
+  templateBuildCount,
+  SELF_EXPLAIN_AT,
 } from '../../shared/phrases/review'
 import {
   pickMixTemplate,
@@ -33,7 +36,8 @@ import {
   NATURALNESS_MIN,
 } from '../../shared/phrases/constructor'
 import { detectErrorKind } from '../../shared/phrases/diff-hint'
-import { errorRulesForPhrase } from '../../shared/practice'
+import { errorRulesForPhrase, selfExplainForPhrase } from '../../shared/practice'
+import { emptyProgress } from '../../shared/types'
 import { allTemplates } from '../../shared/phrases/templates'
 import type { Template } from '../../shared/phrases/schema'
 import type { ErrorKind } from '../../shared/phrases/schema'
@@ -386,5 +390,112 @@ describe('данные шаблонов: новые поля согласова�
     const withRules = templates.filter((t) => t.errorRules).map((t) => t.id)
     expect(withRules).toContain('t-pron-estar-state')
     expect(withRules).toContain('t-pron-gustar-np')
+  })
+
+  it('selfExplain: корректный индекс ответа, непустые тексты; вопросы у пяти ключевых шаблонов', () => {
+    // Пять шаблонов с errorRules получили и selfExplain (артикль un/una,
+    // ser/estar ×3, порядок gustar) — осмысление там, где разбираются ошибки
+    const withSelf = templates.filter((t) => t.selfExplain).map((t) => t.id)
+    expect(withSelf).toEqual(
+      expect.arrayContaining([
+        't-ser-un-np',
+        't-pron-ser-adj',
+        't-pron-estar-place',
+        't-pron-estar-state',
+        't-pron-gustar-np',
+      ]),
+    )
+    for (const t of templates) {
+      if (!t.selfExplain) continue
+      for (const item of t.selfExplain) {
+        expect(item.q.trim().length, `${t.id}: пустой вопрос`).toBeGreaterThan(5)
+        expect(item.why.trim().length, `${t.id}: пустое объяснение`).toBeGreaterThan(10)
+        expect(item.options.length, `${t.id}: хотя бы 2 варианта`).toBeGreaterThanOrEqual(2)
+        expect(item.correct, `${t.id}: индекс ответа`).toBeGreaterThanOrEqual(0)
+        expect(item.correct, `${t.id}: индекс ответа`).toBeLessThan(item.options.length)
+      }
+    }
+  })
+})
+
+// ============================================================
+// Self-explanation (Chi): триггер на 1-й/3-й/7-й верной сборке
+// ============================================================
+
+describe('selfExplainFor: вопрос на 1-й/3-й/7-й верной сборке', () => {
+  const items = [
+    { q: 'вопрос 1', options: ['a', 'b'], correct: 0, why: 'потому 1' },
+    { q: 'вопрос 2', options: ['a', 'b'], correct: 1, why: 'потому 2' },
+  ]
+
+  it('точки триггера — 1, 3, 7 (интервальное повторение объяснения)', () => {
+    expect(SELF_EXPLAIN_AT).toEqual([1, 3, 7])
+  })
+
+  it('вопрос показывается на 1-й сборке (первый вопрос списка)', () => {
+    expect(selfExplainFor(items, 1)).toBe(items[0])
+  })
+
+  it('3-я сборка — второй вопрос, 7-я — снова первый (по кругу)', () => {
+    expect(selfExplainFor(items, 3)).toBe(items[1])
+    expect(selfExplainFor(items, 7)).toBe(items[0])
+  })
+
+  it('вне точек (0, 2, 4, 5, 6, 8) — null: вопрос не повторяется подряд', () => {
+    for (const n of [0, 2, 4, 5, 6, 8, 100]) {
+      expect(selfExplainFor(items, n), `сборок ${n}`).toBeNull()
+    }
+  })
+
+  it('у шаблона с одним вопросом все триггера дают его', () => {
+    const one = [items[0]!]
+    expect(selfExplainFor(one, 1)).toBe(one[0])
+    expect(selfExplainFor(one, 3)).toBe(one[0])
+    expect(selfExplainFor(one, 7)).toBe(one[0])
+  })
+
+  it('без вопросов — null (карточка не рисуется)', () => {
+    expect(selfExplainFor(undefined, 1)).toBeNull()
+    expect(selfExplainFor([], 1)).toBeNull()
+  })
+
+  it('templateBuildCount — сумма верных по всем вариантам', () => {
+    const agg = templateProgressOf({
+      phrases: {
+        [key('t-s', 'aff')]: { practiced: 4, correct: 4 },
+        [key('t-s', 'neg')]: { practiced: 3, correct: 2 },
+        [key('t-s', 'yesno')]: { practiced: 2, correct: 1 },
+      },
+    })
+    expect(templateBuildCount(agg['t-s']!)).toBe(7)
+    // 7-я верная сборка — триггер
+    expect(selfExplainFor(items, templateBuildCount(agg['t-s']!))).toBe(items[0])
+  })
+})
+
+describe('selfExplainForPhrase: микровопрос для фразы сборки', () => {
+  it('шаблон без selfExplain и мусорный ключ — null', () => {
+    const p = emptyProgress()
+    expect(selfExplainForPhrase(p, key('t-noun-v-do', 'aff'))).toBeNull()
+    expect(selfExplainForPhrase(p, 'мусор')).toBeNull()
+  })
+
+  it('1-я верная сборка t-pron-estar-state — вопрос «почему estar, а не ser»', () => {
+    const p = emptyProgress()
+    p.phrases[key('t-pron-estar-state', 'aff')] = { practiced: 1, correct: 1 }
+    const item = selfExplainForPhrase(p, key('t-pron-estar-state', 'aff'))
+    expect(item).not.toBeNull()
+    expect(item!.q).toContain('estar')
+    expect(item!.correct).toBe(2)
+    expect(item!.options.length).toBe(3)
+  })
+
+  it('2-я верная сборка — null (вопрос не повторяется), 3-я — снова', () => {
+    const two = emptyProgress()
+    two.phrases[key('t-pron-estar-state', 'aff')] = { practiced: 2, correct: 2 }
+    expect(selfExplainForPhrase(two, key('t-pron-estar-state', 'aff'))).toBeNull()
+    const three = emptyProgress()
+    three.phrases[key('t-pron-estar-state', 'aff')] = { practiced: 3, correct: 3 }
+    expect(selfExplainForPhrase(three, key('t-pron-estar-state', 'aff'))).not.toBeNull()
   })
 })

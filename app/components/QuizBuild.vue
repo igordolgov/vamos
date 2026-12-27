@@ -87,6 +87,12 @@ const props = withDefaults(
      *  в логе ошибок две ошибки ПОДРЯД в шаблоне контрастной группы
      *  (shouldShowConceptSchema) — картинка догоняет то, что не дошло словами */
     conceptId?: string
+    /** Микровопрос self-explanation (Chi): «почему так?» о СТРУКТУРЕ
+     *  конструкции после верной сборки — приходит из практики, когда
+     *  счёт верных сборок шаблона достиг точки SELF_EXPLAIN_AT (1-й,
+     *  3-й, 7-й). Ответ статистику не пишет — рефлексия, не оценка;
+     *  экзамен и поэтапный режим вопрос не получают (пусто = нет) */
+    selfExplain?: { q: string; options: string[]; correct: number; why: string } | null
   }>(),
   { colorTiles: true },
 )
@@ -111,6 +117,22 @@ const recorded = ref(false)
 // Похвала-вариации (Полиглот): испанское междометие на верный ответ
 // (см. progress-core — лёгкий модуль без словаря)
 const praise = ref('')
+
+// Self-explanation (Chi): выбранный вариант микровопроса «почему так?» —
+// один выбор, после него варианты подсвечены (верный зелёным) и
+// показано объяснение. Ответ никуда не пишется: это осмысление, не тест
+const selfPicked = ref<number | null>(null)
+/** Класс варианта микровопроса: до выбора — нейтральная; после —
+ *  верный зелёный (btn-success), ошибочный выбор красный, остальные
+ *  приглушены. Многострочный тернарник в pug-атрибуте не живёт —
+ *  класс считает хелпер */
+function selfCls(i: number): string {
+  const se = props.selfExplain
+  if (!se || selfPicked.value === null) return 'btn-ghost bg-base-100'
+  if (i === se.correct) return 'btn-success btn-outline'
+  if (i === selfPicked.value) return 'btn-error btn-outline'
+  return 'btn-ghost bg-base-100 opacity-60'
+}
 
 // ============================================================
 // Поэтапный режим: выбранные слова хранятся как СТРОКИ (в обычном
@@ -1679,6 +1701,30 @@ onBeforeUnmount(() => {
       p.text-xs(class="text-base-content/50") {{ t('srl.tagTitle') }}
       button.btn.btn-ghost.btn-xs(@click="tag(true)") {{ t('srl.knew') }}
       button.btn.btn-ghost.btn-xs(@click="tag(false)") {{ t('srl.guessed') }}
+
+    // Self-explanation (Chi, план Фазы 4): микровопрос «почему так?» о
+    // СТРУКТУРЕ конструкции — после ВЕРНОЙ сборки на 1-й/3-й/7-й верной
+    // сборке шаблона (selfExplainForPhrase в практике; экзамен не
+    // получает). Один выбор: варианты подсвечиваются, верный — зелёным,
+    // показывается объяснение. ПОСЛЕ кнопки — появление её не двигает;
+    // ответ статистику не пишет — рефлексия, не оценка
+    .w-full(v-if="revealed && isCorrect && selfExplain")
+      .rounded-xl.text-left(class="bg-info/10 p-2.5 border border-info/30")
+        p.text-sm.font-semibold(class="leading-snug")
+          AppIcon(name="circle-question-mark" class="mr-1.5 inline-block align-[-0.15em]")
+          | {{ t('build.selfExplain') }}
+        p.text-sm(class="mt-0.5 leading-snug") {{ selfExplain.q }}
+        .flex.flex-col(class="gap-1 mt-1.5")
+          button.btn.btn-xs.normal-case.justify-start(
+            v-for="(o, i) in selfExplain.options"
+            :key="i"
+            :class="selfCls(i)"
+            :disabled="selfPicked !== null"
+            @click="selfPicked = i"
+          ) {{ o }}
+        p.text-sm(class="mt-1.5 leading-snug" v-if="selfPicked !== null")
+          AppIcon(name="lightbulb" class="mr-1.5 inline-block align-[-0.15em]")
+          | {{ selfExplain.why }}
 
     // Легенда цветного режима: какой цвет что обозначает. Только в
     // цветном режиме (обычная сборка, не поэтапная) и до проверки —

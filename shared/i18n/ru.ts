@@ -359,6 +359,9 @@ export const RU = {
   'practice.tipWhy': 'Почему',
   'practice.tipHack': 'Как запомнить',
   'practice.tipEx': 'Пример',
+  // Self-explanation (Chi): микровопрос «почему так?» после верной
+  // сборки — осмысление структуры, статистику не пишет
+  'build.selfExplain': 'Почему так? Проверь себя',
   'practice.progress': 'Вопрос {n} из {total}',
   'practice.left': 'осталось {n} {w}',
   'practice.left1': 'осталось 1 {w}',

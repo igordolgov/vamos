@@ -344,6 +344,9 @@ export const ES: Dict = {
   'practice.tipWhy': 'Por qué',
   'practice.tipHack': 'Truco',
   'practice.tipEx': 'Ejemplo',
+  // Self-explanation (Chi): микровопрос «почему так?» после верной
+  // сборки — осмысление структуры, статистику не пишет
+  'build.selfExplain': '¿Por qué? Compruébalo',
   'practice.progress': 'Pregunta {n} de {total}',
   'practice.left': 'quedan {n} {w}',
   'practice.left1': 'queda 1 {w}',

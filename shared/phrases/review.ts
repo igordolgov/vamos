@@ -198,3 +198,39 @@ export function shouldShowConceptSchema(
   const tail = log.slice(-2)
   return tail[0]!.templateId === templateId && tail[1]!.templateId === templateId
 }
+
+// ============================================================
+// Self-explanation (план, слой A/F; Chi): микровопрос «почему так»
+// о СТРУКТУРЕ конструкции (не о конкретной фразе) после верной
+// сборки — на 1-й, 3-й и 7-й верной сборке шаблона (интервальное
+// повторение объяснения). Вопросы лежат в шаблоне (selfExplain из
+// schema); показ идёт ТОЛЬКО после успеха: сначала результат —
+// потом осмысление. Статистику вопрос не пишет — это рефлексия,
+// а не оценка.
+// ============================================================
+
+/** Верные сборки шаблона, после которых показывается вопрос */
+export const SELF_EXPLAIN_AT: number[] = [1, 3, 7]
+
+/** Общее число верных сборок шаблона (по всем вариантам aff/neg/yesno/qw) */
+export function templateBuildCount(tp: TemplateProgress): number {
+  return (tp.correct.aff ?? 0) + (tp.correct.neg ?? 0) + (tp.correct.yesno ?? 0) + (tp.correct.qw ?? 0)
+}
+
+/**
+ * Вопрос для показа после верной сборки: N-я верная сборка шаблона
+ * (N ∈ SELF_EXPLAIN_AT) показывает вопрос списка по кругу (у шаблона
+ * с одним вопросом все триггера дают его). Вне точек триггера
+ * (0, 2, 4, 5… верных) — null: вопрос НЕ повторяется подряд.
+ * Если счёт перескочил точку (массовое слияние устройств) — показ
+ * пропускается: следующий триггер придёт на следующей точке.
+ */
+export function selfExplainFor<T extends { q: string; options: string[]; correct: number; why: string }>(
+  items: readonly T[] | undefined,
+  builds: number,
+): T | null {
+  if (!items?.length) return null
+  const idx = SELF_EXPLAIN_AT.indexOf(builds)
+  if (idx < 0) return null
+  return items[idx % items.length] ?? null
+}
