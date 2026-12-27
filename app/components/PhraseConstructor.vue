@@ -30,6 +30,7 @@ import {
   firstTypeOf,
   generateRandomPhrase,
   generateWorkedExample,
+  goalPool,
   isoDayKey,
   isoWeekKey,
   phraseOfTheDay,
@@ -63,6 +64,8 @@ import SentenceTypeTiles from './SentenceTypeTiles.vue'
 import TemplateTiles from './TemplateTiles.vue'
 import TemplateTitle from './TemplateTitle.vue'
 import GeneratedPhraseView from './GeneratedPhraseView.vue'
+import GoalTiles from './GoalTiles.vue'
+import GoalBuild from './GoalBuild.vue'
 import PhraseRow from './PhraseRow.vue'
 import UnlockKeyCard from './UnlockKeyCard.vue'
 import EmptyState from './EmptyState.vue'
@@ -77,11 +80,14 @@ onMounted(() => {
 const known = computed(() => knownSet(progress.value))
 const level = computed<LevelId>(() => (progress.value.settings.level ?? 'a1') as LevelId)
 
-// Экраны: 1 — тип предложения, 2 — шаблон, 3 — фраза
-const step = ref<'type' | 'template' | 'phrase'>('type')
+// Экраны: 1 — тип предложения, 2 — шаблон, 3 — фраза;
+// goal — карта целей «Собери сам по цели», goalBuild — дрилл цели
+const step = ref<'type' | 'template' | 'phrase' | 'goal' | 'goalBuild'>('type')
 const type = ref<ConstructorType>('statement')
 const template = ref<Template | null>(null)
 const phrase = ref<GeneratedPhrase | null>(null)
+// Цель дрилла «Собери сам по цели» (план Фаза 4)
+const goalTpl = ref<Template | null>(null)
 // Буферы недавних фраз/слов — защита от повторов (ТЗ п. 8.4)
 const recent = reactive<RecentBuffers>(emptyBuffers())
 // Шаблоны, чей worked-пример уже показан в этой сессии (fading: первый
@@ -395,6 +401,16 @@ const locks = computed<Record<string, TemplateLock>>(() => {
 /** Пул «играбельных» шаблонов для микса и недели — без замков */
 const playablePool = computed<Template[]>(() => allPool.value.filter((tpl) => !locks.value[tpl.id]))
 
+// ── «Собери сам по цели» (план Фаза 4, генеративное ядро): карта
+// коммуникативных целей («что я хочу сказать») — шаблоны с goal среди
+// играбельных; клик по цели открывает дрилл GoalBuild ──
+const goals = computed<Template[]>(() => goalPool(playablePool.value))
+
+function startGoalDrill(tpl: Template) {
+  goalTpl.value = tpl
+  step.value = 'goalBuild'
+}
+
 // ── Карта коммуникативных задач (сводный план, слой B): «что я уже
 // умею сказать» — сумма верных сборок шаблонов задачи (агрегат
 // TemplateProgress), закрыта при TASK_DONE_OK. Показ всегда:
@@ -497,6 +513,19 @@ div
               .font-semibold.text-sm {{ t('cons.mix') }}
               .text-xs(class="text-base-content/50") {{ t('cons.mixSub') }}
 
+        // «Собери сам по цели» (план Фаза 4, генеративное ядро):
+        // свободная сборка по коммуникативной цели — цель по-русски,
+        // сборка из своих слов (errorless на A1/A2, отвлекающие на B1+)
+        button.card.bg-base-100.shadow-sm.w-full.text-left(
+          class="mt-2 p-3 border border-base-300 transition hover:border-primary"
+          @click="step = 'goal'"
+        )
+          .flex.items-center.gap-3
+            AppIcon(name="target" class="text-xl text-primary shrink-0")
+            div
+              .font-semibold.text-sm {{ t('cons.goal') }}
+              .text-xs(class="text-base-content/50") {{ t('cons.goalSub') }}
+
         // Карта коммуникативных задач (план слой B): «что я уже умею» —
         // чипы задач с прогрессом (закрыта при 6 верных сборок).
         // ФИКС: на мобильном 1 колонка — длинные названия («Простые фразы»,
@@ -523,6 +552,16 @@ div
               span.badge.badge-ghost.badge-sm.flex.items-center.shrink-0(class="gap-0.5" v-if="task.done" :aria-label="t('cons.taskDone')")
                 AppIcon(name="circle-check" class="w-3 h-3")
               span.text-xs.shrink-0(v-else class="text-base-content/50") {{ Math.min(task.correct, TASK_DONE_OK) }}/{{ TASK_DONE_OK }}
+
+      // Экран «Собери сам по цели»: карта коммуникативных целей —
+      // «что я хочу сказать» (шаблоны с goal среди играбельных)
+      template(v-else-if="step === 'goal'")
+        GoalTiles(:goals="goals" :title="t('cons.goalPick')" @pick="startGoalDrill" @back="step = 'type'")
+
+      // Экран дрилла цели: QuizBuild с банком по goalBankPlan,
+      // ответы через applyAnswer — прогресс честный
+      template(v-else-if="step === 'goalBuild' && goalTpl")
+        GoalBuild(:key="goalTpl.id" :tpl="goalTpl" :known="known" :level="level" @back="step = 'goal'")
 
       // Экран 2: шаблон (пустой пул — подсказка-заглушка с ключами).
       // Фильтры функции и ситуации — из бывшей вкладки «Все»: выбор

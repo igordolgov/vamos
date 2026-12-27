@@ -1752,6 +1752,8 @@ export const TEMPLATES: Template[] = [
         why: 'качество — постоянная черта → ser. Состояние на сейчас («доволен сейчас») — estar: Está contenta',
       },
     ],
+    // «Собери сам по цели»: рассказать о себе и других — постоянная черта
+    goal: { ru: 'Рассказать, какой ты или кто вокруг', es: 'Soy simpático' },
     guidedDefaults: { s: 'p-yo', adj: 'a-simpatico' },
     requires: ['v-ser'],
     units: [
@@ -1965,6 +1967,8 @@ export const TEMPLATES: Template[] = [
         why: 'состояние «устал сейчас» — временное → estar. Постоянная черта («симпатичный вообще») — ser: Es simpático',
       },
     ],
+    // «Собери сам по цели»: состояние сейчас (устал, доволен)
+    goal: { ru: 'Сказать, как ты себя чувствуешь', es: 'Estoy cansado' },
     guidedDefaults: { s: 'p-yo', adj: 'a-cansado' },
     requires: ['v-estar'],
     units: [
@@ -2070,6 +2074,11 @@ export const TEMPLATES: Template[] = [
     contrastGroup: 'tener-haber',
     contrastNote: 'tener — что есть У КОГО-то: Tengo un libro. hay — что вообще существует: Hay un libro en la mesa. По-русски оба «есть» — по-испански разные слова',
     contrastWith: ['t-hay-noun'],
+    // «Собери сам по цели»: что есть у кого-то (tener ≠ hay — контраст)
+    goal: { ru: 'Сказать, что у тебя есть', es: 'Tengo una llave' },
+    // Отвлекающие — определитель и количество, запрещённые detFilter:
+    // «Tengo EL libro», «Tengo MUCHO libro» — не говорят
+    distractors: ['d-el', 'd-mucho', 'd-poco'],
     guidedDefaults: { s: 'p-yo', 'o#noun': 'n-llave' },
     requires: ['v-tener'],
     units: [
@@ -2175,6 +2184,11 @@ export const TEMPLATES: Template[] = [
     contrastGroup: 'hay-estar',
     contrastNote: 'hay = «есть (что-то)» — о неопределённом, впервые упомянутом: Hay un libro. Конкретный предмет на своём месте — estar: El libro está en la mesa. С hay сочетаются только un/una/mucho/poco',
     contrastWith: ['t-pron-estar-place'],
+    // «Собери сам по цели»: сказать, что здесь есть (hay ≠ está — контраст)
+    goal: { ru: 'Сказать, что здесь есть', es: 'Hay un libro' },
+    // Отвлекающие — определённый/притяжательный определитель: с hay
+    // только un/una/mucho/poco («Hay EL libro», «Hay MI libro» — не говорят)
+    distractors: ['d-el', 'd-la', 'p-mi'],
     guidedDefaults: { 'o#noun': 'n-libro' },
     requires: ['cstr-hay'],
     units: [
@@ -2315,6 +2329,8 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + глагол + существит.',
     lesson: 4,
     group: 'глагол + дополнение',
+    // «Собери сам по цели» (план Фаза 4): сказать о действии с предметом
+    goal: { ru: 'Сказать, что ты делаешь', es: 'Yo como pan' },
     guidedDefaults: { s: 'p-yo', v: 'v-comer', 'o#noun': 'n-pan' },
     requires: [],
     units: [
@@ -2898,6 +2914,9 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + модальный глагол + инфинитив',
     lesson: 6,
     group: 'модальные глаголы',
+    // «Собери сам по цели»: желания и возможности («хочу/могу + инф.»)
+    goal: { ru: 'Сказать, что хочешь или можешь сделать', es: 'Quiero comer' },
+    guidedDefaults: { s: 'p-yo', v: 'v-querer', v2: 'v-comer' },
     requires: [],
     units: [
       { kind: 'free', role: 's', words: SUBJECT_PRONOUNS },
@@ -2969,6 +2988,9 @@ export const TEMPLATES: Template[] = [
     title: 'местоимение + ir a + инфинитив',
     lesson: 7,
     group: 'модальные глаголы',
+    // «Собери сам по цели»: планы и ближайшее будущее
+    goal: { ru: 'Рассказать о планах', es: 'Voy a comer' },
+    guidedDefaults: { s: 'p-yo', v2: 'v-comer' },
     function: 'plans',
     contrastGroup: 'ir-futuro',
     contrastNote: 'ir a + инфинитив — план, ближайшее будущее (разговорное): Voy a comer. Прогноз, обещание, далёкое будущее — futuro: Comeré mañana',
@@ -3058,6 +3080,11 @@ export const TEMPLATES: Template[] = [
         why: 'кому — косвенное местоимение перед глаголом: le (ей/ему). «Ella gusta…» не говорят: субъект фразы — la música, а не ella',
       },
     ],
+    // «Собери сам по цели»: сказать, что нравится (порядок слов — главный контраст)
+    goal: { ru: 'Сказать, что тебе нравится', es: 'Me gusta la música' },
+    // Отвлекающие — другие получатели (не то лицо): «TE gusta» к «мне» —
+    // типичная ошибка порядка и лица; свой io отсеется по ответу
+    distractors: ['p-te', 'p-le', 'p-les', 'p-nos'],
     guidedDefaults: { io: 'p-me', 'o#noun': 'n-musica' },
     requires: ['v-gustar'],
     units: [
@@ -3763,6 +3790,12 @@ export const TEMPLATES: Template[] = [
     title: 'quiero + существит. (заказ)',
     lesson: 39,
     group: 'кафе и магазин',
+    // «Собери сам по цели»: живая ситуация — заказать в кафе
+    goal: { ru: 'Сделать заказ в кафе', es: 'Quiero un café' },
+    // Отвлекающие — определённые артикли: заказ с un/una («quiero EL café» —
+    // не говорят, см. detFilter)
+    distractors: ['d-el', 'd-la', 'd-los'],
+    guidedDefaults: { 'o#noun': 'n-cafe' },
     requires: ['n-cuenta'],
     units: [
       {
@@ -4584,6 +4617,11 @@ export const TEMPLATES: Template[] = [
     title: 'me duele + часть тела',
     lesson: 44,
     group: 'здоровье',
+    // «Собери сам по цели»: живая ситуация — у врача («что болит»)
+    goal: { ru: 'Сказать, что у тебя болит', es: 'Me duele la cabeza' },
+    // Отвлекающие — другие получатели («TE duele» к «у меня»): датив
+    // при боли — частая ошибка
+    distractors: ['p-te', 'p-le', 'p-les', 'p-nos'],
     requires: [],
     units: [
       { kind: 'free', role: 'io', words: IO_PRONOUNS },

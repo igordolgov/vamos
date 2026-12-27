@@ -219,6 +219,13 @@ export const ES: Dict = {
   'cons.dailyTitle': 'Frase del día',
   'cons.dailyShare': 'Compartir',
   'cons.dailyCopied': 'Frase copiada — pégala donde quieras',
+  // «Собери сам по цели» (план Фаза 4, генеративное ядро)
+  'cons.goal': 'Arma tú por objetivos',
+  'cons.goalSub': 'Objetivo en ruso — arma la frase en español con tus palabras',
+  'cons.goalPick': 'Elige un objetivo',
+  'cons.goalTask': 'Objetivo',
+  'cons.goalPhrase': 'Frase {n}',
+  'cons.goalBack': 'A los objetivos',
 
   'practice.title': 'Práctica',
   'practice.choice': 'Test de opciones',

@@ -15,7 +15,7 @@
 import type { PhraseFix, Progress, Word } from './types'
 import { KNOWN_THRESHOLD } from './types'
 import { ALL_WORDS, getWord, wordsByLesson } from './data/words'
-import { LESSONS, lessonLevel } from './data/lessons'
+import { LESSONS, lessonLevel, LEVEL_ORDER, type LevelId } from './data/lessons'
 import { allTemplates, templateById } from './phrases/templates'
 // Порог лестницы уровней шаблона — ОДИН источник с review.ts (точки
 // прогресса на плитках Конструктора считают по тому же порогу)
@@ -26,7 +26,7 @@ import { sampleFill, countTemplate, guidedFill } from './phrases/engine'
 // индексу форм, чтобы плитки этих форм раскрашивались
 import { pastOf, imperfectOf, futureOf, conditionalOf, gerundOf, participleOf } from './phrases/es'
 import { knownSet, normalizePhraseKey, fixKeyFor, addPhraseFix, removePhraseFix } from './progress-core'
-import { phraseKey } from './phrases/schema'
+import { phraseKey, hasHeavyAxis } from './phrases/schema'
 import { WORD_TIPS, PHRASE_TIPS } from './data/word-tips'
 import type { WordTip } from './data/word-tips'
 import type { PartOfSpeech } from './types'
@@ -607,8 +607,10 @@ export function buildDistractors(
   maxLesson: number,
   rand: () => number,
   known?: Set<string>,
+  extra: string[] = [],
+  maxN?: number,
 ): string[] {
-  const n = answerTiles.length <= 3 ? 4 : 5
+  const n = maxN ?? (answerTiles.length <= 3 ? 4 : 5)
   const MIN = 2
   // Бюджет ширины: две строки пула на мобильном (390px минус паддинги
   // страницы/карточки = ~344px на строку)
@@ -629,6 +631,14 @@ export function buildDistractors(
     widthSum += w
     out.push(key)
     return true
+  }
+  // Семантические отвлекающие «Собери сам по цели» (род/число/лицо из
+  // semanticDistractors) идут первыми: педагогика важнее случайного пула,
+  // бюджет ширины общий (после первых MIN — в пределах двух строк).
+  // Пустой extra — обычная жеребьевка по словарю, поведение прежнее
+  for (const es of extra) {
+    if (out.length >= n) return out
+    tryPush(es)
   }
   const seen = new Set<string>()
   const isQw = (w: Word) => w.pos === 'question'
@@ -934,7 +944,10 @@ function tilePosMap(
   return Object.keys(map).length ? map : undefined
 }
 
-/** Упражнение «сборка фразы из плиток» */
+/** Упражнение «сборка фразы из плиток». extraDistractors —
+ *  семантические отвлекающие «Собери сам по цели» (род/число/лицо),
+ *  они идут в пул первыми; maxDistractors ограничивает общий размер
+ *  пула отвлекающих (guided — 0, light — 2, full — обычный 4/5) */
 export function buildExercise(
   fill: Fill,
   templateId: string,
@@ -943,11 +956,13 @@ export function buildExercise(
   maxLesson: number = LESSONS.length,
   known?: Set<string>,
   staged = false,
+  extraDistractors: string[] = [],
+  maxDistractors?: number,
 ): Exercise {
   const t = allTemplates().find((t) => t.id === templateId)!
   const es = t.render(fill, kind)
   const answerTiles = stripPunct(es)
-  const distractors = buildDistractors(answerTiles, maxLesson, rand, known)
+  const distractors = buildDistractors(answerTiles, maxLesson, rand, known, extraDistractors, maxDistractors)
   // Плитки в нижнем регистре: заглавная первая буква выдавала бы,
   // с какого слова начинается фраза. Сравнение ответа в QuizBuild
   // идёт в toLowerCase, поэтому проверка не зависит от регистра.
@@ -1233,6 +1248,135 @@ export function guidedFillFor(
     if (tp && templateBuildCount(tp) > 0) return null
     return guidedFill(t, t.guidedDefaults, pool, rand)
   }
+}
+
+// ============================================================
+// «СОБЕРИ САМ ПО ЦЕЛИ» (план Фаза 4, генеративное ядро): свободная
+// сборка по коммуникативной цели — пользователь видит цель по-русски
+// (t.goal.ru) и собирает испанскую фразу из плиток своих слов.
+// Поведенческий слой плана:
+// — productive failure на B1+: ошибку не предотвращают, а разбирают
+//   (retry + errorRules + эталон, как в «Сборке фразы»);
+// — errorless-механика A1/A2: целевая фраза сэмплируется движком с
+//   detFilter/compat/notSameNounAs (битых комбинаций не бывает), а
+//   банк без отвлекающих — неверный выбор невозможен, задача — порядок;
+// — cognitiveWeight: «тяжёлая» ось (> COGNITIVE_AXIS_MAX вариантов)
+//   сворачивается до guidedDefaults до первой успешной сборки;
+// — distractors: после раскрытия — отвлекающие ДРУГОГО рода/числа/
+//   лица из выученного словаря (desirable difficulty, Bjork).
+// ============================================================
+
+/** Максимум семантических отвлекающих в банке цели (бюджет добирает
+ *  buildDistractors общими словами до обычного размера пула) */
+export const SEMANTIC_DISTRACTOR_MAX = 4
+
+/**
+ * Семантические отвлекающие «Собери сам по цели»: формы слов фразы с
+ * ДРУГИМ родом/числом/лицом («simpática» к «simpático», «habla» к
+ * «hablo», «músicas» к «música») + слова t.distractors (кураторские id
+ * выученных слов, не подходящих к этой фразе — «una» к мужскому роду,
+ * «le» к «мне»). Формы берутся из wordForms (все формы слова уже в
+ * данных — спряжения, род/число прилагательного, мн.ч. существительного);
+ * совпавшие с ответом и дубли без ударений («sí»/«si») отфильтрованы.
+ */
+export function semanticDistractors(
+  t: Template,
+  fill: Fill,
+  answerTiles: string[],
+  known?: Set<string>,
+  rand: () => number = Math.random,
+): string[] {
+  const answerSet = new Set(answerTiles.map((w) => w.toLowerCase()))
+  const seen = new Set<string>()
+  const out: string[] = []
+  const pushForm = (es: string): boolean => {
+    if (!es || /\s/.test(es) || /[¿?¡!.,;:]/.test(es)) return false
+    const key = es.toLowerCase()
+    // Варианты без ударений (Deme/déme, sí/si) — одна и та же форма для
+    // пула плиток: дедуп по ключу без акцентов. Ключ регистрируется ДО
+    // проверки ответа: иначе «musica» (дубль без ударения ответа
+    // «música») просочился бы в пул — неспедливая ловушка на орфографию
+    const noAccent = key.normalize('NFD').replace(/\p{M}/gu, '')
+    if (seen.has(noAccent)) return false
+    seen.add(noAccent)
+    if (answerSet.has(key)) return false
+    out.push(key)
+    return true
+  }
+  // Слова заполнения (уникальные) — их формы и дают род/число/лицо
+  const fillWords: Word[] = []
+  for (const v of Object.values(fill)) {
+    if (v && typeof v === 'object' && 'id' in v && !fillWords.some((w) => w.id === v.id)) {
+      fillWords.push(v as Word)
+    }
+  }
+  for (const w of shuffle(fillWords, rand)) {
+    for (const f of wordForms(w)) {
+      pushForm(f)
+      if (out.length >= SEMANTIC_DISTRACTOR_MAX) return out
+    }
+  }
+  // Кураторские отвлекающие шаблона: выученные слова, не подходящие
+  // к этой фразе (совпавшие с ответом отсеет pushForm)
+  for (const id of shuffle(t.distractors ?? [], rand)) {
+    if (out.length >= SEMANTIC_DISTRACTOR_MAX) break
+    if (known && !known.has(id)) continue
+    const w = getWord(id)
+    if (!w) continue
+    pushForm(w.es)
+  }
+  return out
+}
+
+/** Состав банка плиток цели: сколько нагрузки видит учащийся */
+export type GoalBank = 'guided' | 'light' | 'full'
+
+/**
+ * План банка цели по УРОВНЮ и ОСВОЕНИЮ шаблона (сколько верных сборок):
+ * — 'guided' — только слова фразы: A1/A2 (errorless — неверного выбора
+ *   нет, тренируется порядок) или первая сборка шаблона с ТЯЖЁЛОЙ осью
+ *   (вес оси > COGNITIVE_AXIS_MAX доступных вариантов — ось свёрнута
+ *   до guidedDefaults, Sweller: нагрузка не заливает рабочую память);
+ * — 'light' — слова фразы + 2 общих отвлекающих: первая сборка лёгкого
+ *   шаблона на B1+ (productive failure начинается с малого);
+ * — 'full' — слова фразы + семантические отвлекающие (род/число/лицо,
+ *   semanticDistractors) + общие до бюджета: после первой успешной
+ *   сборки оси раскрыты (fading guidance → desirable difficulty).
+ */
+export function goalBankPlan(t: Template, builds: number, level: LevelId, known?: Set<string>): GoalBank {
+  const productive = LEVEL_ORDER[level] >= LEVEL_ORDER.b1
+  if (!productive) return 'guided'
+  if (builds === 0 && hasHeavyAxis(t, known)) return 'guided'
+  if (builds === 0) return 'light'
+  return 'full'
+}
+
+/**
+ * Упражнение «Собери сам по цели»: та же механика «Сборки фразы»
+ * (плитки, честная статистика, retry), но банк собран по goalBankPlan:
+ * заливка уже выбрана вызывающим (guidedFill на первой сборке —
+ * goalFillFor в constructor.ts), семантические отвлекающие — на 'full'.
+ * kind не поддерживается шаблоном или фраза пуста — null.
+ */
+export function goalExercise(
+  t: Template,
+  fill: Fill,
+  kind: PhraseKind,
+  bank: GoalBank,
+  rand: () => number = Math.random,
+  maxLesson: number = LESSONS.length,
+  known?: Set<string>,
+): Exercise | null {
+  if (!t.variants.includes(kind)) return null
+  const es = t.render(fill, kind)
+  if (!es) return null
+  const answerTiles = stripPunct(es)
+  if (answerTiles.length === 0) return null
+  const extra = bank === 'full' ? semanticDistractors(t, fill, answerTiles, known, rand) : []
+  // guided — без отвлекающих (errorless); light — ровно 2 общих;
+  // full — семантические extra + общие до обычного размера пула
+  const maxN = bank === 'guided' ? 0 : bank === 'light' ? 2 : undefined
+  return buildExercise(fill, t.id, kind, rand, maxLesson, known, false, extra, maxN)
 }
 
 // ============================================================

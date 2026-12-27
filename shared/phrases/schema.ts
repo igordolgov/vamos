@@ -544,6 +544,52 @@ export interface Template {
   hintFading?: { A1: boolean; B1: boolean }
 }
 
+// ============================================================
+// Вес осей (сводный план, Unit.cognitiveWeight — progressive
+// disclosure, Renkl/Atkinson): сколько вариантов в оси ДОСТУПНО
+// учащемуся. Ось с весом выше COGNITIVE_AXIS_MAX («тяжёлая») в
+// свободной сборке «Собери сам по цели» сворачивается до
+// guidedDefaults: новичок видит ОДНО слово оси (каноничный пример),
+// а не десятки плиток, заливающих рабочую память; после первой
+// успешной сборки ось раскрывается (появляются отвлекающие формы
+// род/число/лицо).
+// ============================================================
+
+/** Порог «тяжёлой» оси: сколько вариантов в оси считаем flooding */
+export const COGNITIVE_AXIS_MAX = 6
+
+/**
+ * Вес оси шаблона (сколько вариантов в ней доступно): явный
+ * cognitiveWeight свободной оси перекрывает (средний размер списка —
+ * для осей, чьи слова считаются функцией); иначе — число вариантов
+ * оси, а с known — число УЖЕ ВЫУЧЕННЫХ (реальная нагрузка банка
+ * плиток: незнакомые слова в сборке не участвуют). Для именных групп —
+ * максимум из существительных и зависимых.
+ */
+export function axisWeight(unit: Unit, known?: Set<string>): number {
+  const variants = (list: Word[]): number =>
+    !known ? list.length : list.filter((w) => known.has(w.id)).length
+  switch (unit.kind) {
+    case 'free':
+      if (unit.cognitiveWeight !== undefined) return unit.cognitiveWeight
+      return Array.isArray(unit.words) ? variants(unit.words) : COGNITIVE_AXIS_MAX + 1
+    case 'np':
+      return variants(unit.nouns)
+    case 'verbObj':
+    case 'verbPrep':
+      return Math.max(variants(unit.verbs), variants(unit.nouns))
+    case 'npDep':
+      return Math.max(variants(unit.nouns), variants(unit.deps))
+    case 'anchorDep':
+      return Math.max(variants(unit.anchors), variants(unit.deps))
+  }
+}
+
+/** Есть ли у шаблона «тяжёлая» ось (вес > COGNITIVE_AXIS_MAX) */
+export function hasHeavyAxis(t: Template, known?: Set<string>): boolean {
+  return t.units.some((u) => axisWeight(u, known) > COGNITIVE_AXIS_MAX)
+}
+
 /** Группы фраз (для фильтров интерфейса) */
 export const PHRASE_GROUPS = [
   'ser/estar',

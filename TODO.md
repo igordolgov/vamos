@@ -163,13 +163,50 @@
       estar-место, estar-состояние, порядок gustar — 2 вопроса).
       Тесты unit/review (триггер, резолвер, инвариант данных) +
       components/quiz-build-self-explain.
-- [ ] «Собери сам по цели» (свободная сборка из известных слов,
-      productive failure на B1+, errorless-механика A1/A2 через
-      detFilter/compat/notSameNounAs) + `goal: {ru, es}` в карте целей.
-- [ ] distractors: плитки-отвлечения из выученных неподходящих слов
-      (другой род/число/лицо) для свободной сборки.
-- [ ] cognitiveWeight: сворачивать оси с весом > N до первой успешной
-      сборки.
+- [x] «Собери сам по цели» (план Фаза 4, генеративное ядро):
+      свободная сборка по коммуникативной цели — вход с экрана 1
+      Конструктора (кнопка «Собери сам по цели»), карта целей
+      (GoalTiles: цель по-русски goal.ru + эталон goal.es; goalPool —
+      шаблоны с goal среди играбельных, порядок по уроку), дрилл
+      цели (GoalBuild на QuizBuild): фразы цели собираются
+      пользователем из плиток СВОИХ слов. Заливка — goalFillFor
+      (worked example t.guidedDefaults на ПЕРВОЙ сборке шаблона,
+      дальше — случайные из выученных слов). Продуктивный провал
+      на B1+ (allowRetry + errorRules + схема концепта по 2 ошибкам
+      подряд + selfExplain на точках); errorless-механика A1/A2:
+      целевая фраза сэмплируется движком с detFilter/compat/
+      notSameNounAs (битых комбинаций не бывает), банк без
+      отвлекающих — неверный выбор невозможен, тренируется порядок.
+      Статистика честная: ответы через applyAnswer — TemplateProgress
+      (точки/замки/карта задач), SM-2 фраз, XP, дневная цель.
+      Цели размечены у 10 ключевых шаблонов (сказать, что делаешь /
+      какой ты / как себя чувствуешь / что у тебя есть / что нравится /
+      что здесь есть / что хочешь сделать / планы / заказ в кафе /
+      что болит). Тесты unit/goal-mode (24) + components/goal-build (5);
+      QA scripts/qa-goal-mode.sh.
+- [x] distractors: плитки-отвлечения из выученных неподходящих слов —
+      semanticDistractors (practice): формы слов фразы с ДРУГИМ
+      родом/числом/лицом из wordForms («simpática» к «simpático»,
+      «habla» к «hablo», «músicas» к «música») + кураторские
+      t.distractors (id выученных слов: чужие получатели me/te/le для
+      gustar/duele, определённые артикли для hay/cafe/tener —
+      «не то слово» уровня конструкции). Дедуп по ключу без акцентов
+      (дубль «musica» к ответу «música» не просачивается — ключ
+      регистрируется до проверки ответа). Пул собирает
+      buildDistractors(extra, maxN): семантические идут первыми,
+      бюджет двух строк общий; maxDistractors ограничивает пул
+      (guided — 0, light — 2, full — обычные 4/5) — параметр
+      прокинут и в buildExercise.
+- [x] cognitiveWeight: вес оси = axisWeight (schema) — явный
+      cognitiveWeight свободной оси перекрывает, иначе — число
+      доступных вариантов оси (с known — только выученных: реальная
+      нагрузка банка). «Тяжёлая» ось (> COGNITIVE_AXIS_MAX = 6) в
+      свободной сборке сворачивается до guidedDefaults до ПЕРВОЙ
+      успешной сборки: goalBankPlan — 'guided' (A1/A2 errorless или
+      новичок на тяжёлом шаблоне), 'light' (новичок на лёгком — 2
+      отвлекающих), 'full' (после первой успешной сборки — оси
+      раскрыты, семантические отвлекающие; progressive disclosure,
+      Renkl/Atkinson → fading guidance → desirable difficulty).
 
 ### Контент и мелочи
 - [ ] Разметить `naturalness` корпуса (механизм готов; начать с групп
@@ -191,6 +228,8 @@
 - Типы: `bun run typecheck` (vue-tsc). Прод-сборка: `bun run build`.
 - Браузер: `scripts/qa-pedagogy-plan.sh` (Конструктор: микс/неделя/точки/
   retry/ES-локаль) + `scripts/qa-ped-phase1.sh` (зачёт, лестница в
-  генераторе) — на прод-сборке (`PORT=… node .output/server/index.mjs`).
+  генераторе) + `scripts/qa-goal-mode.sh` («Собери сам по цели»:
+  errorless A1, guided → full на B1, прогресс, ES-локаль) —
+  на прод-сборке (`PORT=… node .output/server/index.mjs`).
 - Сид для QA фильтров/лестницы: `scripts/make-seed-lesson40.mjs`
   (уроки 1–40, уровень a2).
