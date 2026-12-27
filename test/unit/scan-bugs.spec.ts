@@ -192,10 +192,12 @@ describe('жалоба: bare-перфект, время и качество, hay
       expect(ph, ph).not.toMatch(ruTime)
       expect(ph, ph).not.toMatch(esTime)
     }
-    // вещи/напитки/животные остаются: «Me gusta el arroz», «Мне нравится его часы (reloj)»
+    // вещи/напитки/животные остаются: «Me gusta el arroz», «Мне нравятся
+    // его часы (reloj)» — plural-only: глагол согласуется по-русски
+    // (аудит форм: «нравится часы» — нет)
     const phs = phrasesOf('t-pron-gustar-np')
     expect(phs.some((ph) => /Me gusta el arroz/.test(ph))).toBe(true)
-    expect(phs.some((ph) => /нравится? его часы/.test(ph))).toBe(true)
+    expect(phs.some((ph) => /нрав[а-яё]* его часы/.test(ph))).toBe(true)
   })
 
   it('«В твоей ванной есть время» не генерируется (время в hay с местом); «Hay tiempo» без места остаётся', { timeout: 60_000 }, () => {

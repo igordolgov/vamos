@@ -3096,7 +3096,11 @@ export const TEMPLATES: Template[] = [
       const det = fill['o#det'] as Word | null
       const num = det?.det?.quantity ? 'sg' : npNumber(fill, 'o')
       const np = npRu(fill, 'o')
-      const g = ruGustarForm(fill['o#noun'] as Word, num)
+      // глагол согласуется с РУССКОЙ формой: plural-only существительное
+      // («часы», «деньги») — «нравятся», даже когда el reloj — ед.ч.
+      // (аудит: «нравится часы» — нет)
+      const oNoun = fill['o#noun'] as Word
+      const g = ruGustarForm(oNoun, oNoun.ruPluralOnly ? 'pl' : num)
       // el/la = «вообще, с артиклем» (еда/вещь в принципе): пометка в промпте —
       // иначе «Me gusta el arroz» не отличить от «Me gusta arroz» (жалоба);
       // формулировка отличается от маркера времени «(вообще, не сейчас)»,
@@ -4610,8 +4614,11 @@ export const TEMPLATES: Template[] = [
       const noun = fill['o#noun'] as Word
       const num = npNumber(fill, 'o')
       const gen = DUELE_GEN[io.id] ?? io.pronoun?.ruGen ?? 'меня'
-      const verb = num === 'pl' ? 'болят' : 'болит'
-      const np = ruNounForm(noun, noun.ruPluralOnly ? 'pl' : num)
+      // глагол согласуется с РУССКОЙ формой: plural-only («волосы») —
+      // «болят», даже когда el pelo — ед.ч. (аудит: «болит волосы» — нет)
+      const ruNum: 'sg' | 'pl' = noun.ruPluralOnly ? 'pl' : num
+      const verb = ruNum === 'pl' ? 'болят' : 'болит'
+      const np = ruNounForm(noun, ruNum)
       if (kind === 'neg') return `У ${gen} не ${verb} ${np}`
       return `У ${gen} ${verb} ${np}`
     },

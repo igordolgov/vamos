@@ -25,9 +25,11 @@ const RU_GENDER: Record<string, 'm' | 'f' | 'n'> = {
   'n-juez': 'm', // судья — м.р. живое (нарушает «-я → ж.р.»)
 }
 
-/** По-русски только мн.ч.: las elecciones → «выборы» */
+/** По-русски только мн.ч.: las elecciones → «выборы», los recursos → «ресурсы» */
 const RU_PLURAL_ONLY = new Set([
   'n-eleccion', // выборы — мн.ч. (по-испански las elecciones)
+  'n-recursos', // ресурсы — мн.ч. (los recursos); без пометки механика
+                // давала «ресурсыи/ресурсыа» (аудит форм)
 ])
 
 /**
