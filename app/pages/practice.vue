@@ -15,6 +15,10 @@ import { levelMaxLesson, type LevelId } from '#shared/data/lessons'
 import { CHEST_MIN_ANSWERS } from '#shared/gamify'
 import { pluralRu, pluralEs } from '#shared/i18n/plural'
 import { PRACTICE_HINT_THRESHOLD, SESSION_MIN_LENGTH } from '#shared/practice'
+// Схемы концептов и триггер «2 ошибки подряд» — лёгкие модули (только типы
+// и словари подписей): не тянут движок в чанк страницы
+import { shouldShowConceptSchema } from '#shared/phrases/review'
+import { schemaForTemplate } from '#shared/phrases/concept'
 import { scaffoldLevel, type SessionBias } from '#shared/feedback'
 import type { Exercise, ExerciseKind } from '#shared/practice'
 import QuizChoice from '~/components/QuizChoice.vue'
@@ -95,6 +99,10 @@ const mistakes = ref<Exercise[]>([])
  *  t.errorRules по ключу фразы — показываются при неверной сборке
  *  (QuizBuild). Ставится при выдаче упражнения, движок уже загружен */
 const currentErrorRules = ref<Record<string, string> | undefined>(undefined)
+// Адаптивная схема концепта текущей сборки: id из CONCEPT_SCHEMAS, когда
+// две ошибки подряд в шаблоне контрастной группы (план п.4.3); сбрасывается
+// при следующем упражнении. Пусто — схема не показывается
+const currentConcept = ref<string | null>(null)
 
 // Пул практики — только уже встречавшийся материал (слова уроков и
 // предыдущих сессий). Если пользователь ещё не проходил ни одного урока
@@ -609,6 +617,8 @@ function generateUnique(chosen: ExerciseKind): Exercise | null {
 function nextExercise() {
   lastCorrect.value = null
   seq.value++
+  // Схема концепта прошлой ошибки не переезжает на новое упражнение
+  currentConcept.value = null
   const chosen = pickKind()
   current.value = generateUnique(chosen)
   // Страховка: если выбранный тип не собрался (например, в миксе попалась
@@ -631,7 +641,7 @@ function nextExercise() {
   if (ex.kind === 'audio' && ex.speak) void speakEs(ex.speak)
 }
 
-async function onAnswered(correct: boolean) {
+async function onAnswered(correct: boolean, errorKind?: import('#shared/phrases/schema').ErrorKind) {
   if (!current.value || lastCorrect.value !== null) return
   // Звук отклика — мгновенно, до записи прогресса: отклик важнее
   playAnswer(correct)
@@ -649,11 +659,16 @@ async function onAnswered(correct: boolean) {
     goodStreak.value = 0
   }
   // applyAnswer лениво подтягивает движок и достижения (динамический
-  // импорт): отклик интерфейса не ждёт сеть — «Дальше» доступно сразу
-  const newly = await applyAnswer(current.value, correct)
+  // импорт): отклик интерфейса не ждёт сеть — «Дальше» доступно сразу.
+  // errorKind (тип ошибки сборки) попадает в лог ошибок progress.errorLog
+  const newly = await applyAnswer(current.value, correct, errorKind)
   if (correct) correctCount.value++
   else wrongCount.value++
   if (newly.length) newWords.value = [...newWords.value, ...newly.map((w) => ({ es: w.es, ru: w.ru }))]
+  // Адаптивная схема концепта (план п.4.3): две ошибки ПОДРЯД в шаблоне
+  // контрастной группы (лог ошибок уже дополнен в applyAnswer) — в разборе
+  // сборки появится SVG-схема («ядро/оболочка» ser/estar, «фон и точка»…)
+  currentConcept.value = !correct ? conceptSchemaOf(current.value) : null
   // Ошибленное упражнение берём в очередь повторения в конце сессии
   // (без дублей: одна и та же фраза — один раз, как в Duolingo)
   if (!correct) {
@@ -662,6 +677,16 @@ async function onAnswered(correct: boolean) {
       mistakes.value = [...mistakes.value, current.value]
     }
   }
+}
+
+/** id схемы концепта текущей сборки: у шаблона есть контрастная группа
+ *  (schemaForTemplate) и две последние ошибки — оба этот шаблон
+ *  (shouldShowConceptSchema). null — триггер не сработал */
+function conceptSchemaOf(ex: Exercise): string | null {
+  const tpl = engine.value?.templateOfPhrase(ex.phraseKey)
+  if (!tpl) return null
+  if (!shouldShowConceptSchema(progress.value.errorLog, tpl.id)) return null
+  return schemaForTemplate(tpl)?.id ?? null
 }
 
 /** Фраза произнесена вслух (микрофон «Сборки» распознал верно):
@@ -1130,6 +1155,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :tip="current.tip"
       :color-tiles="colorTiles"
       :error-rules="currentErrorRules"
+      :concept-id="currentConcept ?? undefined"
       :allow-retry="true"
       @answered="onAnswered"
       @guessed="onGuessed"

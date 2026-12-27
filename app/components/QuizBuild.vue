@@ -32,6 +32,8 @@ import { randomPraise } from '#shared/progress-core'
 import { splitRuPrompt } from '#shared/phrases/ru'
 import { useHintFading } from '~/composables/useHintFading'
 import type { PartOfSpeech } from '#shared/types'
+import type { ErrorKind } from '#shared/phrases/schema'
+import ConceptSchema from '~/components/ConceptSchema.vue'
 
 // Тяжёлые модули подсказок/словаря — ленивые динамические импорты:
 // чанк практики уже грузится движком к моменту первого упражнения,
@@ -80,11 +82,16 @@ const props = withDefaults(
      *  попыток. Включает практика (план п.6.2); экзамен (strict) и
      *  поэтапный режим игнорируют его — попытка там одна */
     allowRetry?: boolean
+    /** Адаптивная схема концепта (SVG): id из CONCEPT_SCHEMAS — ser/estar
+     *  «ядро/оболочка», времена «фон и точка». Приходит из практики, когда
+     *  в логе ошибок две ошибки ПОДРЯД в шаблоне контрастной группы
+     *  (shouldShowConceptSchema) — картинка догоняет то, что не дошло словами */
+    conceptId?: string
   }>(),
   { colorTiles: true },
 )
 
-const emit = defineEmits<{ answered: [correct: boolean]; next: []; guessed: [] }>()
+const emit = defineEmits<{ answered: [correct: boolean, errorKind?: ErrorKind]; next: []; guessed: [] }>()
 
 const t = useT()
 /** Выбранные плитки: индексы в исходном массиве tiles */
@@ -1426,7 +1433,7 @@ function check() {
     retryWrong.value = true
     recorded.value = true
     clearFlights()
-    emit('answered', false)
+    emit('answered', false, detectErrorKind())
     return
   }
   retryWrong.value = false
@@ -1450,8 +1457,18 @@ function check() {
   // повторный emit не отправляется — страница не переписывает счётчики
   if (!recorded.value) {
     recorded.value = true
-    emit('answered', isCorrect.value)
+    emit('answered', isCorrect.value, isCorrect.value ? undefined : detectErrorKind())
   }
+}
+
+/** Тип ошибки текущей сборки (detectErrorKind): попадает в лог ошибок
+ *  progress.errorLog — триггер адаптивных схем концептов. До загрузки
+ *  diff-hint (динамический импорт) — 'other' (общий разбор) */
+function detectErrorKind(): ErrorKind {
+  return (
+    diffHintApi.value?.detectErrorKind(builtWords.value, props.answerTiles, props.altAnswers) ??
+    'other'
+  )
 }
 
 /** Целевая подсказка про КОНКРЕТНУЮ ошибку. Сравнивает собранную фразу
@@ -1473,9 +1490,7 @@ const focusHint = computed<string | null>(() => {
  *  у шаблона нет правила для этой ошибки (остаётся targetedHint/tip) */
 const errorRule = computed<string | null>(() => {
   if (!revealed.value || isCorrect.value || !props.errorRules) return null
-  const api = diffHintApi.value
-  if (!api) return null
-  const kind = api.detectErrorKind(builtWords.value, props.answerTiles, props.altAnswers)
+  const kind = detectErrorKind()
   return props.errorRules[kind] ?? props.errorRules.other ?? null
 })
 
@@ -1709,5 +1724,15 @@ onBeforeUnmount(() => {
           p.text-sm(class="mt-0.5 leading-snug" v-if="tip.ex")
             AppIcon(name="message-circle" class="mr-1.5 inline-block align-[-0.15em]")
             | <b>{{ t('practice.tipEx') }}:</b> «{{ tip.ex.es }}» — {{ tip.ex.ru }}
+
+    // Адаптивная схема концепта (2 ошибки подряд в шаблоне контрастной
+    // группы — shouldShowConceptSchema, план п.4.3): образ ser/estar,
+    // «фон и точка», «реальный и желаемый мир». После разбора — картинка
+    // догоняет то, что не дошло словами. Панель ПОСЛЕ кнопки — не двигает её
+    ConceptSchema(
+      v-if="conceptId && revealed && !isCorrect"
+      :id="conceptId"
+      class="w-full mt-1"
+    )
 
 </template>

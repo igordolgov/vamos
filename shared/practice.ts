@@ -19,7 +19,7 @@ import { LESSONS, lessonLevel } from './data/lessons'
 import { allTemplates, templateById } from './phrases/templates'
 // Порог лестницы уровней шаблона — ОДИН источник с review.ts (точки
 // прогресса на плитках Конструктора считают по тому же порогу)
-import { TEMPLATE_LEVEL_OK, parsePhraseKey, duePhraseKeys, phraseReviewInit, phraseReviewNext } from './phrases/review'
+import { TEMPLATE_LEVEL_OK, parsePhraseKey, duePhraseKeys, phraseReviewInit, phraseReviewNext, pushErrorLog } from './phrases/review'
 import { sampleFill, countTemplate } from './phrases/engine'
 // Формы, которые шаблоны строят на лету (pastOf/futureOf/imperfectOf/
 // gerundOf, conditionalOf урока 77, participleOf урока 74) — нужны
@@ -1905,12 +1905,25 @@ export function errorRulesForPhrase(
   return templateById(phraseKey.slice(0, first))?.errorRules
 }
 
-/** Записать ответ в прогресс: возвращает слова, которые стали выученными */
+/** Шаблон фразы по ключу (templateId|indexes|kind): для адаптивных
+ *  схем концептов — резолвер схемы по контрастной группе шаблона */
+export function templateOfPhrase(
+  phraseKey: string | undefined,
+): import('./phrases/schema').Template | undefined {
+  if (!phraseKey) return undefined
+  const first = phraseKey.indexOf('|')
+  return first > 0 ? templateById(phraseKey.slice(0, first)) : undefined
+}
+
+/** Записать ответ в прогресс: возвращает слова, которые стали выученными.
+ *  errorKind — тип ошибки сборки (detectErrorKind в QuizBuild): попадает
+ *  в лог ошибок (progress.errorLog) — источник адаптивных схем концептов */
 export function recordAnswer(
   progress: Progress,
   ex: Exercise,
   correct: boolean,
   now: number = Date.now(),
+  errorKind?: import('./phrases/schema').ErrorKind,
 ): Word[] {
   const newlyKnown: Word[] = []
   for (const id of ex.wordIds) {
@@ -1956,6 +1969,20 @@ export function recordAnswer(
     const prev = progress.phraseReviews?.[ex.phraseKey]
     const next = phraseReviewNext(prev ?? phraseReviewInit(now), correct, now)
     progress.phraseReviews = { ...(progress.phraseReviews ?? {}), [ex.phraseKey]: next }
+  }
+  // Лог ошибок (план, слой A/D): неверный ответ на фразовое упражнение —
+  // событие «шаблон × тип ошибки × время». Две ошибки ПОДРЯД в одном
+  // шаблоне (shouldShowConceptSchema) показывают в разборе SVG-схему
+  // концепта: ser/estar «ядро/оболочка», времена — «фон и точка»
+  if (!correct && ex.phraseKey) {
+    const tid = ex.phraseKey.slice(0, ex.phraseKey.indexOf('|'))
+    if (tid) {
+      progress.errorLog = pushErrorLog(progress.errorLog, {
+        templateId: tid,
+        errorType: errorKind ?? 'other',
+        ts: now,
+      })
+    }
   }
   // «Спряжения»: статистика по осям (временам) — id оси → счётчики.
   // correct/wrong — вся история (рейтинг «какие времена чаще ошибаются»

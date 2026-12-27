@@ -10,7 +10,7 @@
 // ============================================================
 
 import type { LevelId } from './data/lessons'
-import type { PhraseReviewState } from './phrases/review'
+import type { PhraseReviewState, ErrorLogEntry } from './phrases/review'
 
 /** Части речи, по которым организованы слова и уроки */
 export type PartOfSpeech =
@@ -457,6 +457,13 @@ export interface Progress {
    *  упражнение; выборка «nextReview <= now» — раздел «Фразы к повторению»
    *  на «Повторении» и целевая сессия ?pool=phrase-review */
   phraseReviews?: Record<string, PhraseReviewState>
+  /** Лог ошибок (план, слой A/D): последние N событий «шаблон × тип
+   *  ошибки × время» — источник адаптивных схем концептов: 2 ошибки
+   *  подряд в шаблоне контрастной группы (shouldShowConceptSchema)
+   *  показывают SVG-схему (ser/estar «ядро/оболочка», времена —
+   *  «линия времени»). Обрезается до ERROR_LOG_MAX; при синке —
+   *  объединение по времени (ERROR_LOG_MAX новейших) */
+  errorLog?: ErrorLogEntry[]
   /** Новые карточки за сегодня: дата ISO + сколько введено.
    *  Дневной лимит (SRS_NEW_PER_DAY) — иначе сотни свежих карточек
    *  выученных слов показывались «к повторению» все разом и счётчик

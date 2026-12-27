@@ -27,6 +27,8 @@ import type { Achievement } from '#shared/achievements'
 import type { Exercise } from '#shared/practice'
 import { touchStreak } from '#shared/streak'
 import { bumpDaily, dailyAnswers, dailyGoal } from '#shared/daily'
+// Кэп лога ошибок (адаптивные схемы концептов): одна константа с review.ts
+import { ERROR_LOG_MAX } from '#shared/phrases/review'
 import { srsReviewWord, bumpSrsNew } from '#shared/progress-core'
 import { useT } from './useI18n'
 import {
@@ -266,6 +268,21 @@ export function mergeProgress(local: Progress, remote: Progress): Progress {
     }
     merged.phraseReviews = reviews
   }
+  // Лог ошибок: объединение обеих сторон по времени (новейшие ERROR_LOG_MAX):
+  // схемы концептов («2 ошибки подряд») видят ошибки с обоих устройств.
+  // Дубли одной попытки (одинаковые templateId+ts+errorType) — один раз
+  if (local.errorLog || remote.errorLog) {
+    const seen = new Set<string>()
+    const all = [...(local.errorLog ?? []), ...(remote.errorLog ?? [])]
+      .filter((e) => {
+        const k = `${e.templateId}|${e.ts}|${e.errorType}`
+        if (seen.has(k)) return false
+        seen.add(k)
+        return true
+      })
+      .sort((a, b) => a.ts - b.ts)
+    merged.errorLog = all.slice(Math.max(0, all.length - ERROR_LOG_MAX))
+  }
   // Дневная цель: у записи выигрывает более поздняя дата (продолжили
   // на другом устройстве); при равных датах — максимум (ответы только растут)
   const ld = local.daily
@@ -376,8 +393,14 @@ export async function flushSync(): Promise<void> {
   }
 }
 
-/** Записать ответ на упражнение + streak + дневная цель; возвращает слова, ставшие выученными */
-export async function applyAnswer(ex: Exercise, correct: boolean): Promise<Word[]> {
+/** Записать ответ на упражнение + streak + дневная цель; возвращает слова, ставшие выученными.
+ *  errorKind — тип ошибки сборки (detectErrorKind в QuizBuild): попадает
+ *  в лог ошибок progress.errorLog — триггер адаптивных схем концептов */
+export async function applyAnswer(
+  ex: Exercise,
+  correct: boolean,
+  errorKind?: import('#shared/phrases/schema').ErrorKind,
+): Promise<Word[]> {
   const now = Date.now()
   const before = progressState.value
   // Тяжёлые модули (генератор упражнений со словарём и достижениями)
@@ -389,7 +412,7 @@ export async function applyAnswer(ex: Exercise, correct: boolean): Promise<Word[
   ])
   // recordAnswer мутирует прогресс — работаем на копии для реактивности
   const next: Progress = JSON.parse(JSON.stringify(progressState.value))
-  const newly = recordAnswer(next, ex, correct, now)
+  const newly = recordAnswer(next, ex, correct, now, errorKind)
   next.streakDates = touchStreak(next, new Date(now))
   next.daily = bumpDaily(next.daily, new Date(now))
   // XP и тепловая карта: за каждый ответ — очки (верный +5, неверный +1,

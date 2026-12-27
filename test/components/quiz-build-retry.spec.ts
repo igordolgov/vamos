@@ -72,7 +72,7 @@ describe('QuizBuild: «попробуй ещё раз» (продуктивны�
     await flushPromises()
 
     // Ошибка уже записана — честная статистика
-    expect(w.emitted('answered')).toEqual([[false]])
+    expect(w.emitted('answered')!.map((e) => e[0])).toEqual([false])
 
     // Эталон НЕ раскрыт: нет «Верный ответ:», кнопка осталась «Проверить»
     expect(w.text()).not.toContain('Верный ответ')
@@ -97,7 +97,7 @@ describe('QuizBuild: «попробуй ещё раз» (продуктивны�
     await flushPromises()
     await pickTiles(w, ['yo', 'es', 'cansado'])
     await checkButton(w).trigger('click')
-    expect(w.emitted('answered')).toEqual([[false]])
+    expect(w.emitted('answered')!.map((e) => e[0])).toEqual([false])
 
     // Переставляем на верный порядок: снять «es» и «cansado», собрать заново
     await w.findAll('[data-pos]')[1]!.trigger('click') // «es» → пул
@@ -113,7 +113,7 @@ describe('QuizBuild: «попробуй ещё раз» (продуктивны�
     expect(w.find('[aria-label="Собранная фраза"]').classes()).not.toContain('border-error')
 
     // Второй emit запрещён: страница уже записала промах на первой попытке
-    expect(w.emitted('answered')).toEqual([[false]])
+    expect(w.emitted('answered')!.map((e) => e[0])).toEqual([false])
   })
 
   it('вторая ошибка: эталон раскрывается («Верный ответ:») как раньше', async () => {
@@ -129,7 +129,7 @@ describe('QuizBuild: «попробуй ещё раз» (продуктивны�
     expect(w.text()).toContain('yo está cansado')
     expect(checkButton(w).text()).toContain('Дальше')
     // Повторный emit не дублируется
-    expect(w.emitted('answered')).toEqual([[false]])
+    expect(w.emitted('answered')!.map((e) => e[0])).toEqual([false])
   })
 
   it('экзамен (strict): попытка одна — эталон сразу', async () => {
@@ -140,7 +140,7 @@ describe('QuizBuild: «попробуй ещё раз» (продуктивны�
     await flushPromises()
 
     expect(w.text()).toContain('Верный ответ')
-    expect(w.emitted('answered')).toEqual([[false]])
+    expect(w.emitted('answered')!.map((e) => e[0])).toEqual([false])
     expect(w.text()).not.toContain('Проверь сборку и попробуй ещё раз')
   })
 
@@ -166,7 +166,7 @@ describe('QuizBuild: «попробуй ещё раз» (продуктивны�
     await flushPromises()
 
     expect(w.text()).toContain('Верный ответ')
-    expect(w.emitted('answered')).toEqual([[false]])
+    expect(w.emitted('answered')!.map((e) => e[0])).toEqual([false])
     expect(w.text()).not.toContain('Проверь сборку и попробуй ещё раз')
   })
 

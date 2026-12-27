@@ -66,10 +66,21 @@
       ?pool=phrase-review (выборка `nextReview <= now`, приоритет
       contrastGroup — ×4 в жребии; всё повторено — сессия честно
       заканчивается без фолбэка на тест-выбор). Тесты unit/phrase-review.
-- [ ] Адаптивные SVG-схемы: триггер `shouldShowConceptSchema` готов —
-      нужны сами схемы (6–8 на contrastGroup: ser/estar «ядро/оболочка»,
-      gustar «источник → поток → получатель», три прошедших «линия времени»)
-      и показ в разборе при срабатывании триггера.
+- [x] Адаптивные SVG-схемы: `shared/phrases/concept.ts` — реестр
+      CONCEPT_SCHEMAS на ВСЕ 10 контрастных групп (ser/estar «ядро/
+      оболочка», tener/haber «у кого-то или вообще есть», hay/estar
+      «есть или находится», ir-futuro «два пути в будущее», герундий
+      «процесс или факт», imperf-indef «фон и точка», perf-indef
+      «окно открыто или закрыто», subj-indic «реальный и желаемый
+      мир», quiero-gustaría «прямая и мягкая стрелки», lo-le «что и
+      кому») + резолвер `schemaForTemplate` (явный conceptId
+      перекрывает группу). Компонент ConceptSchema.vue рисует SVG
+      контурами (currentColor — обе темы); показ в разборе сборки,
+      когда сработал триггер: тип ошибки сборки (detectErrorKind)
+      идёт в emit 'answered' → applyAnswer → recordAnswer пишет
+      progress.errorLog (обрезка ERROR_LOG_MAX); слияние устройств —
+      объединение по времени. Тесты unit/concept (14) +
+      components/concept-schema (2).
 - [ ] masteryGate: блокировка следующего шаблона до порога
       (`masteryGate: { prevTemplateId, threshold }` — данные в schema,
       уровень в TemplateProgress — нужна блокировка в Конструкторе).
