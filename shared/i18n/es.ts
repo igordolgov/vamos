@@ -209,6 +209,16 @@ export const ES: Dict = {
   'cons.lackWords': 'Faltan palabras aprendidas para frases nuevas — aprende algunas más',
   'cons.empty': 'Todavía no hay frases para este tipo — aprende las palabras de las lecciones',
   'cons.start': 'Empezar por las lecciones',
+  // MasteryGate (mastery learning, Bloom): плитка с замком
+  'cons.lockedTip': 'Faltan {n} montajes correctos',
+  'cons.lockedToast': 'Primero consolida la construcción anterior — faltan {n} montajes correctos',
+  // Карта коммуникативных задач (план слой B)
+  'cons.tasksTitle': 'Lo que ya sabes decir',
+  'cons.taskDone': 'Tarea completada',
+  // «Фраза дня» (план слой B)
+  'cons.dailyTitle': 'Frase del día',
+  'cons.dailyShare': 'Compartir',
+  'cons.dailyCopied': 'Frase copiada — pégala donde quieras',
 
   'practice.title': 'Práctica',
   'practice.choice': 'Test de opciones',

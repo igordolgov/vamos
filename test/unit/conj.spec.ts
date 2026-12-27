@@ -345,16 +345,22 @@ describe('упражнение conj и запись ответа', () => {
   })
 
   it('глосс subjuntivo — «чтобы + прошедшее», подлежащее внутри глосса (урок 81)', () => {
-    // Курс преподаёт subjuntivo через «чтобы» + несовершенное прошедшее
-    // (теория 81: quiero que hables = «хочу, чтобы ты говорил»)
-    expect(conjRuGloss(getWord('v-llamar'), 'subjuntivo', '2s')).toBe('чтобы ты звонил')
+    // Рамка желания «хочу, чтобы…» читается как единичный результат —
+    // совершенный вид первым (замечание пользователя: «чтобы мы
+    // оставляли» — процесс/привычка, без контекста неестественно)
+    expect(conjRuGloss(getWord('v-dejar'), 'subjuntivo', '1p')).toBe('чтобы мы оставили')
+    expect(conjRuGloss(getWord('v-llamar'), 'subjuntivo', '2s')).toBe('чтобы ты позвонил')
     // usted — вежливое «вы» согласуется во мн.ч., как в остальных осях
-    expect(conjRuGloss(getWord('v-llamar'), 'subjuntivo', '3s')).toBe('чтобы вы звонили')
-    expect(conjRuGloss(getWord('v-venir'), 'subjuntivo', '1p')).toBe('чтобы мы приходили')
+    expect(conjRuGloss(getWord('v-llamar'), 'subjuntivo', '3s')).toBe('чтобы вы позвонили')
+    // ruPast сам совершенный — читается напрямую
+    expect(conjRuGloss(getWord('v-venir'), 'subjuntivo', '1p')).toBe('чтобы мы пришли')
+    // длительные без совершенной пары остаются несовершенными
+    // (теория 81: quiero que trabajes = «хочу, чтобы ты работал»)
+    expect(conjRuGloss(getWord('v-trabajar'), 'subjuntivo', '2s')).toBe('чтобы ты работал')
     // объяснение упражнения БЕЗ префикса «Ты»: глосс уже с подлежащим
     // («ты чтобы позвонил» — не по-русски)
     const ex = conjExercise(getWord('v-llamar'), 'subjuntivo', () => 0, 'type', CONJ_AXES.map((a) => a.id), [], '2s')
-    expect(ex!.explanation).toBe('чтобы ты звонил')
+    expect(ex!.explanation).toBe('чтобы ты позвонил')
     // безличные — фраза целиком (Ojalá llueva — теория урока 81)
     expect(conjRuGloss(getWord('v-llover'), 'subjuntivo', '3s')).toBe('дай бог, дождь пойдёт')
     expect(conjRuGloss(getWord('v-nevar'), 'subjuntivo', '3s')).toBe('дай бог, снег пойдёт')

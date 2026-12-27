@@ -15,15 +15,19 @@
 // Плитки показывают только собираемые шаблоны (фильтр в constructorPools).
 // ============================================================
 import TemplateTitle from './TemplateTitle.vue'
+import AppIcon from './AppIcon.vue'
 import { useT } from '~/composables/useI18n'
 import type { Template } from '#shared/phrases/schema'
-import type { ConstructorTile } from '#shared/phrases/constructor'
+import type { ConstructorTile, TemplateLock } from '#shared/phrases/constructor'
 
 const props = defineProps<{
   tiles: ConstructorTile[]
   title: string
   /** Уровень освоения 1–3 по шаблону (пусто — без точек) */
   levels?: Record<string, number>
+  /** Замки masteryGate (mastery learning, Bloom): порог не набран —
+   *  плитка приглушена с замком, путь вперёд не прячется */
+  locks?: Record<string, TemplateLock>
 }>()
 const emit = defineEmits<{
   (e: 'pick', template: Template): void
@@ -35,6 +39,17 @@ const t = useT()
 /** Уровень шаблона (1–3); без истории — 1 */
 function levelOf(id: string): number {
   return props.levels?.[id] ?? 1
+}
+
+/** Замок шаблона (masteryGate): порог не набран — плитка с замком */
+function lockOf(id: string): TemplateLock | null {
+  return props.locks?.[id] ?? null
+}
+
+/** Сколько верных сборок осталось до открытия (0 — открыта) */
+function lockLeft(id: string): number {
+  const lock = props.locks?.[id]
+  return lock ? lock.threshold - lock.have : 0
 }
 </script>
 
@@ -50,16 +65,25 @@ div
   .flex.flex-col(
     class="gap-2 lg:grid lg:grid-cols-2"
   )
-    button.card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(
+    button.card.bg-base-100.shadow-sm.anim-rise(
       v-for="(tile, i) in tiles"
       :key="tile.template.id"
       :style="{ '--anim-i': Math.min(i, 8) }"
-      class="p-3 text-left transition hover:border-primary"
+      class="p-3 text-left transition"
+      :class="lockOf(tile.template.id) ? 'opacity-55 border border-base-300' : 'border border-base-300 hover:border-primary'"
+      :aria-label="lockOf(tile.template.id) ? t('cons.lockedTip', { n: lockLeft(tile.template.id) }) : undefined"
       @click="emit('pick', tile.template)"
     )
       .flex.flex-wrap.items-center.gap-1
         span.badge.badge-ghost.badge-sm {{ tile.template.group }}
         span.badge.badge-sm.badge-outline {{ t('cons.count', { n: tile.count }) }}
+        // Замок masteryGate: «откроется после ещё N верных сборок»
+        span.badge.badge-sm.badge-warning.flex.items-center.gap-1(
+          v-if="lockOf(tile.template.id)"
+          class="font-normal"
+        )
+          AppIcon(name="lock" class="w-3 h-3")
+          | {{ t('cons.lockedTip', { n: lockLeft(tile.template.id) }) }}
         // Точки уровней 1–3 (план п.2.2): заполненные — освоенные
         // варианты (утверждение → отрицание → вопрос). title — подсказка
         span.flex.items-center(v-if="levels" class="gap-0.5 ml-0.5"

@@ -309,6 +309,100 @@ export const GROUP_SITUATION: Partial<Record<PhraseGroup, PhraseSituationId>> = 
   'возвратные глаголы': 'home',
 }
 
+// ============================================================
+// Карта коммуникативных задач (сводный план, слой B): «что я уже
+// умею СКАЗАТЬ» — закрытая задача = связный навык, а не грамматика.
+// Задача закрывается, когда по её шаблонам набрано TASK_DONE_OK
+// верных сборок (агрегат TemplateProgress — новых счётчиков не
+// нужно; резолверы — taskProgressOf/templateTasks в constructor.ts).
+// Шаблон привязан списком templates в реестре ниже или своим
+// taskIds; иконка — реестр appIcons.
+// ============================================================
+
+export interface PhraseTask {
+  /** Русская подпись задачи (что умеет учащийся) */
+  ru: string
+  /** Испанская подпись (локаль es) */
+  es: string
+  /** Иконка из реестра appIcons */
+  icon: string
+  /** Шаблоны, верные сборки которых закрывают задачу */
+  templates: string[]
+}
+
+export const PHRASE_TASKS: Array<{ id: string } & PhraseTask> = [
+  {
+    id: 'greet',
+    ru: 'Поздороваться и познакомиться',
+    es: 'Saludar y presentarse',
+    icon: 'handshake',
+    templates: ['t-saludo', 't-hola-que-tal', 't-bien-gracias', 't-mucho-gusto-preg', 't-cortesia'],
+  },
+  {
+    id: 'describe',
+    ru: 'Описать человека или вещь',
+    es: 'Describir persona o cosa',
+    icon: 'palette',
+    templates: ['t-ser-un-np', 't-pron-ser-prof', 't-pron-ser-adj', 't-noun-ser-adj', 't-pron-estar-state'],
+  },
+  {
+    id: 'likes',
+    ru: 'Сказать, что нравится',
+    es: 'Decir qué gusta',
+    icon: 'heart',
+    templates: ['t-pron-gustar-np', 't-gusta-deporte', 't-gustaria-inf'],
+  },
+  {
+    id: 'locate',
+    ru: 'Сказать, где что и сколько чего',
+    es: 'Decir dónde está',
+    icon: 'compass',
+    templates: ['t-hay-noun', 't-hay-place', 't-pron-estar-place', 't-noun-estar-place', 't-qw-donde-estar-place'],
+  },
+  {
+    id: 'order',
+    ru: 'Сделать заказ в кафе',
+    es: 'Pedir en el café',
+    icon: 'package',
+    templates: ['t-cafe-quiero', 't-cafe-pido', 't-cafe-tiene', 't-cafe-cuenta', 't-cafe-gustaria', 't-trae-cuenta', 't-qw-cuanto-cuesta'],
+  },
+  {
+    id: 'request',
+    ru: 'Попросить о чём-то',
+    es: 'Pedir algo',
+    icon: 'message-circle',
+    templates: ['t-dame-np', 't-deme-np', 't-pron-necesitar-np', 't-pron-modal-inf', 't-pron-tener-que-inf', 't-subj-want'],
+  },
+  {
+    id: 'command',
+    ru: 'Дать команду или совет',
+    es: 'Dar instrucciones',
+    icon: 'zap',
+    templates: ['t-imp-bare', 't-imp-place', 't-dime-np', 't-abre-obj', 't-imp-no-manner', 't-pron-deberia-inf'],
+  },
+  {
+    id: 'plan',
+    ru: 'Рассказать о планах',
+    es: 'Hablar de planes',
+    icon: 'rocket',
+    templates: ['t-pron-ir-a-inf', 't-fut-adv-bare', 't-fut-obj', 't-vamos-a-inf', 't-subj-hope', 't-subj-es-posible'],
+  },
+  {
+    id: 'past',
+    ru: 'Рассказать, что было',
+    es: 'Contar el pasado',
+    icon: 'clock',
+    templates: ['t-past-adv-bare', 't-past-obj', 't-past-tener-noun', 't-qw-que-hiciste', 't-perf-obj', 't-perf-adv-bare'],
+  },
+  {
+    id: 'invite',
+    ru: 'Пригласить и договориться',
+    es: 'Invitar y quedar',
+    icon: 'calendar',
+    templates: ['t-vamos-a-inf', 't-vamos-a-place', 't-subj-want', 't-subj-en-cuanto'],
+  },
+]
+
 /** Комбинаторный шаблон фразы */
 export interface Template {
   id: string

@@ -31,6 +31,7 @@ import {
   GROUP_SITUATION,
   PHRASE_FUNCTIONS,
   PHRASE_GROUPS,
+  PHRASE_TASKS,
   type PhraseFunctionId,
   type PhraseSituationId,
 } from './schema'
@@ -72,6 +73,82 @@ export function templateDifficulty(t: Template): LevelId {
 export function functionsOf(tiles: Array<{ template: Template }>): Array<{ id: PhraseFunctionId; ru: string; es: string }> {
   const present = new Set(tiles.map((x) => templateFunction(x.template)))
   return PHRASE_FUNCTIONS.filter((f) => present.has(f.id))
+}
+
+// ============================================================
+// MasteryGate (mastery learning, Bloom): сложная конструкция
+// открывается после прочного освоения базовой
+// ============================================================
+
+/** Что вернул замок: порог не набран */
+export interface TemplateLock {
+  /** Базовый шаблон, чьё освоение открывает замок */
+  prevId: string
+  /** Сколько верных сборок нужно */
+  threshold: number
+  /** Сколько уже есть */
+  have: number
+}
+
+/**
+ * Замок шаблона по masteryGate: шаблон закрыт, пока у prevTemplateId
+ * меньше threshold верных сборок (агрегат по progress.phrases — сумма
+ * correct по вариантам из templateProgressOf). Открыт (null) — без
+ * masteryGate или порог набран.
+ */
+export function templateLock(
+  t: Template,
+  mastery: Record<string, number> | undefined,
+): TemplateLock | null {
+  const g = t.masteryGate
+  if (!g) return null
+  const have = mastery?.[g.prevTemplateId] ?? 0
+  return have >= g.threshold ? null : { prevId: g.prevTemplateId, threshold: g.threshold, have }
+}
+
+// ============================================================
+// Карта коммуникативных задач (сводный план, слой B): «что я уже
+// умею сказать». Прогресс — сумма верных сборок шаблонов задачи
+// из TemplateProgress (новых счётчиков не нужно)
+// ============================================================
+
+/** Сколько верных сборок закрывают задачу */
+export const TASK_DONE_OK = 6
+
+/** Прогресс одной задачи карты */
+export interface TaskProgress {
+  id: string
+  /** Верных сборок по всем шаблонам задачи */
+  correct: number
+  /** Задача закрыта (correct ≥ TASK_DONE_OK) */
+  done: boolean
+}
+
+/**
+ * Задачи шаблона: реестр PHRASE_TASKS (по входящим шаблонам) плюс
+ * собственные taskIds шаблона — обе привязки дают одинаковый эффект.
+ */
+export function templateTasks(t: Template): string[] {
+  const out: string[] = []
+  for (const task of PHRASE_TASKS) {
+    if (task.templates.includes(t.id) || (t.taskIds?.includes(task.id) ?? false)) out.push(task.id)
+  }
+  return out
+}
+
+/**
+ * Прогресс задач карты: сумма correct по шаблонам задачи
+ * (аргумент — «templateId → верных сборок», как masteryCounts
+ * из templateProgressOf). Закрыта при correct ≥ TASK_DONE_OK.
+ */
+export function taskProgressOf(correctByTemplate: Record<string, number>): Record<string, TaskProgress> {
+  const out: Record<string, TaskProgress> = {}
+  for (const task of PHRASE_TASKS) {
+    let correct = 0
+    for (const tplId of task.templates) correct += correctByTemplate[tplId] ?? 0
+    out[task.id] = { id: task.id, correct, done: correct >= TASK_DONE_OK }
+  }
+  return out
 }
 
 /** Тип предложения в конструкторе (ТЗ: statement | question | negative) */
@@ -547,4 +624,65 @@ function strHash(s: string): number {
     h = Math.imul(h, 0x01000193)
   }
   return h >>> 0
+}
+
+// ============================================================
+// «Фраза дня» (сводный план, слой B): детерминированная фраза
+// суток + кнопка «Поделиться». Шаблон — hash(dayKey + id) (как
+// «шаблон недели», ключ — сутки), заполнение — seeded PRNG: у всех
+// сессий дня (и после перезагрузки) фраза одна и та же
+// ============================================================
+
+/** Ключ суток «2026-12-27» (локальная дата — день меняется в полночь) */
+export function isoDayKey(d: Date = new Date()): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+/** Детерминированный PRNG (mulberry32) от строкового seed */
+export function seededRandom(seed: string): () => number {
+  let h = strHash(seed) || 1
+  return () => {
+    h = (h + 0x6d2b79f5) | 0
+    let x = Math.imul(h ^ (h >>> 15), 1 | h)
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** Первый поддерживаемый шаблоном тип предложения
+ *  (statement → question → negative) — для фразы дня и микса */
+export function firstTypeOf(t: Template): ConstructorType | null {
+  for (const type of ['statement', 'question', 'negative'] as ConstructorType[]) {
+    if (templateHasType(t, type)) return type
+  }
+  return null
+}
+
+/**
+ * Фраза дня: кандидаты по убыванию hash суток (как «шаблон недели»,
+ * ключ — сутки), берётся ПЕРВЫЙ, который реально собирается из
+ * выученных слов (requires/countTemplate) — жребий стабилен весь день:
+ * заполнение seeded PRNG, буферы пусты (буферы сессии не влияют).
+ * null — пул пуст или не собрался ни один кандидат.
+ */
+export function phraseOfTheDay(
+  pool: Template[],
+  known: Set<string>,
+  dayKey: string,
+): GeneratedPhrase | null {
+  const ranked = pool
+    .map((t) => ({ t, h: strHash(`${dayKey}#${t.id}`) }))
+    .sort((a, b) => b.h - a.h)
+    .slice(0, 12)
+  for (const { t } of ranked) {
+    const type = firstTypeOf(t)
+    const kind = type ? kindForType(t, type) : null
+    if (!kind) continue
+    const p = generateRandomPhrase(t, known, kind, emptyBuffers(), seededRandom(`day:${dayKey}:${t.id}`))
+    if (p) return p
+  }
+  return null
 }

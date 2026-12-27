@@ -198,6 +198,23 @@ describe('B1: subjuntivo-шаблоны (quiero que / espero que / emociones)', 
     expect(t.ru(fill, 'aff')).toBe('Я хочу, чтобы ты спал')
   })
 
+  it('t-subj-want: вид в рамке желания — совершенный («чтобы ты позвонил»)', () => {
+    // Замечание пользователя: без контекста желание читается как
+    // единичный результат; ruPast «звонил» (несовершенный) даёт
+    // совершенную пару из RU_PERF_PAST — «позвонил», как в теории урока 82
+    const t = T('t-subj-want')
+    const call = fillOf([['s', 'p-tu'], ['v', 'v-llamar']])
+    expect(t.ru(call, 'aff')).toBe('Я хочу, чтобы ты позвонил')
+    expect(t.ru(call, 'neg')).toBe('Я не хочу, чтобы ты позвонил')
+    expect(t.ru(call, 'yesno')).toBe('Хочешь, чтобы ты позвонил?')
+    // готовил → приготовил (RU_PERF_PAST)
+    const cook = fillOf([['s', 'p-tu'], ['v', 'v-cocinar']])
+    expect(t.ru(cook, 'aff')).toBe('Я хочу, чтобы ты приготовил')
+    // длительный без пары — несовершенный остаётся
+    const work = fillOf([['s', 'p-tu'], ['v', 'v-trabajar']])
+    expect(t.ru(work, 'aff')).toBe('Я хочу, чтобы ты работал')
+  })
+
   it('t-subj-ojala: «Ojalá vengas» → «Хоть бы ты пришёл» (урок 81)', () => {
     const t = T('t-subj-ojala')
     const fill = fillOf([['s', 'p-tu'], ['v', 'v-venir']])

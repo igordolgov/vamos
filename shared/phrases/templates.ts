@@ -1062,6 +1062,23 @@ function ruPastForPron(verb: Word, pron: Word): string {
   return pronGender(pron) === 'f' ? rp.f : rp.m
 }
 
+/**
+ * Русский прошедший в рамке ЖЕЛАНИЯ («хочу, чтобы ты…», «хоть бы ты…»):
+ * совершенный вид по умолчанию — без контекста желание читается как
+ * единичный результат («чтобы мы оставили», не «оставляли»; «чтобы ты
+ * позвонил», не «звонил» — замечание пользователя). Совершенная пара
+ * берётся из RU_PERF_PAST (посетил, приготовил, позвонил) или ruPast
+ * (пришёл, купил); у длительных без пары остаётся несовершенный ruPast
+ * («чтобы ты работал», «хоть бы она спала») — там он и естественен.
+ * Род/число субъекта — как в ruPastForPron (вежливое «Вы» — мн.ч.).
+ */
+function ruWishPastFor(verb: Word, pron: Word): string {
+  const rp = RU_PERF_PAST[verb.id] ?? verb.verb?.ruPast
+  if (!rp) return ruPastForPron(verb, pron)
+  if (ruPluralSubject(pron)) return rp.pl
+  return pronGender(pron) === 'f' ? rp.f : rp.m
+}
+
 // ============================================================
 // A2: ТЕЛО И ЗДОРОВЬЕ (урок 44)
 // ============================================================
@@ -5259,6 +5276,10 @@ export const TEMPLATES: Template[] = [
     contrastGroup: 'imperf-indef',
     contrastNote: 'Ключ пары: imperfecto = «делал» (фон, процесс, повторялось), indefinido = «сделал» (точечное, завершилось): Antes trabajaba… — раньше работал (вообще)',
     contrastWith: ['t-past-obj', 't-imp-obj'],
+    // Mastery learning (Bloom): контраст двух времён в одном предложении
+    // — самая сложная форма пары; открывается после прочного освоения
+    // чистого indefinido с дополнением (порог — 6 верных сборок)
+    masteryGate: { prevTemplateId: 't-past-obj', threshold: 6 },
     // Гейт — c-mientras урока 75: без него «Mientras…» открылось бы
     // сразу после урока 42 (через pastOf глаголов эпизода)
     requires: ['c-mientras'],
@@ -5355,6 +5376,9 @@ export const TEMPLATES: Template[] = [
     contrastGroup: 'perf-indef',
     contrastNote: 'Hoy he comido / Ayer comí: perfecto — период ещё идёт (сегодня, на этой неделе, уже/ещё), indefinido — период закрыт (вчера, тогда, давно)',
     contrastWith: ['t-perf-obj', 't-past-obj'],
+    // Mastery learning: контраст perfectо/indefinido после прочного
+    // освоения самого perfecto (порог — 6 верных сборок)
+    masteryGate: { prevTemplateId: 't-perf-obj', threshold: 6 },
     // Гейт — adv-otro-dia урока 80: без него пара открылась бы на
     // уроке 74 (через PERFECT_MARKERS + PAST_MARKERS)
     requires: ['adv-otro-dia'],
@@ -6480,7 +6504,8 @@ export const TEMPLATES: Template[] = [
     ru: (fill, kind) => {
       const p = fill.s as Word
       const v = fill.v as Word
-      const ruV = ruPastForPron(v, p)
+      // «хоть бы» — та же рамка желания: совершенный вид первым
+      const ruV = ruWishPastFor(v, p)
       if (kind === 'neg') return `Хоть бы ${ruPron(p).toLowerCase()} не ${ruV}`
       return `Хоть бы ${ruPron(p).toLowerCase()} ${ruV}`
     },
@@ -6512,7 +6537,9 @@ export const TEMPLATES: Template[] = [
     ru: (fill, kind) => {
       const p = fill.s as Word
       const v = fill.v as Word
-      const ruV = ruPastForPron(v, p)
+      // рамка желания «(не) хочу, чтобы…» — совершенный вид первым
+      // («чтобы ты позвонил», не «звонил»; замечание пользователя)
+      const ruV = ruWishPastFor(v, p)
       if (kind === 'yesno') return `Хочешь, чтобы ${ruPron(p).toLowerCase()} ${ruV}?`
       if (kind === 'neg') return `Я не хочу, чтобы ${ruPron(p).toLowerCase()} ${ruV}`
       return `Я хочу, чтобы ${ruPron(p).toLowerCase()} ${ruV}`
@@ -6745,6 +6772,10 @@ export const TEMPLATES: Template[] = [
     title: 'существит. + que + subjuntivo',
     lesson: 86,
     group: 'subjuntivo',
+    // Mastery learning: относительное придаточное — subjuntivo внутри
+    // именной группы, сложнее базовых конструкций; после прочного
+    // освоения «querer que…» (порог — 6 верных сборок)
+    masteryGate: { prevTemplateId: 't-subj-want', threshold: 6 },
     requires: ['n-secretario'],
     units: [
       {
@@ -6779,6 +6810,10 @@ export const TEMPLATES: Template[] = [
     title: 'Si + imperfecto subjuntivo, + condicional',
     lesson: 88,
     group: 'нереальные условия',
+    // Mastery learning: нереальное условие — вершина subjuntivo-контура
+    // (imperfecto de subjuntivo + condicional); после освоения придаточных
+    // «en cuanto…» (порог — 6 верных сборок)
+    masteryGate: { prevTemplateId: 't-subj-en-cuanto', threshold: 6 },
     requires: ['n-sueno'],
     units: [
       { kind: 'free', role: 'x', words: SI_CONDITION_NOUNS },
