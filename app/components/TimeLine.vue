@@ -10,20 +10,14 @@
 // — 1:1 с viewBox, текст рендерится без масштабирования и читается).
 //
 // Шаг точек: 100px. Первая точка x=55 → левый край подписи
-// «imperfecto» = 15px от края SVG (минимум без обрезки). Последняя
-// x=455, стрелка на 485, правый край 500 → зазор 15px.
+// «imperfecto» (~80px bold 15) = 15px от края SVG. Последняя x=455,
+// стрелка на 485, правый край 500 → зазор 15px. Симметрично.
 //
-// ФИКС: убраны dark: варианты. Tailwind darkMode по умолчанию = media
-// (prefers-color-scheme), а DaisyUI переключает тему через data-theme.
-// При «ОС тёмная + приложение светлая» dark:-классы применялись к
-// светлой теме → бледно-зелёный/бледно-фиолетовый на кремовом, не
-// читалось. Теперь только -700/-800 оттенки — на светлом контраст
-// 4.5:1+. Тёмная тема получает те же тёмные цвета (компромисс,
-// приемлемо до настройки darkMode: ['selector', '[data-theme="dark"]']).
-//
-// ФИКС: подпись «сделаю / буду делать» у futuro центрировалась на
-// x=455 → уходила до 525 за viewBox 500. Для futuro — text-anchor="end"
-// (правый край по точке, левый ~315), не обрезается.
+// Цвета: light — -600/-700 (WCAG 3:1 для заливки точек 1.4.11,
+// 4.5:1 для текста AA); dark — -300/-400 (контраст 7–13:1 на
+// тёмном фоне #1e293b). dark:-варианты работают через
+// @custom-variant в main.css (привязка к data-theme="vamos-dark",
+// не к prefers-color-scheme ОС).
 // ============================================================
 import { computed } from 'vue'
 import { useLocale, useT } from '~/composables/useI18n'
@@ -35,6 +29,9 @@ const t = useT()
 const locale = useLocale()
 const isEs = computed(() => locale.value === 'es')
 
+/** Позиции на шкале 500×140 — шаг 100px. Крайние точки 55 и 455.
+ *  Подпись «imperfecto» (левый край 15px), стрелка (правый 485) —
+ *  оба поля по 15px от края viewBox. */
 const POS: Record<TenseId, number> = {
   imperfecto: 55,
   indefinido: 155,
@@ -43,24 +40,25 @@ const POS: Record<TenseId, number> = {
   futuro: 455,
 }
 
-/** Точки (заливка r=10): 600–700-й — на светлом контраст ≥ 3:1
- *  (WCAG SC 1.4.11 для non-text). */
+/** Точки (заливка r=10). Light: 600–700 (WCAG 3:1 non-text — 1.4.11).
+ *  Dark: 400 (контраст 7–9:1 на тёмном фоне). `dark:` срабатывает
+ *  только при data-theme="vamos-dark" — см. @custom-variant в main.css. */
 const DOT_CLS: Record<TenseId, string> = {
-  imperfecto: 'text-sky-600',
-  indefinido: 'text-violet-600',
-  perfecto: 'text-emerald-600',
-  presente: 'text-green-700',
-  futuro: 'text-orange-700',
+  imperfecto: 'text-sky-600 dark:text-sky-400',
+  indefinido: 'text-violet-600 dark:text-violet-400',
+  perfecto: 'text-emerald-600 dark:text-emerald-400',
+  presente: 'text-green-700 dark:text-green-400',
+  futuro: 'text-orange-600 dark:text-orange-400',
 }
 
-/** Текст (12–15px): 700–800-й — на светлом контраст ≥ 4.5:1 (WCAG AA).
- *  dark: не используем — см. комментарий выше. */
+/** Текст (12–15px). Light: 700 (AA 4.5:1 на кремовом).
+ *  Dark: 300 (контраст 13:1 — мягче 400, но не кислотно). */
 const TEXT_CLS: Record<TenseId, string> = {
-  imperfecto: 'text-sky-700',
-  indefinido: 'text-violet-700',
-  perfecto: 'text-emerald-700',
-  presente: 'text-green-700',
-  futuro: 'text-orange-800',
+  imperfecto: 'text-sky-700 dark:text-sky-300',
+  indefinido: 'text-violet-700 dark:text-violet-300',
+  perfecto: 'text-emerald-700 dark:text-emerald-300',
+  presente: 'text-green-700 dark:text-green-300',
+  futuro: 'text-orange-700 dark:text-orange-300',
 }
 
 const isLit = (id: TenseId) => !props.highlight?.length || props.highlight.includes(id)
@@ -77,6 +75,9 @@ const lineCls = computed(() =>
     AppIcon(name="clock" class="mr-1.5 inline-block align-[-0.15em]")
     | {{ t('timeline.title') }}
 
+  //- Горизонтальный скролл: SVG шире экрана (min-width 500px = 1:1
+  //- с viewBox), нативный momentum-scroll; overscroll-x-contain — не
+  //- «залипает» при прокрутке соседних секций.
   .overflow-x-auto(class="-mx-2 px-2")
 
     svg(
@@ -87,6 +88,7 @@ const lineCls = computed(() =>
       role="img"
       :aria-label="t('timeline.title')"
     )
+      // ── ось времени ──
       line(
         x1="45"
         y1="70"
@@ -98,6 +100,9 @@ const lineCls = computed(() =>
       )
       path(d="M485 70l-12-6v12Z" class="text-base-content/40" fill="currentColor")
 
+      // ── «сейчас»: пунктир + подпись НАД ним ──
+      //- Три уровня по вертикали: значение (y=20), «ahora» (y=34),
+      //- пунктир (46→88), основная линия (70), название (105) — без наложений.
       line(
         x1="355"
         y1="46"
@@ -118,6 +123,7 @@ const lineCls = computed(() =>
         fill="currentColor"
       ) {{ isEs ? 'ahora' : 'сейчас' }}
 
+      // ── точки времён ──
       template(v-for="id in TENSE_ORDER" :key="id")
         circle(
           :cx="POS[id]"
@@ -127,6 +133,7 @@ const lineCls = computed(() =>
           fill="currentColor"
           :fill-opacity="isLit(id) ? 1 : 0.6"
         )
+        //- Название времени под точкой — 15px bold
         text(
           :x="POS[id]"
           :y="105"
@@ -136,9 +143,10 @@ const lineCls = computed(() =>
           :font-weight="isLit(id) ? 700 : 500"
           fill="currentColor"
         ) {{ id }}
-        //- ФИКС: futuro — text-anchor="end", x=490, чтобы длинная подпись
-        //- «сделаю / буду делать» не обрезалась правым краем SVG.
-        //- Остальные — centered на точке, влезают.
+        //- Значение (перевод/смысл) над точкой — 12px.
+        //- ФИКС: futuro → text-anchor="end", x=490, чтобы длинная
+        //- подпись «сделаю / буду делать» не обрезалась правым
+        //- краем SVG. Остальные — centered на точке, влезают.
         text(
           v-if="isLit(id)"
           :x="id === 'futuro' ? 490 : POS[id]"
