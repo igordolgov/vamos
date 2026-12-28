@@ -6,15 +6,16 @@
 // (wrongVerbForm) подсвечиваются времена шаблона (t.tense — «вот
 // где indefinido на шкале»), в справочнике — блок темы про время.
 //
-// Мобильный: горизонтальный скролл (viewBox 720×140, min-width 720px
+// Мобильный: горизонтальный скролл (viewBox 640×140, min-width 640px
 // — 1:1 с viewBox, текст рендерится без масштабирования и читается).
-// Раньше 320×88 сжимался до ~340px на 375px-экране — шрифт 9–10px
-// становился нечитаемым, "imperfecto" обрезался слева (x=36).
+//
+// Шаг точек: 110px (было 150). Проверено по ширине подписей:
+// самая длинная «imperfecto» / «indefinido» — ~80px при font-size 15
+// bold, зазор между соседями ≥ 30px — читается, не сливается.
 //
 // Цвета: 700-й оттенок для текста (контраст на светлом ≥ 4.5:1),
 // 500-й для точек (заливка — достаточно 3:1); dark:-варианты для
-// тёмной темы. Раньше indigo-600/teal-500/orange-500 давали
-// провал контраста в одной из тем.
+// тёмной темы.
 // ============================================================
 import { computed } from 'vue'
 import { useLocale, useT } from '~/composables/useI18n'
@@ -26,15 +27,15 @@ const t = useT()
 const locale = useLocale()
 const isEs = computed(() => locale.value === 'es')
 
-/** Позиции на шкале 720×140 — шаг 150px между точками.
- *  Крайние точки: 80 и 680 — с запасом 40–80px под подписи
- *  («imperfecto», «futuro»), чтобы текст не обрезался краем. */
+/** Позиции на шкале 640×140 — шаг 110px между точками.
+ *  Крайние точки: 100 и 540 — с запасом 40px под подписи
+ *  («imperfecto» слева, «futuro» справа), чтобы не обрезалось. */
 const POS: Record<TenseId, number> = {
-  imperfecto: 80,
-  indefinido: 230,
-  perfecto: 380,
-  presente: 530,
-  futuro: 680,
+  imperfecto: 100,
+  indefinido: 210,
+  perfecto: 320,
+  presente: 430,
+  futuro: 540,
 }
 
 /** Точки (крупная заливка r=10): 500-й + dark-400 — контраст ≥ 3:1
@@ -60,8 +61,6 @@ const TEXT_CLS: Record<TenseId, string> = {
 const isLit = (id: TenseId) => !props.highlight?.length || props.highlight.includes(id)
 const label = (id: TenseId) => t(`timeline.t.${id}`)
 
-// При активной подсветке линия приглушается сильнее — точки «выступают».
-// Раньше /20 было почти невидимо на тёмной теме.
 const lineCls = computed(() =>
   props.highlight?.length ? 'text-base-content/30' : 'text-base-content/40',
 )
@@ -73,40 +72,38 @@ const lineCls = computed(() =>
     AppIcon(name="clock" class="mr-1.5 inline-block align-[-0.15em]")
     | {{ t('timeline.title') }}
 
-  //- Горизонтальный скролл: SVG шире экрана (min-width 720px = 1:1
-  //- с viewBox), но деликатно — без видимой полосы до первого касания,
-  //- нативный momentum-scroll (WebKit). overscroll-x-contain — не
+  //- Горизонтальный скролл: SVG шире экрана (min-width 640px = 1:1
+  //- с viewBox), нативный momentum-scroll; overscroll-x-contain — не
   //- «залипает» при прокрутке соседних секций.
   .overflow-x-auto(class="-mx-2 px-2")
 
     svg(
-      viewBox="0 0 720 140"
+      viewBox="0 0 640 140"
       class="w-full block"
-      style="min-width: 720px"
+      style="min-width: 640px"
       fill="none"
       role="img"
       :aria-label="t('timeline.title')"
     )
       // ── ось времени ──
       line(
-        x1="20"
+        x1="70"
         y1="70"
-        x2="700"
+        x2="570"
         y2="70"
         :class="lineCls"
         stroke="currentColor"
         stroke-width="2"
       )
-      path(d="M700 70l-12-6v12Z" class="text-base-content/40" fill="currentColor")
+      path(d="M570 70l-12-6v12Z" class="text-base-content/40" fill="currentColor")
 
       // ── «сейчас»: пунктир + подпись НАД ним ──
-      //- Раньше «ahora» на y=10 пересекался с подписью presente на y=14.
-      //- Теперь: подпись ahora — y=34, пунктир 46→88, основная линия 70,
-      //- название «presente» 105 — три уровня, без наложений.
+      //- Три уровня по вертикали: значение (y=20), «ahora» (y=34),
+      //- пунктир (46→88), основная линия (70), название (105) — без наложений.
       line(
-        x1="530"
+        x1="430"
         y1="46"
-        x2="530"
+        x2="430"
         y2="88"
         class="text-base-content/40"
         stroke="currentColor"
@@ -114,7 +111,7 @@ const lineCls = computed(() =>
         stroke-dasharray="4 4"
       )
       text(
-        x="530"
+        x="430"
         y="34"
         text-anchor="middle"
         class="text-base-content/70"
@@ -133,7 +130,7 @@ const lineCls = computed(() =>
           fill="currentColor"
           :fill-opacity="isLit(id) ? 1 : 0.6"
         )
-        //- Название времени под точкой — 15px bold (было 10px)
+        //- Название времени под точкой — 15px bold
         text(
           :x="POS[id]"
           :y="105"
