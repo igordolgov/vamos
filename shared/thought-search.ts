@@ -316,8 +316,10 @@ function makeBuildCtx(opts: BuildOptions): BuildCtx {
     seedKnown: buildSeedKnown(),
     seedLessonMax: 23,
     seedMaxLeaves: 50000,
-    maxLeaves: opts.maxLeaves ?? 120,
-    passes: opts.passes ?? 12,
+    // 96/8 против 120/12: выдача на 18 эталонных запросах совпадает
+    // один в один (tmp-compare-thought), а сборка — 9,6 с вместо 14,5
+    maxLeaves: opts.maxLeaves ?? 96,
+    passes: opts.passes ?? 8,
     seen: new Set<string>(),
     phrases: [],
     suffixCache: new Map<string, number[]>(),
@@ -403,8 +405,26 @@ export function buildThoughtIndex(opts: BuildOptions = {}): ThoughtIndex {
  * подвисает, «Готовлю поиск…» честно отражает состояние. Запускается
  * страницей сразу после монтирования, к первому запросу индекс обычно
  * уже готов.
+ *
+ * РЕЗУЛЬТАТ КЭШИРУЕТСЯ: страница /thoughts при каждом входе монтируется
+ * заново, но сборка индекса (сотни тысяч заливок, ~10 с CPU) нужна
+ * только одна за жизнь открытого приложения — повторный вход на
+ * страницу выдаёт готовый индекс мгновенно, без пересборки (жалоба
+ * пользователя «тормозит Переводчик мыслей»). Перезагрузка страницы
+ * пересобирает — сборка идёт в фоне и первый поиск дождётся её.
  */
-export async function buildThoughtIndexAsync(
+let cachedBuild: Promise<ThoughtIndex> | null = null
+
+export function buildThoughtIndexAsync(
+  opts: BuildOptions & { chunk?: number } = {},
+): Promise<ThoughtIndex> {
+  if (!cachedBuild) {
+    cachedBuild = buildThoughtIndexOnce(opts)
+  }
+  return cachedBuild
+}
+
+async function buildThoughtIndexOnce(
   opts: BuildOptions & { chunk?: number } = {},
 ): Promise<ThoughtIndex> {
   const chunk = opts.chunk ?? 6

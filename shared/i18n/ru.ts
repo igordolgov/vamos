@@ -187,6 +187,13 @@ export const RU = {
   'phrases.groupAll': 'Все группы',
   'phrases.total': 'всего в шаблоне: {n}',
   'phrases.listen': 'Прослушать',
+  'phrases.tabAll': 'Все',
+  'phrases.tabMine': 'Мои',
+  'phrases.mineTotal': 'В коллекции: {n} · произнесено вслух: {m}',
+  'phrases.mineEmpty': 'Пока пусто: жмите 👍 на фразах в практике — соберите личную коллекцию и говорите её вслух',
+  'phrases.say': 'Сказать',
+  'phrases.spokenBadge': '{n} вслух',
+  'phrases.spokenToast': 'Произнесено вслух — так держать!',
   'phrases.keysTitle': 'Как открыть фразы',
   'phrases.keysIntro': 'Фраза собирается, когда все её обязательные слова выучены (по 2 верных ответа). Сначала выучите:',
 

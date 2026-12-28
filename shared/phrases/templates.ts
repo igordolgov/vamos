@@ -1109,6 +1109,22 @@ function ruWishPastFor(verb: Word, pron: Word): string {
  *  их из общих пулов — «Compré una cabeza» не генерируем) */
 export const BODY_PARTS: Word[] = ALL_WORDS.filter((w) => w.nounClass === 'body')
 
+/** Части тела в шаблоне боли: без pelo. Волосы не болят (жалоба
+ *  пользователя: «волосы не могут болеть»), а испанское el pelo —
+ *  ед.ч. при русской глоссе мн.ч. «волосы» (ruPluralOnly) давало
+ *  в любом числе либо «болит волосы» (рассогласование), либо
+ *  «me duelen los pelos» (по-испански не говорят). «Мыть/чесать
+ *  волосы» остаётся в коллокациях lavar/cepillar — там всё легально */
+export const DUELE_PARTS: Word[] = BODY_PARTS.filter((w) => w.id !== 'n-pelo')
+
+/** Русская глосса части тела без пояснений в скобках: словарные
+ *  уточнения «ухо (снаружи)», «рука (от плеча)» нужны в словаре и
+ *  упражнениях на слово, но в фразе боли «У меня болят уши
+ *  (снаружи)» — мусор (аудит странных фраз) */
+function ruBodyGloss(noun: Word, num: GramNumber): string {
+  return ruNounForm(noun, noun.ruPluralOnly ? 'pl' : num).replace(/\s*\([^)]*\)/g, '')
+}
+
 /** Русские родительные местоимений-дополнений для «У … болит»: me → меня,
  *  le → него (le — «ему/ей», по умолчанию м.р.), les → них */
 const DUELE_GEN: Record<string, string> = {
@@ -4702,7 +4718,7 @@ export const TEMPLATES: Template[] = [
       {
         kind: 'np',
         role: 'o',
-        nouns: BODY_PARTS,
+        nouns: DUELE_PARTS,
         number: 'any',
         detSet: 'subject',
         bareAuto: false,
@@ -4727,10 +4743,12 @@ export const TEMPLATES: Template[] = [
       const num = npNumber(fill, 'o')
       const gen = DUELE_GEN[io.id] ?? io.pronoun?.ruGen ?? 'меня'
       // глагол согласуется с РУССКОЙ формой: plural-only («волосы») —
-      // «болят», даже когда el pelo — ед.ч. (аудит: «болит волосы» — нет)
+      // «болят», даже когда el pelo — ед.ч. (аудит: «болит волосы» — нет);
+      // сам pelo исключён из шаблона (DUELE_PARTS) — двойная защита,
+      // а пояснения в скобках («ухо (снаружи)») в фразу не попадают
       const ruNum: 'sg' | 'pl' = noun.ruPluralOnly ? 'pl' : num
       const verb = ruNum === 'pl' ? 'болят' : 'болит'
-      const np = ruNounForm(noun, ruNum)
+      const np = ruBodyGloss(noun, ruNum)
       if (kind === 'neg') return `У ${gen} не ${verb} ${np}`
       return `У ${gen} ${verb} ${np}`
     },

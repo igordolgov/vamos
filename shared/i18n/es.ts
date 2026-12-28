@@ -177,6 +177,13 @@ export const ES: Dict = {
   'phrases.groupAll': 'Todos los grupos',
   'phrases.total': 'en total en la plantilla: {n}',
   'phrases.listen': 'Escuchar',
+  'phrases.tabAll': 'Todas',
+  'phrases.tabMine': 'Mías',
+  'phrases.mineTotal': 'En la colección: {n} · dichas en voz alta: {m}',
+  'phrases.mineEmpty': 'Aún vacío: dale 👍 a las frases en la práctica — crea tu colección y dila en voz alta',
+  'phrases.say': 'Di la frase',
+  'phrases.spokenBadge': '{n} en voz alta',
+  'phrases.spokenToast': '¡Dicho en voz alta! Sigue así',
   'phrases.keysTitle': 'Cómo abrir frases',
   'phrases.keysIntro': 'Una frase se forma cuando todas sus palabras obligatorias están aprendidas (2 respuestas correctas). Aprende primero:',
 
