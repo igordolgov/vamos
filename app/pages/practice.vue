@@ -68,15 +68,8 @@ const newWords = ref<Array<{ es: string; ru: string[] }>>([])
 const lastCorrect = ref<boolean | null>(null)
 const mistakes = ref<Exercise[]>([])
 const currentErrorRules = ref<Record<string, string> | undefined>(undefined)
-// Времена шаблона на линии времени (template.tense): при ошибке
-// ФОРМЫ ГЛАГОЛА QuizBuild подсвечивает точки шкалы. Сбрасывается
-// вместе с errorRules на каждом следующем упражнении
 const currentTense = ref<import('#shared/phrases/schema').TenseId[] | null>(null)
 const currentConcept = ref<string | null>(null)
-// Микровопрос self-explanation (Chi): приходит из практики ПОСЛЕ записи
-// верного ответа — счёт верных сборок шаблона уже учитывает эту сборку;
-// вопрос показывается только когда счёт попал в точку SELF_EXPLAIN_AT
-// (1-й, 3-й, 7-й). Сбрасывается на каждом следующем упражнении
 const currentSelfExplain = ref<SelfExplainItem | null>(null)
 
 const hasMaterial = computed(() => engine.value?.hasPracticeMaterial(progress.value) ?? false)
@@ -445,10 +438,6 @@ async function onAnswered(correct: boolean, errorKind?: import('#shared/phrases/
   else wrongCount.value++
   if (newly.length) newWords.value = [...newWords.value, ...newly.map((w) => ({ es: w.es, ru: w.ru }))]
   currentConcept.value = !correct ? conceptSchemaOf(current.value) : null
-  // Self-explanation ПОСЛЕ записи ответа: счёт верных сборок шаблона
-  // уже с этой сборкой — вопрос показывается ровно на сборке,
-  // достигшей точки триггера (1-й/3-й/7-й верной сборке шаблона).
-  // Только сборка (build) и только верная: рефлексия после результата
   currentSelfExplain.value =
     correct && current.value.kind === 'build' && current.value.phraseKey
       ? selfExplainForPhrase(progress.value, current.value.phraseKey)
@@ -522,8 +511,6 @@ function syncErrorRules() {
   currentErrorRules.value =
     ex && ex.kind === 'build' ? engine.value?.errorRulesForPhrase(ex.phraseKey) : undefined
   currentTense.value = ex && ex.kind === 'build' ? tenseOfPhrase(ex.phraseKey) : null
-  // Разбор ошибок — повтор неверного: микровопрос не показываем
-  // (триггер считает только ВЕРНЫЕ сборки, а here счёт не растёт)
   currentSelfExplain.value = null
 }
 
@@ -618,7 +605,10 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
     NuxtLink.btn.btn-ghost.btn-xs(to="/lessons") {{ t('nav.lessons') }}
   .alert.mb-2(v-else-if="engineReady && !hasMaterial" class="bg-primary/10 py-2 border border-primary/40")
     span.text-sm {{ t('practice.needLesson') }}
-  .grid.grid-cols-2.w-full(class="gap-2.5 sm:gap-3 sm:grid-cols-4 lg:grid-cols-7")
+  //- Сетка источников. lg:grid-cols-8 — теперь 8 плиток (7 режимов +
+  //- «Конструктор»): одна строка на десктопе. На sm 2 ряда по 4,
+  //- на мобильном 4 ряда по 2 — меню остаётся компактным.
+  .grid.grid-cols-2.w-full(class="gap-2.5 sm:gap-3 sm:grid-cols-4 lg:grid-cols-8")
     button.glass-card.glass-card--success.anim-fade(type="button" :style="{ '--anim-i': 0 }" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('choice')")
       AppIcon(name="circle-check" class="glass-card-icon")
       span.glass-card-label {{ t('practice.choice') }}
@@ -640,6 +630,21 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
     button.glass-card.glass-card--accent.anim-fade(type="button" :style="{ '--anim-i': 6 }" :disabled="!engineReady || (!hasMaterial && entry === 0)" :class="{ 'opacity-50': !engineReady || (!hasMaterial && entry === 0) }" @click="startWith('conj')")
       AppIcon(name="letter-text" class="glass-card-icon")
       span.glass-card-label {{ t('practice.conj') }}
+    //- ФИКС: «Конструктор» перенесён из нижнего ряда в сетку, рядом
+    //- со «Спряжениями». Это NuxtLink (страница /phrases), а не
+    //- кнопка-режим: сессия не запускается, поэтому disabled не нужен
+    //- (страница сама показывает пустое состояние при 0 слов).
+    //- no-underline — гасим подчёркивание ссылки; цвет плитки —
+    //- primary (терракота), чтобы визуально отличалась от соседей
+    //- (у «Спряжений» — accent-янтарь, у «Микса» — primary; от
+    //- «Микса» отличается иконкой и не запускает сессию).
+    NuxtLink.glass-card.glass-card--primary.anim-fade(
+      to="/phrases"
+      :style="{ '--anim-i': 7 }"
+      class="no-underline"
+    )
+      AppIcon(name="hammer" class="glass-card-icon")
+      span.glass-card-label {{ t('nav.constructor') }}
 
   .flex.flex-col.items-center.gap-1.mt-3.mb-2(v-if="engineReady && (hasMaterial || entry > 0)" class="mx-auto max-w-2xl")
     label.flex.items-center.gap-2.cursor-pointer.select-none
@@ -651,18 +656,18 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
       span.text-sm.font-medium {{ t('practice.autoNext') }}
     p.text-xs.text-center(class="max-w-md text-base-content/50") {{ t('practice.autoNextHint') }}
 
+  //- Экзамен остался на прежнем месте. «Конструктор» убран отсюда —
+  //- живёт в сетке источников выше (плитка рядом со «Спряжениями»)
   .flex.justify-center.gap-2.mt-2.mb-1
-    NuxtLink.btn.btn-ghost.btn-sm.text-orange-500(to="/phrases")
-      AppIcon(name="hammer")
-      | {{ t('nav.constructor') }}
     NuxtLink.btn.btn-ghost.btn-sm(to="/exam")
       AppIcon(name="medal" class="text-base")
       | {{ t('practice.examLink') }}
 
 div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
   .skeleton.h-6.w-40.mb-2(class="sm:w-52")
-  .grid.grid-cols-2.w-full(class="gap-2.5 sm:gap-3 sm:grid-cols-4 lg:grid-cols-7")
-    .skeleton.w-full(v-for="i in 7" :key="i" class="aspect-2/1 sm:aspect-square")
+  //- Скелетон синхронизирован с сеткой: 8 плиток, lg:grid-cols-8
+  .grid.grid-cols-2.w-full(class="gap-2.5 sm:gap-3 sm:grid-cols-4 lg:grid-cols-8")
+    .skeleton.w-full(v-for="i in 8" :key="i" class="aspect-2/1 sm:aspect-square")
   .flex.flex-col.items-center.gap-1.mt-3.mb-2(class="mx-auto max-w-2xl")
     .skeleton.h-5.w-36
     .skeleton.h-3.w-72
