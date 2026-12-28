@@ -6,12 +6,14 @@
 // (wrongVerbForm) подсвечиваются времена шаблона (t.tense — «вот
 // где indefinido на шкале»), в справочнике — блок темы про время.
 //
-// Мобильный: горизонтальный скролл (viewBox 640×140, min-width 640px
+// Мобильный: горизонтальный скролл (viewBox 500×140, min-width 500px
 // — 1:1 с viewBox, текст рендерится без масштабирования и читается).
 //
-// Шаг точек: 110px (было 150). Проверено по ширине подписей:
-// самая длинная «imperfecto» / «indefinido» — ~80px при font-size 15
-// bold, зазор между соседями ≥ 30px — читается, не сливается.
+// Шаг точек: 100px. Первая точка x=55 → левый край подписи
+// «imperfecto» (~80px в bold 15) = 15px от края SVG (минимум без
+// обрезки). Последняя x=455, стрелка на 485, правый край 500 → зазор
+// 15px. Симметрично. Зазоры между соседними подписями ≥ 20px —
+// читается, не сливается.
 //
 // Цвета: 700-й оттенок для текста (контраст на светлом ≥ 4.5:1),
 // 500-й для точек (заливка — достаточно 3:1); dark:-варианты для
@@ -27,15 +29,15 @@ const t = useT()
 const locale = useLocale()
 const isEs = computed(() => locale.value === 'es')
 
-/** Позиции на шкале 640×140 — шаг 110px между точками.
- *  Крайние точки: 100 и 540 — с запасом 40px под подписи
- *  («imperfecto» слева, «futuro» справа), чтобы не обрезалось. */
+/** Позиции на шкале 500×140 — шаг 100px между точками.
+ *  Крайние точки: 55 и 455. Подпись «imperfecto» (левый край 15px),
+ *  стрелка (правый край 485) — оба поля по 15px от края viewBox. */
 const POS: Record<TenseId, number> = {
-  imperfecto: 100,
-  indefinido: 210,
-  perfecto: 320,
-  presente: 430,
-  futuro: 540,
+  imperfecto: 55,
+  indefinido: 155,
+  perfecto: 255,
+  presente: 355,
+  futuro: 455,
 }
 
 /** Точки (крупная заливка r=10): 500-й + dark-400 — контраст ≥ 3:1
@@ -72,38 +74,38 @@ const lineCls = computed(() =>
     AppIcon(name="clock" class="mr-1.5 inline-block align-[-0.15em]")
     | {{ t('timeline.title') }}
 
-  //- Горизонтальный скролл: SVG шире экрана (min-width 640px = 1:1
+  //- Горизонтальный скролл: SVG шире экрана (min-width 500px = 1:1
   //- с viewBox), нативный momentum-scroll; overscroll-x-contain — не
   //- «залипает» при прокрутке соседних секций.
   .overflow-x-auto(class="-mx-2 px-2")
 
     svg(
-      viewBox="0 0 640 140"
+      viewBox="0 0 500 140"
       class="w-full block"
-      style="min-width: 640px"
+      style="min-width: 500px"
       fill="none"
       role="img"
       :aria-label="t('timeline.title')"
     )
       // ── ось времени ──
       line(
-        x1="70"
+        x1="45"
         y1="70"
-        x2="570"
+        x2="485"
         y2="70"
         :class="lineCls"
         stroke="currentColor"
         stroke-width="2"
       )
-      path(d="M570 70l-12-6v12Z" class="text-base-content/40" fill="currentColor")
+      path(d="M485 70l-12-6v12Z" class="text-base-content/40" fill="currentColor")
 
       // ── «сейчас»: пунктир + подпись НАД ним ──
       //- Три уровня по вертикали: значение (y=20), «ahora» (y=34),
       //- пунктир (46→88), основная линия (70), название (105) — без наложений.
       line(
-        x1="430"
+        x1="355"
         y1="46"
-        x2="430"
+        x2="355"
         y2="88"
         class="text-base-content/40"
         stroke="currentColor"
@@ -111,7 +113,7 @@ const lineCls = computed(() =>
         stroke-dasharray="4 4"
       )
       text(
-        x="430"
+        x="355"
         y="34"
         text-anchor="middle"
         class="text-base-content/70"
