@@ -40,14 +40,16 @@ const POS: Record<TenseId, number> = {
   futuro: 455,
 }
 
-/** Точки (крупная заливка r=10): 500-й + dark-400 — контраст ≥ 3:1
- *  на любом фоне (WCAG для non-text). */
+/** Точки (крупная заливка r=10). На светлом фоне 3:1 (WCAG SC 1.4.11
+ *  для non-text): -600 для большинства, -700 для presente — «сейчас»
+ *  должно выделяться сильнее (запрос: было green-500 = 2.14:1,
+ *  почти не видно). dark:-400 на тёмной — контраст 8–11:1, без правок. */
 const DOT_CLS: Record<TenseId, string> = {
-  imperfecto: 'text-sky-500 dark:text-sky-400',
+  imperfecto: 'text-sky-600 dark:text-sky-400',
   indefinido: 'text-violet-500 dark:text-violet-400',
-  perfecto: 'text-emerald-500 dark:text-emerald-400',
-  presente: 'text-green-500 dark:text-green-400',
-  futuro: 'text-orange-500 dark:text-orange-400',
+  perfecto: 'text-emerald-600 dark:text-emerald-400',
+  presente: 'text-green-700 dark:text-green-400',
+  futuro: 'text-orange-600 dark:text-orange-400',
 }
 
 /** Текст (мелкий, 12–15px): 700-й + dark-300 — контраст ≥ 4.5:1
