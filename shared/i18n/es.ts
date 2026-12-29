@@ -422,6 +422,11 @@ export const ES: Dict = {
   'practice.autoNext': 'Pasar automáticamente tras acertar',
   'practice.autoNextHint': 'Tras una respuesta correcta no hace falta pulsar «Siguiente» — dos segundos después aparece el siguiente ejercicio, para que puedas leer y memorizar la respuesta. Con un error el paso automático no se activa: entenderlo es más importante que el ritmo.',
 
+  // Автоозвучка собранной фразы («Сборка фразы», запрос пользователя):
+  // верная сборка через паузу произносится целиком
+  'practice.buildVoice': 'Pronunciar la frase armada',
+  'practice.buildVoiceHint': 'En «Construir frases» la frase correcta se pronuncia entera tres segundos después — oirás la entonación sin pulsar 🔊. Con «Paso automático» la voz suena un poco antes, antes de cambiar de ejercicio. Desactívalo si molesta.',
+
   // Экзамен (/exam): строгая проверка уровня — 20 вопросов из пройденного
   // материала, одна попытка на вопрос, без льгот практики
   'exam.title': 'Examen',
@@ -483,6 +488,9 @@ export const ES: Dict = {
   'review.start': 'Repasar',
   'review.allDone': 'Todo listo por hoy — las tarjetas volverán según el horario',
   'review.empty': 'Las tarjetas aparecerán después de las primeras palabras aprendidas — completa una lección',
+  // Озвучка карточек (запрос пользователя: переключатель отключения)
+  'review.voiceCards': 'Pronunciar las tarjetas',
+  'review.voiceCardsHint': 'La palabra se pronuncia al girar la tarjeta. Desactívalo — quedará en silencio; el botón 🔊 en el reverso queda: siempre podrás escucharla.',
   'review.progress': 'Tarjeta {n} de {total}',
   'review.front': '¿Cómo se dice en español?',
   'review.flip': 'Toca la tarjeta',

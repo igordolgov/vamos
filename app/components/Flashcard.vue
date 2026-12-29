@@ -22,10 +22,22 @@ import { splitRuPrompt } from '#shared/phrases/ru'
 import { useHintFading } from '~/composables/useHintFading'
 import SpeakButton from './SpeakButton.vue'
 
-const props = defineProps<{
-  /** Слово карточки (выученное: из knownSet) */
-  word: Word
-}>()
+// withDefaults: Vue приводит отсутствующий boolean-проп к false —
+// а озвучка переворота должна быть ВКЛЮЧЕНА, когда переключатель
+// не трогали (тот же приём, что colorTiles в QuizBuild)
+const props = withDefaults(
+  defineProps<{
+    /** Слово карточки (выученное: из knownSet) */
+    word: Word
+    /** Озвучка при перевороте (запрос пользователя: переключатель
+     *  отключения озвучивания в «Карточках» — settings.cardAutoVoice).
+     *  По умолчанию ВКЛЮЧЕНА: переворот произносит слово сам (в жесте
+     *  клика — браузеры не блокируют); false — только ручная кнопка 🔊
+     *  на обороте. Настройка — переключатель на странице «Карточек» */
+    autoVoice?: boolean
+  }>(),
+  { autoVoice: true },
+)
 
 const emit = defineEmits<{ rate: [ok: boolean] }>()
 
@@ -41,8 +53,10 @@ const frontParts = computed(() => splitRuPrompt(fade(props.word.ru[0] ?? '')))
 function flip() {
   if (flipped.value) return
   flipped.value = true
-  // Озвучка внутри жеста клика — не блокируется политикой активации
-  void speakEs(props.word.es)
+  // Озвучка внутри жеста клика — не блокируется политикой активации;
+  // выключается переключателем на странице «Карточек» (review.vue):
+  // ручная кнопка 🔊 на обороте остаётся всегда
+  if (props.autoVoice) void speakEs(props.word.es)
 }
 
 // ============================================================

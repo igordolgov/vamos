@@ -172,6 +172,19 @@ function toggleStaged(e: Event) {
 
 const colorTiles = computed(() => progress.value.settings.colorTiles ?? true)
 
+// Автоозвучка верной собранной фразы («Сборка фразы», запрос
+// пользователя — «через 3 секунды как в других режимах, по
+// переключателю»): через паузу после верной сборки фраза
+// произносится целиком (интонация целого, как кнопка 🔊 «Послушать
+// целиком», но без клика). Переключатель — в «настройках потока»
+// меню практики рядом с «Поэтапной сборкой» и «Автопереходом»;
+// настройка синхронизируется, по умолчанию включена
+const buildAutoVoice = computed(() => progress.value.settings.buildAutoVoice !== false)
+
+function toggleBuildVoice(e: Event) {
+  setProgressSetting('buildAutoVoice', (e.target as HTMLInputElement).checked)
+}
+
 const conjAxisSel = ref<'mix' | import('#shared/practice').ConjAxis>('mix')
 const conjIrregular = ref(false)
 
@@ -646,6 +659,9 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
       AppIcon(name="hammer" class="glass-card-icon")
       span.glass-card-label {{ t('nav.constructor') }}
 
+  // Настройки потока: поэтапная сборка (усложнение), автопереход
+  // при верном ответе (упрощение, по мотивам Полиглота «autoswitch»)
+  // и автоозвучка собранной фразы («Сборка фразы»)
   .flex.flex-col.items-center.gap-1.mt-3.mb-2(v-if="engineReady && (hasMaterial || entry > 0)" class="mx-auto max-w-2xl")
     label.flex.items-center.gap-2.cursor-pointer.select-none
       input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="stagedBuild" @change="toggleStaged($event)")
@@ -655,6 +671,10 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
       input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="autoNext" @change="toggleAutoNext($event)")
       span.text-sm.font-medium {{ t('practice.autoNext') }}
     p.text-xs.text-center(class="max-w-md text-base-content/50") {{ t('practice.autoNextHint') }}
+    label.flex.items-center.gap-2.cursor-pointer.select-none.mt-2
+      input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="buildAutoVoice" @change="toggleBuildVoice($event)")
+      span.text-sm.font-medium {{ t('practice.buildVoice') }}
+    p.text-xs.text-center(class="max-w-md text-base-content/50") {{ t('practice.buildVoiceHint') }}
 
   //- Экзамен остался на прежнем месте. «Конструктор» убран отсюда —
   //- живёт в сетке источников выше (плитка рядом со «Спряжениями»)

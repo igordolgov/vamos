@@ -27,6 +27,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { useLeadMemory } from '~/composables/useLeadMemory'
+import { useProgress } from '~/composables/useProgress'
+import { speakEs } from '~/composables/useSpeech'
 import type { WordTip } from '#shared/data/word-tips'
 import { randomPraise } from '#shared/progress-core'
 import { splitRuPrompt } from '#shared/phrases/ru'
@@ -1475,13 +1477,14 @@ function check() {
     const p = randomPraise(Math.random, fb.lastPraise())
     fb.rememberPraise(p)
     praise.value = p
+    scheduleBuiltVoice()
   } else {
     praise.value = ''
   }
   clearFlights()
   startOrderDemo()
   startMissingDemo()
-  // Без автоматической озвучки после ответа — только ручные кнопки 🔊.
+  // Озвучка верной сборки — по переключателю (scheduleBuiltVoice выше).
   // После неудачной первой попытки ответ уже записан (recorded):
   // повторный emit не отправляется — страница не переписывает счётчики
   if (!recorded.value) {
@@ -1498,6 +1501,40 @@ function detectErrorKind(): ErrorKind {
     diffHintApi.value?.detectErrorKind(builtWords.value, props.answerTiles, props.altAnswers) ??
     'other'
   )
+}
+
+// ============================================================
+// АВТООЗВУЧКА ВЕРНОЙ СОБРАННОЙ ФРАЗЫ (запрос пользователя: «в
+// Конструкторе нет озвучивания верной собранной фразы (через
+// 3 секунды) как в других режимах (по переключателю)» — как в
+// «Спряжениях», settings.buildAutoVoice, по умолчанию ВКЛ).
+// Порядок «звук — пауза — диктор»: звук верного ответа играется
+// мгновенно (practice.vue onAnswered → playAnswer), фраза целиком —
+// через три секунды: похвала и плитки успевают показаться, фраза —
+// дочитаться глазами, потом слышна её интонация. ТАЙМЕР НЕ ПЕРЕЖИВАЕТ
+// УПРАЖНЕНИЕ: он гасится при перемонте (onBeforeUnmount) — поэтому
+// с включённым автопереходом (2 с) фраза озвучивалась бы УЖЕ ПОСЛЕ
+// смены упражнения... нет: задержка подстраивается — с автопереходом
+// голос успевает до смены (2 с − 0,5 с запаса), без него — полные
+// три секунды. В экзамене (strict) не действует: экзамен измеряет,
+// а не учит. Выключена переключателем в меню практики
+// ============================================================
+const { progress } = useProgress()
+const buildAutoVoice = computed(() => progress.value.settings.buildAutoVoice !== false)
+const autoNextOn = computed(() => progress.value.settings.autoNext ?? false)
+const AUTO_VOICE_DELAY_MS = 3000
+/** С автопереходом (2 с) — короче: голос ДО смены упражнения, иначе
+ *  таймер умирает при перемонте и фраза не звучит вовсе */
+const AUTO_VOICE_AUTO_NEXT_MS = 1500
+let voiceTimer: ReturnType<typeof setTimeout> | null = null
+
+function scheduleBuiltVoice() {
+  if (!buildAutoVoice.value || props.strict || !built.value) return
+  if (voiceTimer) clearTimeout(voiceTimer)
+  voiceTimer = setTimeout(() => {
+    voiceTimer = null
+    void speakEs(built.value)
+  }, autoNextOn.value ? AUTO_VOICE_AUTO_NEXT_MS : AUTO_VOICE_DELAY_MS)
 }
 
 /** Целевая подсказка про КОНКРЕТНУЮ ошибку. Сравнивает собранную фразу
@@ -1563,6 +1600,10 @@ const hintParts = computed(() => splitRuPrompt(fade(props.hint ?? '')))
 onBeforeUnmount(() => {
   detachDragListeners()
   window.clearTimeout(suppressClickTimer)
+  if (voiceTimer) {
+    clearTimeout(voiceTimer)
+    voiceTimer = null
+  }
   clearFlights()
   clearDemo()
   clearMissing()

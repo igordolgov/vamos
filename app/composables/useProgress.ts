@@ -708,6 +708,8 @@ export function setProgressSetting(
     | 'autoNext'
     | 'conjMode'
     | 'conjAutoVoice'
+    | 'buildAutoVoice'
+    | 'cardAutoVoice'
     | 'soundOn'
     | 'dailyGoal'
     | 'goalRingOn'

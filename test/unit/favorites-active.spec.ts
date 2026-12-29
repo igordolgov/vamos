@@ -119,6 +119,25 @@ describe('Активный перевод (RU → ES)', () => {
     expect(normalizeTyped('sí: señor')).toBe('si senor')
   })
 
+  it('normalizeTyped: многоточие конструкций не ошибка (скриншоты урока 83: «Me molesta que» браковался из-за «…»)', () => {
+    // эталон набора конструктора — со стрелкой-многоточием U+2026
+    expect(normalizeTyped('me molesta que…')).toBe('me molesta que')
+    // пользователь пишет БЕЗ многоточия — тот же ответ
+    expect(normalizeTyped('Me molesta que')).toBe('me molesta que')
+    // три обычные точки вычищаются как пунктуация и НЕ склеивают слова
+    expect(normalizeTyped('siento que...')).toBe('siento que')
+    expect(normalizeTyped('siento que…')).toBe('siento que')
+    expect(normalizeTyped('que…llegue')).toBe('que llegue')
+    // инвариант пути сравнения в QuizActive: эталон упражнения =
+    // набранному пользователю без многоточия и заглавной
+    const ex = activeExercise(getWord('cstr-me-molesta-que'))
+    expect(ex.typeAnswer).toBe('me molesta que…')
+    expect(normalizeTyped(ex.typeAnswer!)).toBe(normalizeTyped('Me molesta que'))
+    const siento = activeExercise(getWord('cstr-siento-que'))
+    expect(siento.typeAnswer).toBe('siento que…')
+    expect(normalizeTyped('siento que...')).toBe(normalizeTyped(siento.typeAnswer!))
+  })
+
   it('activeExercise: каноничный ответ, esAlt и артикль через ruHint', () => {
     const ex = activeExercise(getWord('n-telefono'))
     expect(ex.kind).toBe('active')

@@ -25,6 +25,15 @@ describe('Классификация промаха', () => {
     expect(classifyTypedDiff('  Habló. ', ['habló'])).toBe<AnswerDiff>('exact')
   })
 
+  it('многоточие конструкций — не различие: «Me molesta que» = «me molesta que…» (скриншоты урока 83)', () => {
+    // конструкторы хранятся с хвостовым «…» (U+2026); ответ без него
+    // и с тремя обычными точками — тот же текст, класс exact, а не
+    // «Почти — сверь окончание»
+    expect(classifyTypedDiff('Me molesta que', ['me molesta que…'])).toBe<AnswerDiff>('exact')
+    expect(classifyTypedDiff('siento que...', ['siento que…'])).toBe<AnswerDiff>('exact')
+    expect(classifyTypedDiff('dudo que', ['dudo que…'])).toBe<AnswerDiff>('exact')
+  })
+
   it('расходятся только ударения — accent', () => {
     expect(classifyTypedDiff('camino', ['caminó'])).toBe<AnswerDiff>('accent')
     expect(classifyTypedDiff('levantate', ['levántate'])).toBe<AnswerDiff>('accent')
