@@ -50,11 +50,16 @@ describe('QuizBuild: автоозвучка верной собранной фр
     vi.useRealTimers()
   })
 
-  it('верная сборка: через 3 с фраза произносится целиком', async () => {
+  it('верная сборка: фраза произносится целиком после паузы', async () => {
+    // пауза — константа AUTO_VOICE_DELAY_MS (снижена до 0,5 с: запрос
+    // пользователя « Reduce AUTO_VOICE_DELAY_MS»); проверяем ГРАНИЦУ:
+    // 400 мс — тихо, 500 мс — голос
     const w = mount(QuizBuild, { props: { ...BASE } })
     await buildCorrect(w)
     expect(speakEsMock).not.toHaveBeenCalled()
-    await vi.advanceTimersByTimeAsync(3000)
+    await vi.advanceTimersByTimeAsync(400)
+    expect(speakEsMock).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(100)
     expect(speakEsMock).toHaveBeenCalledTimes(1)
     expect(speakEsMock).toHaveBeenCalledWith('yo quiero')
   })
@@ -68,15 +73,14 @@ describe('QuizBuild: автоозвучка верной собранной фр
     expect(speakEsMock).not.toHaveBeenCalled()
   })
 
-  it('с «Автопереходом» голос раньше — 1,5 с (до смены упражнения)', async () => {
+  it('с «Автопереходом» голос тоже звучит до смены упражнения', async () => {
     const { setProgressSetting } = useProgress()
     setProgressSetting('autoNext', true)
     const w = mount(QuizBuild, { props: { ...BASE } })
     await buildCorrect(w)
-    // 1 с — ещё тихо (автопереход переехал бы на 2-й секунде)
-    await vi.advanceTimersByTimeAsync(1000)
+    await vi.advanceTimersByTimeAsync(400)
     expect(speakEsMock).not.toHaveBeenCalled()
-    await vi.advanceTimersByTimeAsync(500)
+    await vi.advanceTimersByTimeAsync(100)
     expect(speakEsMock).toHaveBeenCalledTimes(1)
     expect(speakEsMock).toHaveBeenCalledWith('yo quiero')
   })
