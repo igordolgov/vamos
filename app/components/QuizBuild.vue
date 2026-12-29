@@ -1522,10 +1522,10 @@ function detectErrorKind(): ErrorKind {
 const { progress } = useProgress()
 const buildAutoVoice = computed(() => progress.value.settings.buildAutoVoice !== false)
 const autoNextOn = computed(() => progress.value.settings.autoNext ?? false)
-const AUTO_VOICE_DELAY_MS = 1000
+const AUTO_VOICE_DELAY_MS = 500
 /** С автопереходом (2 с) — короче: голос ДО смены упражнения, иначе
  *  таймер умирает при перемонте и фраза не звучит вовсе */
-const AUTO_VOICE_AUTO_NEXT_MS = 1500
+const AUTO_VOICE_AUTO_NEXT_MS = 500
 let voiceTimer: ReturnType<typeof setTimeout> | null = null
 
 function scheduleBuiltVoice() {
