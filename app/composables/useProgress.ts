@@ -357,6 +357,39 @@ export async function ensureLoaded(): Promise<void> {
   } catch {
     // Гость или сервер недоступен — работаем локально
   }
+
+  // Прогрев тяжёлых модулей в простое (запрос пользователя: «проверь
+  // программу на тормоза при нажатии на кнопки, панели»; замер
+  // scripts/qa-clicks-perf.sh: ПЕРВЫЙ ответ сессии 202–290 мс, тёплые
+  // ответы 20–30 мс). Причина: applyAnswer ждёт динамические чанки
+  // '#shared/practice' + '#shared/achievements', а achievementContext
+  // на холодных кешах делает полный проход phraseStats по всем 168
+  // шаблонам. Прогрев в requestIdleCallback (fallback — таймер) платит
+  // эту цену ПОКА пользователь читает первый экран, а не в обработчике
+  // нажатия; флаг — один раз за жизнь страницы
+  warmHeavyModules()
+}
+
+/** Прогрев достижений и кешей подсчёта фраз — см. вызов в ensureLoaded */
+let heavyWarmed = false
+function warmHeavyModules(): void {
+  if (heavyWarmed || typeof window === 'undefined') return
+  heavyWarmed = true
+  const idle = (cb: () => void): void => {
+    const w = window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void }
+    if (typeof w.requestIdleCallback === 'function') w.requestIdleCallback(cb, { timeout: 2000 })
+    else setTimeout(cb, 600)
+  }
+  idle(() => {
+    // Достижения + phraseStats: чанк парсится, кеш подсчёта фраз
+    // (countCache) и внутренние мемоизаций countTemplate заполняются —
+    // первый ответ сессии приходит на тёплые кеши
+    void import('#shared/achievements')
+      .then((a) => a.achievementContext(progressState.value))
+      .catch(() => {
+        // прогрев не влияет на работу — игнорируем ошибки (SSR/тесты)
+      })
+  })
 }
 
 /** Планировщик отложенной синхронизации (800 мс дебаунс) */

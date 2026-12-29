@@ -250,14 +250,32 @@ describe('B1: subjuntivo-шаблоны (quiero que / espero que / emociones)', 
     expect(fut.length).toBeGreaterThan('Надеюсь, что ты '.length)
   })
 
-  it('t-subj-alegra/siento: «Me alegra que vengas» → «Меня радует, что ты пришёл»', () => {
+  it('t-subj-alegra/siento: «Me alegra que descanses» → «Меня радует, что ты отдыхаешь» (настоящее, несов. вид)', () => {
+    // запрос пользователя: переводилось «отдыхал» — presente de subjuntivo
+    // по-русски НАСТОЯЩЕЕ для несовершенного глагола
+    const t = T('t-subj-alegra')
+    const fill = fillOf([['s', 'p-tu'], ['v', 'v-descansar']])
+    expect(t.render(fill, 'aff')).toBe('Me alegra que descanses')
+    expect(t.ru(fill, 'aff')).toBe('Меня радует, что ты отдыхаешь')
+    const s = T('t-subj-siento')
+    expect(s.render(fill, 'aff')).toBe('Siento que descanses')
+    expect(s.ru(fill, 'aff')).toBe('Мне жаль, что ты отдыхаешь')
+    // раздражение — та же рамка эмоции, настоящее в neg тоже
+    const m = T('t-subj-molesta')
+    expect(m.ru(fillOf([['s', 'p-tu'], ['v', 'v-trabajar']]), 'aff')).toBe('Меня раздражает, что ты работаешь')
+    expect(m.ru(fillOf([['s', 'p-tu'], ['v', 'v-trabajar']]), 'neg')).toBe('Меня раздражает, что ты не работаешь')
+  })
+
+  it('t-subj-alegra: «Me alegra que vengas» → «Меня радует, что ты придёшь» (будущее, сов. вид)', () => {
+    // совершенный вид (monolexemic ruFut) → будущее, не прошедшее
     const t = T('t-subj-alegra')
     const fill = fillOf([['s', 'p-tu'], ['v', 'v-venir']])
     expect(t.render(fill, 'aff')).toBe('Me alegra que vengas')
-    expect(t.ru(fill, 'aff')).toBe('Меня радует, что ты пришёл')
+    expect(t.ru(fill, 'aff')).toBe('Меня радует, что ты придёшь')
     const s = T('t-subj-siento')
-    expect(s.render(fill, 'aff')).toBe('Siento que vengas')
-    expect(s.ru(fill, 'aff')).toBe('Мне жаль, что ты пришёл')
+    expect(s.ru(fill, 'aff')).toBe('Мне жаль, что ты придёшь')
+    // terminar — сов. вид по ruFut: «que termines» → «закончишь»
+    expect(t.ru(fillOf([['s', 'p-el'], ['v', 'v-terminar']]), 'aff')).toBe('Меня радует, что он закончит')
   })
 
   it('t-subj-dudo/no-creo/es-posible: сомнение — subjuntivo, уверенность — presente', () => {
@@ -285,7 +303,8 @@ describe('B1: subjuntivo-шаблоны (quiero que / espero que / emociones)', 
     expect(ru).toContain('мы')
   })
 
-  it('t-subj-relatives: «Busco un vecino que hable ruso» → «Ищу соседа, который говорит по-русски»', () => {
+  it('t-subj-relatives: «Busco un vecino que hable ruso» → «…который говорил бы по-русски» (Справочник 86)', () => {
+    // subjuntivo о человеке, которого ещё нет: «который бы», не «который говорит»
     const t = T('t-subj-relatives')
     const fill: Fill = {}
     fill['o#noun'] = w('n-vecino')
@@ -294,10 +313,12 @@ describe('B1: subjuntivo-шаблоны (quiero que / espero que / emociones)', 
     fill['o#adj'] = null
     fill.lang = w('n-ruso')
     expect(t.render(fill, 'aff')).toBe('Busco un vecino que hable ruso')
-    expect(t.ru(fill, 'aff')).toBe('Ищу соседа, который говорит по-русски')
+    expect(t.ru(fill, 'aff')).toBe('Ищу соседа, который говорил бы по-русски')
+    // род — по РУССКОМУ существительному: «учительница» → «которая говорила бы»
     fill['o#noun'] = w('n-maestra')
     fill['o#det'] = w('d-una')
     expect(t.render(fill, 'aff')).toBe('Busco una maestra que hable ruso')
+    expect(t.ru(fill, 'aff')).toBe('Ищу учительницу, которая говорила бы по-русски')
   })
 
   it('t-subj-si: «Si tuviera dinero, viajaría» → «…были деньги, я бы путешествовал»', () => {

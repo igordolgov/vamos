@@ -1635,6 +1635,28 @@ function ruFutureForPron(verb: Word, pron: Word): string {
   return `${ruFuture(pron)} ${verb.verb?.ruInf ?? verb.ru[0] ?? verb.es}`
 }
 
+/** Русский глагол для present subjunctivo после эмоций/сомнения/
+ *  вероятности («Me alegra que …», «Dudo que …», «Es posible que …»).
+ *  Presente de subjuntivo по-русски — НАСТОЯЩЕЕ для несовершенного
+ *  глагола и БУДУЩЕЕ для совершенного: время несёт контекст, вид —
+ *  форму («que descanses» → «что ты отдыхаешь», «que vengas» →
+ *  «что ты придёшь»; запрос пользователя: «Me alegra que descanses»
+ *  переводилось «отдыхал» — должно быть «отдыхаешь»). Совершенный
+ *  вид виден по monolexemic ruFut («придёт», «закончит»), несовер-
+ *  шенный — по ruForms (настоящее, «отдыхает»); перфектsubj (haya +
+ *  причастие) здесь не рендерится — о прошедшем говорят imperfecto
+ *  de subjuntivo и отдельные шаблоны косвенной речи */
+function ruPresentOrFutureForPron(verb: Word, pron: Word): string {
+  const idx = ruIndexFor(pron)
+  return (
+    verb.verb?.ruFut?.[idx] ??
+    verb.verb?.ruForms?.[idx] ??
+    verb.verb?.ruInf ??
+    verb.ru[0] ??
+    verb.es
+  )
+}
+
 export const TEMPLATES: Template[] = [
   // ==========================================================
   // ПЕРВЫЕ ФРАЗЫ (урок 2): Es un libro — сборка со второго урока
@@ -6840,8 +6862,11 @@ export const TEMPLATES: Template[] = [
     },
   },
   {
-    // Радость: «Me alegra que estés aquí» → «Меня радует, что ты здесь»
-    // (факт уже желанный/приятный — по-русски «что + прошедшее»)
+    // Радость: «Me alegra que estés aquí» → «Меня радует, что ты здесь»;
+    // «Me alegra que descanses» → «Меня радует, что ты отдыхаешь» —
+    // presente de subjuntivo по-русски НАСТОЯЩЕЕ (несов. вид) или
+    // БУДУЩЕЕ (сов. вид: «que vengas» — «придёшь»), НЕ прошедшее
+    // (запрос пользователя)
     id: 't-subj-alegra',
     title: 'me alegra que + subjuntivo',
     lesson: 83,
@@ -6862,12 +6887,13 @@ export const TEMPLATES: Template[] = [
     ru: (fill) => {
       const p = fill.s as Word
       const v = fill.v as Word
-      return `Меня радует, что ${ruPron(p).toLowerCase()} ${ruPastForPron(v, p)}`
+      return `Меня радует, что ${ruPron(p).toLowerCase()} ${ruPresentOrFutureForPron(v, p)}`
     },
   },
   {
     // Сожаление: «Siento que no puedas venir» → «Мне жаль, что ты не можешь
-    // прийти» — отрицание по умолчанию в Spanish, аффирмация тоже возможна
+    // прийти» — presente de subjuntivo → русское настоящее/будущее по
+    // виду (puedas → «не можешь»; vengas → «не придёшь» в neg)
     id: 't-subj-siento',
     title: 'sentir que + subjuntivo',
     lesson: 83,
@@ -6886,12 +6912,13 @@ export const TEMPLATES: Template[] = [
     ru: (fill) => {
       const p = fill.s as Word
       const v = fill.v as Word
-      return `Мне жаль, что ${ruPron(p).toLowerCase()} ${ruPastForPron(v, p)}`
+      return `Мне жаль, что ${ruPron(p).toLowerCase()} ${ruPresentOrFutureForPron(v, p)}`
     },
   },
   {
     // Раздражение: «Me molesta que llegues tarde» — subjuntivo
-    // после эмоции; без «тарде» — просто «что ты приходишь»
+    // после эмоции; без «тарде» — просто «что ты приходишь»;
+    // по-русски настоящее/будущее по виду, не прошедшее
     id: 't-subj-molesta',
     title: 'me molesta que + subjuntivo',
     lesson: 83,
@@ -6911,13 +6938,14 @@ export const TEMPLATES: Template[] = [
     ru: (fill, kind) => {
       const p = fill.s as Word
       const v = fill.v as Word
-      if (kind === 'neg') return `Меня раздражает, что ${ruPron(p).toLowerCase()} не ${ruPastForPron(v, p)}`
-      return `Меня раздражает, что ${ruPron(p).toLowerCase()} ${ruPastForPron(v, p)}`
+      if (kind === 'neg') return `Меня раздражает, что ${ruPron(p).toLowerCase()} не ${ruPresentOrFutureForPron(v, p)}`
+      return `Меня раздражает, что ${ruPron(p).toLowerCase()} ${ruPresentOrFutureForPron(v, p)}`
     },
   },
   {
     // Сомнение: «Dudo que sea verdad» → «Сомневаюсь, что это правда»
-    // (по-русски будущее, по-испански subjuntivo)
+    // (presente de subjuntivo → русское настоящее для несов. вида
+    // («отдыхает»), будущее для сов. («придёт»))
     id: 't-subj-dudo',
     title: 'dudar que + subjuntivo',
     lesson: 84,
@@ -6938,7 +6966,7 @@ export const TEMPLATES: Template[] = [
     ru: (fill) => {
       const p = fill.s as Word
       const v = fill.v as Word
-      return `Сомневаюсь, что ${ruPron(p).toLowerCase()} ${ruFutureForPron(v, p)}`
+      return `Сомневаюсь, что ${ruPron(p).toLowerCase()} ${ruPresentOrFutureForPron(v, p)}`
     },
   },
   {
@@ -6963,8 +6991,11 @@ export const TEMPLATES: Template[] = [
     ru: (fill, kind) => {
       const p = fill.s as Word
       const v = fill.v as Word
-      if (kind === 'neg') return `Я думаю, что ${ruPron(p).toLowerCase()} ${ruFutureForPron(v, p)}`
-      return `Я не думаю, что ${ruPron(p).toLowerCase()} ${ruFutureForPron(v, p)}`
+      // обе ветки о том же событии: «не думаю, что придёт» (subjuntivo)
+      // и «думаю, что придёт» (presente) — русская форма по виду:
+      // несов. «работает», сов. «придёт»
+      if (kind === 'neg') return `Я думаю, что ${ruPron(p).toLowerCase()} ${ruPresentOrFutureForPron(v, p)}`
+      return `Я не думаю, что ${ruPron(p).toLowerCase()} ${ruPresentOrFutureForPron(v, p)}`
     },
   },
   {
@@ -6990,8 +7021,8 @@ export const TEMPLATES: Template[] = [
     ru: (fill, kind) => {
       const p = fill.s as Word
       const v = fill.v as Word
-      if (kind === 'neg') return `Возможно, ${ruPron(p).toLowerCase()} не ${ruFutureForPron(v, p)}`
-      return `Возможно, ${ruPron(p).toLowerCase()} ${ruFutureForPron(v, p)}`
+      if (kind === 'neg') return `Возможно, ${ruPron(p).toLowerCase()} не ${ruPresentOrFutureForPron(v, p)}`
+      return `Возможно, ${ruPron(p).toLowerCase()} ${ruPresentOrFutureForPron(v, p)}`
     },
   },
   {
@@ -7065,7 +7096,14 @@ export const TEMPLATES: Template[] = [
     ru: (fill) => {
       const np = npRuAcc(fill, 'o')
       const lang = fill.lang as Word
-      return `Ищу ${np.toLowerCase()}, который говорит ${ruLanguageAdverb(lang)}`
+      // subjuntivo о человеке, которого ещё нет: по-русски «который бы»
+      // (Справочник 86: «ищу соседа, который ГОВОРИЛ БЫ по-русски»);
+      // род/число — по РУССКОМУ существительному (n-maestra → «учительница»)
+      const noun = fill['o#noun'] as Word
+      const g = noun.ruGender ?? 'm'
+      const who = g === 'f' ? 'которая' : g === 'n' ? 'которое' : 'который'
+      const would = g === 'f' ? 'говорила бы' : g === 'n' ? 'говорило бы' : 'говорил бы'
+      return `Ищу ${np.toLowerCase()}, ${who} ${would} ${ruLanguageAdverb(lang)}`
     },
   },
   {

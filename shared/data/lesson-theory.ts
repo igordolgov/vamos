@@ -489,6 +489,7 @@ export const LESSON_THEORY: Record<number, LessonTheory> = {
     'Эмоции = subjuntivo после que: Me alegra que estés aquí — Меня радует, что ты здесь; Siento que no puedas venir — Мне жаль, что ты не можешь прийти.',
     'Me molesta que… — «меня раздражает, что…»: Me molesta que llegues tarde — Меня раздражает, что ты приходишь поздно.',
     'Страх: Tengo miedo de que llueva — Боюсь, что дождь пойдёт (de que + subjuntivo). Одно слово урока: el miedo — страх.',
+    'Время и вид: presente de subjuntivo — о настоящем И будущем. По-русски несовершенный глагол — настоящее («Me alegra que descanses» — «Меня радует, что ты отдыхаешь»), совершенный — будущее («que vengas» — «что ты придёшь»). Прошедшее — только imperfecto de subjuntivo («отдыхал») или перфект haya + причастие («отдохнул»); шпаргалка — в Справочнике, тема «Me alegra que…».',
     'Перфект после эмоций: Me alegra que hayas venido — Меня радует, что ты пришёл (haya + причастие — «уже случилось»).',
   ] },
   84: { points: [

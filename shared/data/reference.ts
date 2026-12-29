@@ -1385,8 +1385,10 @@ const refCortesia: RefTopic = {
 
 // ============================================================
 // B1 (уроки 81–120): subjuntivo и пороговая грамматика.
-// Русского subjuntivo нет — его функции делят «чтобы» + прошедшее,
-// «бы» и будущее время; это отражено в каждой теме.
+// Русского subjuntivo нет — его функции делят «чтобы» + прошедшее
+// (желание), настоящее/будущее (эмоции, сомнение — по ВИДУ русского
+// глагола), «бы» (нереальное) и прошедшее (косвенная речь); это
+// отражено в каждой теме.
 // ============================================================
 
 const refSubjuntivo: RefTopic = {
@@ -1497,10 +1499,20 @@ const refSubjEmociones: RefTopic = {
     },
     { kind: 'points', items: [
       'Эмоция о другом человеке = que + subjuntivo: me alegra, siento, me molesta, tengo miedo de que…',
-      'По-русски — «что» + прошедшее: Me alegra que llames — Меня радует, что ты звонил.',
+      'Presente de subjuntivo по-русски — НАСТОЯЩЕЕ для несовершенного глагола («descanses» — «отдыхаешь») и БУДУЩЕЕ для совершенного («vengas» — «придёшь»), не прошедшее.',
       'Событие уже случилось — перфект: haya + причастие: Me alegra que hayas venido — Меня радует, что ты пришёл.',
       'У страха — de que: tengo miedo DE que llueva; одно слово урока: el miedo — страх.',
     ] },
+    {
+      kind: 'table',
+      head: ['По-русски', 'Испанская форма', 'Пример', 'Перевод'],
+      rows: [
+        ['что ты отдыхаешь', 'presente de subjuntivo', 'Me alegra que descanses', 'Меня радует, что ты отдыхаешь'],
+        ['что ты будешь отдыхать / отдохнёшь', 'presente de subjuntivo (о будущем)', 'Espero que descanses mañana', 'Надеюсь, что завтра ты отдохнёшь'],
+        ['что ты отдыхал', 'imperfecto de subjuntivo', 'No creía que descansaras', 'Не думал, что ты отдыхал'],
+        ['что ты отдохнул', 'perfecto de subjuntivo (haya + причастие)', 'Me alegra que hayas descansado', 'Меня радует, что ты отдохнул'],
+      ],
+    },
     { kind: 'examples', items: [
       { es: 'Me alegra que estés aquí', ru: 'Меня радует, что ты здесь' },
       { es: 'Siento que no puedas venir', ru: 'Мне жаль, что ты не можешь прийти' },
