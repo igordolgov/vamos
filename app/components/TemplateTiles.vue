@@ -59,7 +59,7 @@ div
     button.btn.btn-ghost.btn-sm.btn-circle(aria-label="←" @click="emit('back')") ←
     h2.text-lg.font-semibold {{ title }}
 
-  // Легенда обозначений в названиях конструкций
+  //- Легенда обозначений в названиях конструкций
   p(class="mb-2 text-xs text-base-content/50") {{ t('cons.legend') }}
 
   .flex.flex-col(
@@ -77,15 +77,15 @@ div
       .flex.flex-wrap.items-center.gap-1
         span.badge.badge-ghost.badge-sm {{ tile.template.group }}
         span.badge.badge-sm.badge-outline {{ t('cons.count', { n: tile.count }) }}
-        // Замок masteryGate: «откроется после ещё N верных сборок»
+        //- Замок masteryGate: «откроется после ещё N верных сборок»
         span.badge.badge-sm.badge-warning.flex.items-center.gap-1(
           v-if="lockOf(tile.template.id)"
           class="font-normal"
         )
           AppIcon(name="lock" class="w-3 h-3")
           | {{ t('cons.lockedTip', { n: lockLeft(tile.template.id) }) }}
-        // Точки уровней 1–3 (план п.2.2): заполненные — освоенные
-        // варианты (утверждение → отрицание → вопрос). title — подсказка
+        //- Точки уровней 1–3 (план п.2.2): заполненные — освоенные
+        //- варианты (утверждение → отрицание → вопрос). title — подсказка
         span.flex.items-center(v-if="levels" class="gap-0.5 ml-0.5"
           :title="t('cons.levelTip', { n: levelOf(tile.template.id) })"
           :aria-label="t('cons.levelTip', { n: levelOf(tile.template.id) })"
@@ -96,6 +96,6 @@ div
             class="w-1.5 h-1.5 transition-colors"
             :class="d <= levelOf(tile.template.id) ? 'bg-success' : 'bg-base-300'"
           )
-      // Грамотное название конструкции пилюлями — «существит. + estar + en + место»
+      //- Грамотное название конструкции пилюлями — «существит. + estar + en + место»
       TemplateTitle(:title="tile.template.title" class="mt-1.5")
 </template>

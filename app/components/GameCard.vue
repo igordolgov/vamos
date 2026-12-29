@@ -68,15 +68,15 @@ function cellTip(c: HeatCell): string | undefined {
 </script>
 
 <template lang="pug">
-// mb-2 не здесь, а у обёртки: на /progress карточка живёт в сетке
-// в две колонки рядом со счётчиками (запрос пользователя) — отступ
-// управляется родителем
+//- mb-2 не здесь, а у обёртки: на /progress карточка живёт в сетке
+//- в две колонки рядом со счётчиками (запрос пользователя) — отступ
+//- управляется родителем
 section.card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(:aria-label="t('game.activity')")
   .card-body(class="gap-1.5 p-3 sm:p-4 lg:p-2.5")
-    // Полоса уровня: значок + «Уровень N» + бар + сколько XP до следующего.
-    // На мобильных (до lg) полоса переехала в самый верх дашборда
-    // (GameLevelStrip в герое) — здесь остаётся только на десктопе:
-    // без дубля и без ломки уложенного в один экран дашборда
+    //- Полоса уровня: значок + «Уровень N» + бар + сколько XP до следующего.
+    //- На мобильных (до lg) полоса переехала в самый верх дашборда
+    //- (GameLevelStrip в герое) — здесь остаётся только на десктопе:
+    //- без дубля и без ломки уложенного в один экран дашборда
     .flex.items-center.gap-2(class="hidden lg:flex text-sm")
       AppIcon(name="medal" class="text-primary text-lg shrink-0")
       span.font-bold.whitespace-nowrap {{ t('game.level', { n: lv.level }) }}
@@ -88,13 +88,13 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(:aria-label=
           :aria-valuenow="Math.round(lv.frac * 100)"
         )
       span.text-xs.whitespace-nowrap(class="text-base-content/60") {{ levelRight }}
-    // Приветственный курс: новичок видит объяснение заполненной полосы
-    // (только десктоп — на мобиле строка в GameLevelStrip наверху)
+    //- Приветственный курс: новичок видит объяснение заполненной полосы
+    //- (только десктоп — на мобиле строка в GameLevelStrip наверху)
     p.text-xs(v-if="welcomeDone" class="hidden lg:block -mt-0.5 text-base-content/50") {{ t('game.welcomeDone') }}
-    // Тепловая карта: 26 недель по 7 дней (понедельник — начало колонки);
-    // на мобильном горизонтальная прокрутка (26 × 12px ≈ 312px — влезает),
-    // на десктопе клетки крупнее и карта центрируется в своей колонке
-    // (карта живёт в сетке в две колонки рядом со счётчиками)
+    //- Тепловая карта: 26 недель по 7 дней (понедельник — начало колонки);
+    //- на мобильном горизонтальная прокрутка (26 × 12px ≈ 312px — влезает),
+    //- на десктопе клетки крупнее и карта центрируется в своей колонке
+    //- (карта живёт в сетке в две колонки рядом со счётчиками)
     .overflow-x-auto
       .flex(role="img" :aria-label="t('game.activity')" class="gap-[2px] w-max mx-auto lg:gap-[3px]")
         .flex.flex-col(
@@ -108,7 +108,7 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(:aria-label=
             :class="cellClass(c)"
             :title="cellTip(c)"
           )
-    // Легенда интенсивности
+    //- Легенда интенсивности
     .flex.items-center.justify-end.gap-1(class="text-xs text-base-content/50")
       span {{ t('game.less') }}
       span.size-2.rounded-sm(v-for="(cls, i) in HEAT_CLASS" :key="i" :class="cls")

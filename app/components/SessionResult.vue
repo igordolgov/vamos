@@ -134,8 +134,8 @@ function rate(r: SelfRating) {
   .card-body(class="p-4 sm:p-5 gap-3 sm:gap-4 items-center text-center")
     h2.text-2xl.font-bold.text-primary.anim-pop {{ t('practice.result') }}
 
-    // Кольцо результата на «шкале»: трек (--value 100, приглушённый)
-    // виден и при 0%, дуги совпадают по геометрии
+    //- Кольцо результата на «шкале»: трек (--value 100, приглушённый)
+    //- виден и при 0%, дуги совпадают по геометрии
     .relative.h-24.w-24
       .radial-progress.absolute.inset-0(
         style="--value: 100; --thickness: 0.5rem; --size: 100%; opacity: 0.14"
@@ -148,9 +148,9 @@ function rate(r: SelfRating) {
       )
         span.text-lg {{ percent }}%
 
-    // XP сессии: очки за каждое действие — итог сразу под кольцом.
-    // «XP» — универсальное сокращение, без ключа i18n. Бонус сундука
-    // показывается отдельно ниже — он добавляется после этой строки
+    //- XP сессии: очки за каждое действие — итог сразу под кольцом.
+    //- «XP» — универсальное сокращение, без ключа i18n. Бонус сундука
+    //- показывается отдельно ниже — он добавляется после этой строки
     p.flex.items-center.justify-center.gap-1.font-bold.anim-pop(
       v-if="xp && xp > 0"
       class="text-warning"
@@ -162,9 +162,9 @@ function rate(r: SelfRating) {
       | {{ t('practice.resultCorrect') }}: {{ correct }} ·
       | {{ t('practice.resultWrong') }}: {{ wrong }}
 
-    // SRL-оценивание: самооценка сессии → калибровочный ответ.
-    // Блок появляется после счёта (итог уже виден) — суждение
-    // informed, а раскладка карточки растёт вниз без сдвига кнопок
+    //- SRL-оценивание: самооценка сессии → калибровочный ответ.
+    //- Блок появляется после счёта (итог уже виден) — суждение
+    //- informed, а раскладка карточки растёт вниз без сдвига кнопок
     .w-full(v-if="!rated")
       p.text-sm(class="text-base-content/60") {{ t('srl.rateTitle') }}
       .flex.justify-center.gap-1.flex-wrap(class="mt-1")
@@ -173,7 +173,7 @@ function rate(r: SelfRating) {
         button.btn.btn-outline.btn-xs(@click="rate('hard')") {{ t('srl.rateHard') }}
     p.text-sm(v-else class="text-base-content/70 px-2") {{ note }}
 
-    // Новые выученные слова
+    //- Новые выученные слова
     .w-full(v-if="newWords.length")
       p.text-success.font-semibold.anim-pop {{ t('practice.newWords', { n: newWords.length }) }}
       .flex.flex-wrap.gap-1.justify-center(class="mt-1.5")
@@ -184,19 +184,19 @@ function rate(r: SelfRating) {
         )
           | {{ w.es }} — {{ w.ru[0] }}
 
-    // Сундук: закрытый (качается, приглашает открыть) → открытие:
-    // крышка откидывается, награда вылетает, искры, фанфара, фраза.
-    // Переменное подкрепление — самый цепляющий механизм: награда
-    // случайная, поэтому сессию хочется завершить снова
+    //- Сундук: закрытый (качается, приглашает открыть) → открытие:
+    //- крышка откидывается, награда вылетает, искры, фанфара, фраза.
+    //- Переменное подкрепление — самый цепляющий механизм: награда
+    //- случайная, поэтому сессию хочется завершить снова
     .w-full(v-if="chest")
-      // Закрытый: большая цель — сам сундук + подпись
+      //- Закрытый: большая цель — сам сундук + подпись
       button.chest-btn.anim-pop(v-if="!opened" @click="openChest()" :aria-label="t('game.chest')")
         .chest.anim-swing
           .chest-lid
             .chest-lock
           .chest-base
         span.chest-cta {{ t('game.chest') }}
-      // Открытый: крышка откинута, награда всплывает из сундука
+      //- Открытый: крышка откинута, награда всплывает из сундука
       .chest-wrap(v-else='')
         .chest.chest--open
           .chest-glow
@@ -213,9 +213,9 @@ function rate(r: SelfRating) {
           class="bg-warning/15 border-warning/40 anim-pop"
         )
           p.font-semibold {{ rewardText }}
-        // Пояснение награды: что именно это значит (бустер — «следующие
-        // N ответов дают вдвое больше XP», бонус — «уже зачислен»,
-        // заморозка — «серия не сгорит сама»), без этого непонятно
+        //- Пояснение награды: что именно это значит (бустер — «следующие
+        //- N ответов дают вдвое больше XP», бонус — «уже зачислен»,
+        //- заморозка — «серия не сгорит сама»), без этого непонятно
         p.chest-hint(class="text-xs text-base-content/60 mt-1 px-3 text-center") {{ rewardHint }}
         p.chest-phrase(class="text-xs text-base-content/60 mt-1") {{ chestPhrase }}
 
@@ -223,7 +223,7 @@ function rate(r: SelfRating) {
       button.btn.btn-primary(@click="emit('again')") {{ t('practice.again') }}
       button.btn.btn-ghost(@click="emit('finish')") {{ t('practice.toDashboard') }}
 
-    // Подсказка жеста: свайп обнаруживается плохо — честно показываем
+    //- Подсказка жеста: свайп обнаруживается плохо — честно показываем
     p(class="text-xs text-base-content/45") {{ t('practice.swipeHint') }}
 </template>
 

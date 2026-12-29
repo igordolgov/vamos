@@ -440,21 +440,21 @@ const contrastTemplates = computed<Template[]>(() => {
 
 <template lang="pug">
 div
-  // Скелетон: пулы зависят от прогресса — до загрузки показываем плитки
+  //- Скелетон: пулы зависят от прогресса — до загрузки показываем плитки
   .flex.flex-col(v-if="!progressReady" aria-busy="true")
     .skeleton.h-9.w-48.mb-3.rounded-md
     .grid.grid-cols-3.gap-2
       .card.bg-base-100.shadow-sm.border.border-base-300(class="h-24" v-for="i in 3" :key="i")
 
   template(v-else)
-    // 0 выученных слов: конструктор недоступен — CTA «Начни с уроков»
-    // (ТЗ п. 15). NuxtLink вместо EmptyState-текста: действие сразу
+    //- 0 выученных слов: конструктор недоступен — CTA «Начни с уроков»
+    //- (ТЗ п. 15). NuxtLink вместо EmptyState-текста: действие сразу
     template(v-if="known.size === 0")
       EmptyState(:text="t('cons.empty')" icon="sprout")
       .flex.justify-center
         NuxtLink.btn.btn-primary(to="/lessons") {{ t('cons.start') }}
-      // Ключи: какими словами откроются первые фразы (из бывшей
-      // вкладки «Все» — подсказка «выучите ser → +N фраз»)
+      //- Ключи: какими словами откроются первые фразы (из бывшей
+      //- вкладки «Все» — подсказка «выучите ser → +N фраз»)
       .card.bg-base-100.shadow-sm.border.border-base-300.mt-4(v-if="keys.length")
         .card-body(class="gap-2 p-3 sm:p-4")
           h2.card-title.text-base {{ t('phrases.keysTitle') }}
@@ -467,10 +467,10 @@ div
             )
 
     template(v-else)
-      // Экран 1: тип предложения
+      //- Экран 1: тип предложения
       template(v-if="step === 'type'")
-        // «Фраза дня» (план слой B): детерминированная фраза суток —
-        // клик открывает шаблон, кнопка «Поделиться» — Web Share / буфер
+        //- «Фраза дня» (план слой B): детерминированная фраза суток —
+        //- клик открывает шаблон, кнопка «Поделиться» — Web Share / буфер
         .card.bg-base-100.shadow-sm.w-full.mb-2(class="p-3 border border-primary/30")
           .flex.flex-wrap.items-center.gap-2
             span.badge.badge-sm.badge-outline.badge-primary.flex.items-center.gap-1
@@ -485,8 +485,8 @@ div
               AppIcon(name="share" class="w-4 h-4")
               | {{ t('cons.dailyShare') }}
 
-        // «Шаблон недели» (план п.2.1): один выделенный шаблон недели —
-        // фокус вместо всех плиток сразу; выбор детерминированный по неделе
+        //- «Шаблон недели» (план п.2.1): один выделенный шаблон недели —
+        //- фокус вместо всех плиток сразу; выбор детерминированный по неделе
         button.card.bg-base-100.shadow-sm.w-full.text-left(
           v-if="week"
           class="mb-2 p-3 border border-primary/30 hover:border-primary transition"
@@ -501,8 +501,8 @@ div
           TemplateTitle(:title="week.title" class="mt-1.5")
         SentenceTypeTiles(:counts="counts" @pick="pickType")
 
-        // «Микс шаблонов» (план п.3.1): случайный шаблон из доступных —
-        // интерливинг конструкций, ≤ 2 подряд из одной
+        //- «Микс шаблонов» (план п.3.1): случайный шаблон из доступных —
+        //- интерливинг конструкций, ≤ 2 подряд из одной
         button.card.bg-base-100.shadow-sm.w-full.text-left(
           class="mt-2 p-3 border border-base-300 hover:border-primary transition"
           @click="mixNext"
@@ -513,9 +513,9 @@ div
               .font-semibold.text-sm {{ t('cons.mix') }}
               .text-xs(class="text-base-content/50") {{ t('cons.mixSub') }}
 
-        // «Собери сам по цели» (план Фаза 4, генеративное ядро):
-        // свободная сборка по коммуникативной цели — цель по-русски,
-        // сборка из своих слов (errorless на A1/A2, отвлекающие на B1+)
+        //- «Собери сам по цели» (план Фаза 4, генеративное ядро):
+        //- свободная сборка по коммуникативной цели — цель по-русски,
+        //- сборка из своих слов (errorless на A1/A2, отвлекающие на B1+)
         button.card.bg-base-100.shadow-sm.w-full.text-left(
           class="mt-2 p-3 border border-base-300 hover:border-primary transition"
           @click="step = 'goal'"
@@ -526,11 +526,11 @@ div
               .font-semibold.text-sm {{ t('cons.goal') }}
               .text-xs(class="text-base-content/50") {{ t('cons.goalSub') }}
 
-        // Карта коммуникативных задач (план слой B): «что я уже умею» —
-        // чипы задач с прогрессом (закрыта при 6 верных сборок).
-        // ФИКС: на мобильном 1 колонка — длинные названия («Простые фразы»,
-        // «Фразы для выживания» и т.д.) не помещались в grid-cols-2 и
-        // обрезались по truncate до «Фраз…». sm+ 2 колонки, lg+ 3.
+        //- Карта коммуникативных задач (план слой B): «что я уже умею» —
+        //- чипы задач с прогрессом (закрыта при 6 верных сборок).
+        //- ФИКС: на мобильном 1 колонка — длинные названия («Простые фразы»,
+        //- «Фразы для выживания» и т.д.) не помещались в grid-cols-2 и
+        //- обрезались по truncate до «Фраз…». sm+ 2 колонки, lg+ 3.
         .card.bg-base-100.shadow-sm.border.border-base-300.mt-3(class="p-3")
           .flex.items-center.gap-2.mb-2
             AppIcon(name="target" class="text-primary")
@@ -543,29 +543,29 @@ div
               :class="task.done ? 'border-success/40 bg-success/10' : 'border-base-300'"
             )
               AppIcon(:name="task.icon" class="shrink-0" :class="task.done ? 'text-success' : 'text-base-content/50'")
-              // ФИКС: убран truncate — текст переносится на 2 строки вместо обрезки;
-              // leading-tight — компактнее при переносе. title оставлен для тултипа
+              //- ФИКС: убран truncate — текст переносится на 2 строки вместо обрезки;
+              //- leading-tight — компактнее при переносе. title оставлен для тултипа
               .min-w-0.flex-1
                 .text-xs.font-medium.leading-tight(:title="locale === 'ru' ? task.ru : task.es") {{ locale === 'ru' ? task.ru : task.es }}
-              // ФИКС: counter не сжимается (shrink-0), чтобы «3/6» всегда было
-              // читаемым, даже когда текст занял две строки
+              //- ФИКС: counter не сжимается (shrink-0), чтобы «3/6» всегда было
+              //- читаемым, даже когда текст занял две строки
               span.badge.badge-ghost.badge-sm.flex.items-center.shrink-0(class="gap-0.5" v-if="task.done" :aria-label="t('cons.taskDone')")
                 AppIcon(name="circle-check" class="w-3 h-3")
               span.text-xs.shrink-0(v-else class="text-base-content/50") {{ Math.min(task.correct, TASK_DONE_OK) }}/{{ TASK_DONE_OK }}
 
-      // Экран «Собери сам по цели»: карта коммуникативных целей —
-      // «что я хочу сказать» (шаблоны с goal среди играбельных)
+      //- Экран «Собери сам по цели»: карта коммуникативных целей —
+      //- «что я хочу сказать» (шаблоны с goal среди играбельных)
       template(v-else-if="step === 'goal'")
         GoalTiles(:goals="goals" :title="t('cons.goalPick')" @pick="startGoalDrill" @back="step = 'type'")
 
-      // Экран дрилла цели: QuizBuild с банком по goalBankPlan,
-      // ответы через applyAnswer — прогресс честный
+      //- Экран дрилла цели: QuizBuild с банком по goalBankPlan,
+      //- ответы через applyAnswer — прогресс честный
       template(v-else-if="step === 'goalBuild' && goalTpl")
         GoalBuild(:key="goalTpl.id" :tpl="goalTpl" :known="known" :level="level" @back="step = 'goal'")
 
-      // Экран 2: шаблон (пустой пул — подсказка-заглушка с ключами).
-      // Фильтры функции и ситуации — из бывшей вкладки «Все»: выбор
-      // сужает плитки (выбор ВАРИАНТА — плитка типа на экране 1)
+      //- Экран 2: шаблон (пустой пул — подсказка-заглушка с ключами).
+      //- Фильтры функции и ситуации — из бывшей вкладки «Все»: выбор
+      //- сужает плитки (выбор ВАРИАНТА — плитка типа на экране 1)
       template(v-else-if="step === 'template'")
         .flex.flex-wrap.gap-2.mb-2(v-if="functions.length > 1 || situations.length > 1")
           select.select.select-bordered.select-sm(v-if="functions.length > 1" class="w-full sm:w-52" v-model="functionFilter" :aria-label="t('cons.funcAll')")
@@ -589,14 +589,14 @@ div
                   :unlock="k"
                 )
 
-      // Экран 3: готовая фраза + ВСЕ ФРАЗЫ ШАБЛОНА (бывшая вкладка
-      // «Все»: список с пагинацией — наблюдение паттерна в вариациях
-      // и спокойный просмотр того, что уже собирается)
+      //- Экран 3: готовая фраза + ВСЕ ФРАЗЫ ШАБЛОНА (бывшая вкладка
+      //- «Все»: список с пагинацией — наблюдение паттерна в вариациях
+      //- и спокойный просмотр того, что уже собирается)
       template(v-else-if="step === 'phrase' && phrase")
         GeneratedPhraseView(:phrase="phrase" @random="randomize" @mix="mixNext" @other="step = 'template'" @back="step = 'type'")
 
-        // Контрастивная заметка (Lado) — расхождение L1→L2, на котором
-        // держится шаблон, + кнопки «Сравнить» с парными шаблонами
+        //- Контрастивная заметка (Lado) — расхождение L1→L2, на котором
+        //- держится шаблон, + кнопки «Сравнить» с парными шаблонами
         .card.bg-base-100.shadow-sm.border.border-base-300.mt-3(v-if="template.contrastNote" class="p-3")
           p.text-xs.font-semibold.uppercase.tracking-wide(class="text-base-content/50") {{ t('cons.contrastTitle') }}
           p.text-sm.mt-1(class="text-base-content/75") {{ template.contrastNote }}
@@ -609,12 +609,12 @@ div
             )
               TemplateTitle(:title="c.title")
 
-        // ── Все фразы шаблона ──
+        //- ── Все фразы шаблона ──
         .mt-5
           .flex.items-baseline.justify-between.flex-wrap.gap-1
             h2.text-base.font-semibold {{ t('cons.allPhrases') }}
             span.text-xs(class="text-base-content/50") {{ t('phrases.total', { n: fmtN(listData.total) }) }}
-          // Название конструкции пилюлями (TemplateTitle — в одну строку)
+          //- Название конструкции пилюлями (TemplateTitle — в одну строку)
           TemplateTitle(:title="template.title" class="mt-1")
 
           .flex.flex-col.mt-2(class="gap-1.5 lg:gap-2 lg:grid lg:grid-cols-3 xl:grid-cols-4")
@@ -627,7 +627,7 @@ div
               :kind="p.kind"
             )
 
-          // Пагинация (как на бывшей вкладке «Все»)
+          //- Пагинация (как на бывшей вкладке «Все»)
           .join.mt-3.w-fit(v-if="listData.total > PAGE_SIZE")
             button.join-item.btn.btn-sm(:disabled="page === 0" @click="page--") ←
             button.join-item.btn.btn-sm.btn-ghost {{ page + 1 }}

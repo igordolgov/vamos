@@ -68,9 +68,9 @@ const subtitleKey = computed(() => {
 <template lang="pug">
 .flex.items-center.justify-between.gap-2.flex-wrap
   h1.text-2xl.font-bold.text-primary {{ t('lessons.title') }}
-  // Переключатель уровня: цикл по LEVELS (A1…B2); уровни без уроков
-  // деактивированы. Скелетон — до загрузки прогресса выбранный уровень
-  // неизвестен
+  //- Переключатель уровня: цикл по LEVELS (A1…B2); уровни без уроков
+  //- деактивированы. Скелетон — до загрузки прогресса выбранный уровень
+  //- неизвестен
   .join.join-sm.border.border-base-300.rounded-lg.overflow-hidden(role="group" :aria-label="t('lessons.level')" v-if="progressReady")
     button.join-item.btn.btn-sm(
       v-for="lvl in LEVELS" :key="lvl"
@@ -83,9 +83,9 @@ const subtitleKey = computed(() => {
 
 p(class="text-base-content/60 mb-2") {{ t(subtitleKey) }}
 
-// Прыжок на уровень: доля известных слов уровня мала — человек
-// перепрыгнул сюда (или только включил уровень). Подсказка механики
-// зачёта + кнопка первого урока; исчезает сама, когда слова выучены
+//- Прыжок на уровень: доля известных слов уровня мала — человек
+//- перепрыгнул сюда (или только включил уровень). Подсказка механики
+//- зачёта + кнопка первого урока; исчезает сама, когда слова выучены
 .alert.mt-1.mb-2(v-if="showJumpHint" class="bg-info/10 py-2 border border-info/40 flex flex-col gap-1.5")
   span.text-sm {{ t('lessons.jumpHint', { known: totalKnown, total: totalWords }) }}
   div
@@ -93,10 +93,10 @@ p(class="text-base-content/60 mb-2") {{ t(subtitleKey) }}
       AppIcon(name="rocket" class="inline-block mr-1 align-[-0.15em]")
       | {{ t('lessons.jumpFirst') }} · №{{ firstLessonNumber }}
 
-// Сетка уроков: карточки с прогрессом — только после чтения прогресса,
-// иначе SSR рисует нулевые проценты, а после загрузки они «прыгают».
-// На десктопе 5–8 колонок: уроков десятки (A1 — 39) — узкая сетка
-// растягивала страницу в длинный столбик и оставляла пустые поля
+//- Сетка уроков: карточки с прогрессом — только после чтения прогресса,
+//- иначе SSR рисует нулевые проценты, а после загрузки они «прыгают».
+//- На десктопе 5–8 колонок: уроков десятки (A1 — 39) — узкая сетка
+//- растягивала страницу в длинный столбик и оставляла пустые поля
 .grid.grid-cols-2(v-if="progressReady && lessonsMeta.length" class="md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7 2xl:grid-cols-8 gap-2 lg:gap-2")
   LessonCard.anim-rise(
     v-for="(lesson, i) in lessonsMeta"
@@ -110,13 +110,13 @@ p(class="text-base-content/60 mb-2") {{ t(subtitleKey) }}
     :total="lessons.find((l) => l.number === lesson.number)?.total ?? 0"
   )
 
-// Страховка: уровень выбран, но уроков ещё нет (в норме переключатель
-// деактивирует пустые уровни — это состояние экзотическое: старый
-// прогресс с уровнем, из которого уроки удалили)
+//- Страховка: уровень выбран, но уроков ещё нет (в норме переключатель
+//- деактивирует пустые уровни — это состояние экзотическое: старый
+//- прогресс с уровнем, из которого уроки удалили)
 p.alert.mt-2(v-if="progressReady && !lessonsMeta.length" class="bg-info/10 border border-info/40 text-sm")
   span {{ t('lessons.levelEmpty') }}
 
-// Скелетон сетки уроков — той же раскладки
+//- Скелетон сетки уроков — той же раскладки
 .grid.grid-cols-2(v-else-if="!progressReady" aria-busy="true" class="md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7 2xl:grid-cols-8 gap-2 lg:gap-2")
   .card.bg-base-100.shadow-sm.border.border-base-300.h-full(v-for="i in 12" :key="i")
     .card-body.p-3(class="gap-1.5")

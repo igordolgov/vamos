@@ -22,8 +22,8 @@ const unlockedCount = computed(() => badges.value.filter((b) => b.unlocked).leng
 
 <template lang="pug">
 h1.text-2xl.font-bold.text-primary {{ t('ach.title') }}
-// Счётчик и статусы бейджей зависят от прогресса — до загрузки
-// показываем скелетон сетки (иначе пустая сетка «выпрыгивает» снизу)
+//- Счётчик и статусы бейджей зависят от прогресса — до загрузки
+//- показываем скелетон сетки (иначе пустая сетка «выпрыгивает» снизу)
 p(class="text-base-content/60 mb-2" v-if="progressReady") {{ t('ach.subtitle', { n: unlockedCount, total: ACHIEVEMENTS.length }) }}
 div(class="text-base-content/60 mb-2" v-else='')
   .skeleton.h-4.w-64

@@ -189,16 +189,16 @@ function trainWeak() {
 h1.text-2xl.font-bold.text-primary {{ t('review.title') }}
 p(class="text-base-content/60 mb-2") {{ t('review.subtitle') }}
 
-// Меню: на десктопе (lg+) — две колонки: слева карточки SRS (5/12),
-// справа слабые слова (7/12) со строками в два столбца — обе секции
-// целиком в одном экране. Мобильный/планшет — столбиком, как раньше.
-// Пока прогресс не прочитан — скелетоны в тех же колонках:
-// раскладка не прыгает при загрузке
+//- Меню: на десктопе (lg+) — две колонки: слева карточки SRS (5/12),
+//- справа слабые слова (7/12) со строками в два столбца — обе секции
+//- целиком в одном экране. Мобильный/планшет — столбиком, как раньше.
+//- Пока прогресс не прочитан — скелетоны в тех же колонках:
+//- раскладка не прыгает при загрузке
 div(v-if="mode === 'menu'" :class="weakColumn ? 'lg:grid lg:grid-cols-12 lg:gap-2' : ''")
   div(:class="weakColumn ? 'lg:col-span-5' : 'lg:col-span-12'")
-    // Карточки: меню сессии. Пока прогресс не прочитан — скелетон той же
-    // высоты: из-за SSR с пустым прогрессом карточка «схлопывается» в
-    // EmptyState, а после загрузки прыгает до настоящей
+    //- Карточки: меню сессии. Пока прогресс не прочитан — скелетон той же
+    //- высоты: из-за SSR с пустым прогрессом карточка «схлопывается» в
+    //- EmptyState, а после загрузки прыгает до настоящей
     section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise(v-if="progressReady")
       .card-body(class="p-3 sm:p-4 gap-2")
         .flex.items-center.justify-between(class="gap-2")
@@ -212,9 +212,9 @@ div(v-if="mode === 'menu'" :class="weakColumn ? 'lg:grid lg:grid-cols-12 lg:gap-
           | {{ t('review.start') }} · {{ due }}
         p(class="text-sm text-base-content/60" v-else-if="hasKnown") {{ t('review.allDone') }}
         EmptyState(v-else :text="t('review.empty')" icon="repeat")
-        // Переключатель озвучки: слово произносится при перевороте.
-        // Виден всегда (и без карточек к повторению) — настройка
-        // на месте до начала сессии
+        //- Переключатель озвучки: слово произносится при перевороте.
+        //- Виден всегда (и без карточек к повторению) — настройка
+        //- на месте до начала сессии
         label.flex.items-center.gap-2.cursor-pointer.select-none.mt-2
           input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="cardAutoVoice" @change="toggleCardVoice()")
           span.text-sm.font-medium {{ t('review.voiceCards') }}
@@ -229,8 +229,8 @@ div(v-if="mode === 'menu'" :class="weakColumn ? 'lg:grid lg:grid-cols-12 lg:gap-
         .skeleton.h-10.w-full.rounded-full
 
   div(v-if="weakColumn" class="lg:col-span-7")
-    // Слабые слова: слова с ошибками + практика по ним (скелетон —
-    // до загрузки прогресса hasKnown неизвестен и раздел «прыгал»)
+    //- Слабые слова: слова с ошибками + практика по ним (скелетон —
+    //- до загрузки прогресса hasKnown неизвестен и раздел «прыгал»)
     section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2(v-if="!progressReady" aria-busy="true")
       .card-body(class="p-3 sm:p-4 gap-2")
         .skeleton.h-6.w-40
@@ -243,10 +243,10 @@ div(v-if="mode === 'menu'" :class="weakColumn ? 'lg:grid lg:grid-cols-12 lg:gap-
           AppIcon(name="dumbbell" class="mr-1.5 inline-block align-[-0.15em]")
           | {{ t('review.weakTitle') }}
         p(class="text-xs text-base-content/55") {{ t('review.weakHint') }}
-        // На десктопе строки в два столбца (список целиком — weakWords
-        // без лимита): карточка вдвое ниже; дивиденды убираются, строка-
-        // «чип» держит свой ряд сама. На мобильном — прежний список
-        // с разделителями
+        //- На десктопе строки в два столбца (список целиком — weakWords
+        //- без лимита): карточка вдвое ниже; дивиденды убираются, строка-
+        //- «чип» держит свой ряд сама. На мобильном — прежний список
+        //- с разделителями
         .divide-y(v-if="weak.length" class="lg:grid lg:grid-cols-2 lg:gap-x-4 lg:gap-y-1 lg:divide-y-0")
           .flex.items-center.gap-2(v-for="w in weak" :key="w.word.id" class="py-1.5 lg:bg-base-200/50 lg:rounded-lg lg:px-2.5")
             span.font-semibold.text-primary {{ w.word.es }}
@@ -258,10 +258,10 @@ div(v-if="mode === 'menu'" :class="weakColumn ? 'lg:grid lg:grid-cols-12 lg:gap-
           AppIcon(name="target" class="mr-1.5 inline-block align-[-0.15em]")
           | {{ t('review.weakTrain') }}
 
-    // Ошибки по временам: статистика осей «Спряжений» — рейтинг по
-    // ошибкам (✗ всего · ✓ верных) + неразобранные бейджем; кнопка
-    // ведёт в целевую сессию ?pool=conj-weak. Пока в дрилле не отвечали —
-    // подсказка, что здесь появится (анонс фичи)
+    //- Ошибки по временам: статистика осей «Спряжений» — рейтинг по
+    //- ошибкам (✗ всего · ✓ верных) + неразобранные бейджем; кнопка
+    //- ведёт в целевую сессию ?pool=conj-weak. Пока в дрилле не отвечали —
+    //- подсказка, что здесь появится (анонс фичи)
     section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise(v-if="progressReady")
       .card-body(class="p-3 sm:p-4 gap-2")
         h2.card-title.text-base
@@ -278,10 +278,10 @@ div(v-if="mode === 'menu'" :class="weakColumn ? 'lg:grid lg:grid-cols-12 lg:gap-
           AppIcon(name="target" class="mr-1.5 inline-block align-[-0.15em]")
           | {{ t('review.conjTrain') }}
 
-    // Фразы к повторению (SM-2, план слой E): пары «шаблон × вариант»
-    // с наступившим сроком — как у слов (SRS), но на уровне фраз.
-    // Раздел появляется, когда расписание уже ведётся (были ответы на
-    // фразовые упражнения) и есть просроченные
+    //- Фразы к повторению (SM-2, план слой E): пары «шаблон × вариант»
+    //- с наступившим сроком — как у слов (SRS), но на уровне фраз.
+    //- Раздел появляется, когда расписание уже ведётся (были ответы на
+    //- фразовые упражнения) и есть просроченные
     section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise(v-if="progressReady && phraseDue.length")
       .card-body(class="p-3 sm:p-4 gap-2")
         .flex.items-center.justify-between(class="gap-2")
@@ -300,8 +300,8 @@ div(v-if="mode === 'menu'" :class="weakColumn ? 'lg:grid lg:grid-cols-12 lg:gap-
           AppIcon(name="target" class="mr-1.5 inline-block align-[-0.15em]")
           | {{ t('review.phrasesTrain') }}
 
-// Сессия: карточка + самооценка; в шапке — иконка-переключатель
-// озвучки (жёлтая — включена, контурная — выключена; title/aria)
+//- Сессия: карточка + самооценка; в шапке — иконка-переключатель
+//- озвучки (жёлтая — включена, контурная — выключена; title/aria)
 .max-w-xl.mx-auto.w-full(v-else-if="mode === 'session'")
   .flex.items-center.justify-between.mb-2(class="gap-2")
     p(class="text-sm text-base-content/60") {{ t('review.progress', { n: hand + 1, total: list.length }) }}
@@ -311,7 +311,7 @@ div(v-if="mode === 'menu'" :class="weakColumn ? 'lg:grid lg:grid-cols-12 lg:gap-
       button.btn.btn-ghost.btn-xs(@click="finish()") {{ t('practice.finish') }}
   Flashcard(v-if="current" :key="seq" :word="current" :auto-voice="cardAutoVoice" @rate="rate")
 
-// Итоги сессии: свайп справа налево = «Ещё карточки» (когда есть что повторять)
+//- Итоги сессии: свайп справа налево = «Ещё карточки» (когда есть что повторять)
 .card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-pop(
   v-else
   class="touch-pan-y select-none"

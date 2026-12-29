@@ -17,12 +17,12 @@ const sizeClass = computed(() => props.size ?? 'size-24')
 </script>
 
 <template lang="pug">
-// Карточка: обводка + тень (используется в «Прогресс по частям речи»)
+//- Карточка: обводка + тень (используется в «Прогресс по частям речи»)
 .flex.flex-col.items-center.gap-1.w-full.rounded-xl.border.border-base-300.bg-base-100.shadow-sm(
   class="px-1 py-2 lg:py-1.5"
 )
-  // Кольцо на «шкале»: серый трек под дугой — при 0% видна шкала,
-  // а не крошечная точка. Размер задаёт обёртка (sizeClass)
+  //- Кольцо на «шкале»: серый трек под дугой — при 0% видна шкала,
+  //- а не крошечная точка. Размер задаёт обёртка (sizeClass)
   .relative(:class="sizeClass")
     .radial-progress.absolute.inset-0(
       style="--value: 100; --thickness: 0.45rem; --size: 100%; opacity: 0.14"

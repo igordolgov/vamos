@@ -159,7 +159,7 @@ onMounted(() => {
 <template lang="pug">
 .card.bg-base-100.shadow-lg.border.border-base-300.w-full
   .card-body(class="gap-2 sm:gap-3 p-3 sm:p-4")
-    // Задание: вспомни и введи слово
+    //- Задание: вспомни и введи слово
     .text-center
       p(class="text-sm text-base-content/60") {{ t('practice.questionRuEs') }}
       h2.text-xl.font-bold.text-base-content(class="sm:text-2xl")
@@ -169,11 +169,11 @@ onMounted(() => {
           :class="p.hint ? 'font-normal text-base-content/50' : ''"
         ) {{ p.text }}
 
-    // Поле ввода: до проверки — ввод, после — результат. Зона
-    // зарезервирована (min-h на высоту результата с подписью и
-    // озвучкой): карточка НЕ вырастает при проверке и кнопка
-    // «Проверить»→«Дальше» не сдвигается (запрос пользователя —
-    // появляющиеся блоки не должны двигать соседние)
+    //- Поле ввода: до проверки — ввод, после — результат. Зона
+    //- зарезервирована (min-h на высоту результата с подписью и
+    //- озвучкой): карточка НЕ вырастает при проверке и кнопка
+    //- «Проверить»→«Дальше» не сдвигается (запрос пользователя —
+    //- появляющиеся блоки не должны двигать соседние)
     div(class="flex flex-col justify-center min-h-[92px]")
       template(v-if="!revealed")
         input.input.input-lg.w-full.text-center.text-xl(
@@ -186,11 +186,11 @@ onMounted(() => {
           spellcheck="false"
           @keyup.enter="check()"
         )
-        // Лестница опор: кнопка/подсказка в зарезервированной строке —
-        // карточка не прыгает при показе ступеней. Пока подсказка не
-        // открыта, строку занимает ПЛАН (SRL, Волна 3): планирование
-        // перед ответом. План — не опора: ответ не раскрывает и живёт
-        // на всех уровнях лестницы; в экзамене строки нет
+        //- Лестница опор: кнопка/подсказка в зарезервированной строке —
+        //- карточка не прыгает при показе ступеней. Пока подсказка не
+        //- открыта, строку занимает ПЛАН (SRL, Волна 3): планирование
+        //- перед ответом. План — не опора: ответ не раскрывает и живёт
+        //- на всех уровнях лестницы; в экзамене строки нет
         .flex.items-center.justify-center.gap-2.min-h-7.mt-1(v-if="!strict")
           p.text-sm.font-medium(class="text-primary/80" v-if="hintText") {{ hintText }}
           p.text-xs(v-else class="text-base-content/40") {{ t('srl.planActive') }}
@@ -205,7 +205,7 @@ onMounted(() => {
           span.text-2xl.font-bold.text-primary {{ typeAnswer }}
           SpeakButton(:text="typeAnswer")
 
-    // Кнопка: «Проверить» → «Дальше» на том же месте
+    //- Кнопка: «Проверить» → «Дальше» на том же месте
     button.btn.text-lg(
       ref="btn"
       :class="revealed ? 'btn-primary' : 'bg-green-800 text-white'"
@@ -213,8 +213,8 @@ onMounted(() => {
       @click="revealed ? onNext() : check()"
     ) {{ revealed ? t('practice.next') : t('practice.check') }}
 
-    // SRL-мониторинг: честная метка после верного ответа — ниже
-    // кнопки («Дальше» не сдвигается), в экзамене нет
+    //- SRL-мониторинг: честная метка после верного ответа — ниже
+    //- кнопки («Дальше» не сдвигается), в экзамене нет
     .flex.items-center.justify-center.gap-2(v-if="revealed && isCorrect && !strict && !tagged")
       p.text-xs(class="text-base-content/50") {{ t('srl.tagTitle') }}
       button.btn.btn-ghost.btn-xs(@click="tag(true)") {{ t('srl.knew') }}

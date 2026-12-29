@@ -659,9 +659,9 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
       AppIcon(name="hammer" class="glass-card-icon")
       span.glass-card-label {{ t('nav.constructor') }}
 
-  // Настройки потока: поэтапная сборка (усложнение), автопереход
-  // при верном ответе (упрощение, по мотивам Полиглота «autoswitch»)
-  // и автоозвучка собранной фразы («Сборка фразы»)
+  //- Настройки потока: поэтапная сборка (усложнение), автопереход
+  //- при верном ответе (упрощение, по мотивам Полиглота «autoswitch»)
+  //- и автоозвучка собранной фразы («Сборка фразы»)
   .flex.flex-col.items-center.gap-1.mt-3.mb-2(v-if="engineReady && (hasMaterial || entry > 0)" class="mx-auto max-w-2xl")
     label.flex.items-center.gap-2.cursor-pointer.select-none
       input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="stagedBuild" @change="toggleStaged($event)")
@@ -692,8 +692,8 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
     .skeleton.h-5.w-36
     .skeleton.h-3.w-72
 
-// ФИКС: overflow-x-clip — страховка от -mx-1 на чипах ниже (не даёт
-// горизонтальному оверфлоу расширить layout viewport и сдвинуть fixed-навбар)
+//- ФИКС: overflow-x-clip — страховка от -mx-1 на чипах ниже (не даёт
+//- горизонтальному оверфлоу расширить layout viewport и сдвинуть fixed-навбар)
 .max-w-xl.mx-auto.overflow-x-clip(
   v-else-if="mode === 'session' || mode === 'mistakes'"
   class="touch-pan-y select-none"
@@ -766,8 +766,8 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       | +{{ sessionXp }} XP
 
   template(v-if="current")
-    // ФИКС: touch-pan-x — родитель имеет touch-pan-y (наследуется!),
-    // без этого чипы не скроллились пальцем на тач-устройствах
+    //- ФИКС: touch-pan-x — родитель имеет touch-pan-y (наследуется!),
+    //- без этого чипы не скроллились пальцем на тач-устройствах
     .flex.gap-1.mb-1.overflow-x-auto.touch-pan-x(v-if="current.kind === 'conj'" class="-mx-1 px-1 pb-1")
       button.btn.btn-xs.flex-shrink-0(
         v-for="m in conjModeChips"
@@ -785,7 +785,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       )
         AppIcon(name="volume-2" class="text-sm")
         | {{ t('conj.autoVoice') }}
-    // ФИКС: touch-pan-x — та же причина
+    //- ФИКС: touch-pan-x — та же причина
     .flex.gap-1.overflow-x-auto.touch-pan-x.mb-2(v-if="current.kind === 'conj' && conjAxisChips.length" class="-mx-1 px-1 pb-1")
       button.btn.btn-xs.btn-outline.flex-shrink-0(
         v-for="c in conjAxisChips"

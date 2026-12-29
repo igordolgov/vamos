@@ -131,9 +131,9 @@ const questionParts = computed(() => splitRuPrompt(fade(props.questionRu ?? ''))
 <template lang="pug">
 .card.bg-base-100.shadow-lg.border.border-base-300.w-full
   .card-body(class="gap-2 sm:gap-4 p-3 sm:p-4")
-    // Вопрос (на мобильном чуть меньше — карточка должна уместиться
-    // на экране вместе с вариантами и фидбеком). Скобочные подсказки
-    // («вы (вежл.)», «его (вин. п)») — серым, как варианты и промпты
+    //- Вопрос (на мобильном чуть меньше — карточка должна уместиться
+    //- на экране вместе с вариантами и фидбеком). Скобочные подсказки
+    //- («вы (вежл.)», «его (вин. п)») — серым, как варианты и промпты
     .text-center
       p.text-2xl.font-bold.mb-1(class="sm:mb-2 text-base-content/60 sm:text-3xl" v-if="questionRu")
         span(
@@ -145,12 +145,12 @@ const questionParts = computed(() => splitRuPrompt(fade(props.questionRu ?? ''))
         h2.text-2xl.font-bold.text-primary(class="sm:text-3xl") {{ questionEs }}
         SpeakButton(:text="questionEs")
 
-    // Варианты — 2 колонки (и на мобильных, и на десктопе);
-    // на телефоне высота кнопки ~44px (минимальный тап-таргет),
-    // на sm+ — крупнее и просторнее
+    //- Варианты — 2 колонки (и на мобильных, и на десктопе);
+    //- на телефоне высота кнопки ~44px (минимальный тап-таргет),
+    //- на sm+ — крупнее и просторнее
     .grid.grid-cols-2(class="gap-1.5 sm:gap-2")
-      // Появление вариантов мгновенное: каскад anim-pop при каждом
-      // новом упражнении выглядел как мелькание (запрос пользователя)
+      //- Появление вариантов мгновенное: каскад anim-pop при каждом
+      //- новом упражнении выглядел как мелькание (запрос пользователя)
       button.btn.justify-start.text-left.normal-case(
         class="py-2.5 px-2 sm:p-3 h-auto"
         v-for="(option, i) in options"
@@ -165,29 +165,29 @@ const questionParts = computed(() => splitRuPrompt(fade(props.questionRu ?? ''))
             :key="j"
             :class="p.hint ? 'font-normal text-base-content/50' : ''"
           ) {{ p.text }}
-        // Значок всегда в DOM (невидимым плейсхолдером): ширина правой
-        // части кнопки постоянна → перенос строк не меняется при ответе
+        //- Значок всегда в DOM (невидимым плейсхолдером): ширина правой
+        //- части кнопки постоянна → перенос строк не меняется при ответе
         span.ml-auto(v-if="revealed && i === answerIndex") ✓
         span.ml-auto(v-else-if="revealed && i === selected") ✗
         span.ml-auto.invisible(v-else) ✓
 
-    // Результат и «Дальше» — зарезервированная зона постоянной высоты:
-    // существует до ответа (пустая), поэтому карточка не растёт и кнопка
-    // не сдвигается при появлении результата. Подпись «Верный ответ:»
-    // и сам ответ — на отдельных строках; min-h-20 (5rem) держит
-    // подпись + две строки длинного ответа (максимум 43 символа)
+    //- Результат и «Дальше» — зарезервированная зона постоянной высоты:
+    //- существует до ответа (пустая), поэтому карточка не растёт и кнопка
+    //- не сдвигается при появлении результата. Подпись «Верный ответ:»
+    //- и сам ответ — на отдельных строках; min-h-20 (5rem) держит
+    //- подпись + две строки длинного ответа (максимум 43 символа)
     .min-h-10.flex.items-center.justify-center
       div.text-center.animate-feedback(v-if="revealed")
         template(v-if="isCorrect")
           .flex.items-center.justify-center.gap-2
             p.text-2xl.font-bold.text-success ✓ {{ praise || t('practice.correct') }}
-            // RU → ES: правильное слово и озвучка сразу после проверки
+            //- RU → ES: правильное слово и озвучка сразу после проверки
             span.text-2xl.font-bold.text-primary(v-if="answerEs") {{ answerEs }}
             SpeakButton(v-if="answerEs" :text="answerEs")
         template(v-else)
-          // Почему выбранный вариант неверен: что он на самом деле означает
+          //- Почему выбранный вариант неверен: что он на самом деле означает
           p.text-lg.font-semibold(class="mt-0.5 text-error" v-if="pickedNote") {{ pickedNote }}
-          // RU → ES: правильное слово — показать и озвучить
+          //- RU → ES: правильное слово — показать и озвучить
           .flex.items-center.justify-center.gap-2(v-if="answerEs")
             p.text-base.font-semibold(class="text-base-content/60") {{ t('practice.answerWas') }}
             span.text-2xl.font-bold.text-primary {{ answerEs }}
@@ -199,19 +199,19 @@ const questionParts = computed(() => splitRuPrompt(fade(props.questionRu ?? ''))
       @click="emit('next')"
     ) {{ t('practice.next') }}
 
-    // SRL-мониторинг: честная метка после верного ответа — ниже
-    // кнопки («Дальше» не сдвигается), в экзамене нет
+    //- SRL-мониторинг: честная метка после верного ответа — ниже
+    //- кнопки («Дальше» не сдвигается), в экзамене нет
     .flex.items-center.justify-center.gap-2(v-if="revealed && isCorrect && !strict && !tagged")
       p.text-xs(class="text-base-content/50") {{ t('srl.tagTitle') }}
       button.btn.btn-ghost.btn-xs(@click="tag(true)") {{ t('srl.knew') }}
       button.btn.btn-ghost.btn-xs(@click="tag(false)") {{ t('srl.guessed') }}
 
-    // Объяснение ошибки: почему легко путать и лайфхак запоминания,
-    // пример употребления. Стоит ПОСЛЕ кнопки «Дальше»: появляясь при
-    // неверном ответе, она НЕ сдвигает кнопку вниз — «Дальше» остаётся
-    // под большим пальцем, карточка дорастает вниз (запрос пользователя:
-    // появляющиеся блоки не должны двигать то, во что пользователь
-    // целится кликом)
+    //- Объяснение ошибки: почему легко путать и лайфхак запоминания,
+    //- пример употребления. Стоит ПОСЛЕ кнопки «Дальше»: появляясь при
+    //- неверном ответе, она НЕ сдвигает кнопку вниз — «Дальше» остаётся
+    //- под большим пальцем, карточка дорастает вниз (запрос пользователя:
+    //- появляющиеся блоки не должны двигать то, во что пользователь
+    //- целится кликом)
     .w-full(v-if="revealed && !isCorrect && tip")
       .rounded-xl.text-left(class="bg-warning/10 p-2 border border-warning/30")
         p.text-sm(class="leading-snug")

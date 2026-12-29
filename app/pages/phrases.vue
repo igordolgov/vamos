@@ -38,6 +38,6 @@ h1.text-2xl.font-bold.text-primary {{ t('phrases.title') }}
 p(class="mb-2 text-base-content/60")
   | {{ t('phrases.subtitle', { known: fmt(stats.known), total: fmt(stats.total) }) }}
 
-// ── Конструктор: тип → шаблон → случайная фраза из выученных слов ──
+//- ── Конструктор: тип → шаблон → случайная фраза из выученных слов ──
 PhraseConstructor
 </template>

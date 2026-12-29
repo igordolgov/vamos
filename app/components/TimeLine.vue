@@ -88,7 +88,7 @@ const lineCls = computed(() =>
       role="img"
       :aria-label="t('timeline.title')"
     )
-      // ── ось времени ──
+      //- ── ось времени ──
       line(
         x1="45"
         y1="70"
@@ -100,7 +100,7 @@ const lineCls = computed(() =>
       )
       path(d="M485 70l-12-6v12Z" class="text-base-content/40" fill="currentColor")
 
-      // ── «сейчас»: пунктир + подпись НАД ним ──
+      //- ── «сейчас»: пунктир + подпись НАД ним ──
       //- Три уровня по вертикали: значение (y=20), «ahora» (y=34),
       //- пунктир (46→88), основная линия (70), название (105) — без наложений.
       line(
@@ -123,7 +123,7 @@ const lineCls = computed(() =>
         fill="currentColor"
       ) {{ isEs ? 'ahora' : 'сейчас' }}
 
-      // ── точки времён ──
+      //- ── точки времён ──
       template(v-for="id in TENSE_ORDER" :key="id")
         circle(
           :cx="POS[id]"

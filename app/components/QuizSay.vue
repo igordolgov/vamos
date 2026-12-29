@@ -275,9 +275,9 @@ onMounted(() => {
 <template lang="pug">
 .card.bg-base-100.shadow-lg.border.border-base-300.w-full
   .card-body(class="gap-2 sm:gap-3 p-3 sm:p-4")
-    // Шкала говорения: накопительный индикатор уверенной речи
-    // (0..100, общая для приложения). Вся анимация — transform/
-    // opacity (compositor-слои, без пересчёта раскладки)
+    //- Шкала говорения: накопительный индикатор уверенной речи
+    //- (0..100, общая для приложения). Вся анимация — transform/
+    //- opacity (compositor-слои, без пересчёта раскладки)
     .speech-meter
       .flex.items-baseline.justify-between(class="gap-2")
         span.text-xs(class="text-base-content/55")
@@ -301,7 +301,7 @@ onMounted(() => {
         :class="lastDelta > 0 ? 'speech-meter-pill--up' : 'speech-meter-pill--down'"
       ) {{ lastDelta > 0 ? '+' : '' }}{{ lastDelta }}%
 
-    // Промпт: что сказать (подсказки в скобках — серым)
+    //- Промпт: что сказать (подсказки в скобках — серым)
     .text-center
       p(class="text-sm text-base-content/60") {{ t('practice.sayTask') }}
       h2.text-xl.font-bold(class="sm:text-2xl")
@@ -311,7 +311,7 @@ onMounted(() => {
           :class="p.hint ? 'font-normal text-base-content/50' : ''"
         ) {{ p.text }}
 
-    // Голос: микрофон → слушаю → распознано
+    //- Голос: микрофон → слушаю → распознано
     .flex.flex-col.items-center.gap-2(v-if="inputMode === 'mic'")
       template(v-if="!revealed")
         button.btn.btn-lg(
@@ -324,15 +324,15 @@ onMounted(() => {
           | {{ t('practice.micListening') }} {{ speechInterim }}
         p.text-xs(v-else-if="!heard" class="text-base-content/40")
           | {{ t('practice.sayHint') }}
-        // Ошибки движка — объясняющие строки
+        //- Ошибки движка — объясняющие строки
         .rounded-xl.text-center(v-if="speechFailed === 'denied'" class="bg-warning/10 p-2 border border-warning/30 w-full")
           p.text-sm {{ t('practice.micUnavailable') }}
         .rounded-xl.text-center(v-else-if="speechFailed === 'nospeech'" class="bg-warning/10 p-2 border border-warning/30 w-full")
           p.text-sm {{ t('practice.micNoSpeech') }}
         .rounded-xl.text-center(v-else-if="speechFailed === 'network'" class="bg-warning/10 p-2 border border-warning/30 w-full")
           p.text-sm {{ t('practice.micNetwork') }}
-        // Распознано, но не совпало: подсветка слов, БЕЗ штрафа —
-        // повторить / засчитать верно / показать ответ
+        //- Распознано, но не совпало: подсветка слов, БЕЗ штрафа —
+        //- повторить / засчитать верно / показать ответ
         .rounded-xl.w-full(v-else-if="heard && compare" class="bg-info/10 p-2 border border-info/30")
           p.text-sm.text-center
             | {{ t('practice.micHeard') }} «{{ heard }}» — {{ t('practice.micNotAnswer') }}
@@ -353,14 +353,14 @@ onMounted(() => {
             button.btn.btn-xs.btn-outline(@click="retrySpeech()") {{ t('practice.micRetry') }}
             button.btn.btn-xs.btn-success(@click="selfAccept()") {{ t('practice.sayAccept') }}
             button.btn.btn-xs.btn-ghost(@click="revealWrong()") {{ t('practice.sayShow') }}
-        // Эталон послушать (пока не говорим и не распознали).
-        // Клик по эталону = «повтор за диктором» → награда +1 вместо
-        // +3: запоминаем прослушивание (capture — раньше кнопки)
+        //- Эталон послушать (пока не говорим и не распознали).
+        //- Клик по эталону = «повтор за диктором» → награда +1 вместо
+        //- +3: запоминаем прослушивание (capture — раньше кнопки)
         .flex.items-center.justify-center.gap-2(v-if="!speechListening && !heard")
           span.text-xs(class="text-base-content/40") {{ t('practice.micPlayRef') }}
           span(@click.capture="refListened = true")
             SpeakButton(:text="answerEs")
-      // Итог попытки
+      //- Итог попытки
       .text-center(v-else)
         p.text-2xl.font-bold(class="animate-feedback" :class="result === 'correct' ? 'text-success' : 'text-error'")
           | {{ result === 'correct' ? '✓' : '✗' }} {{ heard ?? '' }}
@@ -368,9 +368,9 @@ onMounted(() => {
           span.text-2xl.font-bold.text-primary {{ answerEs }}
           SpeakButton(:text="answerEs")
 
-    // Запасной путь: набрать ответ с клавиатуры (Firefox / кнопка).
-    // Зона ввода/результата зарезервирована (min-h на высоту результата):
-    // карточка не вырастает при проверке (запрос пользователя)
+    //- Запасной путь: набрать ответ с клавиатуры (Firefox / кнопка).
+    //- Зона ввода/результата зарезервирована (min-h на высоту результата):
+    //- карточка не вырастает при проверке (запрос пользователя)
     div(v-else)
       p.text-xs(class="text-base-content/50")
         | {{ speechSupported ? t('practice.sayTypedHint') : t('practice.micUnavailable') }}
@@ -394,13 +394,13 @@ onMounted(() => {
             span.text-2xl.font-bold.text-primary {{ answerEs }}
             SpeakButton(:text="answerEs")
 
-    // Переключатель пути: голос ⇄ клавиатура (маленькая, не мешает)
+    //- Переключатель пути: голос ⇄ клавиатура (маленькая, не мешает)
     button.btn.btn-xs.btn-ghost(
       v-if="!revealed"
       @click="inputMode = inputMode === 'mic' ? 'typed' : 'mic'"
     ) {{ inputMode === 'mic' ? t('practice.saySwitchTyped') : t('practice.saySwitchMic') }}
 
-    // Кнопка: «Проверить» (typed) → «Дальше»
+    //- Кнопка: «Проверить» (typed) → «Дальше»
     button.btn.text-lg(
       :class="revealed ? 'btn-primary' : 'bg-green-800 text-white'"
       :disabled="inputMode === 'typed' && !revealed && !typed.trim()"
@@ -408,8 +408,8 @@ onMounted(() => {
       v-if="inputMode === 'typed' || revealed"
     ) {{ revealed ? t('practice.next') : t('practice.check') }}
 
-    // SRL-мониторинг: честная метка после верного ответа — ниже
-    // кнопки («Дальше» не сдвигается)
+    //- SRL-мониторинг: честная метка после верного ответа — ниже
+    //- кнопки («Дальше» не сдвигается)
     .flex.items-center.justify-center.gap-2(v-if="revealed && result === 'correct' && !tagged")
       p.text-xs(class="text-base-content/50") {{ t('srl.tagTitle') }}
       button.btn.btn-ghost.btn-xs(@click="tag(true)") {{ t('srl.knew') }}

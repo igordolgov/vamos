@@ -173,10 +173,10 @@ function onKey(e: KeyboardEvent) {
 
 <template lang="pug">
 div
-  // Лицо карточки: вспомнить испанское слово и перевернуть.
-  // Новая карточка появляется мгновенно (перемонт по seq в review.vue):
-  // «выпрыгивание» каждой карточки выглядело мельканием (запрос
-  // пользователя)
+  //- Лицо карточки: вспомнить испанское слово и перевернуть.
+  //- Новая карточка появляется мгновенно (перемонт по seq в review.vue):
+  //- «выпрыгивание» каждой карточки выглядело мельканием (запрос
+  //- пользователя)
   .card.bg-base-100.shadow-lg.border.border-base-300.w-full.cursor-pointer.select-none(
     v-if="!flipped"
     role="button"
@@ -196,11 +196,11 @@ div
         ) {{ p.text }}
       p.mt-2(class="text-xs text-base-content/40") {{ t('review.flip') }}
 
-  // Оборот: испанское слово + листание (влево «Знаю», вправо «Учить ещё»)
+  //- Оборот: испанское слово + листание (влево «Знаю», вправо «Учить ещё»)
   .relative(
     v-else
   )
-    // Подсветка-подсказка направления (до порога — только намёк)
+    //- Подсветка-подсказка направления (до порога — только намёк)
     .absolute.inset-y-2.left-0.z-10.flex.items-center.pl-2.pointer-events-none(
       class="rounded-lg"
       :style="{ opacity: knowGlow }"
@@ -229,8 +229,8 @@ div
         p.font-medium(class="text-base-content/80") {{ word.ru.join(', ') }}
         p(v-if="word.ruHint" class="text-sm text-base-content/55") {{ word.ruHint }}
 
-  // Самооценка — только после переворота; порядок кнопок = направлению
-  // свайпа: слева «Знаю», справа «Учить ещё» (крупные — главные кнопки экрана)
+  //- Самооценка — только после переворота; порядок кнопок = направлению
+  //- свайпа: слева «Знаю», справа «Учить ещё» (крупные — главные кнопки экрана)
   .grid.grid-cols-2.gap-2.mt-2(v-if="flipped")
     button.btn.btn-success.text-base(@click="rate(true)")
       | ✓ {{ t('review.know') }}

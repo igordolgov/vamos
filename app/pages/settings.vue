@@ -270,7 +270,7 @@ function onUnfix(key: string) {
 <template lang="pug">
 h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
 
-// Интерфейс, тема и размер шрифта
+//- Интерфейс, тема и размер шрифта
 .card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
   .card-body(class="gap-2 sm:gap-3 p-3 sm:p-4")
     .grid.grid-cols-2(class="gap-3 sm:gap-3 sm:grid-cols-2 lg:grid-cols-3")
@@ -298,25 +298,25 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
           span.label-text {{ t('set.dailyGoal') }}
         select.select.select-bordered.select-sm(v-model="dailyGoal" @change="onDailyGoal")
           option(v-for="n in GOAL_OPTIONS" :key="n" :value="n") {{ goalOption(n) }}
-    // Звуки ответов: переключатель (по умолчанию включены)
+    //- Звуки ответов: переключатель (по умолчанию включены)
     label.flex.items-center.gap-2.cursor-pointer.select-none.mt-1
       input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="soundOn" @change="onSound($event)")
       span.text-sm.font-medium {{ t('set.sound') }}
     p(class="-mt-1 text-xs text-base-content/50") {{ t('set.soundHint') }}
-    // Цветные плитки «Сборки фразы»: подсветка слов по части речи —
-    // перенесено из строки упражнения (запрос пользователя)
+    //- Цветные плитки «Сборки фразы»: подсветка слов по части речи —
+    //- перенесено из строки упражнения (запрос пользователя)
     label.flex.items-center.gap-2.cursor-pointer.select-none.mt-2
       input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="colorTiles" @change="onColorTiles($event)")
       span.text-sm.font-medium {{ t('set.colorTiles') }}
     p(class="-mt-1 text-xs text-base-content/50") {{ t('practice.colorTilesHint') }}
     p(class="mt-0.5 text-xs text-base-content/50") {{ t('set.dailyGoalHint') }}
-    // Кольцо цели на главной: можно скрыть (аудит UI/UX: давление цели —
-    // не для всех; контроль над нагрузкой остаётся у пользователя)
+    //- Кольцо цели на главной: можно скрыть (аудит UI/UX: давление цели —
+    //- не для всех; контроль над нагрузкой остаётся у пользователя)
     label.flex.items-center.gap-2.cursor-pointer.select-none.mt-2
       input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="goalRingOn" @change="onGoalRing($event)")
       span.text-sm.font-medium {{ t('set.goalRing') }}
     p(class="-mt-1 text-xs text-base-content/50") {{ t('set.goalRingHint') }}
-    // Напоминание о занятии: тумблер + время (Настройки, запрос пользователя)
+    //- Напоминание о занятии: тумблер + время (Настройки, запрос пользователя)
     label.flex.items-center.gap-2.cursor-pointer.select-none.mt-2
       input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="reminderOn" @change="onReminder($event)")
       span.text-sm.font-medium {{ t('set.reminder') }}
@@ -329,8 +329,8 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
     button.btn.btn-outline.btn-xs.w-fit.mt-1(v-if="reminderNeedPermission" @click="askNotifications()") {{ t('set.reminderAllow') }}
     p(v-else-if="reminderDenied" class="mt-1 text-xs text-base-content/50") {{ t('set.reminderDenied') }}
 
-// ЧаВо — вход в краткую инструкцию (страница /faq, запрос
-// «вынеси короткую версию для страницы в самом приложении»)
+//- ЧаВо — вход в краткую инструкцию (страница /faq, запрос
+//- «вынеси короткую версию для страницы в самом приложении»)
 .card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
   .card-body(class="gap-2 p-3 sm:p-4")
     .flex.items-center.justify-between.gap-3(class="flex-wrap")
@@ -341,8 +341,8 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
         p(class="text-sm text-base-content/60") {{ t('set.faqHint') }}
       NuxtLink.btn.btn-primary.btn-sm.flex-shrink-0(to="/faq") {{ t('nav.faq') }}
 
-// Импорт/экспорт прогресса + сброс прогресса.
-// На десктопе встаёт рядом с карточкой установки PWA (если она есть)
+//- Импорт/экспорт прогресса + сброс прогресса.
+//- На десктопе встаёт рядом с карточкой установки PWA (если она есть)
 div(:class="installCard ? 'lg:grid lg:grid-cols-2 lg:gap-2 lg:items-start' : ''")
   .card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
     .card-body(class="gap-2 p-3 sm:p-4")
@@ -358,8 +358,8 @@ div(:class="installCard ? 'lg:grid lg:grid-cols-2 lg:gap-2 lg:items-start' : ''"
           AppIcon(name="upload" class="inline-block mr-1 align-[-0.15em]")
           | {{ t('set.import') }}
         input(type="file" accept="application/json,.json" hidden ref="fileInput" @change="onFile")
-        // Сброс прогресса — рядом с экспортом/импортом (запрос пользователя).
-        // Кнопка скрывается, пока показано подтверждение (ниже)
+        //- Сброс прогресса — рядом с экспортом/импортом (запрос пользователя).
+        //- Кнопка скрывается, пока показано подтверждение (ниже)
         button.btn.btn-error.btn-sm(v-if="!confirmReset" @click="confirmReset = true") {{ t('set.reset') }}
       template(v-if="confirmImport")
         p(class="text-sm text-base-content/80") {{ t('set.importConfirm', { file: importName }) }}
@@ -372,11 +372,11 @@ div(:class="installCard ? 'lg:grid lg:grid-cols-2 lg:gap-2 lg:items-start' : ''"
           button.btn.btn-error.btn-sm(@click="onReset") {{ t('common.yes') }}
           button.btn.btn-ghost.btn-sm(@click="confirmReset = false") {{ t('common.cancel') }}
 
-  // Установка PWA: Chromium/Android — кнопка системного диалога;
-  // iOS Safari — системного диалога НЕТ, показываем инструкцию
-  // «Поделиться» → «На экран “Домой”». Уже установленное приложение
-  // (standalone) карточку не показывает. На десктопе — вторая колонка
-  // рядом с «Импорт/экспорт»
+  //- Установка PWA: Chromium/Android — кнопка системного диалога;
+  //- iOS Safari — системного диалога НЕТ, показываем инструкцию
+  //- «Поделиться» → «На экран “Домой”». Уже установленное приложение
+  //- (standalone) карточку не показывает. На десктопе — вторая колонка
+  //- рядом с «Импорт/экспорт»
   .card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise(v-if="installCard")
     .card-body(class="gap-2 p-3 sm:p-4")
       h2.card-title.text-lg {{ t('set.install') }}
@@ -389,7 +389,7 @@ div(:class="installCard ? 'lg:grid lg:grid-cols-2 lg:gap-2 lg:items-start' : ''"
         li {{ t('set.installIosStep1') }}
         li {{ t('set.installIosStep2') }}
 
-// Исправленные фразы: правки из Практики (карточка — только при наличии)
+//- Исправленные фразы: правки из Практики (карточка — только при наличии)
 .card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise(v-if="phraseFixes.length")
   .card-body(class="gap-2 p-3 sm:p-4")
     h2.card-title.text-lg
@@ -403,8 +403,8 @@ div(:class="installCard ? 'lg:grid lg:grid-cols-2 lg:gap-2 lg:items-start' : ''"
           p.font-medium.break-words {{ fix.fixedEs ?? fix.es }} — {{ fix.fixedRu ?? fix.ru }}
         button.btn.btn-ghost.btn-xs.shrink-0(@click="onUnfix(key)") {{ t('set.fixesRemove') }}
 
-// О приложении (раньше стояла в сетке с карточкой «Сброс» — теперь
-// карточка одна, поэтому сетка убрана, карточка во всю ширину)
+//- О приложении (раньше стояла в сетке с карточкой «Сброс» — теперь
+//- карточка одна, поэтому сетка убрана, карточка во всю ширину)
 .card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
   .card-body(class="gap-2 p-3 sm:p-4")
     h2.card-title.text-lg {{ t('set.about') }}

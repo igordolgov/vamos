@@ -18,7 +18,7 @@ const title = computed(() => props.label ?? 'Escuchar')
 </script>
 
 <template lang="pug">
-// Тап-таргет 36px: btn-sm по умолчанию даёт 32px (на телефоне мелко)
+//- Тап-таргет 36px: btn-sm по умолчанию даёт 32px (на телефоне мелко)
 button.btn.btn-ghost.btn-sm.btn-circle.h-9.w-9(
   v-if="available"
   :title="title"

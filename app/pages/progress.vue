@@ -115,24 +115,24 @@ const recentBadges = computed(() => {
 </script>
 
 <template lang="pug">
-// Один столбец: статистика читается сверху вниз, без конкуренции
-// колонок (аудит: «не больше 2 колонок на широком экране»)
+//- Один столбец: статистика читается сверху вниз, без конкуренции
+//- колонок (аудит: «не больше 2 колонок на широком экране»)
 h1.text-2xl.font-bold.text-primary {{ t('progress.title') }}
 p(class="text-base-content/60 mb-2") {{ t('progress.subtitle') }}
 
-// Уровень и тепловая карта СЛЕВА, счётчики СПРАВА — в ДВЕ КОЛОНКИ
-// на десктопе (запрос пользователя: «размести тепловую карту и
-// статистику рядом, в две колонки»); на мобиле — столбиком.
-// Полоса уровня: на мобильных — GameLevelStrip (компактная строка),
-// на десктопе — строка внутри GameCard (дубля нет, как было на
-// дашборде). v-if по progressReady: до чтения localStorage карта
-// показывает нули — разметка не прыгает
+//- Уровень и тепловая карта СЛЕВА, счётчики СПРАВА — в ДВЕ КОЛОНКИ
+//- на десктопе (запрос пользователя: «размести тепловую карту и
+//- статистику рядом, в две колонки»); на мобиле — столбиком.
+//- Полоса уровня: на мобильных — GameLevelStrip (компактная строка),
+//- на десктопе — строка внутри GameCard (дубля нет, как было на
+//- дашборде). v-if по progressReady: до чтения localStorage карта
+//- показывает нули — разметка не прыгает
 div(v-if="progressReady" class="grid gap-2 mb-2 lg:grid-cols-2 lg:items-stretch")
   div
     GameLevelStrip(:progress="progress" class="mb-2 lg:hidden anim-rise")
     GameCard(:progress="progress")
-  // Цифры: три понятных показателя + личный счётчик фраз.
-  // До heavy — скелетон той же высоты (числа дорисовываются без прыжка)
+  //- Цифры: три понятных показателя + личный счётчик фраз.
+  //- До heavy — скелетон той же высоты (числа дорисовываются без прыжка)
   .card.bg-base-100.shadow-sm.border.border-base-300.anim-rise
     .card-body(class="gap-3 p-3 sm:p-4 lg:p-4")
       template(v-if="progressReady")
@@ -146,12 +146,12 @@ div(v-if="progressReady" class="grid gap-2 mb-2 lg:grid-cols-2 lg:items-stretch"
           .flex.flex-col(class="gap-0.5")
             b.text-2xl.font-semibold(class="lg:text-3xl tracking-tight tabular-nums") {{ streak }}
             span.text-xs(class="text-base-content/60") {{ t('dash.stats.streak') }}
-        // Личный счётчик: сколько фраз ТЫ уже можешь сказать
-        // («0 фраз» новичка не показываем — не мотивирует)
+        //- Личный счётчик: сколько фраз ТЫ уже можешь сказать
+        //- («0 фраз» новичка не показываем — не мотивирует)
         div(v-if="phrases.known > 0")
           p.font-semibold.text-secondary {{ t('dash.stats.phrasesYou', { n: phrasesYou, w: phrasesYouWord }) }}
-          // Общий корпус — маленькой приглушённой строкой: на странице
-          // статистики уместен, но не должен смотреться достижением
+          //- Общий корпус — маленькой приглушённой строкой: на странице
+          //- статистики уместен, но не должен смотреться достижением
           p.text-xs(v-if="phrasesTotalVisible" class="text-base-content/50")
             | {{ t('dash.stats.phrasesTotal', { n: formatPhrases(phrases.total, locale) }) }}
       template(v-else)
@@ -161,7 +161,7 @@ div(v-if="progressReady" class="grid gap-2 mb-2 lg:grid-cols-2 lg:items-stretch"
             .skeleton.h-4.w-20
         .skeleton.h-6.w-64
 
-// Скелетон той же высоты, пока прогресс читается (две колонки)
+//- Скелетон той же высоты, пока прогресс читается (две колонки)
 template(v-else)
   .grid.gap-2.mb-2(class="lg:grid-cols-2")
     .card.bg-base-100.shadow-sm.border.border-base-300
@@ -177,15 +177,15 @@ template(v-else)
             .skeleton.h-4.w-20
         .skeleton.h-6.w-64
 
-// Кольца частей речи: выучен уровень — заголовок-сообщение и
-// спойлер (зеркало старого поведения дашборда на десктопе)
+//- Кольца частей речи: выучен уровень — заголовок-сообщение и
+//- спойлер (зеркало старого поведения дашборда на десктопе)
 section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
   .card-body(class="p-3 sm:p-4 lg:p-2.5")
     template(v-if="!levelDone")
       h2.card-title.text-lg {{ t('dash.progressByPos') }}
       .grid.grid-cols-3(class="gap-x-2 gap-y-3 sm:grid-cols-6 lg:grid-cols-11 mt-1")
         template(v-if="heavy")
-          // Кольцо — кнопка: список слов этой части речи по урокам
+          //- Кольцо — кнопка: список слов этой части речи по урокам
           StatRing(
             v-for="(p, i) in posProgress.slice(0, 12)"
             :key="p.pos"
@@ -237,7 +237,7 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
               @keydown.space.prevent="openedPos = p.pos"
             )
 
-    // Список слов кольца: по урокам, со статусом и озвучкой
+    //- Список слов кольца: по урокам, со статусом и озвучкой
     PosWordsModal(
       v-if="openedPos"
       :key="openedPos"
@@ -246,8 +246,8 @@ section.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
       @close="openedPos = null"
     )
 
-// Возможности «выучишь — будешь знать»: топ-3, весь список —
-// по ссылке (проекций нет — секция не рисуется)
+//- Возможности «выучишь — будешь знать»: топ-3, весь список —
+//- по ссылке (проекций нет — секция не рисуется)
 section(v-if="opps.length > 0" class="mb-2")
   .flex.items-center.justify-between.mb-1
     h2.text-lg.font-semibold {{ t('dash.opportunities') }}
@@ -264,7 +264,7 @@ section(v-if="opps.length > 0" class="mb-2")
       compact=""
     )
 
-// Последние достижения + ссылка на все
+//- Последние достижения + ссылка на все
 section
   .flex.items-center.justify-between.mb-1
     h2.text-lg.font-semibold {{ t('dash.badges') }}

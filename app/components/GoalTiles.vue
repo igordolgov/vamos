@@ -44,6 +44,6 @@ div
         AppIcon(name="target" class="text-primary shrink-0 mt-0.5")
         div.min-w-0
           p.font-semibold.text-sm.leading-snug {{ g.goal?.ru }}
-          // Как строится по-испански — эталон цели (структура конструкции)
+          //- Как строится по-испански — эталон цели (структура конструкции)
           p.text-xs(class="mt-0.5 text-base-content/50") {{ g.goal?.es }}
 </template>

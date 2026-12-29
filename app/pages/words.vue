@@ -85,17 +85,17 @@ function toggleStar(id: string, starred: boolean) {
 h1.text-2xl.font-bold.text-primary {{ t('words.title') }}
 p(class="text-base-content/60 mb-2") {{ t('words.subtitle', { n: ALL_WORDS.length }) }}
 
-// Фильтры: на телефоне во всю ширину (44px тап-таргет, легко попасть),
-// на десктопе — компактные исходные ширины
+//- Фильтры: на телефоне во всю ширину (44px тап-таргет, легко попасть),
+//- на десктопе — компактные исходные ширины
 .flex.flex-wrap.gap-2.mb-2(class="sm:flex-nowrap")
   input.input.input-bordered.input-sm.w-full(class="sm:w-40" v-model="search" :placeholder="t('words.search')" type="search")
   select.select.select-bordered.select-sm.w-full(class="sm:w-56" v-model="posFilter")
     option(value="all") {{ t('words.filterAll') }}
     option(v-for="o in posOptions" :key="o.pos" :value="o.pos") {{ o.label }}
 
-// Карточки: статусы зависят от прогресса — рисуем после загрузки,
-// до того — скелетон той же сетки. На десктопе 4–5 колонок —
-// словарь из сотен слов не растягивается в длинную узкую колонку
+//- Карточки: статусы зависят от прогресса — рисуем после загрузки,
+//- до того — скелетон той же сетки. На десктопе 4–5 колонок —
+//- словарь из сотен слов не растягивается в длинную узкую колонку
 .grid.grid-cols-1(v-if="progressReady" class="md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2 lg:gap-2")
   WordCard.anim-rise(
     v-for="(card, i) in cards"
@@ -118,7 +118,7 @@ p(class="text-base-content/60 mb-2") {{ t('words.subtitle', { n: ALL_WORDS.lengt
       .skeleton.h-3(class="w-1/2")
       .skeleton.h-5.w-20.rounded-full
 
-// «Показать ещё» — когда фильтр находит больше карточек, чем показано
+//- «Показать ещё» — когда фильтр находит больше карточек, чем показано
 .w-full.mt-2(v-if="progressReady && filtered.length > limit")
   p(class="text-xs text-base-content/50 mb-1")
     | {{ t('words.shownOf', { shown: cards.length, total: filtered.length }) }}

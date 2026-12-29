@@ -53,10 +53,10 @@ div
   h1.text-2xl.font-bold.text-primary {{ t('dlg.title') }}
   p(class="text-base-content/60 mb-3") {{ t('dlg.subtitle') }}
 
-  // Список диалогов — в порядке полезности и сложности.
-  // На десктопе 3–4 колонки: карточка сценки короткая, длинная
-  // колонка из двух столбцов оставляла правую половину страницы
-  // пустой и уводила низ за фолд
+  //- Список диалогов — в порядке полезности и сложности.
+  //- На десктопе 3–4 колонки: карточка сценки короткая, длинная
+  //- колонка из двух столбцов оставляла правую половину страницы
+  //- пустой и уводила низ за фолд
   div(v-if="!current")
     .grid.grid-cols-1(class="gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4")
       button.card.bg-base-100.shadow-sm.border.border-base-300.text-left.w-full.cursor-pointer.anim-rise(
@@ -75,7 +75,7 @@ div
           p.text-sm(class="text-base-content/60") {{ d.scene }}
           p.text-xs(class="text-base-content/50") {{ t('dlg.turns', { n: dialogueTurnCount(d) }) }}
 
-  // Проигрывание выбранного диалога — переписка в WhatsApp
+  //- Проигрывание выбранного диалога — переписка в WhatsApp
   template(v-else)
     .flex.items-start.justify-between.mb-2.gap-2
       div

@@ -58,20 +58,20 @@ const mobileNav = [
 .min-h-dvh.flex.flex-col.bg-base-200
   AppHeader
 
-  // ФИКС: overflow-x-clip — горизонтальный оверфлоу со страниц
-  // (чипы, длинные слова, -mx-1 хаки) не расширит layout viewport.
-  // Использую clip, а не hidden, чтобы не ломать position: sticky.
-  // pb-24 → pb-28: 96px впритык не хватало на iPhone с safe-area (34px).
+  //- ФИКС: overflow-x-clip — горизонтальный оверфлоу со страниц
+  //- (чипы, длинные слова, -mx-1 хаки) не расширит layout viewport.
+  //- Использую clip, а не hidden, чтобы не ломать position: sticky.
+  //- pb-24 → pb-28: 96px впритык не хватало на iPhone с safe-area (34px).
   main.flex-1.w-full.overflow-x-clip(class="mx-auto px-2.5 sm:px-4 pt-0 pb-28 lg:pb-3 2xl:max-w-360 max-w-5xl lg:max-w-6xl xl:max-w-7xl")
     NuxtPage
 
-  // Липкий футер (прижат к низу на коротких страницах)
+  //- Липкий футер (прижат к низу на коротких страницах)
   footer.mt-auto.border-t.border-base-300.bg-base-100.hidden(class="lg:block py-1")
     .max-w-6xl.mx-auto.px-4.flex.justify-between.text-xs(class="2xl:max-w-[90rem] xl:max-w-7xl text-base-content/50")
       span {{ t('footer.tagline') }}
       span {{ t('footer.stats', { words: wordCount, templates: templateCount, mln: totalMln }) }}
 
-  // Мобильная нижняя навигация (крупные иконки + safe-area для iPhone)
+  //- Мобильная нижняя навигация (крупные иконки + safe-area для iPhone)
   nav.fixed.bottom-0.inset-x-0.border-t.border-base-300.z-40.px-2(class="lg:hidden pb-[env(safe-area-inset-bottom)] bg-base-100/95 backdrop-blur-md")
     .grid.grid-cols-6
       NuxtLink.flex.flex-col.items-center.py-2.text-xs(

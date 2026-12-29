@@ -115,17 +115,17 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-// Блок сравнения: показываем только если MediaRecorder поддерживается
+//- Блок сравнения: показываем только если MediaRecorder поддерживается
 .w-full(v-if="available")
   .flex.flex-wrap.items-center.justify-center.gap-2.mt-1
-    // Запись: тап — старт, повторный тап — стоп
+    //- Запись: тап — старт, повторный тап — стоп
     button.btn.btn-sm(
       :class="recording ? 'btn-error text-white' : 'btn-outline'"
       @click="toggle()"
     )
       AppIcon(:name="recording ? 'square' : 'mic'" class="mr-1")
       | {{ recording ? t('practice.micStop') : t('practice.mic') }}
-    // Сравнение: после первой записи
+    //- Сравнение: после первой записи
     template(v-if="recordingUrl")
       div
         button.btn.btn-sm.btn-outline.mr-2(@click="playReference()")

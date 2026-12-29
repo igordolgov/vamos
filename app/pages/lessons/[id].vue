@@ -76,9 +76,9 @@ function toggleStar(id: string, starred: boolean) {
 <template lang="pug">
 .flex.items-center.justify-between.gap-2.mb-2
   NuxtLink.btn.btn-ghost.btn-sm.px-2(to="/lessons") ← {{ t('lessons.back') }}
-  // Правая группа: «Зачёт» (перепрыгнуть с проверкой) + бейдж сданного
-  // + «Практика по уроку». Зачёт скрыт, когда отмечать нечего (все слова
-  // известны) — тогда остаётся бейдж сданного, если он был
+  //- Правая группа: «Зачёт» (перепрыгнуть с проверкой) + бейдж сданного
+  //- + «Практика по уроку». Зачёт скрыт, когда отмечать нечего (все слова
+  //- известны) — тогда остаётся бейдж сданного, если он был
   .flex.items-center.gap-2(v-if="lesson && !lockedByLevel && progressReady")
     NuxtLink.btn.btn-outline.btn-sm(v-if="unknownCount > 0" :to="`/exam?lesson=${lesson.number}`")
       AppIcon(name="award" class="inline-block mr-1.5 align-[-0.15em]")
@@ -103,12 +103,12 @@ template(v-else-if="lesson")
     | {{ lesson.titleEs }} · {{ lesson.hintRu }} ·
     | {{ t('lessons.knownOf', { known: knownCount, total: words.length }) }}
 
-  // Что этот урок откроет
+  //- Что этот урок откроет
   p(class="mb-2 text-secondary text-sm" v-if="lesson.unlocksFrom")
     AppIcon(name="zap" class="inline-block mr-1.5 align-[-0.15em]")
     | {{ t('lessons.unlockHint') }}: {{ lesson.unlocksFrom }}
 
-  // Шпаргалка урока: короткая теория (как Guidebook, только компактнее)
+  //- Шпаргалка урока: короткая теория (как Guidebook, только компактнее)
   .card.bg-base-100.shadow-sm.border.mb-3(v-if="theory" class="border-primary/30")
     button.card-body.cursor-pointer.text-left(class="gap-1 p-3 sm:p-4" @click="theoryOpen = !theoryOpen")
       .flex.items-center.justify-between.gap-2
@@ -120,10 +120,10 @@ template(v-else-if="lesson")
       ul.list-disc.list-inside.text-sm.flex.flex-col.gap-1
         li(v-for="(point, i) in theory.points" :key="i") {{ point }}
 
-  // Карточки слов — после чтения прогресса: статусы «новое / в процессе /
-  // выучено» иначе меняются после загрузки и разметка прыгает.
-  // На десктопе 4–5 колонок: слова урока в 3 колонки давали 5+ рядов
-  // по ~210px — низ уходил за фолд даже на 1080p
+  //- Карточки слов — после чтения прогресса: статусы «новое / в процессе /
+  //- выучено» иначе меняются после загрузки и разметка прыгает.
+  //- На десктопе 4–5 колонок: слова урока в 3 колонки давали 5+ рядов
+  //- по ~210px — низ уходил за фолд даже на 1080p
   .grid.grid-cols-1(v-if="progressReady" class="gap-2 lg:gap-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5")
     WordCard.anim-rise(
       v-for="(card, i) in cards"
@@ -136,7 +136,7 @@ template(v-else-if="lesson")
       @toggle-star="toggleStar(card.word.id, !card.starred)"
     )
 
-  // Скелетон сетки слов
+  //- Скелетон сетки слов
   .grid.grid-cols-1(v-else='' aria-busy="true" class="gap-2 lg:gap-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5")
     .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 6" :key="i")
       .card-body.p-3(class="gap-1.5")

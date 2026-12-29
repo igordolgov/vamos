@@ -294,6 +294,9 @@ function buildSeedKnown(): Set<string> {
 export interface BuildOptions {
   maxLeaves?: number
   passes?: number
+  /** Верхняя граница seed-прохода: полный проход по ядру дорог —
+   *  тестам хватает малого бюджета (по умолчанию — полный) */
+  seedMaxLeaves?: number
 }
 
 /** Внутренний контекст сборки индекса (общий для sync/async версий) */
@@ -315,7 +318,7 @@ function makeBuildCtx(opts: BuildOptions): BuildCtx {
     known: new Set(ALL_WORDS.map((w) => w.id)),
     seedKnown: buildSeedKnown(),
     seedLessonMax: 23,
-    seedMaxLeaves: 50000,
+    seedMaxLeaves: opts.seedMaxLeaves ?? 50000,
     // 96/8 против 120/12: выдача на 18 эталонных запросах совпадает
     // один в один (tmp-compare-thought), а сборка — 9,6 с вместо 14,5
     maxLeaves: opts.maxLeaves ?? 96,
@@ -434,6 +437,227 @@ async function buildThoughtIndexOnce(
     if (i % chunk === chunk - 1) await new Promise((resolve) => setTimeout(resolve, 0))
   }
   return { phrases: ctx.phrases }
+}
+
+// ============================================================
+// Кэш индекса: сессия + IndexedDB
+//
+// Сборка индекса (сотни тысяч заливок, ~10 с CPU) нужна только
+// одна за жизнь открытого приложения. Два уровня кэша:
+// (1) СЕССИЯ — getThoughtIndexAsync мемоизирует промис на уровне
+//     модуля: сколько бы раз страница ни монтировалась, сборка
+//     выполняется один раз на сессию.
+// (2) СЕССИИ — готовый индекс сохраняется в IndexedDB под ключом-
+//     версией (хэш определений шаблонов и словаря + формат
+//     снапшота). Первая загрузка следующей сессии читает готовый
+//     индекс за десятки миллисекунд вместо полной сборки.
+//     Изменились шаблоны или словарь — версия другая: снимок
+//     игнорируется, строится и сохраняется новый.
+// В Node/SSR (indexedDB нет) постоянный кэш просто не используется.
+// Ошибки хранилища (приватный режим, переполнение квоты) не должны
+// ломать страницу: все операции IDB разрешаются в null/void.
+// ============================================================
+
+/** Формат снапшота: менять при изменении полей ThoughtHit или
+ *  способа индексации (tokensOf) — снимки старого формата
+ *  игнорируются по версии */
+const INDEX_SNAPSHOT_FORMAT = 1
+
+const IDB_NAME = 'vamos-cache'
+const IDB_STORE = 'thought-index'
+
+let versionCache: string | null = null
+
+/**
+ * Версия индекса: хэш определений шаблонов (юниты, варианты,
+ * requires) и словаря. Любое изменение осей или лексики меняет
+ * версию — устаревший снимок IndexedDB не подмешивается.
+ * render/ru — функции, JSON их не сериализует: их изменения
+ * ловит константа INDEX_SNAPSHOT_FORMAT.
+ */
+export function thoughtIndexVersion(): string {
+  if (versionCache) return versionCache
+  let payload = `fmt${INDEX_SNAPSHOT_FORMAT};t${TEMPLATES.length};w${ALL_WORDS.length};`
+  try {
+    payload += JSON.stringify(TEMPLATES) + JSON.stringify(ALL_WORDS)
+  } catch {
+    // Циклические ссылки и пр. — дешёвый фолбэк: id/уроки шаблонов и id слов
+    payload +=
+      TEMPLATES.map((t) => `${t.id}:${t.lesson}:${t.variants.join('')}`).join(',') +
+      '|' +
+      ALL_WORDS.map((w) => w.id).join(',')
+  }
+  let h1 = 0x811c9dc5
+  let h2 = 0x01000193
+  for (let i = 0; i < payload.length; i++) {
+    const c = payload.charCodeAt(i)
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0
+    h2 = Math.imul(h2 + c, 0x85ebca6b) >>> 0
+  }
+  versionCache = `ti-${h1.toString(36)}-${h2.toString(36)}`
+  return versionCache
+}
+
+const KIND_CODE: Record<PhraseKind, string> = { aff: 'a', neg: 'n', yesno: 'y', qw: 'q' }
+const KIND_OF_CODE: Record<string, PhraseKind> = { a: 'aff', n: 'neg', y: 'yesno', q: 'qw' }
+
+/**
+ * Снимок индекса для IndexedDB: колонки вместо объектов — компактнее
+ * и быстрее разбирается. lesson/group не хранятся — выводятся из
+ * templateId по текущим шаблонам (версия гарантирует, что шаблон
+ * существует). Токены не хранятся — восстанавливаются tokensOf(ru)
+ * детерминированно.
+ */
+export interface ThoughtIndexSnapshot {
+  v: string
+  n: number
+  es: string[]
+  ru: string[]
+  tid: string[]
+  kind: string[]
+  family: string[]
+  constr: string[]
+}
+
+/** Снимок индекса (для сохранения и для тестов) */
+export function thoughtIndexSnapshot(index: ThoughtIndex, v: string): ThoughtIndexSnapshot {
+  const n = index.phrases.length
+  const s: ThoughtIndexSnapshot = { v, n, es: [], ru: [], tid: [], kind: [], family: [], constr: [] }
+  for (const p of index.phrases) {
+    s.es.push(p.es)
+    s.ru.push(p.ru)
+    s.tid.push(p.templateId)
+    s.kind.push(KIND_CODE[p.kind])
+    s.family.push(p.family)
+    s.constr.push(p.constr)
+  }
+  return s
+}
+
+/**
+ * Восстановить индекс из снимка (токены выводятся заново).
+ * Возвращает null, если снимок битый или чужой (шаблон из другой
+ * версии, длины колонок не сходятся) — caller строит индекс заново.
+ */
+export function thoughtIndexFromSnapshot(s: ThoughtIndexSnapshot): ThoughtIndex | null {
+  if (!s || typeof s.n !== 'number' || s.n <= 0) return null
+  if (
+    s.es.length !== s.n || s.ru.length !== s.n || s.tid.length !== s.n ||
+    s.kind.length !== s.n || s.family.length !== s.n || s.constr.length !== s.n
+  ) {
+    return null
+  }
+  const meta = new Map<string, { lesson: number; group: string }>()
+  for (const t of TEMPLATES) meta.set(t.id, { lesson: t.lesson, group: t.group })
+  const phrases: ThoughtIndex['phrases'] = []
+  for (let i = 0; i < s.n; i++) {
+    const tid = s.tid[i]!
+    const m = meta.get(tid)
+    if (!m) return null
+    phrases.push({
+      es: s.es[i]!,
+      ru: s.ru[i]!,
+      templateId: tid,
+      lesson: m.lesson,
+      group: m.group,
+      kind: KIND_OF_CODE[s.kind[i]!] ?? 'aff',
+      family: s.family[i]!,
+      constr: s.constr[i]!,
+      tokens: tokensOf(s.ru[i]!),
+    })
+  }
+  return { phrases }
+}
+
+function idbAvailable(): boolean {
+  try {
+    return typeof indexedDB !== 'undefined' && indexedDB !== null
+  } catch {
+    return false
+  }
+}
+
+function idbOpen(): Promise<IDBDatabase | null> {
+  if (!idbAvailable()) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    let req: IDBOpenDBRequest
+    try {
+      req = indexedDB.open(IDB_NAME, 1)
+    } catch {
+      resolve(null)
+      return
+    }
+    req.onupgradeneeded = () => {
+      try {
+        if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE)
+      } catch {}
+    }
+    req.onsuccess = () => resolve(req.result)
+    req.onerror = () => resolve(null)
+    req.onblocked = () => resolve(null)
+  })
+}
+
+async function idbGetSnapshot(key: string): Promise<ThoughtIndexSnapshot | null> {
+  const db = await idbOpen()
+  if (!db) return null
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readonly')
+      const req = tx.objectStore(IDB_STORE).get(key)
+      req.onsuccess = () => resolve((req.result as ThoughtIndexSnapshot | undefined) ?? null)
+      req.onerror = () => resolve(null)
+    } catch {
+      resolve(null)
+    }
+  })
+}
+
+async function idbPutSnapshot(key: string, snap: ThoughtIndexSnapshot): Promise<void> {
+  const db = await idbOpen()
+  if (!db) return
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite')
+      tx.objectStore(IDB_STORE).put(snap, key)
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => resolve()
+      tx.onabort = () => resolve()
+    } catch {
+      resolve()
+    }
+  })
+}
+
+/** Мемоизация сборки на уровне модуля — страница монтируется
+ *  сколько угодно раз, индекс строится один раз на сессию */
+let sessionIndex: Promise<ThoughtIndex> | null = null
+
+async function loadOrBuildIndex(opts: BuildOptions): Promise<ThoughtIndex> {
+  const v = thoughtIndexVersion()
+  const snap = await idbGetSnapshot(v)
+  if (snap && snap.v === v) {
+    const restored = thoughtIndexFromSnapshot(snap)
+    if (restored && restored.phrases.length > 0) return restored
+  }
+  const index = await buildThoughtIndexAsync(opts)
+  void idbPutSnapshot(v, thoughtIndexSnapshot(index, v))
+  return index
+}
+
+/**
+ * Индекс переводчика мыслей с двухуровневым кэшем. Сессия:
+ * промис мемоизирован на уровне модуля — повторные вызовы (в т.ч.
+ * после перемонтирования страницы) возвращают тот же индекс без
+ * пересборки. Между сессиями: снимок в IndexedDB под версией
+ * индекса — первая загрузка сессии читает готовый индекс вместо
+ * секундной сборки; изменился словарь/шаблоны — снимок игнорируется
+ * и после сборки сохраняется новый. В Node/SSR остаётся только
+ * мемоизация. Опции учитываются только при первом вызове сессии.
+ */
+export function getThoughtIndexAsync(opts: BuildOptions = {}): Promise<ThoughtIndex> {
+  if (!sessionIndex) sessionIndex = loadOrBuildIndex(opts)
+  return sessionIndex
 }
 
 /** Длина общего префикса двух слов с начала */

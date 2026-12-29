@@ -48,12 +48,12 @@ function toggle(itemId: string): void {
 h1.text-2xl.font-bold.text-primary {{ t('faq.title') }}
 p(class="mb-2 text-base-content/60") {{ t('faq.subtitle') }}
 
-// Поиск по вопросам и ответам
+//- Поиск по вопросам и ответам
 label.input.input-sm.input-bordered.flex.items-center.gap-2.mb-3(class="max-w-md w-full")
   AppIcon(name="search" class="text-base-content/50")
   input(type="search" :placeholder="t('faq.search')" v-model="query" class="w-full")
 
-// Группы вопросов
+//- Группы вопросов
 div(v-for="(group, gi) in groups" :key="group.id")
   .flex.items-center.gap-2.mb-1.mt-3(
     :class="{ 'mt-1': gi === 0 }"
@@ -76,7 +76,7 @@ div(v-for="(group, gi) in groups" :key="group.id")
           span.text-sm.font-medium {{ item.q }}
           span.ml-1.flex-shrink-0(class="text-base-content/40") {{ isOpen(item.id) ? '▲' : '▼' }}
 
-      // Ответ — раскрыт: свои клики или совпадение в поиске
+      //- Ответ — раскрыт: свои клики или совпадение в поиске
       .px-3.pb-3.pt-0(v-if="isOpen(item.id)")
         p.text-sm(
           v-for="(par, pi) in item.a"
@@ -91,10 +91,10 @@ div(v-for="(group, gi) in groups" :key="group.id")
           AppIcon(name="compass" class="inline-block mr-1 align-[-0.15em]")
           | {{ t('faq.open') }}
 
-// Ничего не нашлось
+//- Ничего не нашлось
 EmptyState(v-if="!groups.length" :text="t('faq.empty')" icon="search")
 
-// Краткая версия + полная инструкция PDF
+//- Краткая версия + полная инструкция PDF
 .card.bg-base-100.shadow-sm.border.border-base-300.mt-3.anim-rise
   .card-body(class="gap-1 p-3 sm:p-4")
     p.text-sm(class="text-base-content/60") {{ t('faq.fullHint') }}

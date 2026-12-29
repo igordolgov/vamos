@@ -157,7 +157,7 @@ const levelLabel = (lv: LevelId | 'all') =>
 h1.text-2xl.font-bold.text-primary {{ t('reference.title') }}
 p(class="mb-2 text-base-content/60") {{ t('reference.subtitle') }}
 
-// Фильтры
+//- Фильтры
 .flex.flex-wrap.gap-2.mb-3
   .join
     button.join-item.btn.btn-sm(
@@ -171,8 +171,8 @@ p(class="mb-2 text-base-content/60") {{ t('reference.subtitle') }}
     AppIcon(name="search" class="text-base-content/50")
     input(type="search" :placeholder="t('reference.search')" v-model="query" class="w-full")
 
-// Сетка тем — каскад появления. На десктопе 4–5 колонок:
-// 26 тем в 3 колонки давали 9 рядов — низ уезжал за фолд
+//- Сетка тем — каскад появления. На десктопе 4–5 колонок:
+//- 26 тем в 3 колонки давали 9 рядов — низ уезжал за фолд
 .grid.grid-cols-1(class="gap-2 lg:gap-2 md:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5" v-if="topics.length")
   .card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(
     v-for="(topic, i) in topics"
@@ -192,16 +192,16 @@ p(class="mb-2 text-base-content/60") {{ t('reference.subtitle') }}
         span(v-if="topic.lesson") · {{ t('reference.lesson') }} {{ topic.lesson }}
         span.ml-auto {{ openId === topic.id ? '▲' : '▼' }}
 
-    // Раскрытое содержимое темы — только мобильный (на десктопе модалка)
+    //- Раскрытое содержимое темы — только мобильный (на десктопе модалка)
     .px-3.pb-3(class="flex flex-col gap-3 sm:px-4 pt-0 sm:pb-4" v-if="openId === topic.id && !isDesktop")
       RefTopicBody(:blocks="topic.blocks" lang="es" :speak="speakEs" :tap-hint="t('reference.tapToHear')")
 
 EmptyState(v-else :text="t('reference.empty')" icon="library")
 
-// Модалка статьи — десктоп (lg+)
+//- Модалка статьи — десктоп (lg+)
 dialog.modal(ref="modalEl" @close="onModalClose")
   .modal-box(class="max-w-3xl overflow-y-auto lg:max-w-5xl")
-    // Липкая шапка: заголовок и кнопка закрытия видны при скролле
+    //- Липкая шапка: заголовок и кнопка закрытия видны при скролле
     .sticky.top-0.z-10.flex.items-start.justify-between.gap-3(
       class="bg-base-100 pb-3 mb-3 border-b border-base-300"
     )

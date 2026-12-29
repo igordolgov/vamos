@@ -54,7 +54,7 @@ const subtitle = computed(() => {
 
 <template lang="pug">
 div
-  // Уровень + полоса + накопленный XP — в одну строку
+  //- Уровень + полоса + накопленный XP — в одну строку
   .flex.items-center.gap-2(class="text-sm")
     AppIcon(name="medal" class="text-lg text-primary shrink-0")
     span.font-bold.whitespace-nowrap {{ t('game.level', { n: lv.level }) }}

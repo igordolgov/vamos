@@ -227,37 +227,37 @@ const forecastLabels = computed<string[]>(() => {
 </script>
 
 <template lang="pug">
-// ============================================================
-// Спокойный дашборд: герой → одна строка карточек действий →
-// (десктоп) дорожка уроков + прогноз повторений + практика речи.
-// Скелетоны и контент живут в ОДНОЙ разметке — контейнеры не
-// пересоздаются, высоты слотов совпадают, страница не «прыгает»
-// ни при чтении localStorage, ни при догрузке heavy.
-// ============================================================
+//- ============================================================
+//- Спокойный дашборд: герой → одна строка карточек действий →
+//- (десктоп) дорожка уроков + прогноз повторений + практика речи.
+//- Скелетоны и контент живут в ОДНОЙ разметке — контейнеры не
+//- пересоздаются, высоты слотов совпадают, страница не «прыгает»
+//- ни при чтении localStorage, ни при догрузке heavy.
+//- ============================================================
 div(:aria-busy="!progressReady")
-  // ── Герой: «Продолжить урок» + «Выбрать урок» ──────────────
+  //- ── Герой: «Продолжить урок» + «Выбрать урок» ──────────────
   section.hero.bg-base-100.rounded-2xl.shadow-sm.border.border-base-300.mb-2.anim-rise
     .hero-content.p-3.w-full.text-left.justify-between.flex-col(class="lg:flex-row lg:items-center lg:gap-6 sm:p-4 lg:p-5 lg:py-2")
-      // Левая колонка: полоса уровня, урок, кнопки — по левому краю
+      //- Левая колонка: полоса уровня, урок, кнопки — по левому краю
       .flex-1.w-full
         template(v-if="progressReady")
-          // Полоса уровня теперь и на десктопе: тепловая карта с её
-          // дублем уехала на /progress, дублировать нечего
+          //- Полоса уровня теперь и на десктопе: тепловая карта с её
+          //- дублем уехала на /progress, дублировать нечего
           GameLevelStrip(:progress="progress" class="mb-1.5")
           p.text-xs.uppercase.mt-1(class="text-base-content/60 tracking-widest") {{ t('dash.eyebrow') }}
           h1.font-bold.text-primary(class="mt-0.5 text-2xl sm:text-3xl") {{ heroTitle }}
           p.mt-1.text-sm(class="text-base-content/60 sm:text-base lg:whitespace-nowrap") {{ heroMeta }}
-          // Главная кнопка одна; «Выбрать урок» — тихая вторая
+          //- Главная кнопка одна; «Выбрать урок» — тихая вторая
           .flex.flex-wrap.gap-2.mt-3
             NuxtLink.btn.btn-primary.btn-sm(class="lg:btn-md" :to="continueTo") {{ continueLabel }}
             NuxtLink.btn.btn-ghost.btn-sm(class="lg:btn-md" to="/lessons") {{ t('dash.chooseLesson') }}
-          // Выучено слов уровня — мелко, под кнопками (аудит: цифры —
-          // «и то мелко»). До готовности heavy место занято (invisible),
-          // кнопки не прыгают; новичку ноль не показываем
+          //- Выучено слов уровня — мелко, под кнопками (аудит: цифры —
+          //- «и то мелко»). До готовности heavy место занято (invisible),
+          //- кнопки не прыгают; новичку ноль не показываем
           p.text-sm.mt-2(v-if="!isNovice" class="text-base-content/60" :class="heavy ? '' : 'invisible'")
             | {{ t('dash.stats.words', { n: wordsKnown }) }}
         template(v-else)
-          // Скелетон левой колонки: те же строки и высоты, что выше
+          //- Скелетон левой колонки: те же строки и высоты, что выше
           .skeleton.h-10.w-full(class="mb-1.5")
           .skeleton.h-4.w-32(class="mt-1")
           .skeleton.h-9.w-72(class="mt-1")
@@ -266,18 +266,18 @@ div(:aria-busy="!progressReady")
           .skeleton.h-8.w-36.mt-3.rounded-full(class="lg:h-12")
           .skeleton.h-5.w-40(class="mt-2")
 
-      // Правая зона героя: кольцо дневной цели (по умолчанию скрыто),
-      // серия дней — со второго дня, чип «Сегодня: N ответов» — когда
-      // больше нечего показать. На мобиле пустая зона не рисуется
-      // (запрос пользователя: убрать пустоту под кнопками)
+      //- Правая зона героя: кольцо дневной цели (по умолчанию скрыто),
+      //- серия дней — со второго дня, чип «Сегодня: N ответов» — когда
+      //- больше нечего показать. На мобиле пустая зона не рисуется
+      //- (запрос пользователя: убрать пустоту под кнопками)
       .flex.items-center.w-full.gap-3.mt-2(
         class="lg:flex-1 lg:mt-0"
         :class="sideVisible ? (goalRingOn ? '' : 'justify-center') : 'hidden lg:flex lg:justify-center'"
       )
         template(v-if="progressReady")
           .flex-1.flex.justify-center(v-if="goalRingOn")
-            // Дневная цель: кольцо «ответов сегодня / цель» — только
-            // если пользователь включил его в Настройках
+            //- Дневная цель: кольцо «ответов сегодня / цель» — только
+            //- если пользователь включил его в Настройках
             GoalRing(
               v-if="goalRingOn"
               class="anim-pop"
@@ -288,11 +288,11 @@ div(:aria-busy="!progressReady")
             .flex.flex-col.items-center(v-else class="gap-0.5")
               .skeleton.rounded-full.size-18
               .skeleton.h-4.w-16
-          // Серия дней: бейдж появляется СО ВТОРОГО дня подряд —
-          // до того место занято (invisible внутри виджета)
+          //- Серия дней: бейдж появляется СО ВТОРОГО дня подряд —
+          //- до того место занято (invisible внутри виджета)
           StreakWidget(v-if="streak >= 2" class="anim-pop" :style="{ '--anim-i': 1 }" :streak="streak")
-          // Чип «Сегодня»: правая зона героя не пустует (десктоп),
-          // нейтральный самоконтроль — сколько ответов принесено сегодня
+          //- Чип «Сегодня»: правая зона героя не пустует (десктоп),
+          //- нейтральный самоконтроль — сколько ответов принесено сегодня
           .flex.items-center.gap-2.rounded-xl.px-3.py-2.border(
             v-if="!goalRingOn && streak < 2"
             class="bg-base-100 border-base-300"
@@ -304,12 +304,12 @@ div(:aria-busy="!progressReady")
         template(v-else)
           .skeleton.h-11.w-36.rounded-xl.shrink-0
 
-  // ── Карточки действий: одна строка, одно действие на карточку ──
-  // «Повторение» и «Карточки» появляются только когда есть что
-  // повторять; «Экзамен» и «Прогресс» — всегда
+  //- ── Карточки действий: одна строка, одно действие на карточку ──
+  //- «Повторение» и «Карточки» появляются только когда есть что
+  //- повторять; «Экзамен» и «Прогресс» — всегда
   .grid.grid-cols-1(class="gap-2 sm:grid-cols-2 lg:grid-cols-3 mb-2")
     template(v-if="progressReady")
-      // Повторение: слова «в процессе» — карточка только когда есть что повторять
+      //- Повторение: слова «в процессе» — карточка только когда есть что повторять
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block.anim-rise(
         to="/practice"
         :style="{ '--anim-i': 1 }"
@@ -320,7 +320,7 @@ div(:aria-busy="!progressReady")
           h2.card-title.text-sm {{ t('dash.review', { n: reviewCount }) }}
           span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
 
-      // Карточки «Повторения» (SRS): просроченные + новые к показу сегодня
+      //- Карточки «Повторения» (SRS): просроченные + новые к показу сегодня
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block.anim-rise(
         to="/review"
         :style="{ '--anim-i': 2 }"
@@ -331,10 +331,10 @@ div(:aria-busy="!progressReady")
           h2.card-title.text-sm {{ t('dash.srsDue', { n: srsDue }) }}
           span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
 
-      // Экзамен: строгая проверка уровня. На мобиле две надписи —
-      // ПОЛОВИНЫ ШИРИНЫ каждая (grid-cols-2: flex-row сжимал их в одну
-      // уродливую строку); на десктопе карточка узкая (четверть строки) —
-      // надписи СТОПКОЙ: заголовок с иконкой, под ним тихий ghost
+      //- Экзамен: строгая проверка уровня. На мобиле две надписи —
+      //- ПОЛОВИНЫ ШИРИНЫ каждая (grid-cols-2: flex-row сжимал их в одну
+      //- уродливую строку); на десктопе карточка узкая (четверть строки) —
+      //- надписи СТОПКОЙ: заголовок с иконкой, под ним тихий ghost
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block.anim-rise(
         to="/exam"
         :style="{ '--anim-i': 3 }"
@@ -346,8 +346,8 @@ div(:aria-busy="!progressReady")
             span {{ t('dash.exam') }}
           span.btn.btn-ghost.btn-xs.text-right(class="lg:mt-0.5") {{ t('dash.examHint') }}
 
-      // Прогресс: подробная статистика — отдельный экран (аудит:
-      // «статистика — отдельно и по запросу»)
+      //- Прогресс: подробная статистика — отдельный экран (аудит:
+      //- «статистика — отдельно и по запросу»)
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block.anim-rise(
         to="/progress"
         :style="{ '--anim-i': 4 }"
@@ -367,13 +367,13 @@ div(:aria-busy="!progressReady")
           .skeleton.h-5.w-40
           .skeleton.h-8.w-28.rounded-full.shrink-0
 
-  // ── Нижняя зона: дорожка уроков + прогноз повторений (десктоп),
-  //    практика речи (все экраны) ────────────────────────────────
-  // На мобиле обе «научные» колонки скрыты — экран остаётся
-  // спокойным, практика речи остаётся единственной секцией снизу
+  //- ── Нижняя зона: дорожка уроков + прогноз повторений (десктоп),
+  //-    практика речи (все экраны) ────────────────────────────────
+  //- На мобиле обе «научные» колонки скрыты — экран остаётся
+  //- спокойным, практика речи остаётся единственной секцией снизу
   .grid.grid-cols-1(class="lg:items-start gap-2 lg:grid-cols-[minmax(0,1fr)_18rem]")
-    // Дорожка уроков уровня: от первого непройденного — 12 плиток
-    // (планирование + градиент цели). Только десктоп
+    //- Дорожка уроков уровня: от первого непройденного — 12 плиток
+    //- (планирование + градиент цели). Только десктоп
     section.card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(
       class="hidden lg:block lg:row-span-2"
       :style="{ '--anim-i': 5 }"
@@ -412,8 +412,8 @@ div(:aria-busy="!progressReady")
         .grid.grid-cols-3(class="gap-2 xl:grid-cols-4" v-else)
           .skeleton.h-28.rounded-xl(v-for="i in 8" :key="`rm-ph-${i}`")
 
-    // Прогноз повторений: сколько карточек выйдет по расписанию
-    // в ближайшие 7 дней (интервальные повторения). Только десктоп
+    //- Прогноз повторений: сколько карточек выйдет по расписанию
+    //- в ближайшие 7 дней (интервальные повторения). Только десктоп
     section.card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(
       class="hidden lg:block lg:col-start-2 lg:row-start-1"
       :style="{ '--anim-i': 6 }"
@@ -446,8 +446,8 @@ div(:aria-busy="!progressReady")
               .skeleton.h-3.w-8
           .skeleton.h-4.w-40
 
-    // Практика речи: диалоги и переводчик мыслей. На мобиле — секция
-    // внизу (как раньше), на десктопе — правая колонка нижней зоны
+    //- Практика речи: диалоги и переводчик мыслей. На мобиле — секция
+    //- внизу (как раньше), на десктопе — правая колонка нижней зоны
     section.anim-rise(
       class="lg:col-start-2 lg:row-start-2"
       :style="{ '--anim-i': 7 }"
@@ -474,6 +474,6 @@ div(:aria-busy="!progressReady")
               h3.font-semibold.text-sm {{ t('dash.thoughts') }}
               p.text-xs(class="text-base-content/60") {{ t('dash.thoughtsHint') }}
 
-  // Установка PWA: предложение и инструкции — в плавающем баннере
-  // AppPwaNotices (макет, все страницы); подробная статистика — /progress
+  //- Установка PWA: предложение и инструкции — в плавающем баннере
+  //- AppPwaNotices (макет, все страницы); подробная статистика — /progress
 </template>

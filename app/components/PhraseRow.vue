@@ -31,9 +31,9 @@ const kindBadge = computed(() => {
 </script>
 
 <template lang="pug">
-// Бейдж варианта — в строке фразы (ml-auto), а не напротив блока:
-// в узкой ячейке сетки (4 колонки) он не сжимает фразу в узкую
-// колонку, и строки не раздуваются на 3-4 линии
+//- Бейдж варианта — в строке фразы (ml-auto), а не напротив блока:
+//- в узкой ячейке сетки (4 колонки) он не сжимает фразу в узкую
+//- колонку, и строки не раздуваются на 3-4 линии
 .card.bg-base-100.shadow-sm.border.border-base-300(class="p-2.5 lg:p-2")
   .flex.items-center.gap-2.flex-wrap
     span.font-semibold.text-primary.min-w-0(class="break-words") {{ es }}

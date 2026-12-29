@@ -35,8 +35,8 @@ const label = computed(() => {
 </script>
 
 <template lang="pug">
-// Серия дней не началась (первый день) — бейдж невидим, но место
-// занято (invisible), чтобы соседние элементы не сдвигались
+//- Серия дней не началась (первый день) — бейдж невидим, но место
+//- занято (invisible), чтобы соседние элементы не сдвигались
 .flex.items-center.gap-2.rounded-xl.px-3.py-2.border(
   class="bg-accent/15 border-accent/40"
   :class="visible ? '' : 'invisible'"

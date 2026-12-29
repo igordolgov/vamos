@@ -207,19 +207,19 @@ watch(
   @pointerup.passive="onSwipeEnd"
   @pointercancel.passive="onSwipeCancel"
 )
-  // Шапка чата: аватар-контакт, имя, статус
+  //- Шапка чата: аватар-контакт, имя, статус
   .wa-header
     .wa-avatar(:style="{ background: avatarColor }") {{ avatarLetter }}
     div
       .wa-name {{ dialogue.partner }}
       .wa-status {{ t('dlg.online') }}
 
-  // Лента сообщений («обои» WhatsApp)
+  //- Лента сообщений («обои» WhatsApp)
   .wa-chat(ref="chatEl")
     .wa-day {{ t('dlg.today') }}
     template(v-for="(turn, i) in visibleTurns" :key="i")
-      // Партнёр: слева, белая реплика + перевод + 🔊.
-      // Пузыри влетают с той стороны, откуда «пришло сообщение»
+      //- Партнёр: слева, белая реплика + перевод + 🔊.
+      //- Пузыри влетают с той стороны, откуда «пришло сообщение»
       .wa-row-in(v-if="turn.who === 'partner'")
         .wa-bubble-in.anim-wa-in
           .flex.items-center.gap-1
@@ -228,10 +228,10 @@ watch(
           .wa-gloss {{ turn.gloss }}
           .wa-foot
             span {{ times[i] ?? '' }}
-      // Ответ учащегося: справа, зелёная реплика + 🔊 + галочки.
-      // У хода «me» текста нет — показываем выбранный верный вариант
-      // (turn.correct): раньше пузырь рендерился пустым — «мои
-      // сообщения» были не видны (жалоба пользователя)
+      //- Ответ учащегося: справа, зелёная реплика + 🔊 + галочки.
+      //- У хода «me» текста нет — показываем выбранный верный вариант
+      //- (turn.correct): раньше пузырь рендерился пустым — «мои
+      //- сообщения» были не видны (жалоба пользователя)
       .wa-row-out(v-else)
         .wa-bubble-out.anim-wa-out
           .flex.items-center.gap-1
@@ -254,14 +254,14 @@ watch(
               path(d="M1 5.8 4 8.8 9.2 2.2")
               path(d="M6.4 5.8 9.4 8.8 14.6 2.2")
 
-  // Нижняя панель («поле ввода»): задание + три варианта
+  //- Нижняя панель («поле ввода»): задание + три варианта
   .wa-composer(v-if="activeTurn")
     p.text-sm(class="text-base-content/60") {{ t('dlg.youTask') }}
     p.font-semibold {{ activeTurn.task }}
     .flex.flex-col(class="gap-1.5 dlg-options mt-1")
-      // Обводка — полупрозрачный серый (.btn-soft-outline), как у
-      // плиток «Сборки фразы» и вариантов практики (запрос
-      // пользователя); появление — мгновенное, без каскада
+      //- Обводка — полупрозрачный серый (.btn-soft-outline), как у
+      //- плиток «Сборки фразы» и вариантов практики (запрос
+      //- пользователя); появление — мгновенное, без каскада
       button.btn.btn-outline.justify-start.text-left.normal-case.h-auto.py-2(
         v-for="(o, i) in options"
         :key="i"
@@ -271,7 +271,7 @@ watch(
     p.text-sm.text-error.mt-1(v-if="pickedWrong")
       | {{ t('dlg.meaningWas', { s: pickedWrong.gloss }) }}
 
-  // Итог — в той же нижней панели
+  //- Итог — в той же нижней панели
   .wa-composer(v-else-if="done")
     .alert(class="bg-success/10 border border-success/40")
       div

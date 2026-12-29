@@ -35,7 +35,7 @@ function fmt(n: number): string {
     p.text-sm
       span.font-bold.text-success
         | +{{ fmt(unlock.potential) }} {{ t('opps.keysTemplates', { w: phrasesWord(unlock.potential, locale), tpl: unlock.templates }) }}
-    // Живые примеры из открывающихся шаблонов
+    //- Живые примеры из открывающихся шаблонов
     template(v-if="examples && examples.length")
       p.text-xs.font-semibold(class="mt-1 text-base-content/60") {{ t('opps.examples') }}
       .text-xs(class="mt-0.5 space-y-0.5")

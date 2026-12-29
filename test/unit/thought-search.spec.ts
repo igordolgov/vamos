@@ -12,6 +12,10 @@ import {
   normRu,
   buildThoughtIndex,
   searchThought,
+  getThoughtIndexAsync,
+  thoughtIndexVersion,
+  thoughtIndexSnapshot,
+  thoughtIndexFromSnapshot,
 } from '#shared/thought-search'
 
 const index = buildThoughtIndex({ maxLeaves: 48, passes: 3 })
@@ -214,5 +218,54 @@ describe('переводчик мыслей: поиск', () => {
     expect(searchThought(index, '')).toEqual([])
     const hits = searchThought(index, 'хочу', 5)
     expect(hits.length).toBeLessThanOrEqual(5)
+  })
+})
+
+describe('переводчик мыслей: кэш индекса', () => {
+  const small = { maxLeaves: 24, passes: 2, seedMaxLeaves: 300 }
+
+  it('getThoughtIndexAsync мемоизирует промис: повторный вызов с другими опциями — тот же индекс', async () => {
+    const a = await getThoughtIndexAsync(small)
+    const b = await getThoughtIndexAsync({ maxLeaves: 999, passes: 20, seedMaxLeaves: 9999 })
+    expect(b).toBe(a)
+    expect(a.phrases.length).toBeGreaterThan(0)
+    // поля фразы полные — восстановление из снимка строит то же самое
+    const p = a.phrases[0]!
+    expect(p.templateId).toBeTruthy()
+    expect(p.lesson).toBeGreaterThan(0)
+    expect(p.family).toBeTruthy()
+    expect(p.constr).toBeTruthy()
+    expect(p.tokens.size).toBeGreaterThan(0)
+  })
+
+  it('снимок: восстановленный индекс ищет так же, как собранный (токены выведены заново)', () => {
+    const src = buildThoughtIndex(small)
+    const snap = thoughtIndexSnapshot(src, thoughtIndexVersion())
+    const restored = thoughtIndexFromSnapshot(snap)
+    expect(restored).not.toBeNull()
+    expect(restored!.phrases.length).toBe(src.phrases.length)
+    // токены, семья и конструкция восстановлены: поиск и дедупликация работают
+    // (запрос — содержательный токен первой фразы: у микро-индекса маленький
+    // бюджет, «я хочу воду» может не попасть в выборку — важна ПАРИТЕТНОСТЬ)
+    const q = [...src.phrases[0]!.tokens].find((tk) => tk.length >= 4) ?? 'вода'
+    const a = searchThought(restored!, q)
+    const b = searchThought(src, q)
+    expect(a.map((h) => h.es)).toEqual(b.map((h) => h.es))
+    expect(a.length).toBeGreaterThan(0)
+    const famA = new Set(a.map((h) => h.family))
+    expect(famA.size).toBe(a.length)
+  })
+
+  it('битый снимок (длины колонок не сходятся) и чужой (шаблон из другой версии) — null', () => {
+    const src = buildThoughtIndex(small)
+    const snap = thoughtIndexSnapshot(src, 'v')
+    expect(thoughtIndexFromSnapshot({ ...snap, n: 5 })).toBeNull()
+    expect(thoughtIndexFromSnapshot({ ...snap, tid: snap.tid.map(() => 't-nope') })).toBeNull()
+    expect(thoughtIndexFromSnapshot(null as never)).toBeNull()
+  })
+
+  it('версия индекса стабильна и меняется при смене формата', () => {
+    expect(thoughtIndexVersion()).toBe(thoughtIndexVersion())
+    expect(thoughtIndexVersion()).toMatch(/^ti-/)
   })
 })

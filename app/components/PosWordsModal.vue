@@ -75,12 +75,12 @@ onUnmounted(() => {
 </script>
 
 <template lang="pug">
-// Родитель монтирует модалку только в открытый момент (v-if);
-// modal-open — показ div-модалки в daisyUI 5. На телефоне окно
-// снизу (удобно большим пальцем), на десктопе — по центру
+//- Родитель монтирует модалку только в открытый момент (v-if);
+//- modal-open — показ div-модалки в daisyUI 5. На телефоне окно
+//- снизу (удобно большим пальцем), на десктопе — по центру
 .modal.modal-bottom.modal-open(class="sm:modal-middle" @click.self="close")
   .modal-box(role="dialog" aria-modal="true" :aria-label="label" class="max-w-3xl lg:max-w-5xl")
-    // Липкая шапка: часть речи, счётчик кольца и закрытие видны при скролле
+    //- Липкая шапка: часть речи, счётчик кольца и закрытие видны при скролле
     .sticky.top-0.z-10.flex.items-start.justify-between.gap-3(
       class="bg-base-100 pb-3 mb-2 border-b border-base-300"
     )
@@ -96,7 +96,7 @@ onUnmounted(() => {
         AppIcon(name="x" class="text-base")
     p.text-xs(class="text-base-content/55 mb-3") {{ t('dash.posWordsHint') }}
 
-    // Слова по урокам: строка «урок N · название» + счётчик группы
+    //- Слова по урокам: строка «урок N · название» + счётчик группы
     .flex.flex-col(class="gap-4")
       section(v-for="g in groups" :key="g.lesson")
         .flex.items-baseline.justify-between(class="gap-2 mb-1")
@@ -104,8 +104,8 @@ onUnmounted(() => {
           span.badge.badge-sm.shrink-0(
             :class="g.known === g.words.length ? 'badge-success badge-outline' : 'badge-ghost'"
           ) {{ g.known }} / {{ g.words.length }}
-        // Строки слов: от sm — в 2 колонки (список компактнее), на
-        // телефоне — один столбик. Пилюля статуса — крайняя справа
+        //- Строки слов: от sm — в 2 колонки (список компактнее), на
+        //- телефоне — один столбик. Пилюля статуса — крайняя справа
         .grid.grid-cols-1(class="gap-x-4 sm:grid-cols-2")
           .flex.items-center(v-for="item in g.words" :key="item.word.id" class="gap-1.5 py-1 min-w-0")
             span.font-semibold.text-primary.truncate {{ item.word.es }}

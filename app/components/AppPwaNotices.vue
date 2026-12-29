@@ -164,15 +164,15 @@ const showHint = computed(
 </script>
 
 <template lang="pug">
-// Плавающая карточка: на телефоне — над нижней навигацией
-// (4rem + safe-area), на десктопе — над контентом; pointer-events
-// отключены у контейнера, чтобы не перекрывать клики по краям
+//- Плавающая карточка: на телефоне — над нижней навигацией
+//- (4rem + safe-area), на десктопе — над контентом; pointer-events
+//- отключены у контейнера, чтобы не перекрывать клики по краям
 .fixed.inset-x-0.z-45.px-3.pointer-events-none(
   class="bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-4"
 )
   .max-w-md.mx-auto.pointer-events-auto
 
-    // 1 — Доступна новая версия приложения
+    //- 1 — Доступна новая версия приложения
     Transition(name="notice")
       .rounded-xl.border.border-base-300.bg-base-100.shadow-lg.p-3(
         v-if="showUpdate"
@@ -189,7 +189,7 @@ const showHint = computed(
             span.loading.loading-xs(v-if="updating")
             | {{ t('pwa.update.apply') }}
 
-    // 2 — Браузер готов установить приложение (Chromium)
+    //- 2 — Браузер готов установить приложение (Chromium)
     Transition(name="notice")
       .rounded-xl.border.border-base-300.bg-base-100.shadow-lg.p-3(
         v-if="showInstall"
@@ -204,7 +204,7 @@ const showHint = computed(
           button.btn.btn-ghost(class="btn-sm sm:btn-xs" @click="declineInstall") {{ t('pwa.install.later') }}
           button.btn.btn-primary(class="btn-sm sm:btn-xs" @click="acceptInstall") {{ t('pwa.install.accept') }}
 
-    // 3 — Ручная установка (iOS/iPadOS и macOS Safari)
+    //- 3 — Ручная установка (iOS/iPadOS и macOS Safari)
     Transition(name="notice")
       .rounded-xl.border.border-base-300.bg-base-100.shadow-lg.p-3(
         v-if="showHint"

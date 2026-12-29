@@ -127,7 +127,7 @@ async function onAnswered(correct: boolean, errorKind?: ErrorKind) {
 
 <template lang="pug">
 div
-  // Шапка цели: название, счётчик фраз, назад к карте целей
+  //- Шапка цели: название, счётчик фраз, назад к карте целей
   .flex.flex-wrap.items-center.gap-2.mb-2
     button.btn.btn-ghost.btn-sm.btn-circle(aria-label="←" @click="emit('back')") ←
     .badge.badge-sm.badge-outline.badge-primary.flex.items-center.gap-1
@@ -137,8 +137,8 @@ div
     .min-w-0.flex-1.basis-full
       p.font-semibold.text-sm.leading-snug {{ goal?.ru }}
 
-  // Дрилл цели: та же «Сборка фразы» (retry, errorRules, selfExplain,
-  // схема концепта) — банк плиток собран по goalBankPlan
+  //- Дрилл цели: та же «Сборка фразы» (retry, errorRules, selfExplain,
+  //- схема концепта) — банк плиток собран по goalBankPlan
   QuizBuild(
     v-if="ex"
     :key="seq"

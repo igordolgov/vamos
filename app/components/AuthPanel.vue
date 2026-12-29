@@ -51,7 +51,7 @@ async function logout() {
 .card.bg-base-100.shadow-sm.border.border-base-300
   .card-body(class="p-3 sm:p-4 gap-2 sm:gap-3")
 
-    // Вошли: показываем профиль и выход
+    //- Вошли: показываем профиль и выход
     template(v-if="auth.authed.value")
       h3.font-semibold {{ t('set.profile') }}
       p.text-sm.text-success
@@ -60,7 +60,7 @@ async function logout() {
       p(class="text-xs text-base-content/50") {{ t('set.profileHint') }}
       button.btn.btn-outline.btn-sm.w-fit(@click="logout") {{ t('set.auth.logout') }}
 
-    // Гость: форма входа/регистрации
+    //- Гость: форма входа/регистрации
     template(v-else='')
       h3.font-semibold {{ t('set.profile') }}
       p(class="text-xs text-base-content/50") {{ t('set.auth.guest') }}

@@ -63,9 +63,9 @@ p(class="text-base-content/60 mb-2")
   | {{ t('opps.subtitle') }} ·
   | {{ fmt(stats.known) }} / {{ fmt(stats.total) }}
 
-// Ключи к запертым шаблонам — главный ответ на вопрос
-// «какие слова открывают фразы», поэтому идут первыми
-// (списки зависят от прогресса — до загрузки заменены скелетоном)
+//- Ключи к запертым шаблонам — главный ответ на вопрос
+//- «какие слова открывают фразы», поэтому идут первыми
+//- (списки зависят от прогресса — до загрузки заменены скелетоном)
 div(v-if="progressReady && keys.length" class="mb-4")
   h2.text-lg.font-bold(class="mb-1") {{ t('opps.keys') }}
   p(class="text-sm text-base-content/60 mb-2") {{ t('opps.keysHint') }}
@@ -78,7 +78,7 @@ div(v-if="progressReady && keys.length" class="mb-4")
       :examples="keyExamples[ki]"
     )
 
-// Топ-слова по открытым фразам
+//- Топ-слова по открытым фразам
 .grid.grid-cols-1(v-if="progressReady" class="md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-2 lg:gap-3 mb-4")
   OpportunityCard.anim-rise(
     v-for="(opp, i) in list"
@@ -90,7 +90,7 @@ div(v-if="progressReady && keys.length" class="mb-4")
     :examples="examples.get(opp.word.id)"
   )
 
-// Скелетон списка возможностей
+//- Скелетон списка возможностей
 .grid.grid-cols-1(v-else='' aria-busy="true" class="md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-2 lg:gap-3 mb-4")
   .card.bg-base-100.shadow-sm.border.border-base-300(v-for="i in 6" :key="i")
     .card-body.p-3.gap-2
@@ -100,7 +100,7 @@ div(v-if="progressReady && keys.length" class="mb-4")
 
 EmptyState(v-if="progressReady && list.length === 0" text="¡Felicidades! Все слова выучены" icon="crown")
 
-// Групповые проекции
+//- Групповые проекции
 .card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(v-if="progressReady")
   .card-body.p-4
     h2.card-title.text-lg {{ t('opps.group') }}

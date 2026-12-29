@@ -103,14 +103,14 @@ const nounInfo = computed(() => {
   class="hover:shadow-md hover:border-primary/40 transition-all duration-200"
 )
   .card-body.p-3(class="gap-1.5 lg:gap-1 lg:p-2.5")
-    // Заголовок: слово, озвучка и пилюли статуса — в одной строке
+    //- Заголовок: слово, озвучка и пилюли статуса — в одной строке
     .flex.flex-wrap.items-center(class="gap-x-2 gap-y-1")
       h3.font-bold.text-xl.leading-tight.text-primary(class="break-words") {{ word.es }}
       SpeakButton(:text="word.es")
       .flex.items-center.gap-1(class="ml-auto shrink-0")
-        // «Уже знал»: пометка знания слова прямо из словаря — только пока
-        // слово НЕ выучено (у выученного кнопка не нужна и не показывается).
-        // Повторный клик снимает пометку (случайный клик не лишает контроля)
+        //- «Уже знал»: пометка знания слова прямо из словаря — только пока
+        //- слово НЕ выучено (у выученного кнопка не нужна и не показывается).
+        //- Повторный клик снимает пометку (случайный клик не лишает контроля)
         button.btn.btn-xs.px-2(
           v-if="status !== 'known'"
           :class="starred ? 'btn-success btn-outline font-medium' : 'btn-ghost text-base-content/45'"
@@ -120,10 +120,10 @@ const nounInfo = computed(() => {
         )
           AppIcon(:name="starred ? 'check' : 'sparkle'" class="mr-1 inline-block align-[-0.15em]")
           | {{ t('words.markKnown') }}
-        // Пилюля степени выученности — крайний правый элемент строки
+        //- Пилюля степени выученности — крайний правый элемент строки
         span.badge.badge-sm.font-medium(:class="statusBadge") {{ statusText }}
 
-    // Перевод (+ альтернативные испанские варианты, если есть)
+    //- Перевод (+ альтернативные испанские варианты, если есть)
     p.font-medium(class="text-base-content/85")
       | {{ word.ru.join(', ') }}
       span(
@@ -132,41 +132,41 @@ const nounInfo = computed(() => {
       )
         | = {{ word.esAlt.join(', ') }}
 
-    // Подсказка
+    //- Подсказка
     p(v-if="word.ruHint" class="text-[0.8125rem] leading-snug text-base-content/55") {{ word.ruHint }}
 
-    // Часть речи + грамматика существительного (род, мн.ч.)
+    //- Часть речи + грамматика существительного (род, мн.ч.)
     p(class="text-[0.8125rem] text-base-content/60")
       AppIcon(:name="posLabel.icon" class="mr-1 inline-block align-[-0.15em] opacity-80")
       | {{ posSingular }}
       template(v-if="nounInfo")
         | &nbsp;· {{ nounInfo.gender }} · мн.ч.: {{ nounInfo.plural }}
 
-    // Грамматика (спряжение глагола, формы прилагательного) —
-    // СВОРАЧИВАЕМАЯ и закрыта по умолчанию (внешний аудит UI/UX:
-    // «технические метки — в подсказку», «длинные грамматические
-    // таблицы без визуальных пауз»): полная парадигма на каждой
-    // карточке превращала урок в технический дашборд, а слова
-    // отодвигала под фолд. Теперь карточка компактна, а формы —
-    // одним тапом. <details> — нативные доступность и клавиатура,
-    // без JS; содержимое остаётся в DOM (поиск/скринридеры)
+    //- Грамматика (спряжение глагола, формы прилагательного) —
+    //- СВОРАЧИВАЕМАЯ и закрыта по умолчанию (внешний аудит UI/UX:
+    //- «технические метки — в подсказку», «длинные грамматические
+    //- таблицы без визуальных пауз»): полная парадигма на каждой
+    //- карточке превращала урок в технический дашборд, а слова
+    //- отодвигала под фолд. Теперь карточка компактна, а формы —
+    //- одним тапом. <details> — нативные доступность и клавиатура,
+    //- без JS; содержимое остаётся в DOM (поиск/скринридеры)
     details.grammar(v-if="conjugationRows.length || adjForms" class="mt-0.5")
       summary.grammar-sum {{ t('words.grammar') }}
       .pt-1
-        // Прилагательное: формы
+        //- Прилагательное: формы
         p(v-if="adjForms" class="text-[0.8125rem] text-base-content/60")
           | {{ t('words.forms') }}: {{ adjForms.join(' · ') }}
-        // Глагол: спряжение (настоящее время, все лица)
+        //- Глагол: спряжение (настоящее время, все лица)
         template(v-if="conjugationRows.length")
           p(class="mb-1 text-[0.8125rem] text-base-content/60") {{ t('words.conjugation') }}
           .grid.grid-cols-2(class="gap-x-3 gap-y-0.5 sm:grid-cols-3")
-            // min-w-0 + break-words: длинная форма не должна расширять ячейку
-            // и выталкивать грид за край узкой карточки (4–5 колонок на десктопе)
+            //- min-w-0 + break-words: длинная форма не должна расширять ячейку
+            //- и выталкивать грид за край узкой карточки (4–5 колонок на десктопе)
             p(v-for="row in conjugationRows" :key="row.person" class="min-w-0 text-[0.8125rem]")
               span(class="text-base-content/45") {{ row.person }}
               span.font-medium.ml-1(class="break-words") {{ row.form }}
 
-    // Проекция «выучишь — узнаешь» (мотивирующая — остаётся видимой)
+    //- Проекция «выучишь — узнаешь» (мотивирующая — остаётся видимой)
     p(v-if="unlock && unlock > 0" class="mt-0.5 text-[0.8125rem] text-secondary")
       AppIcon(name="zap" class="mr-1.5 inline-block align-[-0.15em]")
       | {{ t('words.youLearn', { n: unlock.toLocaleString('ru-RU'), w: phrasesWord(unlock, locale) }) }}
