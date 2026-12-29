@@ -16,8 +16,8 @@ describe('TimeLine: цветовая линия времени', () => {
     const svg = w.find('svg[role="img"]')
     const circles = svg.findAll('circle')
     expect(circles.length).toBe(TENSE_ORDER.length)
-    // крупные точки (r=9) — все подсвечены
-    expect(circles.filter((c) => c.attributes('r') === '9').length).toBe(5)
+    // крупные точки (r=10) — все подсвечены
+    expect(circles.filter((c) => c.attributes('r') === '10').length).toBe(5)
     for (const tense of TENSE_ORDER) {
       expect(w.text()).toContain(tense)
     }
@@ -28,7 +28,7 @@ describe('TimeLine: цветовая линия времени', () => {
 
   it('подсветка: точки вне highlight уменьшены, метки значений — только у подсвеченных', () => {
     const w = mount(TimeLine, { props: { highlight: ['indefinido'] } })
-    const big = w.find('svg[role="img"]').findAll('circle').filter((c) => c.attributes('r') === '9')
+    const big = w.find('svg[role="img"]').findAll('circle').filter((c) => c.attributes('r') === '10')
     expect(big.length).toBe(1)
     expect(w.text()).toContain(RU['timeline.t.indefinido'])
     // метки неподсвеченных значений не показываются
@@ -38,7 +38,7 @@ describe('TimeLine: цветовая линия времени', () => {
 
   it('контрастная пара: подсвечены оба времени (imperfecto + indefinido)', () => {
     const w = mount(TimeLine, { props: { highlight: ['imperfecto', 'indefinido'] } })
-    const big = w.find('svg[role="img"]').findAll('circle').filter((c) => c.attributes('r') === '9')
+    const big = w.find('svg[role="img"]').findAll('circle').filter((c) => c.attributes('r') === '10')
     expect(big.length).toBe(2)
     expect(w.text()).toContain(RU['timeline.t.imperfecto'])
     expect(w.text()).toContain(RU['timeline.t.indefinido'])

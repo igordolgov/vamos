@@ -123,12 +123,17 @@ describe('Целевая сессия «Фразы к повторению» (op
   it('приоритет contrastGroup: контрастные пары попадают в жребий чаще (×4)', () => {
     const p = touchedUpTo(39)
     const reviews: Progress['phraseReviews'] = {}
-    // Контрастный шаблон + нейтральный, оба просрочены
+    // Контрастный шаблон + нейтральный (БЕЗ contrastGroup), оба просрочены.
+    // Нейтральный — именно t-pron-v-do: у t-hay-noun тоже есть своя
+    // контрастная пара (hay-estar), против него разницы не было бы (50/50),
+    // и тест мигал (падал в ~30% прогонов на 200 случайных бросках)
     reviews!['t-ser-un-np|0|aff'] = { nextReview: Date.now() - DAY, ease: 2.5, reps: 1, lapses: 0 }
-    reviews!['t-hay-noun|0|aff'] = { nextReview: Date.now() - DAY, ease: 2.5, reps: 1, lapses: 0 }
+    reviews!['t-pron-v-do|0|aff'] = { nextReview: Date.now() - DAY, ease: 2.5, reps: 1, lapses: 0 }
     p.phraseReviews = reviews
     const serUnNp = allTemplates().find((t) => t.id === 't-ser-un-np')
     expect(serUnNp?.contrastGroup).toBeTruthy()
+    const pronVDo = allTemplates().find((t) => t.id === 't-pron-v-do')
+    expect(pronVDo?.contrastGroup).toBeFalsy()
     // Статистика выпадений: контрастный должен встречаться чаще
     let contrast = 0
     let plain = 0
@@ -137,7 +142,7 @@ describe('Целевая сессия «Фразы к повторению» (op
       expect(ex).not.toBeNull()
       const tid = ex!.phraseKey!.split('|')[0]
       if (tid === 't-ser-un-np') contrast++
-      else if (tid === 't-hay-noun') plain++
+      else if (tid === 't-pron-v-do') plain++
     }
     expect(contrast + plain).toBe(200)
     // Вес ×4: контрастный выпадает примерно в 4 раза чаще нейтрального —
