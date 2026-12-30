@@ -5,47 +5,58 @@
 // es-419 / es-US и остальные es-*. Если синтеза речи нет — кнопки
 // не показываем.
 //
-// ВАЖНО: Chrome/Edge/Safari отдают список голосов асинхронно
-// (после события voiceschanged). Если в момент клика список ещё
-// пуст, pickVoice возвращает null, и движок озвучивает текст
-// голосом ПО УМОЛЧАНИЮ — например, русским. Поэтому:
-//   1) голоса кешируются + подписка на voiceschanged + опросы;
-//   2) speakEs дожидается загрузки списка (до ~2 c) перед выбором;
-//   3) если испанского голоса нет в системе вовсе — показываем
-//      одноразовое предупреждение (пользователь понимает, почему
-//      произношение может звучать неправильно).
+// ФИКС ЗАДЕРЖКИ 2-3 с: раньше speakEs ждал загрузки списка голосов
+// до 2 с (setInterval 100 мс). На холодном табе (Android Chrome,
+// Safari) это заметно. Теперь opts.immediate пропускает ожидание:
+// движок говорит доступным голосом, а предупреждение об отсутствии
+// испанского голоса выводится как раньше. Для listen-режима
+// («Испанский за рулём») пауза недопустима — immediate: true.
+//
+// ФИКС СИНХРОНИЗАЦИИ ФАЗ: speakEs/speakRu принимают onEnd — колбэк
+// срабатывает после onend/onerror (или через страховочный таймаут
+// по длине текста, если браузер промолчал). Это позволяет играть
+// «ES → пауза → RU → пауза → next» без setTimeout-магии.
 // ============================================================
 
-/** Доступен ли синтез речи в браузере */
+export interface SpeakOptions {
+  /** Колбэк срабатывает, когда речь закончилась (onend/onerror/fallback) */
+  onEnd?: () => void
+  /** Не ждать загрузки голосов (0-100 мс вместо до 2000 мс).
+   *  Для listen-режима: первая фраза должна звучать сразу */
+  immediate?: boolean
+  /** Скорость речи (0.92 — как раньше) */
+  rate?: number
+}
+
 export function speechAvailable(): boolean {
   return typeof window !== 'undefined' && 'speechSynthesis' in window
 }
 
-/** Глобальный тост (назначается в AppToasts) */
 declare global {
   interface Window {
     __vamosToast?: (text: string, icon?: string) => void
   }
 }
 
-/** Языки в порядке предпочтения — латиноамериканский испанский первым */
-const PREFERRED_LANGS = ['es-mx', 'es-419', 'es-us', 'es-co', 'es-ar', 'es-cl', 'es-pe', 'es-es']
+const PREFERRED_LANGS_ES = ['es-mx', 'es-419', 'es-us', 'es-co', 'es-ar', 'es-cl', 'es-pe', 'es-es']
+const PREFERRED_LANGS_RU = ['ru-ru', 'ru']
 
-/**
- * Чистая функция выбора испанского голоса (вынесена для тестов).
- * 1) точное совпадение с предпочтительными вариантами;
- * 2) любой голос, чей lang начинается с «es»;
- * 3) null — испанского голоса нет.
- */
 export function pickSpanishVoice(voices: Array<{ lang?: string }>): { lang?: string } | null {
-  for (const lang of PREFERRED_LANGS) {
+  for (const lang of PREFERRED_LANGS_ES) {
     const voice = voices.find((v) => v.lang?.toLowerCase().replace('_', '-').startsWith(lang))
     if (voice) return voice
   }
   return voices.find((v) => v.lang?.toLowerCase().startsWith('es')) ?? null
 }
 
-// Кеш голосов: список грузится асинхронно, слушаем voiceschanged
+export function pickRussianVoice(voices: Array<{ lang?: string }>): { lang?: string } | null {
+  for (const lang of PREFERRED_LANGS_RU) {
+    const voice = voices.find((v) => v.lang?.toLowerCase().replace('_', '-').startsWith(lang))
+    if (voice) return voice
+  }
+  return voices.find((v) => v.lang?.toLowerCase().startsWith('ru')) ?? null
+}
+
 let cachedVoices: SpeechSynthesisVoice[] = []
 let listenerBound = false
 
@@ -60,24 +71,20 @@ function bindVoiceEvents(): void {
   listenerBound = true
   refreshVoices()
   window.speechSynthesis.addEventListener('voiceschanged', refreshVoices)
-  // Страховка для движков, которые событие voiceschanged не шлют
   setTimeout(refreshVoices, 300)
   setTimeout(refreshVoices, 1500)
 }
 
-/** Предзагрузка списка голосов (вызывается из layout при старте) */
 export function warmUpVoices(): void {
   bindVoiceEvents()
 }
 
-/** Есть ли в системе испанский голос (после загрузки списка) */
 export function hasSpanishVoice(): boolean {
   if (!speechAvailable()) return false
   if (!cachedVoices.length) refreshVoices()
   return pickSpanishVoice(cachedVoices) !== null
 }
 
-/** Локаль интерфейса без Nuxt-контекста (cookie читаем напрямую) */
 function currentLocale(): 'ru' | 'es' {
   try {
     const m = document.cookie.match(/vamos\.locale=(ru|es)/)
@@ -87,22 +94,13 @@ function currentLocale(): 'ru' | 'es' {
   }
 }
 
-/** Предупреждение об отсутствии испанского голоса (RU/ES) */
 const NO_VOICE_WARN: Record<'ru' | 'es', string> = {
   ru: 'В системе не найден испанский голос — озвучка может звучать неправильно. Установите испанский TTS-голос (es-MX / es-419).',
   es: 'No se encontró voz en español en el sistema — la pronunciación puede ser incorrecta. Instala una voz TTS en español (es-MX / es-419).',
 }
 
-/** Предупреждение показываем один раз за сессию */
 let warnedNoVoice = false
 
-/**
- * «Разблокировка» синтеза речи внутри пользовательского жеста.
- * iOS/Safari: первый speak() обязан случиться в обработчике клика —
- * иначе движок молча игнорирует все последующие вызовы (в том числе
- * авто-озвучку по таймеру). Проговариваем беззвучный пробел:
- * движок инициализируется, дальше можно говорить из любого кода.
- */
 export function unlockSpeech(): void {
   if (!speechAvailable()) return
   try {
@@ -110,22 +108,25 @@ export function unlockSpeech(): void {
     u.volume = 0
     u.lang = 'es-MX'
     window.speechSynthesis.speak(u)
-  } catch {
-    // синтеза нет — кнопка 🔊 просто останется как fallback
-  }
+  } catch { /* синтеза нет — кнопка 🔊 останется как fallback */ }
 }
 
-/** Озвучить текст на испанском */
-export async function speakEs(text: string): Promise<void> {
-  if (!speechAvailable()) return
+// ============================================================
+// Общий внутренний «speak с языком и опциями»
+// ============================================================
+
+async function speakWithLang(text: string, lang: 'es' | 'ru', opts: SpeakOptions = {}): Promise<void> {
+  const fire = (() => {
+    let fired = false
+    return () => { if (!fired) { fired = true; opts.onEnd?.() } }
+  })()
+  if (!speechAvailable()) { fire(); return }
   try {
     bindVoiceEvents()
-    // Прерываем предыдущую озвучку — кнопки часто нажимают подряд
     window.speechSynthesis.cancel()
 
-    // Список голосов ещё не загружен — дожидаемся (до ~2 c),
-    // иначе движок возьмёт системный голос по умолчанию
-    if (!cachedVoices.length) {
+    // Ждём voices только если не включён immediate
+    if (!cachedVoices.length && !opts.immediate) {
       const started = Date.now()
       await new Promise<void>((resolve) => {
         const timer = setInterval(() => {
@@ -136,26 +137,50 @@ export async function speakEs(text: string): Promise<void> {
           }
         }, 100)
       })
+    } else if (!cachedVoices.length) {
+      // immediate — один синхронный refresh, дальше не ждём
+      refreshVoices()
     }
 
     const utter = new SpeechSynthesisUtterance(text)
-    const voice = pickSpanishVoice(cachedVoices) as SpeechSynthesisVoice | null
+    const voice = lang === 'es'
+      ? pickSpanishVoice(cachedVoices) as SpeechSynthesisVoice | null
+      : pickRussianVoice(cachedVoices) as SpeechSynthesisVoice | null
+
     if (voice) {
       utter.voice = voice
       utter.lang = voice.lang
     } else {
-      // Голоса нет — языковая метка может помочь движку выбрать синтез,
-      // а пользователю показываем причину неточного произношения
-      utter.lang = 'es-MX'
-      if (!warnedNoVoice) {
+      utter.lang = lang === 'es' ? 'es-MX' : 'ru-RU'
+      if (lang === 'es' && !warnedNoVoice) {
         warnedNoVoice = true
         window.__vamosToast?.(NO_VOICE_WARN[currentLocale()], 'volume-x')
       }
     }
-    utter.rate = 0.92
+    utter.rate = opts.rate ?? 0.92
     utter.pitch = 1
+
+    if (opts.onEnd) {
+      utter.onend = fire
+      utter.onerror = fire
+      // Страховка: если браузер не прислал ни onend, ни onerror —
+      // по длине текста (~200 мс на символ, минимум 3 с)
+      const maxMs = Math.max(3000, text.length * 200)
+      setTimeout(fire, maxMs)
+    }
+
     window.speechSynthesis.speak(utter)
   } catch {
-    // синтез может упасть в редких средах — молча игнорируем
+    fire()
   }
+}
+
+/** Озвучить текст на испанском (совместимо с прежним вызовом) */
+export async function speakEs(text: string, opts?: SpeakOptions): Promise<void> {
+  return speakWithLang(text, 'es', opts)
+}
+
+/** Озвучить текст на русском — для listen-режима (перевод) */
+export async function speakRu(text: string, opts?: SpeakOptions): Promise<void> {
+  return speakWithLang(text, 'ru', opts)
 }
