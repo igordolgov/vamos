@@ -40,6 +40,8 @@ export const RU = {
   'dash.stats.answers': 'верных ответов',
   'dash.stats.streak': 'дней подряд',
   'dash.progressByPos': 'Прогресс по частям речи',
+  'dash.listen': 'Слушать за рулём',
+ 'dash.listenStart': 'Поехали',
   // Клик по кольцу частей речи: список слов кольца по урокам
   'dash.posWordsOpen': 'Слова части речи: {label}',
   'dash.posWordsHint': 'Сгруппированы по урокам изучения',
