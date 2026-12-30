@@ -340,11 +340,11 @@ div(:aria-busy="!progressReady")
         :style="{ '--anim-i': 3 }"
         class="hover:shadow-md hover:border-primary transition-colors"
       )
-        .card-body(class="lg:flex lg:flex-col lg:justify-between items-center lg:items-start gap-2 lg:gap-1 grid grid-cols-2 p-3")
-          h2.card-title.text-sm.flex.items-center.gap-2(class="min-w-0")
+        .card-body(class="lg:flex-col gap-2 lg:gap-1 grid grid-cols-2 p-3")
+          h2.card-title.text-sm.flex.gap-2(class="min-w-0")
             AppIcon(name="medal" class="text-primary text-base shrink-0")
             span {{ t('dash.exam') }}
-          span.btn.btn-ghost.btn-xs.text-right(class="lg:mt-0.5") {{ t('dash.examHint') }}
+          span.btn.btn-ghost.btn-sm.ml-auto {{ t('dash.examHint') }}
 
       //- Прогресс: подробная статистика — отдельный экран (аудит:
       //- «статистика — отдельно и по запросу»)
