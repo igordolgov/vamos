@@ -88,6 +88,16 @@ const reviewCount = computed(() => inProgressWords(progress.value).length)
 // карточки выученных слов)
 const srsDue = computed(() => srsDueCount(progress.value, Date.now()))
 
+// ── «Слушать за рулём»: есть ли что проигрывать ──────────────
+// Карточка-вход на /listen показывается только если у пользователя
+// есть ХОТЯ БЫ ОДНА практикованная фраза — источник очереди
+// buildListenQueue фильтрует progress.phrases по practiced > 0.
+// Иначе — не показываем: клик вёл бы в EmptyState (как у новичка,
+// который ещё не дошёл до сборки фраз).
+const hasListenMaterial = computed(() =>
+  Object.values(progress.value.phrases ?? {}).some((p) => (p.practiced ?? 0) > 0),
+)
+
 // Дневная цель: ответов сегодня / цель (кольцо в приветствии).
 // Ответы = практика и карточки «Повторения» — см. shared/daily.ts
 const todayAnswers = computed(() => dailyAnswers(progress.value.daily))
@@ -306,16 +316,12 @@ div(:aria-busy="!progressReady")
 
   //- ── Карточки действий: одна строка, одно действие на карточку ──
   //- «Повторение» и «Карточки» появляются только когда есть что
-  //- повторять; «Экзамен» и «Прогресс» — всегда
+  //- повторять; «Слушать за рулём» — когда есть практикованные
+  //- фразы (источник очереди /listen); «Экзамен» и «Прогресс» — всегда
   .grid.grid-cols-1(class="gap-2 sm:grid-cols-2 lg:grid-cols-3 mb-2")
     template(v-if="progressReady")
       //- Повторение: слова «в процессе» — карточка только когда есть что повторять.
-      //- Ведёт в ЦЕЛЕВУЮ сессию по этим словам (?pool=progress): каждый
-      //- верный ответ доводит слово до порога «выучено» — слово покидает
-      //- список, счётчик на карточке видимо уменьшается (вопрос пользователя:
-      //- «как тренировать слова в процессе и почему их количество не падает» —
-      //- в общей практике слово входит в список с ПЕРВОГО верного ответа и
-      //- выходит со ВТОРОГО, поэтому счётчик в смешанной сессии не падал)
+      //- Ведёт в ЦЕЛЕВУЮ сессию по этим словам (?pool=progress)
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block.anim-rise(
         to="/practice?pool=progress"
         :style="{ '--anim-i': 1 }"
@@ -337,13 +343,32 @@ div(:aria-busy="!progressReady")
           h2.card-title.text-sm {{ t('dash.srsDue', { n: srsDue }) }}
           span.btn.btn-primary.btn-sm {{ t('dash.reviewStart') }}
 
+      //- ФИКС: «Слушать за рулём» — пассивный аудио-режим (страница /listen).
+      //- Показывается только если есть практикованные фразы (источник
+      //- очереди buildListenQueue — progress.phrases с practiced > 0).
+      //- Новичку и пользователю без сборок карточка не показывается: иначе
+      //- клик вёл бы в EmptyState. Карточка-вход — те же стили, что у
+      //- «Экзамена»/«Прогресса»: NuxtLink → .card, hover-эффект как у
+      //- соседей, иконка слева в заголовке
+      NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block.anim-rise(
+        to="/listen"
+        :style="{ '--anim-i': 3 }"
+        v-if="hasListenMaterial"
+        class="hover:shadow-md hover:border-primary transition-colors"
+      )
+        .card-body(class="flex-row justify-between items-center gap-2 p-3")
+          h2.card-title.text-sm.flex.items-center.gap-2
+            AppIcon(name="headphones" class="text-primary text-base shrink-0")
+            span {{ t('dash.listen') }}
+          span.btn.btn-primary.btn-sm {{ t('dash.listenStart') }}
+
       //- Экзамен: строгая проверка уровня. На мобиле две надписи —
       //- ПОЛОВИНЫ ШИРИНЫ каждая (grid-cols-2: flex-row сжимал их в одну
-      //- уродливую строку); на десктопе карточка узкая (четверть строки) —
+      //- уродливую строку); на десктопе карточка узкая (треть строки) —
       //- надписи СТОПКОЙ: заголовок с иконкой, под ним тихий ghost
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block.anim-rise(
         to="/exam"
-        :style="{ '--anim-i': 3 }"
+        :style="{ '--anim-i': 4 }"
         class="hover:shadow-md hover:border-primary transition-colors"
       )
         .card-body(class="lg:flex-col gap-2 lg:gap-1 grid grid-cols-2 p-3")
@@ -356,7 +381,7 @@ div(:aria-busy="!progressReady")
       //- «статистика — отдельно и по запросу»)
       NuxtLink.card.bg-base-100.shadow-sm.border.border-base-300.block.anim-rise(
         to="/progress"
-        :style="{ '--anim-i': 4 }"
+        :style="{ '--anim-i': 5 }"
         class="hover:shadow-md hover:border-primary transition-colors"
       )
         .card-body(class="flex-row justify-between items-center gap-2 p-3")
@@ -365,8 +390,12 @@ div(:aria-busy="!progressReady")
             | {{ t('dash.progressCard') }}
           span.btn.btn-ghost.btn-sm {{ t('dash.progressOpen') }}
     template(v-else)
+      //- Скелетон: 5 карточек (максимум — Review + SRS + Listen + Exam +
+      //- Progress), чтобы layout не прыгал при загрузке. Минимум 2
+      //- (Exam + Progress) — но скелетон с 5 выглядит как «максимум»,
+      //- реальное количество при чтении будет меньше — приемлемо
       .card.bg-base-100.shadow-sm.border.border-base-300(
-        v-for="i in 4"
+        v-for="i in 5"
         :key="`act-ph-${i}`"
       )
         .card-body(class="flex-row justify-between items-center gap-2 p-3")
@@ -382,7 +411,7 @@ div(:aria-busy="!progressReady")
     //- (планирование + градиент цели). Только десктоп
     section.card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(
       class="hidden lg:block lg:row-span-2"
-      :style="{ '--anim-i': 5 }"
+      :style="{ '--anim-i': 6 }"
     )
       .card-body(class="gap-2 p-3 lg:p-4 lg:py-2")
         .flex.items-center.justify-between(class="gap-2")
@@ -422,7 +451,7 @@ div(:aria-busy="!progressReady")
     //- в ближайшие 7 дней (интервальные повторения). Только десктоп
     section.card.bg-base-100.shadow-sm.border.border-base-300.anim-rise(
       class="hidden lg:block lg:col-start-2 lg:row-start-1"
-      :style="{ '--anim-i': 6 }"
+      :style="{ '--anim-i': 7 }"
     )
       .card-body(class="gap-2 p-3 lg:p-4 lg:py-2")
         h2.text-base.font-semibold(class="lg:text-sm") {{ t('dash.forecastTitle') }}
@@ -456,7 +485,7 @@ div(:aria-busy="!progressReady")
     //- внизу (как раньше), на десктопе — правая колонка нижней зоны
     section.anim-rise(
       class="lg:col-start-2 lg:row-start-2"
-      :style="{ '--anim-i': 7 }"
+      :style="{ '--anim-i': 8 }"
     )
       h2.text-base.font-semibold(class="lg:text-sm") {{ t('dash.speakTitle') }}
       p.text-xs(class="mt-0.5 text-base-content/50") {{ t('dash.speakHint') }}
