@@ -41,7 +41,10 @@ export const RU = {
   'dash.stats.streak': 'дней подряд',
   'dash.progressByPos': 'Прогресс по частям речи',
   'dash.listen': 'Слушать за рулём',
- 'dash.listenStart': 'Поехали',
+'dash.listenStart': 'Поехали',
+// «Слушать за рулём» (/listen): aria-labels кнопок плеера
+'listen.play': 'Слушать',
+'listen.pause': 'Пауза', 
   // Клик по кольцу частей речи: список слов кольца по урокам
   'dash.posWordsOpen': 'Слова части речи: {label}',
   'dash.posWordsHint': 'Сгруппированы по урокам изучения',
