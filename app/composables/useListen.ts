@@ -204,14 +204,23 @@ export function useListen() {
 
     switch (phase.value) {
       case 'idle':
-      case 'gap':
-        phase.value = 'chime'
-        playChime().then(() => {
-          if (!ok()) return
-          phase.value = 'target'
-          step()
-        })
-        break
+  phase.value = 'chime'
+  playChime().then(() => {
+    if (!ok()) return
+    phase.value = 'target'
+    step()
+  })
+  break
+
+case 'gap':
+  // ФИКС: gapPauseMs не применялся — case 'gap' сливался с 'idle'
+  // и сразу запускал chime. Теперь между фразами настоящая пауза
+  timer = setTimeout(() => {
+    if (!ok()) return
+    phase.value = 'chime'
+    step()
+  }, gapPauseMs.value)
+  break
 
       case 'chime':
         // На случай, если попали сюда минуя playChime — просто идём дальше
