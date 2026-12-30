@@ -67,6 +67,7 @@ for i in $(seq 0 $((N - 1))); do
         wrapSW: w.scrollWidth, wrapCW: w.clientWidth,
         tblW: t ? Math.round(t.getBoundingClientRect().width) : 0,
         cols: t ? t.querySelectorAll('thead th').length : 0,
+        svg: !!w.querySelector('svg'),
         vw: window.innerWidth,
       };
     });
@@ -94,9 +95,12 @@ done
 python3 -c "
 import json, sys
 rows = [json.loads(l) for l in open('/tmp/qa-ref-all.jsonl')]
-bad = [r for r in rows if r['wrapSW'] > r['wrapCW'] + 1]
-narrow = [r for r in rows if r['tblW'] < r['wrapCW'] - 2]
-print(f'всего таблиц: {len(rows)}')
+# шкала TimeLine (svg с min-width 500px) скроллится ПО ДИЗАЙНУ —
+# не таблица и не регрессия, из проверки исключается
+bad = [r for r in rows if r['wrapSW'] > r['wrapCW'] + 1 and not r.get('svg')]
+narrow = [r for r in rows if r['tblW'] < r['wrapCW'] - 2 and not r.get('svg')]
+ntl = len([r for r in rows if r.get('svg')])
+print(f'всего таблиц: {len(rows)} (шкал времени — скролл по дизайну: {ntl})')
 print(f'с горизонтальной прокруткой: {len(bad)}')
 for r in bad: print(f\"  [{r['cols']} кол] {r['title']} / {r['head']} — контент {r['wrapSW']}px > контейнер {r['wrapCW']}px (vw={r['vw']})\")
 print(f'не заполняют ширину (>2px зазор): {len(narrow)}')
