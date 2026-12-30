@@ -43,6 +43,12 @@ export function useSwipeActions(opts: {
     // Drag в поле ввода — выделение/правка текста, не свайп
     const el = e.target as HTMLElement | null
     if (el && typeof el.closest === 'function' && el.closest('input, textarea, [contenteditable]')) return
+    // Зоны с data-swipe-ignore — интерактивный drag самого приложения
+    // (плитки «Сборки фразы»: перестановка слов по горизонтали легко
+    // набирает порог жеста). Жест начался на плитке — это сборка,
+    // не листание (жалоба: переставлял слова в правильном порядке —
+    // происходил мгновенный переход к следующей фразе)
+    if (el && typeof el.closest === 'function' && el.closest('[data-swipe-ignore]')) return
     start = { x: e.clientX, y: e.clientY }
   }
 

@@ -4,7 +4,7 @@
 
 import { describe, it, expect } from 'vitest'
 import { emptyProgress, isWordKnown, KNOWN_THRESHOLD, type Progress } from '../../shared/types'
-import { knownSet, knownWordsCount, progressByPos, progressByLessons, phraseStats, phraseStatsOfLevel, totalPhrases, overallProgress, unlockKeys, srsForecast } from '../../shared/stats'
+import { knownSet, knownWordsCount, progressByPos, progressByLessons, phraseStats, phraseStatsOfLevel, totalPhrases, overallProgress, unlockKeys, srsForecast, inProgressWordList } from '../../shared/stats'
 import { lessonLevel } from '../../shared/data/lessons'
 import { touchStreak, currentStreak, bestStreak, todayIso } from '../../shared/streak'
 import { evaluateAchievements, achievementContext, ACHIEVEMENTS } from '../../shared/achievements'
@@ -53,6 +53,22 @@ describe('Статистика', () => {
     expect(isWordKnown({ correct: 1, wrong: 3, star: 1000 })).toBe(true)
     // без пометки — по порогу, как раньше
     expect(isWordKnown({ correct: 0, wrong: 0 })).toBe(false)
+  })
+
+  it('inProgressWordList: пул целевой сессии «Слова в процессе»', () => {
+    // Целевая сессия карточки на главной (/practice?pool=progress):
+    // слово входит в пул с ПЕРВОГО верного ответа и выходит при пороге.
+    // В смешанной практике список не убывал (вход по 1-му верному,
+    // выход по 2-му) — целевая сессия доводит слова до порога
+    const p = emptyProgress()
+    p.words['v-ser'] = { correct: 1, wrong: 0 } // в процессе
+    p.words['v-estar'] = { correct: 0, wrong: 2 } // попытки были, верных нет — НЕ в процессе
+    p.words['p-yo'] = { correct: KNOWN_THRESHOLD, wrong: 0, knownAt: 1 } // выучено
+    const list = inProgressWordList(p)
+    expect(list.map((w) => w.id)).toEqual(['v-ser'])
+    // после верного ответа слово покидает пул — счётчик на главной уменьшается
+    p.words['v-ser'] = { correct: 2, wrong: 0, knownAt: 2 }
+    expect(inProgressWordList(p)).toEqual([])
   })
 
   it('прогресс по частям речи и урокам', () => {

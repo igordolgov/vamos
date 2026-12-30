@@ -12,6 +12,7 @@ import {
   ruGenitive,
   ruGenitivePlural,
   ruPlural,
+  ruQuantityGen,
 } from '../../shared/phrases/ru-morph'
 
 const w = (id: string) => {
@@ -299,6 +300,27 @@ describe('Морфология: регрессия аудита форм', () =>
     // «-лец»: мягкий «ль» сохраняется (flyEc)
     expect(ruPlural(w('n-casero'))).toBe('домовладельцы')
     expect(ruGenitivePlural(w('n-resto'))).toBe('остатков')
+  })
+
+  it('много/мало/нет + еда: счётные и «живые» блюда — род. мн.ч. («мало улитки» нет)', () => {
+    // Жалоба пользователя: «Здесь мало улитки». Морепродукты урока 71
+    // (animate) считаются поштучно — родительный мн.ч.; массовые продукты
+    // — ед.ч., счётные фрукты/яйца — как раньше
+    expect(ruQuantityGen(w('n-caracol'))).toBe('улиток')
+    expect(ruQuantityGen(w('n-camaron'))).toBe('креветок')
+    expect(ruQuantityGen(w('n-cangrejo'))).toBe('крабов')
+    expect(ruQuantityGen(w('n-pulpo'))).toBe('осьминогов')
+    expect(ruQuantityGen(w('n-calamar'))).toBe('кальмаров')
+    expect(ruQuantityGen(w('n-langosta'))).toBe('лангустов')
+    expect(ruQuantityGen(w('n-atun'))).toBe('тунцов')
+    expect(ruQuantityGen(w('n-sardina'))).toBe('сардин')
+    // массовые — род. ед.ч.
+    expect(ruQuantityGen(w('n-pan'))).toBe('хлеба')
+    expect(ruQuantityGen(w('n-agua'))).toBe('воды')
+    expect(ruQuantityGen(w('n-carne'))).toBe('мяса')
+    // счётные — как раньше, род. мн.ч.
+    expect(ruQuantityGen(w('n-huevo'))).toBe('яиц')
+    expect(ruQuantityGen(w('n-manzana'))).toBe('яблок')
   })
 
 })

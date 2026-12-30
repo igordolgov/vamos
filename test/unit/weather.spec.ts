@@ -84,52 +84,52 @@ describe('Шаблоны погоды: испанский и русский', ()
   it('¿Qué tiempo hace? — главный вопрос', () => {
     expect(phrase('t-qw-que-tiempo', {} as Fill)).toEqual({
       es: '¿Qué tiempo hace?',
-      ru: 'Какая погода?',
+      ru: 'Какая погода (сейчас)?',
     })
   })
 
   it('Hace + состояние: жарко/холодно/ветрено/солнечно/прохладно', () => {
-    expect(phrase('t-hace-clima', wxFill('wx', 'n-calor'))).toEqual({ es: 'Hace calor', ru: 'Жарко' })
-    expect(phrase('t-hace-clima', wxFill('wx', 'n-frio'))).toEqual({ es: 'Hace frío', ru: 'Холодно' })
-    expect(phrase('t-hace-clima', wxFill('wx', 'n-viento'))).toEqual({ es: 'Hace viento', ru: 'Ветрено' })
-    expect(phrase('t-hace-clima', wxFill('wx', 'n-sol'))).toEqual({ es: 'Hace sol', ru: 'Солнечно' })
-    expect(phrase('t-hace-clima', wxFill('wx', 'n-fresco'))).toEqual({ es: 'Hace fresco', ru: 'Прохладно' })
+    expect(phrase('t-hace-clima', wxFill('wx', 'n-calor'))).toEqual({ es: 'Hace calor', ru: 'Жарко (сейчас)' })
+    expect(phrase('t-hace-clima', wxFill('wx', 'n-frio'))).toEqual({ es: 'Hace frío', ru: 'Холодно (сейчас)' })
+    expect(phrase('t-hace-clima', wxFill('wx', 'n-viento'))).toEqual({ es: 'Hace viento', ru: 'Ветрено (сейчас)' })
+    expect(phrase('t-hace-clima', wxFill('wx', 'n-sol'))).toEqual({ es: 'Hace sol', ru: 'Солнечно (сейчас)' })
+    expect(phrase('t-hace-clima', wxFill('wx', 'n-fresco'))).toEqual({ es: 'Hace fresco', ru: 'Прохладно (сейчас)' })
   })
 
   it('отрицание и вопрос: No hace frío, ¿Hace calor?', () => {
     expect(phrase('t-hace-clima', wxFill('wx', 'n-frio'), 'neg')).toEqual({
       es: 'No hace frío',
-      ru: 'Не холодно',
+      ru: 'Не холодно (сейчас)',
     })
     expect(phrase('t-hace-clima', wxFill('wx', 'n-calor'), 'yesno')).toEqual({
       es: '¿Hace calor?',
-      ru: 'Жарко?',
+      ru: 'Жарко (сейчас)?',
     })
   })
 
   it('Hace buen/mal tiempo: апокопа bueno → buen, tiempo фиксирован', () => {
     expect(phrase('t-tiempo-bueno', wxFill('wx', 'a-bueno'))).toEqual({
       es: 'Hace buen tiempo',
-      ru: 'Хорошая погода',
+      ru: 'Хорошая погода (сейчас)',
     })
     expect(phrase('t-tiempo-bueno', wxFill('wx', 'a-malo'))).toEqual({
       es: 'Hace mal tiempo',
-      ru: 'Плохая погода',
+      ru: 'Плохая погода (сейчас)',
     })
   })
 
   it('Está nublado/despejado — небо безлично; «Ясно?» двусмысленно — «Небо ясное»', () => {
     expect(phrase('t-esta-nublado', wxFill('sky', 'a-nublado'))).toEqual({
       es: 'Está nublado',
-      ru: 'Облачно',
+      ru: 'Облачно (сейчас)',
     })
     expect(phrase('t-esta-nublado', wxFill('sky', 'a-despejado'), 'yesno')).toEqual({
       es: '¿Está despejado?',
-      ru: 'Небо ясное?',
+      ru: 'Небо ясное (сейчас)?',
     })
     expect(phrase('t-esta-nublado', wxFill('sky', 'a-despejado'))).toEqual({
       es: 'Está despejado',
-      ru: 'Небо ясное',
+      ru: 'Небо ясное (сейчас)',
     })
   })
 
@@ -155,22 +155,22 @@ describe('Шаблоны погоды: испанский и русский', ()
   it('Hace + температура + grados: испанское согласование', () => {
     expect(phrase('t-hace-grados', wxFill('num', 'num-veinte'))).toEqual({
       es: 'Hace veinte grados',
-      ru: 'Двадцать градусов',
+      ru: 'Двадцать градусов (сейчас)',
     })
     // uno при градусе: «un grado»
     expect(phrase('t-hace-grados', wxFill('num', 'num-uno'))).toEqual({
       es: 'Hace un grado',
-      ru: 'Один градус',
+      ru: 'Один градус (сейчас)',
     })
     // 2–4 — «dos/cuatro grados» (множественное, как в испанском)
     expect(phrase('t-hace-grados', wxFill('num', 'num-dos'))).toEqual({
       es: 'Hace dos grados',
-      ru: 'Два градуса',
+      ru: 'Два градуса (сейчас)',
     })
     // 21 — veintiún перед м.р.
     expect(phrase('t-hace-grados', wxFill('num', 'num-veintiuno'))).toEqual({
       es: 'Hace veintiún grados',
-      ru: 'Двадцать один градус',
+      ru: 'Двадцать один градус (сейчас)',
     })
   })
 

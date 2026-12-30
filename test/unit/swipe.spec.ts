@@ -73,6 +73,22 @@ describe('useSwipeActions', () => {
     expect(hits).toBe(0)
   })
 
+  it('drag, начавшийся в зоне [data-swipe-ignore], — не свайп (плитки Сборки)', () => {
+    // Жалоба пользователя: переставлял слова в правильном порядке —
+    // происходил мгновенный переход к следующей фразе. Горизонтальный
+    // drag плитки (≥ 60px — легко при перестановке) не должен листать
+    let hits = 0
+    const s = useSwipeActions({ onLeft: () => hits++ })
+    const tile = { closest: (sel: string) => (sel.includes('data-swipe-ignore') ? {} : null) }
+    s.onSwipeStart(pt(200, 100, tile))
+    s.onSwipeEnd(pt(120, 100))
+    expect(hits).toBe(0)
+    // Жест с обычной зоны работает как раньше
+    s.onSwipeStart(pt(200, 100))
+    s.onSwipeEnd(pt(120, 100))
+    expect(hits).toBe(1)
+  })
+
   it('pointercancel сбрасывает незавершённый жест', () => {
     let hits = 0
     const s = useSwipeActions({ onLeft: () => hits++ })

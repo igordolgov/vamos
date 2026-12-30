@@ -76,7 +76,7 @@ const hasMaterial = computed(() => engine.value?.hasPracticeMaterial(progress.va
 const entry = computed(() => engine.value?.entryLesson(progress.value) ?? 0)
 
 const poolHint = computed(() => {
-  if (!engineReady.value || lessonFilter.value || weakFilter.value || conjWeakFilter.value || phraseReviewFilter.value) return null
+  if (!engineReady.value || lessonFilter.value || weakFilter.value || progressPoolFilter.value || conjWeakFilter.value || phraseReviewFilter.value) return null
   return engine.value?.practiceHint(progress.value) ?? null
 })
 const hintWord = computed(() =>
@@ -88,6 +88,16 @@ const hintWord = computed(() =>
 function pickKind(): ExerciseKind {
   if (kind.value !== 'mixed') return kind.value
   if (wrongStreak.value >= 2) return 'choice'
+  // Целевая сессия по заданному пулу слов («слабые», «в процессе"):
+  // только словные упражнения. «Сборка фразы» в них не попадает —
+  // она собирается из всего встречавшегося материала (seen) и не
+  // нацелена на пул: сессия должна тренировать именно заданные слова
+  // (так и задумано в makeExerciseRaw: «в режиме слабых слов сессия
+  // словная — без фраз»)
+  if (targetPoolFilter.value) {
+    const types: ExerciseKind[] = ['choice', 'audio', 'active']
+    return types[Math.floor(Math.random() * types.length)]!
+  }
   const hardFrom = lastBias.value === 'down' ? 5 : lastBias.value === 'up' ? 2 : 3
   if (goodStreak.value >= hardFrom) {
     const hard: ExerciseKind[] = ['build', 'audio', 'active']
@@ -258,6 +268,18 @@ const lockedAxisTitle = (gate: number) => t('conj.axisLocked', { n: gate })
 
 const autoNext = computed(() => progress.value.settings.autoNext ?? false)
 
+// Состояние «попробуй ещё раз» «Сборки фразы» (QuizBuild emit retrying):
+// первая ошибка — попытка исправить ещё не записана как финальная, плитки
+// перетаскиваются. Свайп-«Дальше» на это время выключен — горизонтальный
+// жест это перестановка слов, а не листание (жалоба пользователя:
+// переставлял слова в правильном порядке — происходил мгновенный переход
+// к следующей фразе, и правильная сборка не успевала запомниться)
+const buildRetrying = ref(false)
+
+function onBuildRetrying(on: boolean) {
+  buildRetrying.value = on
+}
+
 function toggleAutoNext(e: Event) {
   setProgressSetting('autoNext', (e.target as HTMLInputElement).checked)
 }
@@ -306,6 +328,21 @@ const weakPool = computed(() =>
     : undefined,
 )
 
+// Целевая сессия «Слова в процессе» (/practice?pool=progress — карточка
+// на главной): пул — слова с верными ответами, у которых порог «выучено»
+// ещё не набран. Один верный ответ доводит слово до порога — слово
+// покидает список, счётчик на главной видимо уменьшается
+const progressPoolFilter = computed(() => route.query.pool === 'progress')
+const progressPool = computed(() =>
+  statsApi.value && progressPoolFilter.value
+    ? statsApi.value.inProgressWordList(progress.value)
+    : undefined,
+)
+
+/** Активный заданный пул: «слабые слова» или «слова в процессе» */
+const targetPool = computed(() => weakPool.value ?? progressPool.value)
+const targetPoolFilter = computed(() => weakFilter.value || progressPoolFilter.value)
+
 const conjWeakFilter = computed(() => route.query.pool === 'conj-weak')
 const phraseReviewFilter = computed(() => route.query.pool === 'phrase-review')
 
@@ -339,12 +376,12 @@ function startSession() {
     progress.value,
     {
       lesson: lessonFilter.value || undefined,
-      pool: weakPool.value,
+      pool: targetPool.value,
       maxLesson: maxLesson.value,
       conj: kind.value === 'conj',
     },
-    weakFilter.value
-      ? Math.max(weakPool.value?.length ?? 0, SESSION_MIN_LENGTH)
+    targetPoolFilter.value
+      ? Math.max(targetPool.value?.length ?? 0, SESSION_MIN_LENGTH)
       : PRACTICE_HINT_THRESHOLD,
   ) ?? SESSION_LENGTH
   mistakes.value = []
@@ -390,7 +427,7 @@ function generateUnique(chosen: ExerciseKind): Exercise | null {
   const opts = {
     lesson: lessonFilter.value || undefined,
     staged: stagedBuild.value,
-    pool: weakPool.value,
+    pool: targetPool.value,
     maxLesson: maxLesson.value,
     usedWordIds,
     recentTemplates: recentTemplates.value,
@@ -418,6 +455,7 @@ function generateUnique(chosen: ExerciseKind): Exercise | null {
 
 function nextExercise() {
   lastCorrect.value = null
+  buildRetrying.value = false
   seq.value++
   currentConcept.value = null
   currentSelfExplain.value = null
@@ -501,6 +539,7 @@ function startMistakes() {
   seq.value++
   current.value = mistakes.value[0] ?? null
   lastCorrect.value = null
+  buildRetrying.value = false
   syncErrorRules()
 }
 
@@ -516,6 +555,7 @@ function advanceMistakes() {
   seq.value++
   current.value = mistakes.value[0] ?? null
   lastCorrect.value = null
+  buildRetrying.value = false
   syncErrorRules()
 }
 
@@ -581,7 +621,7 @@ function markKnown() {
 const { onSwipeStart, onSwipeEnd, onSwipeCancel } = useSwipeActions({
   onLeft: onNext,
   onRight: onNext,
-  guard: () => lastCorrect.value !== null,
+  guard: () => lastCorrect.value !== null && !buildRetrying.value,
 })
 </script>
 
@@ -594,6 +634,10 @@ h1.text-2xl.font-bold.text-primary(v-if="mode !== 'session' && mode !== 'mistake
 
 .alert.mb-2(v-if="weakFilter && (weakPool?.length ?? 0) > 0" class="bg-secondary/10 py-2 border border-secondary/40")
   span.text-sm.font-medium {{ t('practice.weakMode', { n: weakPool?.length ?? 0 }) }}
+  NuxtLink.btn.btn-ghost.btn-xs(to="/practice") {{ t('practice.lessonAll') }}
+
+.alert.mb-2(v-if="progressPoolFilter && (progressPool?.length ?? 0) > 0" class="bg-secondary/10 py-2 border border-secondary/40")
+  span.text-sm.font-medium {{ t('practice.progressMode', { n: progressPool?.length ?? 0 }) }}
   NuxtLink.btn.btn-ghost.btn-xs(to="/practice") {{ t('practice.lessonAll') }}
 
 .alert.mb-2(v-if="conjWeakFilter" class="bg-error/10 py-2 border border-error/40")
@@ -834,6 +878,7 @@ div.mb-2(v-else-if="mode === 'menu'" aria-busy="true")
       :concept-id="currentConcept ?? undefined"
       :self-explain="currentSelfExplain"
       :allow-retry="true"
+      @retrying="onBuildRetrying"
       @answered="onAnswered"
       @guessed="onGuessed"
       @next="onNext"

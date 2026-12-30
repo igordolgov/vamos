@@ -3755,7 +3755,9 @@ export const TEMPLATES: Template[] = [
     units: [],
     variants: ['qw'],
     render: () => '¿Qué tiempo hace?',
-    ru: () => 'Какая погода?',
+    // «(сейчас)» — запрос пользователя: испанский presente читается
+    // и как «вообще»; подсказка уточняет, что вопрос о текущей погоде
+    ru: () => 'Какая погода (сейчас)?',
   },
   {
     // «Hace calor / frío / viento / sol / fresco» — безлично:
@@ -3775,7 +3777,9 @@ export const TEMPLATES: Template[] = [
     ru: (fill, kind) => {
       const wx = fill.wx as Word
       const ru = WEATHER_HACE_RU[wx.id] ?? wx.ru[0] ?? ''
-      const core = kind === 'neg' ? `Не ${ru}` : capitalize(ru)
+      // «(сейчас)» — presente в испанском читается как «вообще»;
+      // уточняем, что речь о текущей погоде (запрос пользователя)
+      const core = kind === 'neg' ? `Не ${ru} (сейчас)` : `${capitalize(ru)} (сейчас)`
       return kind === 'yesno' ? `${core}?` : core
     },
   },
@@ -3797,7 +3801,7 @@ export const TEMPLATES: Template[] = [
     },
     ru: (fill, kind) => {
       const wx = fill.wx as Word
-      const ru = wx.id === 'a-bueno' ? 'Хорошая погода' : 'Плохая погода'
+      const ru = wx.id === 'a-bueno' ? 'Хорошая погода (сейчас)' : 'Плохая погода (сейчас)'
       return kind === 'yesno' ? `${ru}?` : ru
     },
   },
@@ -3817,7 +3821,7 @@ export const TEMPLATES: Template[] = [
     },
     ru: (fill, kind) => {
       const sky = fill.sky as Word
-      const ru = WEATHER_SKY_RU[sky.id] ?? sky.ru[0] ?? ''
+      const ru = (WEATHER_SKY_RU[sky.id] ?? sky.ru[0] ?? '') + ' (сейчас)'
       return kind === 'yesno' ? `${ru}?` : ru
     },
   },
@@ -3866,7 +3870,9 @@ export const TEMPLATES: Template[] = [
     },
     ru: (fill, kind) => {
       const num = fill.num as Word
-      const core = capitalize(ruNumPhrase(num, getWord('n-grado')))
+      // «(сейчас)» — уточнение температуры воздуха сейчас (запрос
+      // пользователя: «пять градусов… наверное нужно уточнять в скобках»)
+      const core = capitalize(ruNumPhrase(num, getWord('n-grado'))) + ' (сейчас)'
       return kind === 'yesno' ? `${core}?` : core
     },
   },
@@ -4021,7 +4027,10 @@ export const TEMPLATES: Template[] = [
       return `Me gustaría ${np}`
     },
     ru: (fill, kind) => {
-      const np = npRu(fill, 'o')
+      // Винительный падеж: «Я хотел бы картошку», не «картошка» —
+      // npRu давал именительный (жалоба пользователя: «Я хотел бы картошка»).
+      // un/una обязателен в обоих вариантах (detFilter — только неопределённые)
+      const np = npRuAcc(fill, 'o', true)
       if (kind === 'yesno') return `Ты хотел бы ${np}?`
       return `Я хотел бы ${np}`
     },

@@ -303,6 +303,7 @@ export const ES: Dict = {
   'practice.lessonMode': 'Refuerzo de la lección {n}',
   'practice.lessonAll': 'Toda la práctica',
   'practice.weakMode': 'Refuerzo de palabras débiles ({n})',
+  'practice.progressMode': 'Refuerzo de palabras en curso ({n}) — una respuesta correcta completa la palabra',
   'practice.conjWeakMode': 'Refuerzo de errores por tiempos — más a menudo se preguntará lo que falla más',
   'practice.phraseReviewMode': 'Repetición de frases (SM-2) — primero lo que venció; frase repasada sale del calendario',
   'practice.repeat': 'Repaso',

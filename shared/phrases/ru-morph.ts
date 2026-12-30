@@ -644,9 +644,18 @@ const COUNTABLE_FOOD_IDS: ReadonlySet<string> = new Set([
   'n-huevo', 'n-fruta', 'n-manzana', 'n-platano', 'n-tomate',
 ])
 
-/** Родительный для «много/мало/нет»: счётные продукты — мн.ч. */
+/**
+ * Родительный для «много/мало/нет». Счётные продукты и «живые» блюда
+ * (морепродукты урока 71: улитка, креветка, краб, осьминог, кальмар,
+ * лангуст, тунец, сардина — считаются поштучно) — родительный мн.ч.:
+ * «мало улиток», «нет креветок» («мало улитки» — не говорят —
+ * жалоба пользователя). Массовые продукты — родительный ед.ч.:
+ * «мало хлеба», «мало воды».
+ */
 export function ruQuantityGen(noun: Word): string {
-  return COUNTABLE_FOOD_IDS.has(noun.id) ? ruGenitivePlural(noun) : ruGenitive(noun)
+  return COUNTABLE_FOOD_IDS.has(noun.id) || noun.animate === true
+    ? ruGenitivePlural(noun)
+    : ruGenitive(noun)
 }
 
 /**

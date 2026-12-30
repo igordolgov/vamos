@@ -1426,6 +1426,94 @@ export function naturalEnough(t: Template, maxLesson: number | undefined): boole
   return lessonLevel(maxLesson) === 'b2'
 }
 
+// ============================================================
+// КЭШ ОТБОРА ШАБЛОНОВ (задержка после «Дальше» и плитки практики —
+// запрос пользователя: «Иногда после нажатия на кнопку "Дальше" или
+// плитку выбора вида практики происходит задержка»). Самая дорогая
+// часть генерации сборки — allTemplates().filter(countTemplate>0):
+// аналитическая комбинаторика осей по каждому шаблону (~30–40 мс на
+// десктопе, в разы больше на телефоне). Страница практики при повторе
+// сигнатуры прошлого упражнения вызывает makeExercise ДО 8 РАЗ ПОДРЯД
+// — фильтр выполнялся каждый раз, отсюда ощутимая пауза. Кэш хранит
+// ПОСЛЕДНИЙ результат и валидируется по ИДЕНТИЧНОСТИ объекта progress:
+// любая запись прогресса (applyAnswer, настройки, «уже знал»…) подменяет
+// объект целиком на копию — кэш сбрасывается сам и не может устареть.
+// Внутри одной генерации упражнения (до 8 попыток) объект один —
+// дорогой фильтр выполняется один раз, остальные попытки сэмплируют
+// из готового списка за миллисекунды.
+// ============================================================
+
+/** Мешок «встречавшихся» слов общей практики: слова с попытками
+ *  (уроки, прошлые сессии) + изученное («Уже знал»), срез maxLesson */
+let seenCache: { progress: Progress; maxLesson: number | undefined; seen: Set<string> } | null = null
+
+function seenWordsOf(progress: Progress, maxLesson: number | undefined): Set<string> {
+  if (seenCache && seenCache.progress === progress && seenCache.maxLesson === maxLesson) {
+    return seenCache.seen
+  }
+  const seen = new Set([
+    ...ALL_WORDS.filter((w) => {
+      const wp = progress.words[w.id]
+      return !!wp && (wp.correct > 0 || wp.wrong > 0)
+    })
+      .filter((w) => maxLesson === undefined || w.lesson <= maxLesson)
+      .map((w) => w.id),
+    ...withinMaxLesson(knownSet(progress), maxLesson),
+  ])
+  seenCache = { progress, maxLesson, seen }
+  return seen
+}
+
+/** «allowed» практики по уроку: изученные слова + слова самого урока
+ *  (урочные заливки закрепляют слова урока до порога «выучено») */
+let allowedCache: { progress: Progress; lesson: number; allowed: Set<string> } | null = null
+
+function allowedForLesson(progress: Progress, lesson: number): Set<string> {
+  if (allowedCache && allowedCache.progress === progress && allowedCache.lesson === lesson) {
+    return allowedCache.allowed
+  }
+  const allowed = new Set([...knownSet(progress), ...lessonPool(lesson).map((w) => w.id)])
+  allowedCache = { progress, lesson, allowed }
+  return allowed
+}
+
+/** Шаблоны, собирающиеся из набора слов, — с кэшем (см. блок выше).
+ *  lesson различает общую практику (0) и практику по уроку; natural
+ *  сохраняет прежнее поведение места вызова (у аудио-фраз общей
+ *  практики фильтра естественности не было) */
+let buildableCache: {
+  progress: Progress
+  maxLesson: number | undefined
+  lesson: number
+  natural: boolean
+  set: Set<string>
+  templates: Template[]
+} | null = null
+
+function buildableTemplates(
+  progress: Progress,
+  set: Set<string>,
+  maxLesson: number | undefined,
+  lesson: number,
+  natural: boolean,
+): Template[] {
+  if (
+    buildableCache &&
+    buildableCache.progress === progress &&
+    buildableCache.maxLesson === maxLesson &&
+    buildableCache.lesson === lesson &&
+    buildableCache.natural === natural &&
+    buildableCache.set === set
+  ) {
+    return buildableCache.templates
+  }
+  const templates = natural
+    ? allTemplates().filter((t) => countTemplate(t, set) > 0 && naturalEnough(t, maxLesson))
+    : allTemplates().filter((t) => countTemplate(t, set) > 0)
+  buildableCache = { progress, maxLesson, lesson, natural, set, templates }
+  return templates
+}
+
 /** Опции генератора упражнений */
 export interface MakeExerciseOpts {
   /** Практика по уроку: пул — только слова этого урока */
@@ -1695,8 +1783,8 @@ function makePhraseAudio(
     // аудио-фразы собирали только старый материал, без слов урока).
     // Слова ДРУГИХ непройденных уроков по-прежнему не просачиваются
     const lessonIds = new Set(lessonPool(opts.lesson).map((w) => w.id))
-    const allowed = new Set([...known, ...lessonIds])
-    const templates = allTemplates().filter((t) => countTemplate(t, allowed) > 0 && naturalEnough(t, opts.maxLesson))
+    const allowed = allowedForLesson(progress, opts.lesson)
+    const templates = buildableTemplates(progress, allowed, opts.maxLesson, opts.lesson, true)
     if (templates.length === 0) return null
     const lessonTemplates = lessonFocusedTemplates(templates, opts.lesson, lessonIds)
     const pick = pickLessonFill(
@@ -1709,16 +1797,8 @@ function makePhraseAudio(
   // предыдущие сессии) + изученное (knownSet, «Уже знал»).
   // opts.maxLesson (если задан) режет и этот набор: экзамен A1 не должен
   // собирать фразы из слов A2, даже выученных
-  const seen = new Set([
-    ...ALL_WORDS.filter((w) => {
-      const wp = progress.words[w.id]
-      return !!wp && (wp.correct > 0 || wp.wrong > 0)
-    })
-      .filter((w) => opts.maxLesson === undefined || w.lesson <= opts.maxLesson)
-      .map((w) => w.id),
-    ...withinMaxLesson(known, opts.maxLesson),
-  ])
-  const templates = allTemplates().filter((t) => countTemplate(t, seen) > 0 && naturalEnough(t, opts.maxLesson))
+  const seen = seenWordsOf(progress, opts.maxLesson)
+  const templates = buildableTemplates(progress, seen, opts.maxLesson, 0, true)
   for (let i = 0; i < 10; i++) {
     const t = templates[Math.floor(rand() * templates.length)]
     if (!t) break
@@ -2021,8 +2101,8 @@ function makeExerciseRaw(
     // по-прежнему не просачиваются (гарантия «закрепление, не вперед»).
     // Долю «урочных» сборок ведёт pickLessonFill (LESSON_BUILD_SHARE)
     const lessonIds = new Set(lessonPool(opts.lesson).map((w) => w.id))
-    const allowed = new Set([...known, ...lessonIds])
-    const templates = allTemplates().filter((t) => countTemplate(t, allowed) > 0 && naturalEnough(t, opts.maxLesson))
+    const allowed = allowedForLesson(progress, opts.lesson)
+    const templates = buildableTemplates(progress, allowed, opts.maxLesson, opts.lesson, true)
     if (templates.length === 0) return null
     const knownMaxLesson = ALL_WORDS.filter((w) => known.has(w.id)).reduce(
       (m, w) => Math.max(m, w.lesson), 0,
@@ -2051,17 +2131,10 @@ function makeExerciseRaw(
   // практика) + изученное. Неизученные вопросительные слова в seen не
   // попадают сами — их просто не было в ответах пользователя.
   // opts.maxLesson режет диапазон (экзамен A1: фразы только из уроков 1–39)
-  const seen = new Set([
-    ...ALL_WORDS.filter((w) => {
-      const wp = progress.words[w.id]
-      return !!wp && (wp.correct > 0 || wp.wrong > 0)
-    })
-      .filter((w) => opts.maxLesson === undefined || w.lesson <= opts.maxLesson)
-      .map((w) => w.id),
-    ...withinMaxLesson(known, opts.maxLesson),
-  ])
+  const seen = seenWordsOf(progress, opts.maxLesson)
   // Шаблоны, в которых собирается хотя бы одна фраза из встречавшихся слов
-  const templates = allTemplates().filter((t) => countTemplate(t, seen) > 0 && naturalEnough(t, opts.maxLesson))
+  // (кэш: фильтр countTemplate — самая дорогая часть генерации, см. выше)
+  const templates = buildableTemplates(progress, seen, opts.maxLesson, 0, true)
   // Пошаговая сложность (план Фаза 1): утверждение → отрицание → вопрос —
   // уровень шаблона считается из верных сборок (progress.phrases)
   const variantOf = (t: Template) => pickBuildVariant(t, progress, rand)

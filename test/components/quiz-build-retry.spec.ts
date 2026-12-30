@@ -116,6 +116,36 @@ describe('QuizBuild: «попробуй ещё раз» (продуктивны�
     expect(w.emitted('answered')!.map((e) => e[0])).toEqual([false])
   })
 
+  it('retrying: сигнал состояния повтора — true при ошибке, false после второй проверки', async () => {
+    // Запрос пользователя: «переставлю слова в правильном порядке —
+    // происходит мгновенный переход на сборку другой фразы». Страница
+    // гасит свайп-«Дальше», пока плитки в состоянии перестановки
+    // (retrying=true), и включает обратно после второй проверки
+    const w = mount(QuizBuild, { props: { ...BASE, allowRetry: true } })
+    await flushPromises()
+
+    // ВЕРНАЯ сборка с первой попытки — retrying не отправляется вовсе
+    await pickTiles(w, ['yo', 'está', 'cansado'])
+    await checkButton(w).trigger('click')
+    await flushPromises()
+    expect(w.emitted('retrying')).toBeUndefined()
+    w.unmount()
+
+    // Первая ошибка: retrying(true) — свайп-«Дальше» выключен
+    const w2 = mount(QuizBuild, { props: { ...BASE, allowRetry: true } })
+    await flushPromises()
+    await pickTiles(w2, ['yo', 'es', 'cansado'])
+    await checkButton(w2).trigger('click')
+    await flushPromises()
+    expect(w2.emitted('retrying')!.map((e) => e[0])).toEqual([true])
+
+    // Вторая ошибка (раскрытие эталона): retrying(false) — свайп снова работает
+    await checkButton(w2).trigger('click')
+    await flushPromises()
+    expect(w2.emitted('retrying')!.map((e) => e[0])).toEqual([true, false])
+    w2.unmount()
+  })
+
   it('вторая ошибка: эталон раскрывается («Верный ответ:») как раньше', async () => {
     const w = mount(QuizBuild, { props: { ...BASE, allowRetry: true } })
     await flushPromises()

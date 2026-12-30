@@ -106,7 +106,7 @@ const props = withDefaults(
   { colorTiles: true },
 )
 
-const emit = defineEmits<{ answered: [correct: boolean, errorKind?: ErrorKind]; next: []; guessed: [] }>()
+const emit = defineEmits<{ answered: [correct: boolean, errorKind?: ErrorKind]; next: []; guessed: []; retrying: [on: boolean] }>()
 
 const t = useT()
 /** Выбранные плитки: индексы в исходном массиве tiles */
@@ -1464,11 +1464,20 @@ function check() {
     retryWrong.value = true
     recorded.value = true
     clearFlights()
+    // Состояние «попробуй ещё раз»: плитки остаются перетаскиваемыми.
+    // Страница гасит свайп-«Дальше» на это время — горизонтальный жест
+    // над плитками это ПЕРЕСТАНОВКА, а не листание (жалоба пользователя:
+    // «переставлю слова в правильном порядке — происходит мгновенный
+    // переход на сборку другой фразы»)
+    emit('retrying', true)
     emit('answered', false, detectErrorKind())
     return
   }
+  const wasRetrying = retryWrong.value
   retryWrong.value = false
   revealed.value = true
+  // Вторая попытка завершена — свайп-«Дальше» снова работает
+  if (wasRetrying) emit('retrying', false)
   // Похвала-вариации (Полиглот): на верной сборке — испанское
   // междометие вместо одной «¡Correcto!» (см. progress-core); подряд
   // одна и та же не повторяется (память сессии)
@@ -1640,6 +1649,7 @@ onBeforeUnmount(() => {
       class="bg-base-200/50 min-h-[94px] sm:min-h-[102px]"
       :class="retryWrong ? 'border-error ring-2 ring-error/30' : 'border-base-300'"
       aria-label="Собранная фраза"
+      data-swipe-ignore="true"
       ref="buildZone"
     )
       template(v-for="(item, pos) in demoList" :key="demo ? demoKey(item.w, pos) : pos")
