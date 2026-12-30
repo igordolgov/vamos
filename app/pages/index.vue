@@ -358,7 +358,7 @@ div(:aria-busy="!progressReady")
       )
         .card-body(class="flex-row justify-between items-center gap-2 p-3")
           h2.card-title.text-sm.flex.items-center.gap-2
-            AppIcon(name="headphones" class="text-primary text-base shrink-0")
+            AppIcon(name="volume-2" class="text-primary text-base shrink-0") 
             span {{ t('dash.listen') }}
           span.btn.btn-primary.btn-sm {{ t('dash.listenStart') }}
 
