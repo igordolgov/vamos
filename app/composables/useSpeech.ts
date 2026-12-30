@@ -138,11 +138,14 @@ async function speakWithLang(text: string, lang: 'es' | 'ru', opts: SpeakOptions
         }, 100)
       })
     } else if (!cachedVoices.length) {
-      // immediate — один синхронный refresh, дальше не ждём
       refreshVoices()
     }
 
-    const utter = new SpeechSynthesisUtterance(text)
+    // ФИКС: убираем скобочные пояснения — они для глаз, не для уха
+    const clean = stripParentheses(text)
+    if (!clean) { fire(); return }           // нечего произносить — тихо
+
+    const utter = new SpeechSynthesisUtterance(clean)
     const voice = lang === 'es'
       ? pickSpanishVoice(cachedVoices) as SpeechSynthesisVoice | null
       : pickRussianVoice(cachedVoices) as SpeechSynthesisVoice | null
@@ -163,9 +166,7 @@ async function speakWithLang(text: string, lang: 'es' | 'ru', opts: SpeakOptions
     if (opts.onEnd) {
       utter.onend = fire
       utter.onerror = fire
-      // Страховка: если браузер не прислал ни onend, ни onerror —
-      // по длине текста (~200 мс на символ, минимум 3 с)
-      const maxMs = Math.max(3000, text.length * 200)
+      const maxMs = Math.max(3000, clean.length * 200)   // длина уже без скобок
       setTimeout(fire, maxMs)
     }
 
