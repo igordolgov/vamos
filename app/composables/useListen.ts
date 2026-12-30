@@ -243,6 +243,7 @@ export function useListen() {
           immediate: true,
           onEnd: () => {
             if (!ok()) return
+            index.value++
             phase.value = 'gap'
             step()
           },
