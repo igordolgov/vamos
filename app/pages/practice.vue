@@ -195,6 +195,18 @@ function toggleBuildVoice(e: Event) {
   setProgressSetting('buildAutoVoice', (e.target as HTMLInputElement).checked)
 }
 
+// Автоозвучка правильного ответа («Тест-выбор», запрос пользователя —
+// «как в Сборке фразы, по переключателю»): правильный вариант
+// произносится сам после проверки — и при верном, и при неверном
+// ответе (аудио-упражнение молчит: ответ — это и есть вопрос).
+// Переключатель — рядом с «Озвучкой собранной фразы»; по умолчанию
+// включена
+const choiceAutoVoice = computed(() => progress.value.settings.choiceAutoVoice !== false)
+
+function toggleChoiceVoice(e: Event) {
+  setProgressSetting('choiceAutoVoice', (e.target as HTMLInputElement).checked)
+}
+
 const conjAxisSel = ref<'mix' | import('#shared/practice').ConjAxis>('mix')
 const conjIrregular = ref(false)
 
@@ -704,8 +716,9 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
       span.glass-card-label {{ t('nav.constructor') }}
 
   //- Настройки потока: поэтапная сборка (усложнение), автопереход
-  //- при верном ответе (упрощение, по мотивам Полиглота «autoswitch»)
-  //- и автоозвучка собранной фразы («Сборка фразы»)
+  //- при верном ответе (упрощение, по мотивам Полиглота «autoswitch»),
+  //- автоозвучка собранной фразы («Сборка фразы») и автоозвучка
+  //- правильного ответа («Тест-выбор»)
   .flex.flex-col.items-center.gap-1.mt-3.mb-2(v-if="engineReady && (hasMaterial || entry > 0)" class="mx-auto max-w-2xl")
     label.flex.items-center.gap-2.cursor-pointer.select-none
       input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="stagedBuild" @change="toggleStaged($event)")
@@ -719,6 +732,10 @@ div.mb-2(v-if="mode === 'menu' && progressReady")
       input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="buildAutoVoice" @change="toggleBuildVoice($event)")
       span.text-sm.font-medium {{ t('practice.buildVoice') }}
     p.text-xs.text-center(class="max-w-md text-base-content/50") {{ t('practice.buildVoiceHint') }}
+    label.flex.items-center.gap-2.cursor-pointer.select-none.mt-2
+      input.toggle.toggle-sm.toggle-primary(type="checkbox" :checked="choiceAutoVoice" @change="toggleChoiceVoice($event)")
+      span.text-sm.font-medium {{ t('practice.choiceVoice') }}
+    p.text-xs.text-center(class="max-w-md text-base-content/50") {{ t('practice.choiceVoiceHint') }}
 
   //- Экзамен остался на прежнем месте. «Конструктор» убран отсюда —
   //- живёт в сетке источников выше (плитка рядом со «Спряжениями»)

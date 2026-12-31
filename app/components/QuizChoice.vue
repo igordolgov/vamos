@@ -5,8 +5,12 @@
 // После ответа результат и «Дальше» появляются в заранее
 // зарезервированной зоне постоянной высоты — карточка не
 // меняет размер, кнопка не сдвигается.
+// Правильный ответ произносится сам (settings.choiceAutoVoice,
+// по умолчанию ВКЛ; переключатель в меню практики) — как в
+// «Сборке фразы» и «Спряжениях»; в экзамене и аудио-упражнении
+// тишина.
 // ============================================================
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { useLeadMemory } from '~/composables/useLeadMemory'
 import { randomPraise } from '#shared/progress-core'
@@ -16,6 +20,8 @@ import { useHintFading } from '~/composables/useHintFading'
 const { fade } = useHintFading()
 import type { WordTip } from '#shared/data/word-tips'
 import SpeakButton from './SpeakButton.vue'
+import { useProgress } from '~/composables/useProgress'
+import { speakEs } from '~/composables/useSpeech'
 
 const props = defineProps<{
   questionEs?: string
@@ -48,9 +54,11 @@ function choose(index: number) {
   if (revealed.value) return
   selected.value = index
   revealed.value = true
-  // Без автоматической озвучки после ответа: пользователь сам решает,
-  // слушать ли слово ещё раз (кнопка 🔊). Автоозвучка здесь звучала
-  // плохо — особенно в аудио-упражнении, где варианты русские
+  // Озвучка правильного ответа — авто-блок ниже (watch revealed).
+  // Раньше автоматической озвучки здесь не было вовсе («звучала
+  // плохо — особенно в аудио-упражнении»): запрос вернул её ПО
+  // ПЕРЕКЛЮЧАТЕЛЮ, как в «Сборке фразы» и «Спряжениях». Аудио-
+  // упражнение молчит само — answerEs туда не передаётся
   const correct = index === props.answerIndex
   if (correct) {
     const p = randomPraise(Math.random, fb.lastPraise())
@@ -61,6 +69,41 @@ function choose(index: number) {
   }
   emit('answered', correct)
 }
+
+// ============================================================
+// АВТООЗВУЧКА ПРАВИЛЬНОГО ОТВЕТА (запрос пользователя: «Добавь
+// автоозвучку правильного ответа (по переключателю) в Тест-выбор
+// как в Сборке фразы»): как в «Спряжениях», settings.choiceAutoVoice,
+// по умолчанию ВКЛ. Порядок «звук — пауза — диктор»: звук верного
+// ответа играется мгновенно (practice.vue onAnswered → playAnswer),
+// правильный вариант — через короткую паузу: похвала успевает
+// показаться. Произносится и при НЕверном ответе: «Верный ответ: …»
+// слышен сразу, 🔊 нажимать не нужно (кнопка остаётся).
+// АУДИО-УПРАЖНЕНИЕ МОЛЧИТ САМО: answerEs туда не передаётся
+// (правильный ответ — это и есть вопрос, он уже произносился).
+// В экзамене (strict) не действует: экзамен измеряет, а не учит.
+// Таймер гасится при перемонте упражнения (onBeforeUnmount) —
+// с автопереходом голос не звучит ПОСЛЕ смены упражнения
+// ============================================================
+const { progress } = useProgress()
+const choiceAutoVoice = computed(() => progress.value.settings.choiceAutoVoice !== false)
+
+const AUTO_VOICE_DELAY_MS = 700
+let voiceTimer: ReturnType<typeof setTimeout> | null = null
+
+watch(revealed, (v) => {
+  if (!v || !choiceAutoVoice.value || props.strict || !props.answerEs) return
+  const text = props.answerEs
+  if (voiceTimer) clearTimeout(voiceTimer)
+  voiceTimer = setTimeout(() => {
+    voiceTimer = null
+    void speakEs(text)
+  }, AUTO_VOICE_DELAY_MS)
+})
+
+onBeforeUnmount(() => {
+  if (voiceTimer) clearTimeout(voiceTimer)
+})
 
 const isCorrect = computed(() => selected.value === props.answerIndex)
 

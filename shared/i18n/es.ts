@@ -428,6 +428,11 @@ export const ES: Dict = {
   'practice.buildVoice': 'Pronunciar la frase armada',
   'practice.buildVoiceHint': 'En «Construir frases» la frase correcta se pronuncia entera tres segundos después — oirás la entonación sin pulsar 🔊. Con «Paso automático» la voz suena un poco antes, antes de cambiar de ejercicio. Desactívalo si molesta.',
 
+  // Автоозвучка правильного ответа («Тест-выбор», запрос пользователя):
+  // правильный вариант произносится сам после проверки
+  'practice.choiceVoice': 'Pronunciar la respuesta correcta',
+  'practice.choiceVoiceHint': 'En «Test de opciones» la respuesta correcta se pronuncia sola al comprobar — aciertes o no (el botón 🔊 queda igual). Sin voz en el ejercicio de audio ni en el examen.',
+
   // Экзамен (/exam): строгая проверка уровня — 20 вопросов из пройденного
   // материала, одна попытка на вопрос, без льгот практики
   'exam.title': 'Examen',
