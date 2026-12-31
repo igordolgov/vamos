@@ -133,6 +133,17 @@ export const appIcons: Record<string, string> = {
     '<path d="m5 8 6 6" /><path d="m4 14 6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="m22 22-5-10-5 10" /><path d="M14 18h6" />',
   'pencil':
     '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.108a.5.5 0 0 0 .623.622l4.108-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" />',
+  // Плеер «Слушать за рулём» (/listen): кнопки play/pause/skip —
+  // были в разметке listen.vue, но в реестре их не было — AppIcon
+  // рендерил пустые круги (lucide-static 0.525.0)
+  'play':
+    '<polygon points="6 3 20 12 6 21 6 3" />',
+  'pause':
+    '<rect x="14" y="4" width="4" height="16" rx="1" /><rect x="6" y="4" width="4" height="16" rx="1" />',
+  'skip-back':
+    '<polygon points="19 20 9 12 19 4 19 20" /><line x1="5" x2="5" y1="19" y2="5" />',
+  'skip-forward':
+    '<polygon points="5 4 15 12 5 20 5 4" /><line x1="19" x2="19" y1="5" y2="19" />',
 }
 
 /** Есть ли иконка с таким именем в реестре (для смешанных
