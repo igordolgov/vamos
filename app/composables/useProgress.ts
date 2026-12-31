@@ -743,12 +743,17 @@ export function setProgressSetting(
     | 'conjAutoVoice'
     | 'buildAutoVoice'
     | 'cardAutoVoice'
+    | 'choiceAutoVoice'
     | 'soundOn'
     | 'dailyGoal'
     | 'goalRingOn'
     | 'level'
     | 'reminderOn'
-    | 'reminderTime',
+    | 'reminderTime'
+    | 'listenRecallMs'
+    | 'listenGapMs'
+    | 'listenPattern'
+    | 'listenRate',
   value: string | boolean | number,
 ): void {
   // dailyGoal приходит из select строкой/числом — храним числом

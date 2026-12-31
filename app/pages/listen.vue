@@ -17,7 +17,7 @@ import { buildListenQueue, useListen } from '~/composables/useListen'
 const t = useT()
 const { progress, ensureLoaded } = useProgress()
 const {
-  queue, index, phase, playing,
+  queue, index, phase, playing, pattern,
   start, pause, resume, skip, stop,
 } = useListen()
 
@@ -37,10 +37,13 @@ const currentItem = computed(() => queue.value[index.value] ?? null)
 const progressPct = computed(() =>
   queue.value.length ? Math.round(((index.value + 1) / queue.value.length) * 100) : 0,
 )
-// Что сейчас звучит (ES или RU) — маленькая подпись над фразой
-const sideLabel = computed(() =>
-  phase.value === 'target' || phase.value === 'chime' ? 'ES' : 'RU',
-)
+// Что сейчас звучит (ES или RU) — маленькая подпись над фразой.
+// es-only: русской фазы нет — в паузах остаётся испанский (перевод
+// не звучит, значит и не должен всплывать на экране)
+const sideLabel = computed(() => {
+  if (pattern.value === 'es-only') return 'ES'
+  return phase.value === 'target' || phase.value === 'chime' ? 'ES' : 'RU'
+})
 const currentText = computed(() => {
   const it = currentItem.value
   if (!it) return ''

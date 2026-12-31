@@ -2,14 +2,19 @@
 // test/components/session-result.spec.ts — итог сессии:
 // проценты и кнопки; свайп справа налево по карточке = «Ещё
 // сессия» (дубль основной кнопки); короткий жест — не срабатывает.
+// Кнопка «Слушать в дороге» замыкает цикл практика → плеер (/listen).
 // ============================================================
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import SessionResult from '../../app/components/SessionResult.vue'
 
+// NuxtLink — автоимпорт Nuxt (вне приложения не резолвится):
+const STUBS = { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } }
+
 function result() {
   return mount(SessionResult, {
     props: { correct: 7, wrong: 3, newWords: [{ es: 'casa', ru: ['дом'] }] },
+    global: { stubs: STUBS },
   })
 }
 
@@ -31,6 +36,13 @@ describe('SessionResult', () => {
     expect(w.emitted('finish')).toHaveLength(1)
   })
 
+  it('кнопка «Слушать в дороге» ведёт в /listen — цикл практика → плеер', () => {
+    const w = result()
+    const link = w.find('a[href="/listen"]')
+    expect(link.exists()).toBe(true)
+    expect(link.text()).toContain('Слушать в дороге')
+  })
+
   it('свайп справа налево по карточке = «Ещё сессия»', async () => {
     const w = result()
     await w.trigger('pointerdown', { clientX: 250, clientY: 120 })
@@ -49,6 +61,7 @@ describe('SessionResult', () => {
   it('XP сессии: «+45 XP» под кольцом; без пропа строки нет', () => {
     const w = mount(SessionResult, {
       props: { correct: 7, wrong: 3, newWords: [], xp: 45 },
+      global: { stubs: STUBS },
     })
     expect(w.text()).toContain('+45 XP')
     // Без пропа xp (старые вызовы) строка не рисуется
@@ -69,6 +82,7 @@ describe('SessionResult: сундук (переменное подкреплен
   it('сундук не показывается, когда сессия его не заслужила', () => {
     const w = mount(SessionResult, {
       props: { correct: 3, wrong: 1, newWords: [] },
+      global: { stubs: STUBS },
     })
     expect(w.text()).not.toContain('Открыть сундук')
   })
@@ -76,6 +90,7 @@ describe('SessionResult: сундук (переменное подкреплен
   it('клик по сундуку открывает случайную награду (XP/бустер/заморозка)', async () => {
     const w = mount(SessionResult, {
       props: { correct: 7, wrong: 3, newWords: [], chest: true },
+      global: { stubs: STUBS },
     })
     const chest = w.findAll('button').find((b) => b.text().includes('Открыть сундук'))
     expect(chest).toBeDefined()
@@ -92,6 +107,7 @@ describe('SessionResult: сундук (переменное подкреплен
   it('повторный клик по открытому сундуку не перевыбирает награду', async () => {
     const w = mount(SessionResult, {
       props: { correct: 7, wrong: 3, newWords: [], chest: true },
+      global: { stubs: STUBS },
     })
     await w.findAll('button').find((b) => b.text().includes('Открыть сундук'))!.trigger('click')
     const after = w.text()
@@ -108,6 +124,7 @@ describe('SessionResult: сундук (переменное подкреплен
   it('открытие анимированное: крышка откинута, искры, одна из фраз сундука', async () => {
     const w = mount(SessionResult, {
       props: { correct: 7, wrong: 3, newWords: [], chest: true },
+      global: { stubs: STUBS },
     })
     await w.findAll('button').find((b) => b.text().includes('Открыть сундук'))!.trigger('click')
     // Открытый сундук: блок с откинутой крышкой и шестью искрами
@@ -129,6 +146,7 @@ describe('SessionResult: сундук (переменное подкреплен
   it('под наградой — пояснение, что она значит (запрос пользователя)', async () => {
     const w = mount(SessionResult, {
       props: { correct: 7, wrong: 3, newWords: [], chest: true },
+      global: { stubs: STUBS },
     })
     await w.findAll('button').find((b) => b.text().includes('Открыть сундук'))!.trigger('click')
     // Пояснение конкретно для выпавшего вида награды (одна из трёх)

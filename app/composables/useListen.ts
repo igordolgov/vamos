@@ -14,10 +14,14 @@
 // не влияет на узнавание: контекст и структура те же).
 //
 // Плеер: цикл «chime → ES → пауза recall → RU → пауза → next».
+// Темп (паузы, скорость речи, формат es-ru / es-only) — из настроек
+// (settings.listen*), применяются на лету. Wake Lock держит экран
+// включённым, пока играет плеер — гаснущий экран за рулём убивает
+// весь смысл режима.
 // Прерывание на visibilitychange — при сворачивании pause (не терять
 // позицию), resume перезапускает текущую фазу.
 // ============================================================
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useProgress } from './useProgress'
 import { knownSet } from '#shared/progress-core'
 import { duePhraseKeys, parsePhraseKey } from '#shared/phrases/review'
@@ -112,15 +116,67 @@ export function buildListenQueue(
 export type ListenPhase = 'idle' | 'chime' | 'target' | 'recall' | 'native' | 'gap'
 
 export function useListen() {
+  const { progress } = useProgress()
   const queue = ref<ListenItem[]>([])
   const index = ref(0)
   const phase = ref<ListenPhase>('idle')
   const playing = ref(false)
   const loop = ref(true)
-  /** Пауза на «подумай» между ES и RU (мс) */
-  const recallPauseMs = ref(1500)
-  /** Пауза перед следующей фразой (мс) */
-  const gapPauseMs = ref(2000)
+
+  // ============================================================
+  // Темп плеера — из настроек (Настройки → «Слушать за рулём»).
+  // computed вместо ref: настройка применяется сразу, даже посреди
+  // сессии — step() читает .value на каждом переходе
+  // ============================================================
+
+  /** Формат проигрывания: 'es-ru' — с переводом (A1–A2),
+   *  'es-only' — только испанский, без русской подсказки (B1+) */
+  const pattern = computed(
+    () => progress.value.settings.listenPattern ?? 'es-ru',
+  )
+  /** Пауза на «подумай» между ES и RU (мс). Дефолт 2500; в es-only
+   *  длиннее — вспоминать без подсказки нужно дольше */
+  const recallPauseMs = computed(() => {
+    const base = progress.value.settings.listenRecallMs ?? 2500
+    return pattern.value === 'es-only' ? Math.max(base, 4000) : base
+  })
+  /** Пауза перед следующей фразой (мс). Дефолт 3500 */
+  const gapPauseMs = computed(
+    () => progress.value.settings.listenGapMs ?? 3500,
+  )
+  /** Скорость речи: 0.85 медленно — 1 быстро. Дефолт 0.92 */
+  const speechRate = computed(
+    () => progress.value.settings.listenRate ?? 0.92,
+  )
+
+  // ============================================================
+  // Screen Wake Lock: держит экран включённым, пока играет плеер.
+  // API есть в Chrome/Edge/Android, в Safari — с 16.4; где нет —
+  // тихий fallback: плеер работает как раньше, просто экран живёт
+  // своей жизнью. ОС снимает лок при скрытии вкладки — на возврате
+  // пере-захватываем (см. visibilitychange ниже)
+  // ============================================================
+  let wakeLock: WakeLockSentinel | null = null
+  const wakeSupported = typeof navigator !== 'undefined' && 'wakeLock' in navigator
+
+  async function acquireWakeLock() {
+    if (!wakeSupported || wakeLock) return
+    try {
+      wakeLock = await navigator.wakeLock.request('screen')
+      // Если система сама сняла лок (свернули приложение, окно ушло
+      // в фон) — сбрасываем ref, чтобы пере-захват сработал
+      wakeLock.addEventListener('release', () => { wakeLock = null })
+    } catch {
+      // нет разрешения / API недоступен — работаем без wake lock
+    }
+  }
+
+  function releaseWakeLock() {
+    if (wakeLock) {
+      try { void wakeLock.release() } catch { /* уже снят системой */ }
+      wakeLock = null
+    }
+  }
 
   let timer: ReturnType<typeof setTimeout> | null = null
   // Монотонный счётчик поколений — при pause/skip/stop все ждущие
@@ -145,6 +201,7 @@ export function useListen() {
     invalidate()
     playing.value = false
     phase.value = 'idle'
+    releaseWakeLock()
     cancelSpeech()
   }
 
@@ -152,6 +209,7 @@ export function useListen() {
     if (!playing.value) return
     invalidate()
     playing.value = false
+    releaseWakeLock()
     cancelSpeech()
     // Фазу НЕ сбрасываем — resume начнёт с той же (chime/target/recall/…),
     // чтобы не терять контекст: пользователь вернулся — «а что это было?»
@@ -161,6 +219,7 @@ export function useListen() {
   function resume() {
     if (playing.value) return
     playing.value = true
+    void acquireWakeLock()
     // При возврате удобнее начинать с chime (сигнал «поехали»),
     // чем с «половины фразы». Сбрасываем на idle → step переведёт в chime
     phase.value = 'idle'
@@ -182,6 +241,7 @@ export function useListen() {
     index.value = 0
     phase.value = 'idle'
     playing.value = true
+    void acquireWakeLock()
     step()
   }
 
@@ -231,6 +291,7 @@ case 'gap':
       case 'target':
         speakEs(item.es, {
           immediate: true, // ФИКС: не ждать 2-секундный polling voices
+          rate: speechRate.value,
           onEnd: () => {
             if (!ok()) return
             phase.value = 'recall'
@@ -242,14 +303,25 @@ case 'gap':
       case 'recall':
         timer = setTimeout(() => {
           if (!ok()) return
-          phase.value = 'native'
-          step()
+          if (pattern.value === 'es-only') {
+            // es-only: русской фазы нет — сразу к следующей фразе.
+            // Сдвиг индекса здесь ОБЯЗАТЕЛЕН: в обычном формате его
+            // делает фаза 'native', которую мы пропускаем — без
+            // сдвига та же фраза проигралась бы дважды
+            index.value++
+            phase.value = 'gap'
+            step()
+          } else {
+            phase.value = 'native'
+            step()
+          }
         }, recallPauseMs.value)
         break
 
       case 'native':
         speakRu(item.ru, {
           immediate: true,
+          rate: speechRate.value,
           onEnd: () => {
             if (!ok()) return
             index.value++
@@ -263,14 +335,20 @@ case 'gap':
 
   onMounted(() => {
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && playing.value) pause()
+      if (document.hidden && playing.value) {
+        pause()
+      } else if (!document.hidden && playing.value) {
+        // Вернулись на вкладку — пере-захватить wake lock: ОС снимает
+        // его при скрытии вкладки, без этого экран погас бы сразу
+        void acquireWakeLock()
+      }
     })
   })
   onUnmounted(stop)
 
   return {
     queue, index, phase, playing, loop,
-    recallPauseMs, gapPauseMs,
+    recallPauseMs, gapPauseMs, pattern, speechRate,
     start, pause, resume, skip, stop,
   }
 }

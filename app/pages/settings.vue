@@ -246,6 +246,28 @@ function onGoalRing(e: Event) {
   setProgressSetting('goalRingOn', (e.target as HTMLInputElement).checked)
 }
 
+// ============================================================
+// «Слушать за рулём» (/listen): темп плеера — паузы до перевода и
+// между фразами, формат (с переводом / только испанский), скорость
+// речи. Значения читает композабл useListen через computed на
+// каждом переходе, поэтому изменение действует сразу, посреди сессии
+// ============================================================
+function onListenRecall(e: Event) {
+  setProgressSetting('listenRecallMs', Number((e.target as HTMLSelectElement).value))
+}
+
+function onListenGap(e: Event) {
+  setProgressSetting('listenGapMs', Number((e.target as HTMLSelectElement).value))
+}
+
+function onListenPattern(e: Event) {
+  setProgressSetting('listenPattern', (e.target as HTMLSelectElement).value)
+}
+
+function onListenRate(e: Event) {
+  setProgressSetting('listenRate', Number((e.target as HTMLSelectElement).value))
+}
+
 function onReset() {
   resetProgress()
   confirmReset.value = false
@@ -328,6 +350,55 @@ h1.text-2xl.font-bold.text-primary.mb-2 {{ t('set.title') }}
         option(v-for="h in REMINDER_OPTIONS" :key="h" :value="h") {{ h }}
     button.btn.btn-outline.btn-xs.w-fit.mt-1(v-if="reminderNeedPermission" @click="askNotifications()") {{ t('set.reminderAllow') }}
     p(v-else-if="reminderDenied" class="mt-1 text-xs text-base-content/50") {{ t('set.reminderDenied') }}
+
+//- «Слушать за рулём» (/listen): темп плеера. Четыре селекта —
+//- пауза до перевода, пауза между фразами, формат, скорость речи.
+//- Раскладка как у «Времени напоминания»: label слева, select справа
+.card.bg-base-100.shadow-sm.border.border-base-300.mb-2.anim-rise
+  .card-body(class="gap-2 p-3 sm:p-4")
+    h2.card-title.text-lg
+      AppIcon(name="volume-2" class="inline-block mr-1 align-[-0.15em]")
+      | {{ t('listen.settingsTitle') }}
+    p(class="text-sm text-base-content/60") {{ t('listen.settingsHint') }}
+    label.form-control(class="flex flex-row justify-between items-center gap-3 max-w-xs")
+      .label.mr-2
+        span.label-text {{ t('listen.recallPause') }}
+      select.select.select-bordered.select-sm(
+        :value="progress.settings.listenRecallMs ?? 2500"
+        @change="onListenRecall($event)"
+      )
+        option(:value="1500") {{ t('listen.recallFast') }}
+        option(:value="2500") {{ t('listen.recallNormal') }}
+        option(:value="4000") {{ t('listen.recallSlow') }}
+    label.form-control(class="flex flex-row justify-between items-center gap-3 max-w-xs")
+      .label.mr-2
+        span.label-text {{ t('listen.gapPause') }}
+      select.select.select-bordered.select-sm(
+        :value="progress.settings.listenGapMs ?? 3500"
+        @change="onListenGap($event)"
+      )
+        option(:value="2000") {{ t('listen.gapShort') }}
+        option(:value="3500") {{ t('listen.gapNormal') }}
+        option(:value="5000") {{ t('listen.gapLong') }}
+    label.form-control(class="flex flex-row justify-between items-center gap-3 max-w-xs")
+      .label.mr-2
+        span.label-text {{ t('listen.pattern') }}
+      select.select.select-bordered.select-sm(
+        :value="progress.settings.listenPattern ?? 'es-ru'"
+        @change="onListenPattern($event)"
+      )
+        option(value="es-ru") {{ t('listen.patternEsRu') }}
+        option(value="es-only") {{ t('listen.patternEsOnly') }}
+    label.form-control(class="flex flex-row justify-between items-center gap-3 max-w-xs")
+      .label.mr-2
+        span.label-text {{ t('listen.rate') }}
+      select.select.select-bordered.select-sm(
+        :value="progress.settings.listenRate ?? 0.92"
+        @change="onListenRate($event)"
+      )
+        option(:value="0.85") {{ t('listen.rateSlow') }}
+        option(:value="0.92") {{ t('listen.rateNormal') }}
+        option(:value="1") {{ t('listen.rateFast') }}
 
 //- ЧаВо — вход в краткую инструкцию (страница /faq, запрос
 //- «вынеси короткую версию для страницы в самом приложении»)
