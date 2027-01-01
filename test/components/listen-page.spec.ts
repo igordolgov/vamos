@@ -2,14 +2,17 @@
 // listen-page.spec.ts — экран «Слушать за рулём» (/listen):
 // показ текста фраз (запрос пользователя: «нижнюю часть (текст
 // фраз) не видно на мобильном» → «чтобы текст показывался по
-// переключателю в этом окне. И можно сделать текст крупнее»):
+// переключателю в этом окне. И можно сделать текст крупнее»;
+// повтор: «при отключении показа текста остальные кнопки не
+// уезжали»):
 // 1) по умолчанию текст текущей фразы показывается и крупный
 //    (text-xl): listenShowText пусто → true;
 // 2) переключатель «Показывать текст» в окне плеера пишет
-//    settings.listenShowText; выключили — текст скрыт, включили —
-//    вернулся;
-// 3) настройка выключена при старте — текста нет, переключатель
-//    погашен (страница остаётся чистым аудио-плеером).
+//    settings.listenShowText; выключили — текст скрыт классом
+//    invisible (контейнер ОСТАЁТСЯ в DOM — кнопки не уезжают),
+//    включили — вернулся;
+// 3) настройка выключена при старте — контейнер в DOM с invisible,
+//    переключатель погашен (страница остаётся чистым аудио-плеером).
 // Плеер (useListen) мокается: его стейт-машина покрыта
 // listen-player.spec.ts — здесь проверяется только экран.
 // ============================================================
@@ -57,6 +60,13 @@ function phaseLabel(w: ReturnType<typeof mount>) {
   return w.findAll('p').find((p) => p.text() === 'ES' || p.text() === 'RU')
 }
 
+/** Контейнер текстового блока: всегда в DOM при playing — класс
+ *  invisible (visibility:hidden) скрывает содержимое без сдвига
+ *  кнопок (запрос пользователя: «кнопки не уезжали») */
+function textBlock(w: ReturnType<typeof mount>) {
+  return w.find('.min-h-20')
+}
+
 /** NuxtLink — автоимпорт Nuxt: вне приложения резолвится с warn */
 function mountListen() {
   return mount(ListenPage, {
@@ -80,34 +90,41 @@ describe('Страница «Слушать за рулём»: показ тек
     const phrase = w.findAll('p').find((p) => p.classes().includes('text-xl'))
     expect(phrase, 'фраза не набрана крупным шрифтом').toBeTruthy()
     expect(phrase!.text()).toBe('Hola, ¿qué tal?')
-    // переключатель на месте и включён
+    // переключатель на месте и включён; контейнер видим (без invisible)
     const toggle = w.find('input[type="checkbox"]')
     expect(toggle.exists()).toBe(true)
     expect((toggle.element as HTMLInputElement).checked).toBe(true)
+    expect(textBlock(w).classes()).not.toContain('invisible')
     w.unmount()
   })
 
-  it('переключатель пишет listenShowText; выкл — текст скрыт, вкл — вернулся', async () => {
+  it('переключатель пишет listenShowText; выкл — invisible, кнопки на месте', async () => {
     const w = mountListen()
     await flushPromises()
     const toggle = w.find('input[type="checkbox"]')
     await toggle.setValue(false)
     expect(useProgress().progress.value.settings.listenShowText).toBe(false)
-    expect(phaseLabel(w), 'текст должен скрыться после выключения').toBeUndefined()
-    expect(w.text()).not.toContain('Hola, ¿qué tal?')
+    // контейнер ОСТАЁТСЯ в DOM (layout стабилен), содержимое скрыто
+    const block = textBlock(w)
+    expect(block.exists(), 'контейнер текста выгружен — кнопки уедут').toBe(true)
+    expect(block.classes()).toContain('invisible')
+    // Skip-кнопки и переключатель никуда не делись
+    expect(w.findAll('button[aria-label="Пропустить"]').length).toBe(1)
+    expect(w.text()).toContain('Показывать текст')
     await toggle.setValue(true)
     expect(useProgress().progress.value.settings.listenShowText).toBe(true)
-    expect(phaseLabel(w), 'текст должен вернуться после включения').toBeTruthy()
+    expect(textBlock(w).classes()).not.toContain('invisible')
     w.unmount()
   })
 
-  it('listenShowText=false при старте — текста нет, переключатель погашен', async () => {
+  it('listenShowText=false при старте — invisible, переключатель погашен', async () => {
     const { setProgressSetting } = useProgress()
     setProgressSetting('listenShowText', false)
     const w = mountListen()
     await flushPromises()
-    expect(phaseLabel(w)).toBeUndefined()
-    expect(w.text()).not.toContain('Hola, ¿qué tal?')
+    const block = textBlock(w)
+    expect(block.exists()).toBe(true)
+    expect(block.classes()).toContain('invisible')
     const toggle = w.find('input[type="checkbox"]')
     expect((toggle.element as HTMLInputElement).checked).toBe(false)
     // плеер при этом жив: кнопка Play/Pause на месте

@@ -135,9 +135,17 @@ function onShowText(e: Event): void {
           AppIcon(name="skip-forward" class="w-7 h-7")
 
       // Текущая фраза — для контроля (не для чтения на ходу).
-      // min-h-20: ES и RU разной длины — резерв двух строк не даёт
-      // кнопке Play прыгать между фазами. Скрыта переключателем
-      .text-center.px-6(v-if="currentItem && showText" style="max-width: 500px" class="min-h-20")
+      // Контейнер НЕ выгружается из DOM (v-if только по currentItem):
+      // выключение текста — это класс invisible (visibility:hidden),
+      // место резервируется — кнопки Skip и Play не уезжают при
+      // переключении (запрос пользователя). min-h-20 — резерв двух
+      // строк на случай длинных ES/RU фраз
+      .text-center.px-6(
+        v-if="currentItem"
+        style="max-width: 500px"
+        class="min-h-20"
+        :class="{ invisible: !showText }"
+      )
         p.text-xs.font-semibold.uppercase.tracking-wider(
           class="text-base-content/40"
         ) {{ sideLabel }}
