@@ -63,6 +63,7 @@ export const RU = {
 'listen.rateSlow': 'Медленно',
 'listen.rateNormal': 'Обычно',
 'listen.rateFast': 'Быстро',
+'listen.showText': 'Показывать текст',
   // Клик по кольцу частей речи: список слов кольца по урокам
   'dash.posWordsOpen': 'Слова части речи: {label}',
   'dash.posWordsHint': 'Сгруппированы по урокам изучения',

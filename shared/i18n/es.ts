@@ -66,6 +66,7 @@ export const ES: Dict = {
   'listen.rateSlow': 'Lenta',
   'listen.rateNormal': 'Normal',
   'listen.rateFast': 'Rápida',
+  'listen.showText': 'Mostrar el texto',
   // Клик по кольцу частей речи: список слов кольца по урокам
   'dash.posWordsOpen': 'Palabras: {label}',
   'dash.posWordsHint': 'Agrupadas por lecciones',
