@@ -88,7 +88,7 @@ async function doSearch() {
   searched.value = true
   // Чипы слов, которых больше нет в запросе, — вне исключений
   const alive = new Set(words)
-  for (const e of [...excluded.value]) if (!alive.has(e)) excluded.value.delete(e)
+  for (const e of excluded.value) if (!alive.has(e)) excluded.value.delete(e)
   const key = cacheKey(words, excluded.value)
   const cached = cache.get(key)
   if (cached) {
