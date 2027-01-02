@@ -8,9 +8,12 @@
 // Правильный ответ произносится сам (settings.choiceAutoVoice,
 // по умолчанию ВКЛ; переключатель в меню практики) — как в
 // «Сборке фразы» и «Спряжениях»; в экзамене и аудио-упражнении
-// тишина.
+// тишина. Испанский вопрос (ES→RU, оранжевый, 🔊 рядом) звучит
+// и ДО выбора — при появлении упражнения, как в аудио-упражнении
+// (запрос пользователя: новые слова должны озвучиваться и до
+// выбора, и после).
 // ============================================================
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useT } from '~/composables/useI18n'
 import { useLeadMemory } from '~/composables/useLeadMemory'
 import { randomPraise } from '#shared/progress-core'
@@ -79,21 +82,31 @@ function choose(index: number) {
 // правильный вариант — через короткую паузу: похвала успевает
 // показаться. Произносится и при НЕверном ответе: «Верный ответ: …»
 // слышен сразу, 🔊 нажимать не нужно (кнопка остаётся).
-// АУДИО-УПРАЖНЕНИЕ МОЛЧИТ САМО: answerEs туда не передаётся
-// (правильный ответ — это и есть вопрос, он уже произносился).
-// В экзамене (strict) не действует: экзамен измеряет, а не учит.
-// Таймер гасится при перемонте упражнения (onBeforeUnmount) —
-// с автопереходом голос не звучит ПОСЛЕ смены упражнения
+// ES→RU: answerEs не передаётся — после выбора произносится сам
+// вопрос (новое слово слышно и до, и после выбора).
+// АУДИО-УПРАЖНЕНИЕ МОЛЧИТ САМО: ни answerEs, ни questionEs туда
+// не передаётся (правильный ответ — это и есть вопрос, он уже
+// произносился). В экзамене (strict) не действует: экзамен
+// измеряет, а не учит. Таймер гасится при перемонте упражнения
+// (onBeforeUnmount) — с автопереходом голос не звучит ПОСЛЕ смены
+// упражнения
 // ============================================================
 const { progress } = useProgress()
 const choiceAutoVoice = computed(() => progress.value.settings.choiceAutoVoice !== false)
 
 const AUTO_VOICE_DELAY_MS = 700
+const QUESTION_VOICE_DELAY_MS = 500
 let voiceTimer: ReturnType<typeof setTimeout> | null = null
+let questionTimer: ReturnType<typeof setTimeout> | null = null
 
 watch(revealed, (v) => {
-  if (!v || !choiceAutoVoice.value || props.strict || !props.answerEs) return
-  const text = props.answerEs
+  if (!v) return
+  // Ответ пришёл раньше «до»-озвучки — гасим её: после ответа
+  // звучит только «после»-озвучка (иначе одно слово два раза подряд)
+  if (questionTimer) { clearTimeout(questionTimer); questionTimer = null }
+  if (!choiceAutoVoice.value || props.strict) return
+  const text = props.answerEs ?? props.questionEs
+  if (!text) return
   if (voiceTimer) clearTimeout(voiceTimer)
   voiceTimer = setTimeout(() => {
     voiceTimer = null
@@ -101,8 +114,32 @@ watch(revealed, (v) => {
   }, AUTO_VOICE_DELAY_MS)
 })
 
+// ============================================================
+// АВТООЗВУЧКА ВОПРОСА ДО ВЫБОРА (запрос пользователя: «оранжевые
+// слова со значком динамика (новые, сверху) не автоозвучиваются —
+// они должны озвучиваться и до выбора и после»): в ES→RU вопрос —
+// испанское слово или фраза (оранжевый, 🔊 рядом), и услышать
+// произношение ДО выбора перевода — то же, что делает аудио-
+// упражнение (фраза звучит сразу при появлении вопроса). Пауза
+// 500 мс — карточка успевает отрисоваться. RU→ES молчит: вопрос
+// русский, а испанский ответ озвучивать до выбора нельзя — он и
+// есть ответ. Тот же переключатель choiceAutoVoice и тишина на
+// экзамене (strict). Быстрый выбор до паузы гасит таймер (см.
+// watch revealed). Упражнение перемонтируется с :key="seq" —
+// onMounted срабатывает на каждом новом вопросе
+// ============================================================
+onMounted(() => {
+  const text = props.questionEs
+  if (!text || props.strict || !choiceAutoVoice.value) return
+  questionTimer = setTimeout(() => {
+    questionTimer = null
+    void speakEs(text)
+  }, QUESTION_VOICE_DELAY_MS)
+})
+
 onBeforeUnmount(() => {
   if (voiceTimer) clearTimeout(voiceTimer)
+  if (questionTimer) clearTimeout(questionTimer)
 })
 
 const isCorrect = computed(() => selected.value === props.answerIndex)
